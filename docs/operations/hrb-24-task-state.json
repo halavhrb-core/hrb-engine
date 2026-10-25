@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261025-T12-R6",
-  "idempotency_key": "hrb-24-task12-map-measurement-truth-20261025-r100",
-  "generated_at": "2026-10-25T18:18:00+03:00",
+  "task_id": "HRB-24-TASK-20261025-T13-R6",
+  "idempotency_key": "hrb-24-task13-stale-zone-binding-truth-20261025-r101",
+  "generated_at": "2026-10-25T20:20:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 100,
-  "selected_task": 12,
-  "selected_local_hour": 18,
-  "objective": "Prevent local maps from reporting uncalibrated or cross-scope AR/LiDAR areas as measured.",
-  "start_head": "34688402ab8b79881b9ba15b9417cf6d6ceac29e",
+  "round": 101,
+  "selected_task": 13,
+  "selected_local_hour": 20,
+  "objective": "Prevent historical device-zone bindings from being presented as current placement.",
+  "start_head": "e3496d516acc153b3b951c8e1d5d3a7bfb9d3ceb",
   "live_observation": {
-    "observed_at": "2026-10-25T18:14:00+03:00",
+    "observed_at": "2026-10-25T20:17:00+03:00",
     "api_version_http": null,
     "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
     "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
@@ -124,7 +124,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
+    "pr_76_head_at_gate": "48cd75c25e6884e2e228cb3200ed872093077b45",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -333,7 +333,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
+    "pr_head": "48cd75c25e6884e2e228cb3200ed872093077b45",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -493,6 +493,18 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK12_MAP_MEASUREMENT_TRUTH_20261025.json"
+    },
+    "task_13_stale_binding_candidate": "48cd75c25e6884e2e228cb3200ed872093077b45",
+    "task_13_stale_binding_exact_head_runs": 0,
+    "task_13_stale_binding_exact_head_statuses": 0,
+    "task_13_stale_binding_reviews": 0,
+    "task_13_stale_binding_exact_head_ci": {
+      "head": "48cd75c25e6884e2e228cb3200ed872093077b45",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK13_STALE_ZONE_BINDING_TRUTH_20261025.json"
     }
   },
   "non_overlap": {
@@ -548,12 +560,11 @@
       23,
       24
     ],
-    "next_task": 13,
-    "next_task_title": "جرد وربط الأجهزة",
-    "next_expected_local_hour": 19,
-    "oldest_pending_task": 13,
+    "next_task": 14,
+    "next_task_title": "البث والتسجيل",
+    "next_expected_local_hour": 21,
+    "oldest_pending_task": 14,
     "pending_tasks": [
-      13,
       14,
       15,
       16,
@@ -573,10 +584,11 @@
       9,
       10,
       11,
-      12
+      12,
+      13
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits acceptance gates; task 12 moved to the tail after local-map measurement truth was bound to persisted calibration evidence.",
-    "current_candidate": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
+    "pending_reason": "Each queued task is code-evidenced but awaits acceptance gates; task 13 moved to the tail after stale device-zone placement truth was made explicit.",
+    "current_candidate": "48cd75c25e6884e2e228cb3200ed872093077b45",
     "displaced_rounds": [
       {
         "round": 4,
@@ -787,12 +799,6 @@
         "resume_condition": "Successful exact-head PostgreSQL replay receipt, independent PR review, authorized Meta callback/WABA/phone proof and one explicitly approved synthetic recipient/content."
       },
       {
-        "task": 13,
-        "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: direct ordinary-member escalation replay, dual front/transactional current-authority repair, and focused/YAML/exact-blob verification. PostgreSQL concurrency, physical device, exact-head CI/status and independent review are absent.",
-        "resume_condition": "Run the exact candidate PostgreSQL authority-downgrade concurrency case, capture one authorized physical device acceptance, obtain green exact-head CI and independent review, then pass task-24 controlled release gates."
-      },
-      {
         "task": 14,
         "status": "BLOCKED_POSTGRESQL_MINIO_SCHEDULED_PURGE_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Stale DELETING recovery and exact-token ownership pass 21 focused tests and seven exact-blob checks, but no PostgreSQL/MinIO crash receipt, scheduled purge execution, physical device, exact-head CI/status or independent review exists.",
@@ -899,6 +905,12 @@
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_PHYSICAL_SITE_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "The local map no longer labels missing or cross-scope AR/LiDAR calibration as measured. Exact GitHub bytes pass 9/9 source, 4/4 behavior, 4/4 TypeScript parse, JavaScript syntax and 4/4 blob checks; PostgreSQL, physical site/device, CI/review, upstream and deployment evidence remain absent.",
         "resume_condition": "Run exact-head Canonical CI and disposable PostgreSQL with valid/missing/copied sensor receipts, compare one authorized physical site/device map, obtain independent approval, restore the upstream and pass task-24 controlled release."
+      },
+      {
+        "task": 13,
+        "status": "BLOCKED_EXACT_HEAD_TYPECHECK_CI_REVIEW_POSTGRESQL_PHYSICAL_DEVICE_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
+        "reason": "Historical device-zone names can no longer be presented as current placement. Exact GitHub bytes pass 7/7 source/UI contracts, JavaScript syntax, YAML and 4/4 blob checks; PostgreSQL, TypeScript compiler, physical device, exact-head CI/status/review, upstream and deployment evidence remain absent.",
+        "resume_condition": "Run exact-head Canonical CI including TypeScript/build and the disposable PostgreSQL historical/current placement fixture, obtain independent review, capture one authorized physical device placement comparison, restore the upstream and pass task-24 controlled release gates."
       }
     ],
     "counts": {
@@ -1019,10 +1031,10 @@
       "task_number": 13,
       "local_hour": 20,
       "title": "جرد وربط الأجهزة",
-      "state": "PASS_CODE_SITE_DEVICE_TENANT_ADMIN_CURRENT_AUTHORITY_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "38b88b3fff685535cde37545d4ae534dc0f72f4c",
-      "finding": "A global admin with an ordinary or stale-downgraded tenant membership could mutate site/device inventory; all three writes now require elevated membership at the front gate and row-locked current database authority.",
-      "evidence": "docs/operations/evidence/HRB_TASK13_TENANT_ADMIN_AUTHORITY_20261024.json"
+      "state": "PASS_CODE_STALE_ZONE_BINDING_TRUTH_POSTGRESQL_TYPECHECK_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "48cd75c25e6884e2e228cb3200ed872093077b45",
+      "finding": "Historical device-zone bindings are no longer presented as current placement; zoneId remains for audit while zoneName is suppressed and CURRENT/STALE/UNMAPPED is explicit.",
+      "evidence": "docs/operations/evidence/HRB_TASK13_STALE_ZONE_BINDING_TRUTH_20261025.json"
     },
     {
       "task_number": 14,
@@ -1412,9 +1424,9 @@
       "physical_site_device": "NOT_RUN"
     }
   },
-  "status": "PASS_CODE_SITE_MAP_MEASUREMENT_TRUTH_CI_REVIEW_POSTGRESQL_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 13; return task 12 at the final acceptance position.",
-  "current_head": "eea78f520604fed53291464004511a5f4cec9a42",
+  "status": "BLOCKED_ACCEPTANCE_CODE_REPAIRED",
+  "next_action": "Proceed to task 14; return task 13 after exact-head CI/typecheck/build, disposable PostgreSQL, physical-device placement, review, upstream recovery and release evidence.",
+  "current_head": "01e2a1e8a0fb7a7399d483950c5a7acd4b59d126",
   "round_history": [
     {
       "round": 2,
@@ -2739,6 +2751,23 @@
       "candidate": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
       "evidence_commit": "eea78f520604fed53291464004511a5f4cec9a42",
       "recorded_at": "2026-10-25T18:18:00+03:00"
+    },
+    {
+      "round": 101,
+      "task": 13,
+      "scheduled_task": 13,
+      "started_from": "e3496d516acc153b3b951c8e1d5d3a7bfb9d3ceb",
+      "code_candidate": "48cd75c25e6884e2e228cb3200ed872093077b45",
+      "evidence_commit": "01e2a1e8a0fb7a7399d483950c5a7acd4b59d126",
+      "status": "PASS_CODE_STALE_ZONE_BINDING_TRUTH_POSTGRESQL_TYPECHECK_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK13_STALE_ZONE_BINDING_TRUTH_20261025.json",
+      "attempts": [
+        "Traced listDevices, current-session map projection and mounted Cameras display; reproduced stale zone name being presented as current.",
+        "Added deterministic latest-session projection plus CURRENT/STALE/UNMAPPED state while preserving historical zoneId for audit.",
+        "Corrected one stale source assertion, then passed 7/7 focused tests, JS syntax, YAML and 4/4 exact blobs; PostgreSQL and TypeScript compiler unavailable."
+      ],
+      "dependency": "Exact-head CI/typecheck/build, disposable PostgreSQL historical/current projection, independent review, authorized physical device placement, upstream recovery and task-24 release gates.",
+      "next_action": "Proceed to task 14; return task 13 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3225,6 +3254,11 @@
       "source_tests": "9/9",
       "behavior_tests": "4/4",
       "exact_blobs": "4/4"
+    },
+    "task_13_stale_zone_binding_truth": {
+      "file": "docs/operations/evidence/HRB_TASK13_STALE_ZONE_BINDING_TRUTH_20261025.json",
+      "commit": "01e2a1e8a0fb7a7399d483950c5a7acd4b59d126",
+      "candidate": "48cd75c25e6884e2e228cb3200ed872093077b45"
     }
   },
   "executionRounds": [
@@ -6256,6 +6290,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-25T18:18:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261025-T13-R6",
+      "round": 101,
+      "scheduled_task": 13,
+      "reason": "Device inventory exposed historical zone names as current placement although the local map classified those devices unmapped.",
+      "hypothesis": "Projecting zone names only through the deterministic latest site session and returning explicit binding state closes the truth gap without destroying audit history.",
+      "attempts": [
+        {
+          "layer": "direct route/UI trace",
+          "action": "Trace listDevices join, local map and Cameras label.",
+          "result": "Confirmed stale historical zone names were shown as current."
+        },
+        {
+          "layer": "bounded projection repair",
+          "action": "Join current zones through the latest-session CTE and add CURRENT/STALE/UNMAPPED plus operator wording.",
+          "result": "Historical zoneId remains auditable, its current name is suppressed, and current/unmapped behavior remains explicit."
+        },
+        {
+          "layer": "verification and gates",
+          "action": "Run focused tests, JS/YAML checks, exact blobs, candidate compare, CI/status/reviews and live public probes.",
+          "result": "7/7 and static checks passed; 4/4 blobs matched; PostgreSQL/type compiler/CI/review/device/upstream/deployment remain blocked."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/routers/siteOperations.ts",
+          "server/device-inventory.postgres.integration.test.ts",
+          "client/src/pages/monitoring/Cameras.tsx",
+          "scripts/verify-device-current-zone-registration.test.mjs"
+        ],
+        "summary": "Expose current placement truth without rewriting historical device bindings."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "48cd75c25e6884e2e228cb3200ed872093077b45",
+        "focused_tests": "7/7 Node source/UI contracts + JavaScript syntax + workflow YAML + 4/4 exact GitHub blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK13_STALE_ZONE_BINDING_TRUTH_20261025.json",
+        "evidence_commit": "01e2a1e8a0fb7a7399d483950c5a7acd4b59d126",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "postgresql": "Unavailable",
+        "typescript_compiler": "Unavailable",
+        "production": "Upstream remote connection failure on four public paths; not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_STALE_ZONE_BINDING_TRUTH_POSTGRESQL_TYPECHECK_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head CI/typecheck/build, disposable PostgreSQL historical/current projection, independent review, authorized physical device placement, upstream recovery and task-24 release gates.",
+      "next_action": "Proceed to task 14; return task 13 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-25T20:20:00+03:00"
     }
   ],
   "task_runs": [
@@ -10221,6 +10309,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-25T18:18:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261025-T13-R6",
+      "round": 101,
+      "scheduled_task": 13,
+      "reason": "Device inventory exposed historical zone names as current placement although the local map classified those devices unmapped.",
+      "hypothesis": "Projecting zone names only through the deterministic latest site session and returning explicit binding state closes the truth gap without destroying audit history.",
+      "attempts": [
+        {
+          "layer": "direct route/UI trace",
+          "action": "Trace listDevices join, local map and Cameras label.",
+          "result": "Confirmed stale historical zone names were shown as current."
+        },
+        {
+          "layer": "bounded projection repair",
+          "action": "Join current zones through the latest-session CTE and add CURRENT/STALE/UNMAPPED plus operator wording.",
+          "result": "Historical zoneId remains auditable, its current name is suppressed, and current/unmapped behavior remains explicit."
+        },
+        {
+          "layer": "verification and gates",
+          "action": "Run focused tests, JS/YAML checks, exact blobs, candidate compare, CI/status/reviews and live public probes.",
+          "result": "7/7 and static checks passed; 4/4 blobs matched; PostgreSQL/type compiler/CI/review/device/upstream/deployment remain blocked."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/routers/siteOperations.ts",
+          "server/device-inventory.postgres.integration.test.ts",
+          "client/src/pages/monitoring/Cameras.tsx",
+          "scripts/verify-device-current-zone-registration.test.mjs"
+        ],
+        "summary": "Expose current placement truth without rewriting historical device bindings."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "48cd75c25e6884e2e228cb3200ed872093077b45",
+        "focused_tests": "7/7 Node source/UI contracts + JavaScript syntax + workflow YAML + 4/4 exact GitHub blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK13_STALE_ZONE_BINDING_TRUTH_20261025.json",
+        "evidence_commit": "01e2a1e8a0fb7a7399d483950c5a7acd4b59d126",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "postgresql": "Unavailable",
+        "typescript_compiler": "Unavailable",
+        "production": "Upstream remote connection failure on four public paths; not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_STALE_ZONE_BINDING_TRUTH_POSTGRESQL_TYPECHECK_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head CI/typecheck/build, disposable PostgreSQL historical/current projection, independent review, authorized physical device placement, upstream recovery and task-24 release gates.",
+      "next_action": "Proceed to task 14; return task 13 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-25T20:20:00+03:00"
     }
   ],
   "workspace_lease_state": {

@@ -1,7 +1,7 @@
 {
   "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
   "request_id": "HRB-HOURLY-WORKORDERS-20261021-W07-SECTOR-GUIDANCE-METRICS",
-  "idempotency_key": "hrb-w07-sector-guidance-metrics-947d6bd0-20261025",
+  "idempotency_key": "hrb-w07-sector-guidance-metrics-086afd90-20261025",
   "checked_at": "2026-10-25T08:02:00Z",
   "change": "Added three bounded, source-routed sector guidance tracks with one message, one CTA, one first task and a four-level evidence ladder; added tenant/actor-scoped resumable first-task attempts with idempotent start/resume/error/complete operations, measured duration/errors/resume outcome and append-only PostgreSQL events under the existing sectorTemplateSetup namespace.",
   "source": {
@@ -9,7 +9,7 @@
     "pull_request": 79,
     "branch": "audit/phase1-prefill-idempotency-20261018",
     "base_sha": "97e1f2c110c19fb43f7cfd444a937b0fac3598bc",
-    "code_sha": "947d6bd0d004a161e93d2dfac329b9f6ffffaa3b",
+    "code_sha": "086afd90e61694e37f46d395a1d68136baa68b4e",
     "workflow": ".github/workflows/hrb-canonical-ci.yml",
     "migration": "drizzle/0074_sector_guidance_attempts.sql"
   },
@@ -46,7 +46,7 @@
     "github_exact_readback": "10/10 changed files PASS by blob SHA",
     "postgresql_cases_declared": 8,
     "postgresql_cases_executed": 0,
-    "actions_run": 40174996189,
+    "actions_run": 40175175687,
     "actions_result": "startup_failure",
     "actions_jobs": 0,
     "actions_check_runs": 0
@@ -68,7 +68,7 @@
     "deployed": false,
     "merged": false
   },
-  "blocker": "Exact-code GitHub Actions run 40174996189 ended startup_failure before creating any job or check run. The eight disposable PostgreSQL cases, tRPC runtime, TypeScript and build did not execute.",
-  "next_action": "Restore GitHub Actions job creation and rerun exact code SHA 947d6bd0d004a161e93d2dfac329b9f6ffffaa3b. Require the W07 replay/isolation/resume/error/completion/readback/immutability PostgreSQL receipt plus TypeScript and build before exposing measured guidance in the customer UI.",
+  "blocker": "Exact-code GitHub Actions run 40175175687 ended startup_failure before creating any job or check run. The eight disposable PostgreSQL cases, tRPC runtime, TypeScript and build did not execute.",
+  "next_action": "Restore GitHub Actions job creation and rerun exact code SHA 086afd90e61694e37f46d395a1d68136baa68b4e. Require the W07 replay/isolation/resume/error/completion/readback/immutability PostgreSQL receipt plus TypeScript and build before exposing measured guidance in the customer UI.",
   "customer_value": "Gives each target merchant one honest first action and preserves real completion, time, error and restart evidence without pretending that a store connector or product video already exists."
 }

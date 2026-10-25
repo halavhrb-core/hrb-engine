@@ -331,8 +331,8 @@ pnpm asset:inventory
 
 **Acceptance for this attempt:** three bounded tracks; one message/CTA/first task per track; fixed evidence ladder; e-commerce as a channel overlay; video remains a brief until a playable asset exists; tenant/actor isolation; replay-safe start/resume/error/complete; append-only evidence and readback metrics.
 
-**Result:** code head `947d6bd0d004a161e93d2dfac329b9f6ffffaa3b`; local pure/source contracts **20/20 PASS**; exact changed-file readback **10/10 PASS**. Eight live PostgreSQL cases are wired into the existing CI. No Salla/Zid/provider connection, video, order, invoice or inventory movement was created.
+**Result:** code head `086afd90e61694e37f46d395a1d68136baa68b4e`; local pure/source contracts **20/20 PASS**; exact changed-file readback **10/10 PASS**. Eight live PostgreSQL cases are wired into the existing CI. No Salla/Zid/provider connection, video, order, invoice or inventory movement was created.
 
-**Execution truth:** run [40174996189](https://github.com/halavhrb-core/hrb-engine/actions/runs/40174996189) ended `startup_failure` with **0 jobs and 0 check-runs**. PostgreSQL, tRPC runtime, TypeScript and build are declared but unexecuted.
+**Execution truth:** run [40175175687](https://github.com/halavhrb-core/hrb-engine/actions/runs/40175175687) ended `startup_failure` with **0 jobs and 0 check-runs**. PostgreSQL, tRPC runtime, TypeScript and build are declared but unexecuted.
 
-**Next:** restore Actions job creation and rerun exact SHA `947d6bd0d004a161e93d2dfac329b9f6ffffaa3b`; require the W07 PostgreSQL receipt plus TypeScript/build before customer UI exposure.
+**Next:** restore Actions job creation and rerun exact SHA `086afd90e61694e37f46d395a1d68136baa68b4e`; require the W07 PostgreSQL receipt plus TypeScript/build before customer UI exposure.

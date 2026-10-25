@@ -4876,7 +4876,7 @@
           "attempt_id": "W07-SECTOR-GUIDANCE-METRICS-97E1F2C1",
           "branch": "audit/phase1-prefill-idempotency-20261018",
           "base_sha": "97e1f2c110c19fb43f7cfd444a937b0fac3598bc",
-          "code_head": "947d6bd0d004a161e93d2dfac329b9f6ffffaa3b",
+          "code_head": "086afd90e61694e37f46d395a1d68136baa68b4e",
           "evidence": "docs/operations/evidence/HRB_W07_SECTOR_GUIDANCE_METRICS_20261025.json",
           "status": "SOURCE_GUIDANCE_AND_METRICS_CONTRACT_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BLOCKED",
           "result": {
@@ -4914,11 +4914,11 @@
             "github_actions_check_runs_created": 0
           },
           "blockers": [
-            "Exact-code Actions run 40174996189 ended startup_failure before job creation with zero jobs and zero check-runs.",
+            "Exact-code Actions run 40175175687 ended startup_failure before job creation with zero jobs and zero check-runs.",
             "No local PostgreSQL/container/dependency-installed runtime is available for the eight database cases, tRPC runtime, TypeScript or build.",
             "n8n project preference and table reads returned transient MCP -32603; duplicate-safe table insertion was not attempted."
           ],
-          "next_action": "Restore Actions job creation and rerun exact code SHA 947d6bd0d004a161e93d2dfac329b9f6ffffaa3b; require W07 PostgreSQL replay/isolation/resume/error/completion/readback/immutability plus TypeScript/build before customer UI exposure.",
+          "next_action": "Restore Actions job creation and rerun exact code SHA 086afd90e61694e37f46d395a1d68136baa68b4e; require W07 PostgreSQL replay/isolation/resume/error/completion/readback/immutability plus TypeScript/build before customer UI exposure.",
           "customer_value": "Gives each target merchant one honest first action and preserves real completion, time, error and restart evidence without pretending that a store connector or product video already exists.",
           "production_changed": false,
           "customer_data_used": false,
@@ -4926,11 +4926,11 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false,
-          "github_run_id": 40174996189,
-          "github_run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40174996189"
+          "github_run_id": 40175175687,
+          "github_run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40175175687"
         }
       ],
-      "next_action": "Restore GitHub Actions job creation and rerun exact code SHA 947d6bd0d004a161e93d2dfac329b9f6ffffaa3b; require W03 runtime, onboarding and W05/W06/W07 PostgreSQL, TypeScript and build receipts before UI/provider expansion."
+      "next_action": "Restore GitHub Actions job creation and rerun exact code SHA 086afd90e61694e37f46d395a1d68136baa68b4e; require W03 runtime, onboarding and W05/W06/W07 PostgreSQL, TypeScript and build receipts before UI/provider expansion."
     }
   ]
 }

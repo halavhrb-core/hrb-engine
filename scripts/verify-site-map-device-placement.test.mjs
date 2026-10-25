@@ -21,6 +21,18 @@ function between(source, start, end) {
   return source.slice(from, to);
 }
 
+test("map measurement truth requires the persisted calibration gate", () => {
+  assert.match(
+    model,
+    /import \{ isPersistedMeasurementCalibrationValid \} from "\.\/measurementAccuracy"/,
+  );
+  assert.match(model, /isPersistedMeasurementCalibrationValid\(/);
+  assert.match(model, /sessionId: zone\.sessionId/);
+  assert.match(model, /zoneId: zone\.zoneId/);
+  assert.match(router, /z\.audit_report AS "auditReport"/);
+  assert.match(router, /auditReport: row\.auditReport \?\? null/);
+});
+
 test("device projection preserves nullable zone identity", () => {
   assert.match(model, /zoneId: string \| null/);
   assert.match(router, /d\.zone_id AS "zoneId"/);

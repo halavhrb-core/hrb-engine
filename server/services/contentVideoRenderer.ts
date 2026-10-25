@@ -14,7 +14,8 @@ import { execFileSync } from "node:child_process";
 
 const JOB_KEY = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const ALLOWED_IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
-const RECEIPT_VERSION = 1;
+const ALLOWED_AUDIO_EXTENSIONS = new Set([".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg"]);
+const RECEIPT_VERSION = 2;
 
 export type ContentVideoScene = {
   imagePath: string;
@@ -26,13 +27,14 @@ export type ContentVideoRenderInput = {
   jobKey: string;
   scenes: ContentVideoScene[];
   secondsPerScene?: number;
+  narrationPath?: string;
   ffmpegPath?: string;
   ffprobePath?: string;
 };
 
 export type ContentVideoReceipt = {
   receiptVersion: number;
-  kind: "HRB_SYNTHETIC_LOCAL_VIDEO_RENDER";
+  kind: "HRB_LOCAL_VIDEO_RENDER";
   jobKey: string;
   requestSha256: string;
   videoSha256: string;
@@ -44,9 +46,23 @@ export type ContentVideoReceipt = {
     container: "mp4";
     durationSeconds: number;
     video: { codec: string; width: number; height: number; pixelFormat?: string };
-    audio: { codec: string; channels: number; sampleRate: number };
+    audio: {
+      codec: string;
+      channels: number;
+      sampleRate: number;
+      source: "authorized-local" | "synthetic-silence";
+      sourceRelativePath?: string;
+      sourceSha256?: string;
+    };
   };
   sources: Array<{ relativePath: string; sha256: string }>;
+  review: {
+    previewRelativePath: string;
+    previewSha256: string;
+    htmlRelativePath: string;
+    htmlSha256: string;
+    state: "AWAITING_OWNER_REVIEW";
+  };
   tools: { ffmpeg: string; ffprobe: string };
 };
 
@@ -163,6 +179,62 @@ function inspectVideo(ffprobePath: string, videoPath: string) {
   };
 }
 
+function inspectAudioSource(ffprobePath: string, audioPath: string): { codec: string; durationSeconds: number } {
+  let parsed: { streams?: Array<Record<string, unknown>>; format?: Record<string, unknown> };
+  try {
+    parsed = JSON.parse(
+      execFileSync(
+        ffprobePath,
+        ["-v", "error", "-show_entries", "format=duration:stream=codec_type,codec_name", "-of", "json", audioPath],
+        { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+      ),
+    );
+  } catch {
+    fail("CONTENT_VIDEO_NARRATION_PROBE_FAILED");
+  }
+  const audio = (parsed.streams ?? []).find(stream => stream.codec_type === "audio");
+  const durationSeconds = Number(parsed.format?.duration);
+  if (!audio || !audio.codec_name || !Number.isFinite(durationSeconds) || durationSeconds <= 0 || durationSeconds > 60) {
+    fail("CONTENT_VIDEO_NARRATION_STREAM_INVALID");
+  }
+  return { codec: String(audio.codec_name), durationSeconds };
+}
+
+function makeReviewHtml(input: {
+  jobKey: string;
+  durationSeconds: number;
+  sceneCount: number;
+  videoSha256: string;
+  previewSha256: string;
+  audioSource: "authorized-local" | "synthetic-silence";
+}): string {
+  const audioLabel = input.audioSource === "authorized-local" ? "تعليق صوتي محلي مأذون" : "مسار صامت اصطناعي";
+  return `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>مراجعة فيديو HRB</title>
+  <style>body{font-family:system-ui,sans-serif;background:#111827;color:#fff;max-width:760px;margin:auto;padding:24px}video{width:100%;max-height:70vh;background:#000}.state{color:#fde047;font-weight:700}code{overflow-wrap:anywhere}dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px}</style>
+</head>
+<body>
+  <h1>معاينة فيديو المنتج</h1>
+  <p class="state">بانتظار مراجعة المالك — غير منشور</p>
+  <video controls preload="metadata" poster="preview.jpg" src="video.mp4"></video>
+  <dl>
+    <dt>المهمة</dt><dd>${input.jobKey}</dd>
+    <dt>المشاهد</dt><dd>${input.sceneCount}</dd>
+    <dt>المدة</dt><dd>${input.durationSeconds.toFixed(3)} ثانية</dd>
+    <dt>الصوت</dt><dd>${audioLabel}</dd>
+    <dt>بصمة الفيديو</dt><dd><code>${input.videoSha256}</code></dd>
+    <dt>بصمة المعاينة</dt><dd><code>${input.previewSha256}</code></dd>
+  </dl>
+</body>
+</html>
+`;
+}
+
 function readExistingReceipt(receiptPath: string): ContentVideoReceipt {
   try {
     return JSON.parse(readFileSync(receiptPath, "utf8")) as ContentVideoReceipt;
@@ -201,15 +273,37 @@ export function renderLocalContentVideo(input: ContentVideoRenderInput): Content
     };
   });
 
+  const normalizedNarration = input.narrationPath
+    ? (() => {
+        const sourcePath = resolveInside(workspaceRoot, input.narrationPath!);
+        if (!statSync(sourcePath).isFile() || !ALLOWED_AUDIO_EXTENSIONS.has(path.extname(sourcePath).toLowerCase())) {
+          fail("CONTENT_VIDEO_NARRATION_TYPE_INVALID");
+        }
+        const probe = inspectAudioSource(ffprobePath, sourcePath);
+        return {
+          sourcePath,
+          relativePath: path.relative(workspaceRoot, sourcePath).split(path.sep).join("/"),
+          sha256: sha256Bytes(readFileSync(sourcePath)),
+          ...probe,
+        };
+      })()
+    : null;
+
   const requestSha256 = sha256Bytes(
     canonicalJson({
-      contract: "HRB_CONTENT_VIDEO_RENDER_V1",
+      contract: "HRB_CONTENT_VIDEO_RENDER_V2",
       height: 1280,
       scenes: normalizedScenes.map(scene => ({
         caption: scene.caption,
         relativePath: scene.relativePath,
         sha256: scene.sha256,
       })),
+      narration: normalizedNarration
+        ? {
+            relativePath: normalizedNarration.relativePath,
+            sha256: normalizedNarration.sha256,
+          }
+        : null,
       secondsPerScene,
       width: 720,
     }),
@@ -219,23 +313,39 @@ export function renderLocalContentVideo(input: ContentVideoRenderInput): Content
   const jobDirectory = path.join(outputRoot, input.jobKey);
   mkdirSync(jobDirectory, { recursive: true });
   const videoPath = path.join(jobDirectory, "video.mp4");
+  const previewPath = path.join(jobDirectory, "preview.jpg");
+  const reviewHtmlPath = path.join(jobDirectory, "review.html");
   const receiptPath = path.join(jobDirectory, "receipt.json");
 
   if (existsSync(receiptPath)) {
     const receipt = readExistingReceipt(receiptPath);
     if (receipt.requestSha256 !== requestSha256) fail("CONTENT_VIDEO_IDEMPOTENCY_CONFLICT");
-    if (!existsSync(videoPath) || sha256Bytes(readFileSync(videoPath)) !== receipt.videoSha256) {
+    if (
+      receipt.receiptVersion !== RECEIPT_VERSION ||
+      !existsSync(videoPath) ||
+      sha256Bytes(readFileSync(videoPath)) !== receipt.videoSha256 ||
+      !existsSync(previewPath) ||
+      sha256Bytes(readFileSync(previewPath)) !== receipt.review?.previewSha256 ||
+      !existsSync(reviewHtmlPath) ||
+      sha256Bytes(readFileSync(reviewHtmlPath)) !== receipt.review?.htmlSha256
+    ) {
       fail("CONTENT_VIDEO_RECEIPT_CORRUPT");
     }
     return { ...receipt, replayed: true };
   }
-  if (existsSync(videoPath)) fail("CONTENT_VIDEO_OUTPUT_WITHOUT_RECEIPT");
+  if (existsSync(videoPath) || existsSync(previewPath) || existsSync(reviewHtmlPath)) {
+    fail("CONTENT_VIDEO_OUTPUT_WITHOUT_RECEIPT");
+  }
 
   const token = `${process.pid}-${Date.now()}`;
   const temporaryVideoName = `video.${token}.tmp.mp4`;
+  const temporaryPreviewName = `preview.${token}.tmp.jpg`;
+  const temporaryReviewName = `review.${token}.tmp.html`;
   const temporaryReceiptName = `receipt.${token}.tmp.json`;
   const temporarySrtName = `captions.${token}.srt`;
   const temporaryVideoPath = path.join(jobDirectory, temporaryVideoName);
+  const temporaryPreviewPath = path.join(jobDirectory, temporaryPreviewName);
+  const temporaryReviewPath = path.join(jobDirectory, temporaryReviewName);
   const temporaryReceiptPath = path.join(jobDirectory, temporaryReceiptName);
   const temporarySrtPath = path.join(jobDirectory, temporarySrtName);
 
@@ -252,7 +362,12 @@ export function renderLocalContentVideo(input: ContentVideoRenderInput): Content
   for (const scene of normalizedScenes) {
     argumentsList.push("-loop", "1", "-t", String(secondsPerScene), "-i", scene.sourcePath);
   }
-  argumentsList.push("-f", "lavfi", "-t", String(secondsPerScene * normalizedScenes.length), "-i", "anullsrc=channel_layout=stereo:sample_rate=48000");
+  const totalDuration = secondsPerScene * normalizedScenes.length;
+  if (normalizedNarration) {
+    argumentsList.push("-i", normalizedNarration.sourcePath);
+  } else {
+    argumentsList.push("-f", "lavfi", "-t", String(totalDuration), "-i", "anullsrc=channel_layout=stereo:sample_rate=48000");
+  }
 
   const filters = normalizedScenes.map(
     (_scene, index) =>
@@ -263,6 +378,14 @@ export function renderLocalContentVideo(input: ContentVideoRenderInput): Content
   filters.push(
     `[base]subtitles=filename=${temporarySrtName}:force_style='FontName=DejaVu Sans,FontSize=28,PrimaryColour=&H00FFFFFF,OutlineColour=&H00111827,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=72'[video]`,
   );
+  const audioInputIndex = normalizedScenes.length;
+  if (normalizedNarration) {
+    filters.push(
+      `[${audioInputIndex}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,loudnorm=I=-16:LRA=11:TP=-1.5,aresample=48000,apad,atrim=duration=${totalDuration}[audio]`,
+    );
+  } else {
+    filters.push(`[${audioInputIndex}:a]atrim=duration=${totalDuration}[audio]`);
+  }
 
   argumentsList.push(
     "-filter_complex",
@@ -270,7 +393,7 @@ export function renderLocalContentVideo(input: ContentVideoRenderInput): Content
     "-map",
     "[video]",
     "-map",
-    `${normalizedScenes.length}:a`,
+    "[audio]",
     "-c:v",
     "libx264",
     "-preset",
@@ -296,12 +419,42 @@ export function renderLocalContentVideo(input: ContentVideoRenderInput): Content
       timeout: 120_000,
     });
     const inspection = inspectVideo(ffprobePath, temporaryVideoPath);
+    execFileSync(
+      ffmpegPath,
+      [
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-ss",
+        String(totalDuration / 2),
+        "-i",
+        temporaryVideoPath,
+        "-frames:v",
+        "1",
+        "-q:v",
+        "2",
+        temporaryPreviewPath,
+      ],
+      { cwd: jobDirectory, stdio: ["ignore", "pipe", "pipe"], timeout: 30_000 },
+    );
+    const videoSha256 = sha256Bytes(readFileSync(temporaryVideoPath));
+    const previewSha256 = sha256Bytes(readFileSync(temporaryPreviewPath));
+    const reviewHtml = makeReviewHtml({
+      jobKey: input.jobKey,
+      durationSeconds: inspection.durationSeconds,
+      sceneCount: normalizedScenes.length,
+      videoSha256,
+      previewSha256,
+      audioSource: normalizedNarration ? "authorized-local" : "synthetic-silence",
+    });
+    writeFileSync(temporaryReviewPath, reviewHtml, { encoding: "utf8", flag: "wx" });
     const receipt: ContentVideoReceipt = {
       receiptVersion: RECEIPT_VERSION,
-      kind: "HRB_SYNTHETIC_LOCAL_VIDEO_RENDER",
+      kind: "HRB_LOCAL_VIDEO_RENDER",
       jobKey: input.jobKey,
       requestSha256,
-      videoSha256: sha256Bytes(readFileSync(temporaryVideoPath)),
+      videoSha256,
       replayed: false,
       publishState: "NOT_PUBLISHED",
       output: {
@@ -309,12 +462,31 @@ export function renderLocalContentVideo(input: ContentVideoRenderInput): Content
         bytes: statSync(temporaryVideoPath).size,
         container: "mp4",
         ...inspection,
+        audio: {
+          ...inspection.audio,
+          source: normalizedNarration ? "authorized-local" : "synthetic-silence",
+          ...(normalizedNarration
+            ? {
+                sourceRelativePath: normalizedNarration.relativePath,
+                sourceSha256: normalizedNarration.sha256,
+              }
+            : {}),
+        },
       },
       sources: normalizedScenes.map(scene => ({ relativePath: scene.relativePath, sha256: scene.sha256 })),
+      review: {
+        previewRelativePath: path.relative(workspaceRoot, previewPath).split(path.sep).join("/"),
+        previewSha256,
+        htmlRelativePath: path.relative(workspaceRoot, reviewHtmlPath).split(path.sep).join("/"),
+        htmlSha256: sha256Bytes(reviewHtml),
+        state: "AWAITING_OWNER_REVIEW",
+      },
       tools: { ffmpeg: ffmpegVersion, ffprobe: ffprobeVersion },
     };
     writeFileSync(temporaryReceiptPath, `${JSON.stringify(receipt, null, 2)}\n`, { encoding: "utf8", flag: "wx" });
     renameSync(temporaryVideoPath, videoPath);
+    renameSync(temporaryPreviewPath, previewPath);
+    renameSync(temporaryReviewPath, reviewHtmlPath);
     renameSync(temporaryReceiptPath, receiptPath);
     return receipt;
   } catch (error) {
@@ -323,6 +495,8 @@ export function renderLocalContentVideo(input: ContentVideoRenderInput): Content
   } finally {
     rmSync(temporarySrtPath, { force: true });
     rmSync(temporaryVideoPath, { force: true });
+    rmSync(temporaryPreviewPath, { force: true });
+    rmSync(temporaryReviewPath, { force: true });
     rmSync(temporaryReceiptPath, { force: true });
   }
 }

@@ -3459,7 +3459,7 @@
       "round": 6,
       "scheduled_task": 16,
       "base_sha": "9f7a759f3e770b1eb4df2502e63d847875da56e2",
-      "lease_commit": "92f0a923cdafb3cff4e24e86db3b2c4dce95cbd3",
+      "lease_commit": "fa47a5ab06b93c206547637ee157406437925dd4",
       "updated_at": "2026-10-25T20:00:55.000Z",
       "heartbeat_at": "2026-10-25T20:00:55.000Z",
       "hypothesis": "Existing independent content pieces are not a durable pipeline; making stage order, dependencies, external-effect boundary and SLA executable first prevents duplicate work and false rendered-video claims.",
@@ -3511,10 +3511,10 @@
       ],
       "result": "Executable pipeline contract and complete backlog are saved; rendered video, runtime SLA, deployment and publication remain unclaimed.",
       "dependency": "Tasks 2,10,18,20,21,22,24; HRI-006; HRI-007",
-      "next_action": "Restore Actions job creation and run the existing CP-03 PostgreSQL gate plus local-video renderer, TypeScript and build on exact code SHA 92f0a923cdafb3cff4e24e86db3b2c4dce95cbd3; only after acceptance connect VIDEO_COMPOSE to durable leasing and owner review.",
+      "next_action": "Restore Actions job creation and run the existing CP-03 PostgreSQL gate plus local-video renderer, TypeScript and build on exact code SHA fa47a5ab06b93c206547637ee157406437925dd4; only after acceptance connect VIDEO_COMPOSE to durable leasing and owner review.",
       "production_changed": false,
       "real_data_writes": 0,
-      "candidate_sha": "92f0a923cdafb3cff4e24e86db3b2c4dce95cbd3",
+      "candidate_sha": "fa47a5ab06b93c206547637ee157406437925dd4",
       "continuations": [
         {
           "date": "2026-10-21",
@@ -3530,7 +3530,7 @@
           "attempt_id": "W05-LOCAL-VIDEO-RENDERER-9F7A759F",
           "branch": "audit/phase1-prefill-idempotency-20261018",
           "base_sha": "9f7a759f3e770b1eb4df2502e63d847875da56e2",
-          "code_head": "92f0a923cdafb3cff4e24e86db3b2c4dce95cbd3",
+          "code_head": "fa47a5ab06b93c206547637ee157406437925dd4",
           "evidence": "docs/operations/evidence/HRB_W05_LOCAL_VIDEO_RENDERER_20261025.json",
           "status": "SYNTHETIC_LOCAL_VIDEO_PASS_DURABLE_CONNECTION_AND_CI_BLOCKED",
           "result": {

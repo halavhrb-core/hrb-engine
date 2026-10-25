@@ -8,11 +8,11 @@
     "repository": "halavhrb-core/hrb-engine",
     "branch": "audit/phase1-prefill-idempotency-20261018",
     "base_sha": "9f7a759f3e770b1eb4df2502e63d847875da56e2",
-    "code_sha": "92f0a923cdafb3cff4e24e86db3b2c4dce95cbd3",
+    "code_sha": "fa47a5ab06b93c206547637ee157406437925dd4",
     "files": {
       "server/services/contentVideoRenderer.ts": "a861c14f857973eb729950bc79df4f7b70601464",
       "scripts/content-video-renderer.test.mjs": "c983b8303e1f300a43ac75a4b7c33c8f454e9ff5",
-      "package.json": "76d233ff26285e27c56a61c866ed2f2a3efaddca",
+      "package.json": "47b0a5bea01f8addb1bb861e7d44faa59230acd5",
       ".github/workflows/hrb-canonical-ci.yml": "0975984ac7b4b3361189648abb41053473105d10"
     },
     "github_readback": "PASS_4_OF_4"
@@ -72,7 +72,7 @@
     "Voice generation, product authorization, brand review, export approval and official channel publication remain outside this acceptance."
   ],
   "blocker": "GitHub Actions has repeatedly failed before job creation; the exact code SHA had no visible run or status at this check, and the CP-03 PostgreSQL acceptance remains unexecuted.",
-  "next_action": "Restore Actions job creation and run the existing CP-03 PostgreSQL gate plus the local-video renderer, TypeScript and build on exact code SHA 92f0a923cdafb3cff4e24e86db3b2c4dce95cbd3. Only after PostgreSQL acceptance connect VIDEO_COMPOSE to durable stage leasing and owner review.",
+  "next_action": "Restore Actions job creation and run the existing CP-03 PostgreSQL gate plus the local-video renderer, TypeScript and build on exact code SHA fa47a5ab06b93c206547637ee157406437925dd4. Only after PostgreSQL acceptance connect VIDEO_COMPOSE to durable stage leasing and owner review.",
   "customer_value": "Produces a real, locally verifiable review video with deterministic replay/conflict receipts while keeping customer assets, external providers and publication outside the unaccepted path.",
   "n8n": {
     "project_id": "Bu6E5yYlrn00VAR5",

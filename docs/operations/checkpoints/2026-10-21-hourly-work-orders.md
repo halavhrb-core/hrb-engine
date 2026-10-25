@@ -504,7 +504,7 @@ pnpm asset:inventory
 
 **Acceptance:** one to six workspace-confined images; Arabic subtitles; 720×1280 H.264/yuv420p plus AAC; ffprobe/readback and video/source/request SHA-256 receipt; atomic video/receipt save; identical replay without render; changed-request conflict; outside-workspace denial; no shell/network/provider/publish behavior; canonical CI command wiring without a second workflow.
 
-**Result:** code head `92f0a923cdafb3cff4e24e86db3b2c4dce95cbd3`; **2/2 tests PASS**. The generated disposable artifact is 4 seconds and 35,785 bytes, with video SHA-256 `82b827e2156c34c672c9d60f74fcbb31b63658094b018bbfb595ff3b8c9a78e7`; replay, conflict and path isolation passed. Exact GitHub source readback is **4/4 PASS**.
+**Result:** code head `fa47a5ab06b93c206547637ee157406437925dd4`; **2/2 tests PASS**. The generated disposable artifact is 4 seconds and 35,785 bytes, with video SHA-256 `82b827e2156c34c672c9d60f74fcbb31b63658094b018bbfb595ff3b8c9a78e7`; replay, conflict and path isolation passed. Exact GitHub source readback is **4/4 PASS**.
 
 **Execution truth:** this is synthetic local video evidence, not a customer product artifact, CP-03 worker execution, owner review, export or publication. The exact code SHA had zero visible Actions runs/statuses at check; PostgreSQL, frozen install, project TypeScript, build and browser review remain unexecuted. No customer data, provider, dependency, production write, merge or deploy occurred. n8n returned transient `-32603`; no row was inserted.
 

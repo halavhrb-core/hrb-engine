@@ -1,32 +1,31 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261025-T05-R5",
-  "idempotency_key": "hrb-24-task05-oauth-account-link-atomicity-20261025-r95",
-  "generated_at": "2026-10-25T10:06:00+03:00",
+  "task_id": "HRB-24-TASK-20261025-T06-R5",
+  "idempotency_key": "hrb-24-task06-express-current-membership-authorization-20261025-r96",
+  "generated_at": "2026-10-25T11:06:25+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 95,
-  "selected_task": 5,
-  "selected_local_hour": 9,
-  "objective": "Prevent a verified OAuth email fallback from replacing an existing provider binding or winning a concurrent account claim.",
-  "start_head": "853432ffd184b7e1839b7c64442febe58da953fd",
+  "round": 96,
+  "selected_task": 6,
+  "selected_local_hour": 10,
+  "objective": "Bind every Express RBAC decision and auth permission presentation to exactly one current active tenant membership instead of the global access-token role.",
+  "start_head": "69c04275fe9e8cbdb2bca09db915d6744e47e706",
   "live_observation": {
-    "observed_at": "2026-10-25T10:03:00+03:00",
+    "observed_at": "2026-10-25T11:03:00+03:00",
     "api_version_http": 503,
     "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
     "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
-    "actual_canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "canonical_aligned": "UNKNOWN_CURRENT_LAST_KNOWN_FALSE",
     "ready_http": 503,
     "ready": false,
     "release_identity": "UNKNOWN_CURRENT_LAST_KNOWN_DEGRADED",
     "database": "UNKNOWN_DURING_UPSTREAM_FAILURE",
-    "robots": "upstream connect error before headers",
-    "sitemap": "upstream connect error before headers",
+    "robots": "text/plain upstream connection failure before headers",
+    "sitemap": "text/plain upstream connection failure before headers",
     "attempts": [
-      "Direct browser probes of /ready, /api/version, /robots.txt and /sitemap.xml returned remote upstream connection failure.",
-      "Exact GitHub candidate bytes, Actions, statuses and reviews were inspected independently of production.",
-      "No HRB705 command, callback, deployment or customer/financial write was executed."
+      "Public lookup could not access the four URLs.",
+      "Direct cloud-browser probes of /ready, /api/version, /robots.txt and /sitemap.xml all returned text/plain upstream remote connection failure.",
+      "Exact GitHub candidate bytes, compare, Actions, statuses and reviews were verified independently; no HRB705 command, deployment or production/customer/financial write was executed."
     ],
     "transient_failure_not_used_as_acceptance": true
   },
@@ -125,7 +124,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "18345729e7e528a50333318e8d794613f5467740",
+    "pr_76_head_at_gate": "967f53d04495a38a3cc41633856f9526ec21a53e",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -138,7 +137,7 @@
     "task_4_exact_head_runs": 0,
     "task_5_candidate": "18345729e7e528a50333318e8d794613f5467740",
     "task_5_exact_head_runs": 0,
-    "task_6_candidate": "ecbf1b500cb331ce759b2e236565a70c1ef767ed",
+    "task_6_candidate": "967f53d04495a38a3cc41633856f9526ec21a53e",
     "task_6_exact_head_runs": 0,
     "task_10_multipart_candidate": "3a196340f8de40f7d08cab80411990d8d63a3455",
     "task_10_multipart_exact_head_runs": 0,
@@ -458,9 +457,9 @@
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261025T0955+03",
-    "acquired_commit": "5732bfa680acea1d0af446934b0027446e9ea201",
-    "expected_head": "72d972a9ccd2779ece7d74f223da7078ee1b5c2a",
+    "owner": "codex-hourly-orchestrator-20261025T1058+03",
+    "acquired_commit": "d6c078273140b017ebfe4530b851b507ea553a29",
+    "expected_head": "69c04275fe9e8cbdb2bca09db915d6744e47e706",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -509,12 +508,11 @@
       23,
       24
     ],
-    "next_task": 6,
-    "next_task_title": "tenant/RBAC والفروع",
-    "next_expected_local_hour": 10,
-    "oldest_pending_task": 6,
+    "next_task": 9,
+    "next_task_title": "الرمز والمسح الذكي",
+    "next_expected_local_hour": 11,
+    "oldest_pending_task": 9,
     "pending_tasks": [
-      6,
       9,
       10,
       11,
@@ -534,10 +532,11 @@
       2,
       3,
       4,
-      5
+      5,
+      6
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits acceptance gates; task 5 moved to the tail after fail-closed provider-link atomicity was verified on branch bytes.",
-    "current_candidate": "18345729e7e528a50333318e8d794613f5467740",
+    "pending_reason": "Each queued task is code-evidenced but awaits acceptance gates; task 6 moved to the tail after the Express RBAC membership boundary was fixed and exact branch bytes were verified.",
+    "current_candidate": "967f53d04495a38a3cc41633856f9526ec21a53e",
     "displaced_rounds": [
       {
         "round": 4,
@@ -748,12 +747,6 @@
         "resume_condition": "Successful exact-head PostgreSQL replay receipt, independent PR review, authorized Meta callback/WABA/phone proof and one explicitly approved synthetic recipient/content."
       },
       {
-        "task": 6,
-        "status": "BLOCKED_POSTGRESQL_TENANT_AB_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: exact pre-fix global-role bypass reproduction, central membership-backed repair including module presentation/route access, and a real Vitest runner correction plus exact GitHub source verification. No disposable PostgreSQL Tenant A/B run, exact-head Actions/status or independent review is available.",
-        "resume_condition": "Successful exact-head Tenant A/B PostgreSQL receipt, independent review and task-24 guarded release gates."
-      },
-      {
         "task": 9,
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_QR_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: exact pre-fix issuer-bypass reproduction, a shared-role gate that was correctly deemed insufficient against a downgrade race, and transactional current-authority locking with exact-source/syntax verification. PostgreSQL was not executed; seven cases collected and skipped because DATABASE_URL, psql, Docker and Podman are absent. Exact-head CI/status/reviews and physical QR acceptance are also absent.",
@@ -860,6 +853,12 @@
         "status": "BLOCKED_AUTHORIZED_MICROSOFT_CALLBACK_POSTGRESQL_CONCURRENCY_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Verified-email fallback can no longer replace another provider binding or mutate inactive accounts; the account claim is conditional and atomic. Focused/exact-byte tests pass, but no authorized Microsoft callback, PostgreSQL concurrency receipt, CI, review or recovered production exists.",
         "resume_condition": "Run an authorized configured-tenant Microsoft first-link and returning-link callback plus a disposable PostgreSQL double-callback race, obtain exact-head green CI and independent approval, recover public upstream, then pass task-24 controlled release."
+      },
+      {
+        "task": 6,
+        "status": "BLOCKED_POSTGRESQL_TENANT_AB_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: direct global-admin/ordinary-membership bypass reproduction, centralized current-membership repair across Express guards and auth presentation, and independent source/behavior/parse/exact-blob challenge. PostgreSQL Tenant A/B, exact-head CI/status, independent review, recovered upstream and deployment acceptance remain absent.",
+        "resume_condition": "Run the exact candidate against disposable PostgreSQL for Tenant A/B, duplicate membership and downgrade/revocation cases; obtain exact-head green CI and independent approval; restore the upstream; then pass task-24 guarded release gates."
       }
     ],
     "counts": {
@@ -919,9 +918,10 @@
       "task_number": 6,
       "local_hour": 13,
       "title": "العزل والصلاحيات",
-      "state": "PASS_CODE_POSTGRESQL_RECEIPT_CONTRACT_EXACT_HEAD_DB_AND_REVIEW_BLOCKED",
-      "resume_from": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
-      "evidence": "docs/operations/evidence/HRB_TASK06_TENANT_ISOLATION_RECEIPT_20261018.json"
+      "state": "PASS_CODE_EXPRESS_CURRENT_MEMBERSHIP_AUTHORIZATION_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "967f53d04495a38a3cc41633856f9526ec21a53e",
+      "evidence": "docs/operations/evidence/HRB_TASK06_EXPRESS_MEMBERSHIP_AUTHORIZATION_20261025.json",
+      "finding": "Express RBAC and permission presentation now require exactly one active current tenant membership and derive authority from its role; PostgreSQL Tenant A/B, CI, review, recovered upstream and deployment remain blocked."
     },
     {
       "task_number": 7,
@@ -1123,6 +1123,14 @@
       "candidate": "18345729e7e528a50333318e8d794613f5467740",
       "evidence": "docs/operations/evidence/HRB_TASK05_OAUTH_ACCOUNT_LINK_ATOMICITY_20261025.json",
       "recorded_at": "2026-10-25T10:06:00+03:00"
+    },
+    {
+      "task": 6,
+      "action": "express_current_membership_authorization",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "candidate": "967f53d04495a38a3cc41633856f9526ec21a53e",
+      "evidence": "docs/operations/evidence/HRB_TASK06_EXPRESS_MEMBERSHIP_AUTHORIZATION_20261025.json",
+      "recorded_at": "2026-10-25T11:06:25+03:00"
     }
   ],
   "test_results": {
@@ -1245,11 +1253,29 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Cross-provider replacement reproduced pre-fix; post-fix 16/16 tests, 2/2 syntax and four exact blobs pass. Microsoft callback, PostgreSQL race, CI, review, upstream recovery and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK05_OAUTH_ACCOUNT_LINK_ATOMICITY_20261025.json"
+    },
+    "task_6_express_current_membership_authorization": {
+      "pre_fix_bypass": "CONFIRMED: global admin token role received all modules without current membership authority",
+      "local_source_contract": "9/9 PASS",
+      "local_behavior": "4/4 PASS",
+      "typescript_parse": "6/6 PASS",
+      "exact_blobs": "8/8 MATCH",
+      "actual_postgresql": "NOT_RUN: DATABASE_URL, psql, Docker and Podman absent",
+      "exact_compare": {
+        "ahead_by": 8,
+        "behind_by": 0,
+        "changed_files": 8
+      },
+      "exact_candidate_gates": {
+        "workflow_runs": 0,
+        "statuses": 0,
+        "reviews": 0
+      }
     }
   },
-  "status": "PASS_CODE_OAUTH_ACCOUNT_LINK_ATOMICITY_CI_REVIEW_POSTGRESQL_CALLBACK_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 6; return task 5 at the final acceptance position.",
-  "current_head": "0b29a760a17df1531356446df3b4ab1a25c1009b",
+  "status": "PASS_CODE_EXPRESS_CURRENT_MEMBERSHIP_AUTHORIZATION_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 9; return task 6 at the final acceptance position.",
+  "current_head": "ac1fcbb403d6919492a507bc5a57db390926cd16",
   "round_history": [
     {
       "round": 2,
@@ -2534,6 +2560,14 @@
       "candidate": "18345729e7e528a50333318e8d794613f5467740",
       "evidence_commit": "0b29a760a17df1531356446df3b4ab1a25c1009b",
       "recorded_at": "2026-10-25T10:06:00+03:00"
+    },
+    {
+      "round": 96,
+      "task": 6,
+      "result": "PASS_CODE_EXPRESS_CURRENT_MEMBERSHIP_AUTHORIZATION_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "candidate": "967f53d04495a38a3cc41633856f9526ec21a53e",
+      "evidence_commit": "ac1fcbb403d6919492a507bc5a57db390926cd16",
+      "recorded_at": "2026-10-25T11:06:25+03:00"
     }
   ],
   "content_workstream": {
@@ -2844,6 +2878,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Pre-fix continuity without pre/post state digests passed; post-fix it fails. 19/19 tests, 2/2 syntax and two exact blobs pass; HRB705 restart, CI, review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK04_CATCH_UP_STATE_CONTINUITY_20261023.json"
+    },
+    "35": {
+      "test": "Task 6 Express current membership authorization",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Pre-fix global-admin/ordinary-membership bypass confirmed; post-fix 9/9 source, 4/4 behavior, 6/6 parse and eight exact blobs pass. PostgreSQL, CI, review, upstream and deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK06_EXPRESS_MEMBERSHIP_AUTHORIZATION_20261025.json"
     },
     "task_5_microsoft_tenant_binding": "docs/operations/evidence/HRB_TASK05_MICROSOFT_TENANT_BINDING_20261023.json",
     "task_6_tenant_admin_membership": "docs/operations/evidence/HRB_TASK06_TENANT_ADMIN_MEMBERSHIP_20261023.json",
@@ -5706,6 +5746,65 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-25T10:06:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261025-T06-R5",
+      "round": 96,
+      "scheduled_task": 6,
+      "reason": "The sibling Express RBAC path used the access token's global role and could grant all tenant modules or pass role guards without refreshing current tenant membership.",
+      "hypothesis": "Re-resolving exactly one active membership for every Express authorization decision and deriving the effective role from that membership closes stale-role and global-admin/ordinary-membership escalation.",
+      "attempts": [
+        {
+          "layer": "direct Express bypass reproduction",
+          "action": "Traced getUserPermissions, middleware, route guard and auth response callers.",
+          "result": "Confirmed global admin token role bypassed ordinary tenant membership."
+        },
+        {
+          "layer": "central current-membership repair",
+          "action": "Added active membership resolver and routed all Express module/role/presentation decisions through it.",
+          "result": "Missing, mismatched, duplicate or malformed membership fails closed; explicit platform scope is preserved."
+        },
+        {
+          "layer": "independent regression and immutable verification",
+          "action": "Ran source/behavior/parse tests, checked callers and matched all eight GitHub blobs; inspected CI/status/reviews and four public endpoints.",
+          "result": "9/9 source, 4/4 behavior, 6/6 parse and 8/8 exact blobs pass; zero CI/status/reviews; public upstream still fails before headers."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/auth/tenantAdminRole.ts",
+          "server/_core/tenantMembership.ts",
+          "server/auth/rbac.ts",
+          "server/auth/router.ts",
+          "server/auth/tenantAdminRole.test.ts",
+          "server/auth/router-security.test.ts",
+          "scripts/verify-tenant-rbac-boundaries.test.mjs",
+          "scripts/verify-tenant-rbac-membership-resolution.test.mjs"
+        ],
+        "summary": "Bind Express RBAC and permission presentation to the current active tenant membership, not the token global role."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "967f53d04495a38a3cc41633856f9526ec21a53e",
+        "focused_tests": "9/9 source contract + 4/4 behavior + 6/6 TypeScript parse; 8/8 exact blobs match",
+        "evidence_file": "docs/operations/evidence/HRB_TASK06_EXPRESS_MEMBERSHIP_AUTHORIZATION_20261025.json",
+        "evidence_commit": "ac1fcbb403d6919492a507bc5a57db390926cd16",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "actual_postgresql_tenant_ab": "NOT_RUN: DATABASE_URL, psql, Docker and Podman absent",
+        "production": "At 11:03 Riyadh all four public endpoints returned text/plain upstream remote connection failure; branch-only and not deployed.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_EXPRESS_CURRENT_MEMBERSHIP_AUTHORIZATION_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Disposable PostgreSQL Tenant A/B and downgrade/revocation receipt, exact-head green CI, independent review, recovered upstream and task-24 guarded release.",
+      "next_action": "Proceed to task 9; return task 6 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-25T11:06:25+03:00"
     }
   ],
   "task_runs": [
@@ -9372,6 +9471,65 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-25T10:06:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261025-T06-R5",
+      "round": 96,
+      "scheduled_task": 6,
+      "reason": "The sibling Express RBAC path used the access token's global role and could grant all tenant modules or pass role guards without refreshing current tenant membership.",
+      "hypothesis": "Re-resolving exactly one active membership for every Express authorization decision and deriving the effective role from that membership closes stale-role and global-admin/ordinary-membership escalation.",
+      "attempts": [
+        {
+          "layer": "direct Express bypass reproduction",
+          "action": "Traced getUserPermissions, middleware, route guard and auth response callers.",
+          "result": "Confirmed global admin token role bypassed ordinary tenant membership."
+        },
+        {
+          "layer": "central current-membership repair",
+          "action": "Added active membership resolver and routed all Express module/role/presentation decisions through it.",
+          "result": "Missing, mismatched, duplicate or malformed membership fails closed; explicit platform scope is preserved."
+        },
+        {
+          "layer": "independent regression and immutable verification",
+          "action": "Ran source/behavior/parse tests, checked callers and matched all eight GitHub blobs; inspected CI/status/reviews and four public endpoints.",
+          "result": "9/9 source, 4/4 behavior, 6/6 parse and 8/8 exact blobs pass; zero CI/status/reviews; public upstream still fails before headers."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/auth/tenantAdminRole.ts",
+          "server/_core/tenantMembership.ts",
+          "server/auth/rbac.ts",
+          "server/auth/router.ts",
+          "server/auth/tenantAdminRole.test.ts",
+          "server/auth/router-security.test.ts",
+          "scripts/verify-tenant-rbac-boundaries.test.mjs",
+          "scripts/verify-tenant-rbac-membership-resolution.test.mjs"
+        ],
+        "summary": "Bind Express RBAC and permission presentation to the current active tenant membership, not the token global role."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "967f53d04495a38a3cc41633856f9526ec21a53e",
+        "focused_tests": "9/9 source contract + 4/4 behavior + 6/6 TypeScript parse; 8/8 exact blobs match",
+        "evidence_file": "docs/operations/evidence/HRB_TASK06_EXPRESS_MEMBERSHIP_AUTHORIZATION_20261025.json",
+        "evidence_commit": "ac1fcbb403d6919492a507bc5a57db390926cd16",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "actual_postgresql_tenant_ab": "NOT_RUN: DATABASE_URL, psql, Docker and Podman absent",
+        "production": "At 11:03 Riyadh all four public endpoints returned text/plain upstream remote connection failure; branch-only and not deployed.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_EXPRESS_CURRENT_MEMBERSHIP_AUTHORIZATION_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Disposable PostgreSQL Tenant A/B and downgrade/revocation receipt, exact-head green CI, independent review, recovered upstream and task-24 guarded release.",
+      "next_action": "Proceed to task 9; return task 6 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-25T11:06:25+03:00"
     }
   ],
   "workspace_lease_state": {

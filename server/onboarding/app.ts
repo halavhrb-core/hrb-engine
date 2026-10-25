@@ -10,6 +10,7 @@ import { registerPasswordLoginRoutes } from "../_core/passwordLoginRoutes";
 import { registerSubscriptionSignupRoutes } from "../_core/subscriptionSignupRoutes";
 import { onboardingRouter } from "./router";
 import { onboardingSessionBoundary } from "./sessionBoundary";
+import { registerOnboardingJourneyTelemetry } from "./journeyTelemetryHttp";
 
 const restRoutes = new Set([
   "GET /api/auth/providers", "GET /api/auth/methods",
@@ -23,6 +24,7 @@ const restRoutes = new Set([
   "POST /api/auth/refresh", "POST /api/auth/logout",
   "GET /api/auth/sessions", "POST /api/auth/sessions/revoke",
   "POST /api/auth/logout-all",
+  "GET /api/onboarding/journey-events", "POST /api/onboarding/journey-events",
 ]);
 
 export function createOnboardingApp(sourceSha: string, publicOrigin?: string) {
@@ -60,6 +62,7 @@ export function createOnboardingApp(sourceSha: string, publicOrigin?: string) {
   registerPasswordLoginRoutes(app);
   registerSubscriptionSignupRoutes(app);
   app.use("/api/auth", authRouter);
+  registerOnboardingJourneyTelemetry(app);
   app.use("/api/trpc", createExpressMiddleware({ router: onboardingRouter, createContext }));
   app.use("/api", (_req, res) => res.status(404).json({ error: "NOT_FOUND" }));
   app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

@@ -1,13 +1,23 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261025T1557+03",
   "task_id": "HRB-24-TASK-20261025-T10-R6",
   "purpose": "Task 10 media upload session integrity and resumability closure",
   "expected_head": "1e44a84ef8c156ef20f389a5e26664221dc7f29e",
   "acquired_at": "2026-10-25T15:58:00+03:00",
-  "released_at": null,
+  "released_at": "2026-10-25T16:12:00+03:00",
   "expires_at": "2026-10-25T16:58:00+03:00",
-  "result": null,
+  "result": {
+    "outcome": "BLOCKED_ACCEPTANCE_CODE_REPAIRED",
+    "candidate": "111435d663719ff03f553b6d576e6f0f0c2747b8",
+    "evidence_commit": "d458a2d134573d51c2765e2507fff7c8a105015a",
+    "state_commit": "36d6c45b6f3dddb4fab6040bc4844c15326a8eea",
+    "next_task": 11,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0
+  },
   "recovery": null
 }

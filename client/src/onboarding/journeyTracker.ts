@@ -1,12 +1,13 @@
-type PageCode = "ONBOARDING_HOME" | "CAMERA_SCAN" | "SCAN_DRAFT" | "BUSINESS_IDENTITY" |
-  "OWNER_REVIEW" | "SESSION_SECURITY" | "STATUS_REVIEW";
-type EventType = "STARTED" | "BLOCKED" | "RESUMED" | "STOPPED" | "COMPLETED";
-type ReasonCode = "CAMERA_PERMISSION" | "CAMERA_UNAVAILABLE" | "SERVER_READBACK_ERROR" |
-  "SECTION_CHANGED" | "PAGE_HIDDEN";
-type PendingEvent = {
-  visitId: string; pageCode: PageCode; sequence: number;
-  eventType: EventType; reasonCode: ReasonCode | null;
-};
+import {
+  JOURNEY_OUTBOX_LIMIT,
+  JOURNEY_OUTBOX_STORAGE_KEY,
+  restoreJourneyOutbox,
+  serializeJourneyOutbox,
+  type JourneyEventType as EventType,
+  type JourneyPageCode as PageCode,
+  type JourneyPendingEvent as PendingEvent,
+  type JourneyReasonCode as ReasonCode,
+} from "./journeyOutbox";
 
 const headings = new Map<string, PageCode>([
   ["التسجيل بالكاميرا", "CAMERA_SCAN"],
@@ -19,10 +20,32 @@ const headings = new Map<string, PageCode>([
 const pageCodes = new Set<PageCode>(["ONBOARDING_HOME", ...headings.values()]);
 
 let active: { visitId: string; pageCode: PageCode; sequence: number; blocked: boolean } | null = null;
-const pending: PendingEvent[] = [];
+const pending: PendingEvent[] = (() => {
+  try { return restoreJourneyOutbox(window.sessionStorage.getItem(JOURNEY_OUTBOX_STORAGE_KEY)); }
+  catch { return []; }
+})();
+const durableVisits = new Set(pending.map(event => event.visitId));
 let pumping = false;
 let retryTimer: number | null = null;
 let retryAttempt = 0;
+
+function persistPending() {
+  try {
+    const durable = pending.filter(event => durableVisits.has(event.visitId) && event.sequence >= 2).slice(0, JOURNEY_OUTBOX_LIMIT);
+    if (durable.length) window.sessionStorage.setItem(JOURNEY_OUTBOX_STORAGE_KEY, serializeJourneyOutbox(durable));
+    else window.sessionStorage.removeItem(JOURNEY_OUTBOX_STORAGE_KEY);
+  } catch {
+    // Storage denial/quota never bypasses ordered in-memory delivery.
+  }
+}
+
+function discardVisit(visitId: string) {
+  for (let index = pending.length - 1; index >= 0; index--) {
+    if (pending[index].visitId === visitId) pending.splice(index, 1);
+  }
+  durableVisits.delete(visitId);
+  persistPending();
+}
 
 function scheduleRetry() {
   if (retryTimer !== null) return;
@@ -46,7 +69,9 @@ async function pump() {
         scheduleRetry(); return;
       }
       if (response.ok) {
-        pending.shift(); retryAttempt = 0;
+        const recorded = pending.shift();
+        if (recorded?.eventType === "STARTED") durableVisits.add(recorded.visitId);
+        persistPending(); retryAttempt = 0;
         document.dispatchEvent(new Event("hrb:onboarding-journey-recorded"));
         continue;
       }
@@ -54,12 +79,12 @@ async function pump() {
       // Other failures keep the exact head event so later sequences cannot pass it.
       if (response.status === 401) {
         const rejectedVisit = pending[0].visitId;
-        while (pending[0]?.visitId === rejectedVisit) pending.shift();
+        discardVisit(rejectedVisit);
         retryAttempt = 0; continue;
       }
       if (response.status === 400 || response.status === 409) {
         const rejectedVisit = pending[0].visitId;
-        while (pending[0]?.visitId === rejectedVisit) pending.shift();
+        discardVisit(rejectedVisit);
         retryAttempt = 0; continue;
       }
       scheduleRetry(); return;
@@ -75,6 +100,7 @@ function transmit(eventType: EventType, reasonCode: ReasonCode | null = null) {
     visitId: active.visitId, pageCode: active.pageCode,
     sequence: ++active.sequence, eventType, reasonCode,
   });
+  persistPending();
   void pump();
 }
 
@@ -129,3 +155,4 @@ const boot = new MutationObserver(() => {
   boot.disconnect(); start("ONBOARDING_HOME");
 });
 boot.observe(document.documentElement, { childList: true, subtree: true });
+void pump();

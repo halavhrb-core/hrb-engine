@@ -11,7 +11,7 @@
     "verify:onboarding-receipt": "node scripts/verify-onboarding-acceptance-receipt.mjs artifacts/onboarding-acceptance-result.json",
     "verify:onboarding-artifact": "node scripts/verify-onboarding-acceptance-manifest.mjs dist-onboarding/acceptance-manifest.json",
     "check:onboarding": "tsc -p tsconfig.onboarding.json --noEmit",
-    "test:onboarding": "node --experimental-strip-types --test scripts/onboarding-scan-draft.test.mjs scripts/onboarding-prefill-review.test.mjs scripts/onboarding-prefill-inventory.test.mjs scripts/onboarding-prefill-receipt.test.mjs && vitest run --config vitest.onboarding.config.ts",
+    "test:onboarding": "node --experimental-strip-types --test scripts/onboarding-scan-draft.test.mjs scripts/onboarding-prefill-review.test.mjs scripts/onboarding-prefill-inventory.test.mjs scripts/onboarding-prefill-receipt.test.mjs scripts/onboarding-journey-telemetry.test.mjs scripts/onboarding-journey-outbox.test.mjs && vitest run --config vitest.onboarding.config.ts",
     "dev": "NODE_ENV=development tsx watch server/_core/index.ts",
     "build": "vite build && esbuild server/_core/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist && node scripts/build-smart-edge.mjs",
     "start": "NODE_ENV=production node dist/index.js",

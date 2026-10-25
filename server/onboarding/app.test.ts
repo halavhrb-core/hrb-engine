@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Server } from "node:http";
 import { createOnboardingApp } from "./app";
+import { COOKIE_NAME, REFRESH_COOKIE_NAME } from "../../shared/const";
+import { ONBOARDING_REFRESH_COOKIE_NAME, ONBOARDING_SESSION_COOKIE_NAME } from "./sessionBoundary";
 
 describe("isolated onboarding HTTP surface (no database substitute)", () => {
   let server: Server;
@@ -40,11 +42,28 @@ describe("isolated onboarding HTTP surface (no database substitute)", () => {
     const response = await fetch(`${origin}/api/trpc/businessOnboarding.journey`);
     expect(response.status).toBe(401);
   });
-  it("does not accept bearer or client-supplied tenancy as a browser session", async () => {
+  it("does not accept bearer, platform cookies or client-supplied tenancy as an onboarding session", async () => {
     const response = await fetch(`${origin}/api/trpc/businessOnboarding.journey`, {
-      headers: { authorization: "Bearer synthetic-forged-session", "x-tenant-id": "another-tenant" },
+      headers: {
+        authorization: "Bearer synthetic-forged-session",
+        cookie: `${COOKIE_NAME}=production-session; ${REFRESH_COOKIE_NAME}=production-refresh`,
+        "x-tenant-id": "another-tenant",
+      },
     });
     expect(response.status).toBe(401);
+  });
+  it("clears only isolated access and refresh cookie names", async () => {
+    const response = await fetch(`${origin}/api/auth/logout`, {
+      method: "POST",
+      headers: { cookie: `${COOKIE_NAME}=production-session; ${REFRESH_COOKIE_NAME}=production-refresh` },
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true });
+    const setCookies = response.headers.getSetCookie();
+    expect(setCookies.some(cookie => cookie.startsWith(`${ONBOARDING_SESSION_COOKIE_NAME}=`))).toBe(true);
+    expect(setCookies.some(cookie => cookie.startsWith(`${ONBOARDING_REFRESH_COOKIE_NAME}=`))).toBe(true);
+    expect(setCookies.some(cookie => cookie.startsWith(`${COOKIE_NAME}=`))).toBe(false);
+    expect(setCookies.some(cookie => cookie.startsWith(`${REFRESH_COOKIE_NAME}=`))).toBe(false);
   });
   it("denies cross-origin writes before invoking registration", async () => {
     const response = await fetch(`${origin}/api/auth/subscription/start`, {

@@ -1,7 +1,9 @@
 import { parse as parseCookieHeader, serialize as serializeCookie } from "cookie";
 import type { CookieOptions, NextFunction, Request, Response } from "express";
+import { REFRESH_COOKIE_NAME } from "../../shared/const.ts";
 
 export const ONBOARDING_SESSION_COOKIE_NAME = "hrb_onboarding_session";
+export const ONBOARDING_REFRESH_COOKIE_NAME = "hrb_onboarding_refresh_token";
 export const ONBOARDING_SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000;
 
 export function isolateOnboardingCookieHeader(
@@ -10,9 +12,13 @@ export function isolateOnboardingCookieHeader(
 ): string | undefined {
   const cookies = parseCookieHeader(cookieHeader ?? "");
   const onboardingSession = cookies[ONBOARDING_SESSION_COOKIE_NAME];
+  const onboardingRefresh = cookies[ONBOARDING_REFRESH_COOKIE_NAME];
   delete cookies[platformCookieName];
+  delete cookies[REFRESH_COOKIE_NAME];
   delete cookies[ONBOARDING_SESSION_COOKIE_NAME];
+  delete cookies[ONBOARDING_REFRESH_COOKIE_NAME];
   if (onboardingSession) cookies[platformCookieName] = onboardingSession;
+  if (onboardingRefresh) cookies[REFRESH_COOKIE_NAME] = onboardingRefresh;
   const isolated = Object.entries(cookies)
     .flatMap(([name, value]) => typeof value === "string" ? [serializeCookie(name, value)] : [])
     .join("; ");
@@ -20,7 +26,9 @@ export function isolateOnboardingCookieHeader(
 }
 
 export function onboardingResponseCookieName(name: string, platformCookieName: string): string {
-  return name === platformCookieName ? ONBOARDING_SESSION_COOKIE_NAME : name;
+  if (name === platformCookieName) return ONBOARDING_SESSION_COOKIE_NAME;
+  if (name === REFRESH_COOKIE_NAME) return ONBOARDING_REFRESH_COOKIE_NAME;
+  return name;
 }
 
 export function onboardingResponseCookieOptions(
@@ -28,15 +36,16 @@ export function onboardingResponseCookieOptions(
   platformCookieName: string,
   options: CookieOptions | undefined,
 ): CookieOptions | undefined {
-  if (name !== platformCookieName) return options;
+  if (name !== platformCookieName && name !== REFRESH_COOKIE_NAME) return options;
   const requested = typeof options?.maxAge === "number" ? options.maxAge : ONBOARDING_SESSION_MAX_AGE_MS;
   return { ...options, maxAge: Math.min(requested, ONBOARDING_SESSION_MAX_AGE_MS) };
 }
 
 /**
- * Reuses the canonical authentication implementation while isolating the
- * preview's browser-session namespace. OAuth state cookies are preserved, but
- * platform sessions and bearer tokens cannot enter the onboarding surface.
+ * Reuses the canonical authentication implementation while isolating both the
+ * preview access and refresh credentials. OAuth state cookies are preserved,
+ * but platform sessions, platform refresh tokens and bearer tokens cannot
+ * enter the onboarding surface.
  */
 export function onboardingSessionBoundary(platformCookieName: string) {
   return (req: Request, res: Response, next: NextFunction) => {
@@ -44,11 +53,17 @@ export function onboardingSessionBoundary(platformCookieName: string) {
     req.headers.cookie = isolateOnboardingCookieHeader(req.headers.cookie, platformCookieName);
 
     const onboardingSession = req.cookies?.[ONBOARDING_SESSION_COOKIE_NAME];
+    const onboardingRefresh = req.cookies?.[ONBOARDING_REFRESH_COOKIE_NAME];
     if (req.cookies) {
       delete req.cookies[platformCookieName];
+      delete req.cookies[REFRESH_COOKIE_NAME];
       delete req.cookies[ONBOARDING_SESSION_COOKIE_NAME];
+      delete req.cookies[ONBOARDING_REFRESH_COOKIE_NAME];
       if (typeof onboardingSession === "string" && onboardingSession) {
         req.cookies[platformCookieName] = onboardingSession;
+      }
+      if (typeof onboardingRefresh === "string" && onboardingRefresh) {
+        req.cookies[REFRESH_COOKIE_NAME] = onboardingRefresh;
       }
     }
 

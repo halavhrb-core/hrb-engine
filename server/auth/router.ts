@@ -19,7 +19,7 @@ import {
 import { googleOAuth, microsoftOAuth, appleOAuth } from "./oauth-adapters";
 import { checkRouteAccess, getUserPermissions } from "./rbac";
 import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "./platformOwner";
-import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
+import { COOKIE_NAME, ONE_YEAR_MS, REFRESH_COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "../_core/cookies";
 import { sdk } from "../_core/sdk";
 
@@ -29,7 +29,6 @@ function getIp(req: Request): string {
   return req.ip || req.socket.remoteAddress || "";
 }
 
-const REFRESH_COOKIE_NAME = "hrb_refresh_token";
 const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 function isSecureRequest(req: Request): boolean {

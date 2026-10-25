@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261025-T09-R6",
+  "generated_at": "2026-10-25T12:07:52+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "dc52fe599adcfc263007196d18cbdeba536e9a59",
+  "lock_acquired_commit": "47a5fef2bc0da538fb0ffdee122c2bc030aa7571",
+  "code_candidate": "6324c57b179501c53d0ff54003ce18c52e81a035",
+  "objective": "Keep Smart Capture QR bearer tokens out of HTTP request targets and scrub legacy query tokens before redemption while preserving signed-in same-tenant redemption.",
+  "finding": {
+    "severity": "medium",
+    "status": "FIXED_ON_BRANCH_ACCEPTANCE_BLOCKED",
+    "path": "issueInvite returned /smart-capture?invite=<bearer>; SmartCapturePage removed the query only after a successful async redemption.",
+    "impact": "The one-time bearer was transmitted in the page request and could remain in address/history or request logging until redemption succeeded."
+  },
+  "security_invariant": "New QR bearer tokens must use the URL fragment, which is not sent in HTTP requests. Both fragment and legacy query forms must be removed from the visible URL before the redemption mutation starts.",
+  "legitimate_behavior": [
+    "A signed-in same-tenant member can redeem a new fragment invite.",
+    "Existing query-form invite links remain redeemable.",
+    "Unrelated query parameters and ordinary anchors are preserved.",
+    "Malformed token material is scrubbed and remains rejected server-side."
+  ],
+  "attempts": [
+    {
+      "layer": "source-to-sink and compatibility trace",
+      "hypothesis": "The query-form bearer enters the HTTP request and delayed cleanup leaves it exposed until successful redemption.",
+      "action": "Traced issueInvite.qrPath through QRCode.toDataURL to SmartCapturePage parsing, history cleanup and redeemInvite.",
+      "result": "CONFIRMED: issuer used ?invite= and cleanup was inside the success continuation."
+    },
+    {
+      "layer": "minimal shared URL boundary",
+      "hypothesis": "Fragment issuance plus a shared extract-and-scrub helper can protect new links without breaking existing query links.",
+      "action": "Added extractAndScrubSmartCaptureInviteUrl; new links use #invite=; useLayoutEffect scrubs both forms before the redemption effect.",
+      "result": "PASS: fragment tokens do not enter the HTTP request target; legacy links, unrelated parameters and anchors remain supported."
+    },
+    {
+      "layer": "bypass/regression and immutable verification",
+      "hypothesis": "Dual representations, malformed input, unrelated anchors, source wiring or test syntax may leave a bypass or regression.",
+      "action": "Tested fragment/query coexistence, legacy cleanup, malformed values and anchors; compared all six GitHub blobs; parsed four executable modules.",
+      "result": "PASS after one correction: exact syntax parsing caught an over-escaped regex in the source contract; it was replaced by literal comparisons and all gates reran."
+    }
+  ],
+  "corrected_attempts": [
+    {
+      "issue": "The first page update used a stale/wrong blob SHA and GitHub rejected it with 409.",
+      "correction": "Retried once with the exact current page blob d09f4c7ddf7bf664d5a9962ae1f28685f4beb83a.",
+      "result": "UPDATE_ACCEPTED_NO_CONTENT_OVERWRITE"
+    },
+    {
+      "issue": "The first source-contract regex was over-escaped and failed syntax parsing.",
+      "correction": "Replaced it with literal includes/equality assertions and reran exact-byte syntax verification.",
+      "result": "4/4 executable modules parse"
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "client/src/lib/smartCaptureInviteUrl.ts",
+      "blob_sha": "92d45653c794e7062d272767568840cbc3471f8a",
+      "exact_match": true
+    },
+    {
+      "path": "scripts/verify-smart-capture-invite-url.test.mjs",
+      "blob_sha": "0210527819bb4d840a91808fe00499b14ccaeac2",
+      "exact_match": true
+    },
+    {
+      "path": "server/routers/smartCapture.ts",
+      "blob_sha": "6ee68c805aadb6c69f085cfbfb25d5dc1abff7a1",
+      "exact_match": true
+    },
+    {
+      "path": "client/src/pages/SmartCapturePage.tsx",
+      "blob_sha": "1dcee333a51f19d208cb19d1884941b7ef6abd0a",
+      "exact_match": true
+    },
+    {
+      "path": "scripts/verify-smart-capture-purpose.test.mjs",
+      "blob_sha": "e04f2f877e3993e37e157a477b5131a0dbfa0451",
+      "exact_match": true
+    },
+    {
+      "path": ".github/workflows/hrb-canonical-ci.yml",
+      "blob_sha": "2c4d3fb3afe1dd60b36089518084b46abd72e416",
+      "exact_match": true
+    }
+  ],
+  "validation": {
+    "behavior": {
+      "command": "node --experimental-strip-types --test scripts/verify-smart-capture-invite-url.test.mjs",
+      "result": "PASS",
+      "cases": "5/5"
+    },
+    "source_contract": {
+      "result": "PASS",
+      "cases": "12/12"
+    },
+    "syntax": {
+      "command": "stripTypeScriptTypes + vm.SourceTextModule",
+      "result": "PASS",
+      "cases": "4/4"
+    },
+    "exact_github_bytes": {
+      "result": "PASS",
+      "cases": "6/6"
+    },
+    "full_typescript_build": {
+      "result": "BLOCKED",
+      "reason": "Repository dependencies are not installed in the isolated runtime; exact-head Canonical CI has not run."
+    },
+    "postgresql": {
+      "result": "NOT_REQUIRED_FOR_URL_HELPER_AND_BLOCKED_FOR_END_TO_END",
+      "reason": "DATABASE_URL, psql, Docker and Podman are absent."
+    },
+    "physical_qr": {
+      "result": "BLOCKED",
+      "reason": "No authorized signed-in physical-device redemption was performed."
+    }
+  },
+  "github_gate": {
+    "compare_from_lock": {
+      "status": "ahead",
+      "ahead_by": 7,
+      "behind_by": 0,
+      "commits": 7,
+      "files": 6
+    },
+    "exact_head_workflow_runs": 0,
+    "exact_head_statuses": 0,
+    "pull_request_reviews": 0,
+    "draft": true,
+    "mergeable": false
+  },
+  "live_observation": {
+    "observed_at": "2026-10-25T12:06:00+03:00",
+    "endpoints": [
+      {
+        "url": "https://hrb.it.com/ready",
+        "content_type": "text/plain",
+        "body": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      },
+      {
+        "url": "https://hrb.it.com/api/version",
+        "content_type": "text/plain",
+        "body": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      },
+      {
+        "url": "https://hrb.it.com/robots.txt",
+        "content_type": "text/plain",
+        "body": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      },
+      {
+        "url": "https://hrb.it.com/sitemap.xml",
+        "content_type": "text/plain",
+        "body": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      }
+    ],
+    "accepted_as_release_evidence": false
+  },
+  "safety": {
+    "branch_only": true,
+    "production_deploy": false,
+    "main_merge": false,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps": "DEFERRED"
+  },
+  "blockers": [
+    "Exact-head Canonical CI including TypeScript/build and URL confidentiality test",
+    "Independent PR review",
+    "Authorized signed-in physical QR redemption/replay/revocation receipt",
+    "Recovered production upstream and task-24 guarded deployment acceptance"
+  ],
+  "next_task": 10,
+  "outcome": "BLOCKED_ACCEPTANCE_CODE_REPAIRED"
+}

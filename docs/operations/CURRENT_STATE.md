@@ -1,3 +1,13 @@
+## W03 resumable onboarding journey telemetry — 2026-10-25
+
+PR79 code head `9e6d62a47590ce5da40d4a7ade7a65520f14a1d9` adds a real browser-to-PostgreSQL telemetry path inside the isolated registration surface. Seven fixed page codes cover the onboarding home, camera scan, scan draft, business identity, owner review, session security and status review. The browser records explicit start, block, resume and stop events; the server supplies timestamps and computes terminal and blocked durations. Active or still-blocked durations remain null rather than becoming zero.
+
+Writes require the verified server-backed tenant administrator. Tenant and actor are derived from the session, not request input. Every visit is serialized with a tenant-scoped PostgreSQL advisory transaction lock; an exact sequence replay returns the original receipt while changed payloads, sequence gaps, cross-actor/page reuse and invalid transitions fail closed. The existing append-only `business_onboarding_audit_log` is reused; no table, database or dependency was added. Readback is limited to the signed-in actor and tenant.
+
+Privacy boundaries are explicit: no raw URL, IP address, user-agent or free-text delay reason is stored or returned. Only fixed page/event/reason codes and server timestamps enter the audit detail. Local dependency-free contracts passed **15/15** on Node v24.22.1, and exact GitHub readback matched **6/6** changed files. PostgreSQL/HTTP, TypeScript, build and browser acceptance remain unexecuted because the exact code head has no Actions run or commit status.
+
+No customer data was used in this attempt; no provider, production write, merge or deployment occurred. Evidence: `docs/operations/evidence/HRB_W03_ONBOARDING_JOURNEY_TELEMETRY_20261025.json`. n8n preference access returned transient MCP `-32603`; no row was inserted. Next: run the exact SHA in canonical CI and require unauthenticated denial, tenant/actor isolation, concurrent replay, conflict, null-open-duration and terminal/block-duration PostgreSQL receipts plus TypeScript/build before calling the tracker accepted.
+
 ## W03 active-device session inventory and one-device revocation — 2026-10-25
 
 PR79 code head `7ba57fc266ad217bfbdf25b62b0d5bc0c0acc45f` adds an end-to-end session-management path to the isolated registration UI. The authenticated owner can read only active, unexpired sessions belonging to the verified user and tenant, see which record is the current signed session, and revoke one exact session without dropping every device. A current-session revocation clears the browser credentials only after the PostgreSQL update and immutable `session_revoked_by_owner` audit commit. Missing, expired, already-revoked and foreign-user targets return no successful receipt.

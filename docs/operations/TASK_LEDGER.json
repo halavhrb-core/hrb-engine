@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-25T14:03:15.000Z",
+  "updated_at": "2026-10-25T15:12:36.863Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3658,8 +3658,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "W03_SESSION_DEVICE_MANAGEMENT_SOURCE_READY_ACCEPTANCE_BLOCKED",
-      "updated_at": "2026-10-25T14:03:15.000Z",
+      "status": "W03_ONBOARDING_JOURNEY_TELEMETRY_SOURCE_READY_ACCEPTANCE_BLOCKED",
+      "updated_at": "2026-10-25T15:12:36.863Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3672,7 +3672,8 @@
         "Serialized refresh rotation with a PostgreSQL row lock and one bounded deterministic successor for concurrent retries",
         "Made all-device logout fail closed and return an exact newly-revoked session count",
         "Bound concurrent refresh retry recovery to the originating network/browser context and revoke the full chain on different-context predecessor replay",
-        "Added privacy-preserving active-device session inventory and exact one-session revocation with user/tenant isolation, immutable audit and UI readback"
+        "Added privacy-preserving active-device session inventory and exact one-session revocation with user/tenant isolation, immutable audit and UI readback",
+        "Added privacy-preserving browser-to-PostgreSQL onboarding journey telemetry with fixed page/event/reason codes, server timestamps, resumable sequence receipts and actor/tenant readback"
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3698,7 +3699,8 @@
         "docs/operations/evidence/HRB_W03_REVOCABLE_BROWSER_SESSIONS_20261025.json",
         "docs/operations/evidence/HRB_W03_ATOMIC_SESSION_ROTATION_20261025.json",
         "docs/operations/evidence/HRB_W03_REFRESH_CONTEXT_BINDING_20261025.json",
-        "docs/operations/evidence/HRB_W03_SESSION_DEVICE_MANAGEMENT_20261025.json"
+        "docs/operations/evidence/HRB_W03_SESSION_DEVICE_MANAGEMENT_20261025.json",
+        "docs/operations/evidence/HRB_W03_ONBOARDING_JOURNEY_TELEMETRY_20261025.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -5194,10 +5196,63 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false
+        },
+        {
+          "checked_at": "2026-10-25T15:12:36.863Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-ONBOARDING-JOURNEY-TELEMETRY",
+          "idempotency_key": "hrb-w03-onboarding-journey-telemetry-9e6d62a4-20261025",
+          "work_order": "W03",
+          "attempt_id": "W03-ONBOARDING-JOURNEY-TELEMETRY-C699E0F7",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "c699e0f7a8bc71b1a32ddfad4b9813ae1ad40b61",
+          "code_head": "9e6d62a47590ce5da40d4a7ade7a65520f14a1d9",
+          "evidence": "docs/operations/evidence/HRB_W03_ONBOARDING_JOURNEY_TELEMETRY_20261025.json",
+          "status": "SOURCE_JOURNEY_TELEMETRY_CONTRACT_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BLOCKED",
+          "result": {
+            "page_codes": 7,
+            "event_types": [
+              "STARTED",
+              "HEARTBEAT",
+              "BLOCKED",
+              "RESUMED",
+              "STOPPED",
+              "COMPLETED"
+            ],
+            "fixed_reason_codes": 8,
+            "raw_urls_stored": false,
+            "free_text_reasons_stored": false,
+            "raw_ip_stored_by_telemetry": false,
+            "raw_user_agent_stored_by_telemetry": false,
+            "tenant_actor_scope_from_verified_session": true,
+            "transaction_advisory_lock": true,
+            "exact_sequence_replay": true,
+            "missing_duration_coerced_to_zero": false,
+            "local_contracts": "15/15 PASS",
+            "github_exact_readback": "6/6 PASS",
+            "postgresql_http_cases_executed": 0,
+            "typescript_executed": false,
+            "build_executed": false,
+            "actions_runs_observed": 0,
+            "commit_statuses_observed": 0
+          },
+          "blockers": [
+            "No GitHub Actions run or commit status was associated with exact code SHA 9e6d62a47590ce5da40d4a7ade7a65520f14a1d9 at the recorded check.",
+            "The browser-to-HTTP-to-PostgreSQL path, concurrent replay/isolation cases, TypeScript and build remain unexecuted.",
+            "n8n project preference access returned transient MCP -32603; duplicate-safe insertion was not attempted."
+          ],
+          "next_action": "Execute exact code SHA 9e6d62a47590ce5da40d4a7ade7a65520f14a1d9 in canonical CI; require authenticated write/readback, two-tenant isolation, concurrent replay/conflict, null open durations, terminal/block duration, TypeScript and build receipts.",
+          "customer_value": "Shows where an onboarding owner started, paused or stopped and how long completed visits took, while storing only fixed operational codes rather than URLs, network identifiers or free-text reasons.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "external_provider_calls_executed": false,
+          "dependencies_changed": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Execute exact code SHA 7ba57fc266ad217bfbdf25b62b0d5bc0c0acc45f in canonical CI; require individual-session list/revoke isolation, all earlier session cases, full onboarding PostgreSQL, TypeScript and build receipts.",
-      "code_head": "7ba57fc266ad217bfbdf25b62b0d5bc0c0acc45f"
+      "next_action": "Execute exact code SHA 9e6d62a47590ce5da40d4a7ade7a65520f14a1d9 in canonical CI; require journey telemetry PostgreSQL/HTTP isolation and replay receipts plus all existing onboarding gates, TypeScript and build.",
+      "code_head": "9e6d62a47590ce5da40d4a7ade7a65520f14a1d9"
     }
   ]
 }

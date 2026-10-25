@@ -424,3 +424,18 @@ pnpm asset:inventory
 
 **Next:** execute exact SHA `7ba57fc266ad217bfbdf25b62b0d5bc0c0acc45f` through the canonical onboarding gate; require all five session cases, TypeScript and build receipts before accepting device-session management.
 
+
+
+## W03 command — resumable onboarding journey telemetry (2026-10-25)
+
+**Command:** record where the authenticated onboarding owner starts, pauses, resumes and stops across the existing registration sections, with server-measured duration and fixed delay reasons; do not collect raw URLs, network/browser identifiers or free text.
+
+**Inputs:** PR79 head `c699e0f7a8bc71b1a32ddfad4b9813ae1ad40b61`; the existing isolated onboarding HTML/app/session boundary; the existing append-only `business_onboarding_audit_log`; no new table, database or dependency.
+
+**Acceptance:** seven allow-listed page codes; explicit ordered events; PostgreSQL tenant-scoped serialization; exact replay without duplicate insertion; changed replay/sequence gap/cross-actor reuse rejected; current actor/tenant-only readback; unfinished duration remains null; fixed privacy-safe reasons only.
+
+**Result:** code head `9e6d62a47590ce5da40d4a7ade7a65520f14a1d9`; local policy/source contracts **15/15 PASS**; exact GitHub readback **6/6 PASS**. The browser module is loaded by the existing onboarding HTML and the two bounded REST routes are inside the existing onboarding allow-list.
+
+**Execution truth:** no Actions run or commit status exists for the exact SHA at `2026-10-25T15:12:36.863Z`. PostgreSQL/HTTP, TypeScript, build and browser acceptance are unexecuted. No customer data, provider call, dependency addition, production write, merge or deployment occurred. n8n returned transient `-32603`; no row was inserted.
+
+**Next:** execute the exact SHA in canonical CI and require unauthenticated denial, concurrent replay/conflict, two-tenant and two-actor isolation, open-duration null semantics, measured terminal/block duration, TypeScript and build receipts.

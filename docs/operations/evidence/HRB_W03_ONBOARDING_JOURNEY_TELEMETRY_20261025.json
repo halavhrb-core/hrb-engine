@@ -1,0 +1,101 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-ONBOARDING-JOURNEY-TELEMETRY",
+  "idempotency_key": "hrb-w03-onboarding-journey-telemetry-9e6d62a4-20261025",
+  "checked_at": "2026-10-25T15:12:36.863Z",
+  "change": "Added privacy-preserving browser journey tracking, transactional idempotent audit persistence, server-time duration projection and actor/tenant readback to the existing isolated onboarding surface.",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "c699e0f7a8bc71b1a32ddfad4b9813ae1ad40b61",
+    "code_sha": "9e6d62a47590ce5da40d4a7ade7a65520f14a1d9",
+    "changed_files": 6
+  },
+  "contract": {
+    "page_codes": [
+      "ONBOARDING_HOME",
+      "CAMERA_SCAN",
+      "SCAN_DRAFT",
+      "BUSINESS_IDENTITY",
+      "OWNER_REVIEW",
+      "SESSION_SECURITY",
+      "STATUS_REVIEW"
+    ],
+    "event_types": [
+      "STARTED",
+      "HEARTBEAT",
+      "BLOCKED",
+      "RESUMED",
+      "STOPPED",
+      "COMPLETED"
+    ],
+    "reason_codes": [
+      "CAMERA_PERMISSION",
+      "CAMERA_UNAVAILABLE",
+      "SERVER_READBACK_ERROR",
+      "SESSION_EXPIRED",
+      "REQUIRED_INPUT",
+      "OWNER_REVIEW_PENDING",
+      "SECTION_CHANGED",
+      "PAGE_HIDDEN"
+    ],
+    "authentication": "verified server-backed tenant administrator",
+    "tenant_from_request": false,
+    "actor_from_request": false,
+    "persistence": "existing business_onboarding_audit_log",
+    "new_tables": 0,
+    "new_dependencies": 0,
+    "serialization": "tenant-scoped pg_advisory_xact_lock",
+    "exact_replay_returns_original_receipt": true,
+    "raw_urls_stored": false,
+    "free_text_reasons_stored": false,
+    "telemetry_ip_or_user_agent_stored": false,
+    "unfinished_duration": null,
+    "terminal_duration_source": "server created_at timestamps"
+  },
+  "verification": {
+    "local_runtime": "Node v24.22.1",
+    "local_contracts": {
+      "passed": 15,
+      "failed": 0,
+      "command": "node --experimental-strip-types --test scripts/onboarding-journey-telemetry.test.mjs"
+    },
+    "exact_remote_readback": "6/6 changed files PASS",
+    "postgresql_http_acceptance": {
+      "declared": 8,
+      "executed": 0,
+      "cases": [
+        "unauthenticated write/read denied",
+        "tenant A write/read",
+        "exact replay no duplicate",
+        "changed same-sequence conflict",
+        "tenant B cannot read tenant A",
+        "concurrent same-sequence convergence",
+        "open durations stay null",
+        "terminal and blocked durations from server time"
+      ]
+    },
+    "typescript_executed": false,
+    "build_executed": false,
+    "browser_acceptance_executed": false,
+    "github_actions": {
+      "runs_observed": 0,
+      "commit_statuses_observed": 0,
+      "checked_at": "2026-10-25T15:12:36.863Z"
+    }
+  },
+  "status": "SOURCE_JOURNEY_TELEMETRY_CONTRACT_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BLOCKED",
+  "scope": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "external_provider_calls": false,
+    "deployed": false,
+    "merged": false,
+    "accepted": false,
+    "n8n_recorded": false
+  },
+  "blocker": "Canonical execution receipts are absent; the exact code SHA has no Actions run/status and this executor has no approved disposable PostgreSQL or dependency-installed TypeScript/build runtime.",
+  "next_action": "Execute exact code SHA 9e6d62a47590ce5da40d4a7ade7a65520f14a1d9 in canonical CI; require the eight HTTP/PostgreSQL cases, TypeScript and build receipts before acceptance.",
+  "customer_value": "Provides honest evidence of onboarding starts, stops, delays, resumptions and measured completed time without storing raw navigation or free-text customer behavior."
+}

@@ -487,7 +487,7 @@ export const smartCaptureRouter = router({
       return {
         inviteId,
         oneTimeToken: token,
-        qrPath: `/smart-capture?invite=${encodeURIComponent(token)}`,
+        qrPath: `/smart-capture#invite=${encodeURIComponent(token)}`,
         expiresAt: inserted.expires_at,
         expiresInMinutes: input.expiresInMinutes,
         singleUse: true as const,

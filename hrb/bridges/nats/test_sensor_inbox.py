@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 from sensor_events import SensorEventError
 from sensor_inbox import InboxAdmission, existing_admission, publish_admitted_event
@@ -43,6 +44,28 @@ class SensorInboxDecisionTest(unittest.TestCase):
     def test_missing_conflict_row_is_infrastructure_failure(self):
         with self.assertRaisesRegex(RuntimeError, "INBOX_CONFLICT_ROW_MISSING"):
             existing_admission(None, EVENT)
+
+
+class ActiveScopeSourceTest(unittest.TestCase):
+    def test_runtime_requires_current_active_tenant_and_site(self):
+        source = Path(__file__).with_name("sensor_inbox.py").read_text(encoding="utf-8")
+        self.assertIn("JOIN tenants AS tenant", source)
+        self.assertIn("tenant.is_active = true", source)
+        self.assertIn("JOIN branches AS branch", source)
+        self.assertIn("branch.is_active = true", source)
+        self.assertIn("FOR SHARE OF device, tenant, branch", source)
+
+    def test_database_trigger_has_the_same_active_scope(self):
+        migration = (
+            Path(__file__).resolve().parents[3]
+            / "drizzle"
+            / "0080_sensor_event_active_scope.sql"
+        ).read_text(encoding="utf-8")
+        self.assertIn("JOIN tenants AS tenant", migration)
+        self.assertIn("tenant.is_active = true", migration)
+        self.assertIn("JOIN branches AS branch", migration)
+        self.assertIn("branch.is_active = true", migration)
+        self.assertIn("device.archived_at IS NULL", migration)
 
 
 class PublishAdmissionTest(unittest.IsolatedAsyncioTestCase):

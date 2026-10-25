@@ -12,6 +12,8 @@ const router = read("server/routers/smartCapture.ts");
 const store = read("server/smartCaptureInviteStore.ts");
 const migration = read("drizzle/0073_smart_capture_qr_invites.sql");
 const integration = read("server/smart-capture-invite.postgres.integration.test.ts");
+const inviteUrl = read("client/src/lib/smartCaptureInviteUrl.ts");
+const inviteUrlTest = read("scripts/verify-smart-capture-invite-url.test.mjs");
 const workflow = read(".github/workflows/hrb-canonical-ci.yml");
 const deploy = read("scripts/deploy-canonical-safe.sh");
 const schemaGate = read("scripts/assert-latest-canonical-schema.sh");
@@ -42,8 +44,20 @@ test("the owner UI renders a real QR invitation and redeems it on the same mount
   assert.match(page, /QRCode\.toDataURL\(absoluteUrl/);
   assert.match(page, /trpc\.smartCapture\.issueInvite\.useMutation/);
   assert.match(page, /trpc\.smartCapture\.redeemInvite\.useMutation/);
-  assert.match(page, /searchParams\.delete\("invite"\)/);
+  assert.match(router, /qrPath: \`\\/smart-capture#invite=/);
+  assert.doesNotMatch(router, /smart-capture\\?invite=/);
+  assert.match(page, /extractAndScrubSmartCaptureInviteUrl\(window\.location\.href\)/);
+  assert.match(page, /window\.history\.replaceState\(null, "", inviteUrl\.cleanPath\)/);
   assert.match(page, /صالحة 15 دقيقة ولمرة واحدة/);
+  assert.ok(
+    page.indexOf("window.history.replaceState") <
+      page.indexOf("redeemInvite.mutateAsync"),
+    "the bearer must be scrubbed before redemption starts",
+  );
+  assert.match(inviteUrl, /fragmentParams\?\.get\("invite"\)/);
+  assert.match(inviteUrl, /url\.searchParams\.delete\("invite"\)/);
+  assert.match(inviteUrlTest, /new fragment invites never enter the HTTP request target/);
+  assert.match(inviteUrlTest, /legacy query invites are accepted once and scrubbed before redemption/);
 });
 
 test("invitation issue and redemption remain admitted, tenant-bound and admin-issued", () => {

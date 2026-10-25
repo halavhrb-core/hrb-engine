@@ -1,13 +1,19 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261025T1058+03",
   "task_id": "HRB-24-TASK-20261025-T06-R5",
   "purpose": "Task 6 tenant/RBAC boundary closure",
   "expected_head": "69c04275fe9e8cbdb2bca09db915d6744e47e706",
   "acquired_at": "2026-10-25T10:59:00+03:00",
-  "released_at": null,
+  "released_at": "2026-10-25T11:07:30+03:00",
   "expires_at": "2026-10-25T11:59:00+03:00",
-  "result": null,
+  "result": {
+    "status": "PASS_CODE_EXPRESS_CURRENT_MEMBERSHIP_AUTHORIZATION_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+    "code_candidate": "967f53d04495a38a3cc41633856f9526ec21a53e",
+    "evidence_commit": "ac1fcbb403d6919492a507bc5a57db390926cd16",
+    "state_commit": "f41edf4d8879cf6aa355039ba3ac1c981fb6bd48",
+    "next_task": 9
+  },
   "recovery": null
 }

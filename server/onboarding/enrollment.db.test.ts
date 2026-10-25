@@ -3,6 +3,8 @@ import { createServer, type Server as TcpServer } from "node:net";
 import type { Server } from "node:http";
 import pg from "pg";
 import superjson from "superjson";
+import { COOKIE_NAME, REFRESH_COOKIE_NAME } from "../../shared/const";
+import { ONBOARDING_REFRESH_COOKIE_NAME, ONBOARDING_SESSION_COOKIE_NAME } from "./sessionBoundary";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 // An actual loopback SMTP server. No external mailbox, identity provider, OTP
@@ -74,6 +76,12 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
   async function post(path: string, input: unknown, cookie = "") {
     return fetch(`${origin}${path}`, { method: "POST", headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) }, body: JSON.stringify(input) });
   }
+  function responseCookies(response: Response): string[] {
+    return response.headers.getSetCookie().map(value => value.split(";")[0]);
+  }
+  function cookieValue(cookies: string[], name: string): string | undefined {
+    return cookies.find(value => value.startsWith(`${name}=`))?.slice(name.length + 1);
+  }
   async function enroll(label: string): Promise<Account> {
     const email = `${prefix}-${label}@example.invalid`, businessName = `${prefix}-${label}`;
     const start = await post("/api/auth/subscription/start", { email });
@@ -85,7 +93,7 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     const verified = await post("/api/auth/subscription/verify", { email, code, ownerName: "Synthetic Owner", businessName });
     expect(verified.status).toBe(201);
     const result = await verified.json();
-    const cookie = verified.headers.getSetCookie().map(value => value.split(";")[0]).join("; ");
+    const cookie = responseCookies(verified).join("; ");
     expect(cookie.length).toBeGreaterThan(20);
     return { email, code: code!, cookie, tenantId: result.tenantId, businessName };
   }
@@ -104,6 +112,52 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
   it("reads back each institution through its own signed browser session", async () => {
     expect((await journey(a)).identity.tenant_name).toBe(a.businessName);
     expect((await journey(b)).identity.tenant_name).toBe(b.businessName);
+  });
+  it("isolates OTP login and refresh rotation from platform credential names", async () => {
+    const requested = await post("/api/auth/request-otp", { email: a.email });
+    expect(requested.status).toBe(202);
+    const message = inbox.findLast(item => item.recipient === a.email);
+    const loginCode = message?.body.match(/\\b\\d{6}\\b/)?.[0];
+    expect(loginCode).toMatch(/^\\d{6}$/);
+
+    const verified = await post("/api/auth/verify-otp", { email: a.email, code: loginCode });
+    expect(verified.status).toBe(200);
+    const loginCookies = responseCookies(verified);
+    const loginNames = loginCookies.map(value => value.slice(0, value.indexOf("=")));
+    expect(loginNames).toContain(ONBOARDING_SESSION_COOKIE_NAME);
+    expect(loginNames).toContain(ONBOARDING_REFRESH_COOKIE_NAME);
+    expect(loginNames).not.toContain(COOKIE_NAME);
+    expect(loginNames).not.toContain(REFRESH_COOKIE_NAME);
+    const originalRefresh = cookieValue(loginCookies, ONBOARDING_REFRESH_COOKIE_NAME);
+    expect(originalRefresh?.length).toBeGreaterThan(40);
+
+    const platformNamedAttempt = await post(
+      "/api/auth/refresh",
+      {},
+      `${REFRESH_COOKIE_NAME}=${originalRefresh}`,
+    );
+    expect(platformNamedAttempt.status).toBe(401);
+    const afterRejectedPlatformCookie = await pool.query(
+      "SELECT count(*) FILTER (WHERE NOT s.revoked)::int AS active FROM sessions s JOIN users u ON u.id=s.user_id WHERE u.email=$1",
+      [a.email],
+    );
+    expect(afterRejectedPlatformCookie.rows[0].active).toBe(1);
+
+    const refreshed = await post("/api/auth/refresh", {}, loginCookies.join("; "));
+    expect(refreshed.status).toBe(200);
+    const refreshedCookies = responseCookies(refreshed);
+    const refreshedNames = refreshedCookies.map(value => value.slice(0, value.indexOf("=")));
+    expect(refreshedNames).toContain(ONBOARDING_SESSION_COOKIE_NAME);
+    expect(refreshedNames).toContain(ONBOARDING_REFRESH_COOKIE_NAME);
+    expect(refreshedNames).not.toContain(COOKIE_NAME);
+    expect(refreshedNames).not.toContain(REFRESH_COOKIE_NAME);
+    expect(cookieValue(refreshedCookies, ONBOARDING_REFRESH_COOKIE_NAME)).not.toBe(originalRefresh);
+    expect((await journey({ ...a, cookie: refreshedCookies.join("; ") })).identity.tenant_name).toBe(a.businessName);
+    const afterRotation = await pool.query(
+      "SELECT count(*) FILTER (WHERE NOT s.revoked)::int AS active, count(*) FILTER (WHERE s.revoked)::int AS revoked FROM sessions s JOIN users u ON u.id=s.user_id WHERE u.email=$1",
+      [a.email],
+    );
+    expect(afterRotation.rows[0]).toMatchObject({ active: 1, revoked: 1 });
   });
   it("ignores a foreign tenant field and preserves the other institution", async () => {
     const legalName = `${prefix}-updated-a`;

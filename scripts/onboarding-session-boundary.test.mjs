@@ -3,6 +3,7 @@ import test from "node:test";
 import { COOKIE_NAME, OAUTH_STATE_COOKIE, REFRESH_COOKIE_NAME } from "../shared/const.ts";
 import {
   isolateOnboardingCookieHeader,
+  onboardingSessionBoundary,
   onboardingResponseCookieName,
   onboardingResponseCookieOptions,
   ONBOARDING_REFRESH_COOKIE_NAME,
@@ -72,4 +73,65 @@ test("does not alter non-session cookie options", () => {
     onboardingResponseCookieOptions(OAUTH_STATE_COOKIE, COOKIE_NAME, options),
     options,
   );
+});
+
+test("middleware removes platform bearer and maps only isolated request credentials", () => {
+  const req = {
+    headers: {
+      authorization: "Bearer production-access",
+      cookie: `${COOKIE_NAME}=production-token; ${REFRESH_COOKIE_NAME}=production-refresh; ${ONBOARDING_SESSION_COOKIE_NAME}=preview-token; ${ONBOARDING_REFRESH_COOKIE_NAME}=preview-refresh; preference=ar`,
+    },
+    cookies: {
+      [COOKIE_NAME]: "production-token",
+      [REFRESH_COOKIE_NAME]: "production-refresh",
+      [ONBOARDING_SESSION_COOKIE_NAME]: "preview-token",
+      [ONBOARDING_REFRESH_COOKIE_NAME]: "preview-refresh",
+      preference: "ar",
+    },
+  };
+  const res = {
+    cookie() { return this; },
+    clearCookie() { return this; },
+  };
+  let nextCalls = 0;
+
+  onboardingSessionBoundary(COOKIE_NAME)(req, res, () => { nextCalls += 1; });
+
+  assert.equal(nextCalls, 1);
+  assert.equal(req.headers.authorization, undefined);
+  assert.match(req.headers.cookie, new RegExp(`${COOKIE_NAME}=preview-token`));
+  assert.match(req.headers.cookie, new RegExp(`${REFRESH_COOKIE_NAME}=preview-refresh`));
+  assert.doesNotMatch(req.headers.cookie, /production-token|production-refresh/);
+  assert.deepEqual(req.cookies, {
+    [COOKIE_NAME]: "preview-token",
+    [REFRESH_COOKIE_NAME]: "preview-refresh",
+    preference: "ar",
+  });
+});
+
+test("middleware renames and caps canonical credential writes and clears", () => {
+  const writes = [];
+  const clears = [];
+  const req = { headers: {}, cookies: {} };
+  const res = {
+    cookie(name, value, options) { writes.push({ name, value, options }); return this; },
+    clearCookie(name, options) { clears.push({ name, options }); return this; },
+  };
+  onboardingSessionBoundary(COOKIE_NAME)(req, res, () => undefined);
+
+  res.cookie(COOKIE_NAME, "access", { httpOnly: true, maxAge: 365 * 24 * 60 * 60 * 1000 });
+  res.cookie(REFRESH_COOKIE_NAME, "refresh", { httpOnly: true, maxAge: 7 * 24 * 60 * 60 * 1000 });
+  res.cookie("preference", "ar", { secure: true });
+  res.clearCookie(COOKIE_NAME, { path: "/" });
+  res.clearCookie(REFRESH_COOKIE_NAME, { path: "/api/auth" });
+
+  assert.deepEqual(writes, [
+    { name: ONBOARDING_SESSION_COOKIE_NAME, value: "access", options: { httpOnly: true, maxAge: ONBOARDING_SESSION_MAX_AGE_MS } },
+    { name: ONBOARDING_REFRESH_COOKIE_NAME, value: "refresh", options: { httpOnly: true, maxAge: ONBOARDING_SESSION_MAX_AGE_MS } },
+    { name: "preference", value: "ar", options: { secure: true } },
+  ]);
+  assert.deepEqual(clears, [
+    { name: ONBOARDING_SESSION_COOKIE_NAME, options: { path: "/" } },
+    { name: ONBOARDING_REFRESH_COOKIE_NAME, options: { path: "/api/auth" } },
+  ]);
 });

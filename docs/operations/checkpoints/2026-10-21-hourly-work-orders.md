@@ -509,3 +509,17 @@ pnpm asset:inventory
 **Execution truth:** this is synthetic local video evidence, not a customer product artifact, CP-03 worker execution, owner review, export or publication. The exact code SHA had zero visible Actions runs/statuses at check; PostgreSQL, frozen install, project TypeScript, build and browser review remain unexecuted. No customer data, provider, dependency, production write, merge or deploy occurred. n8n returned transient `-32603`; no row was inserted.
 
 **Next:** restore Actions job creation and execute the existing eleven-case CP-03 PostgreSQL gate plus renderer, TypeScript and build on the exact code SHA; after that acceptance, connect `VIDEO_COMPOSE` to durable stage leasing and owner review.
+
+## W05 command — narrated offline owner-review bundle (2026-10-25)
+
+**Command:** extend the existing local renderer with authorized narration and a tamper-evident offline review bundle; do not connect CP-03, approve, export or publish.
+
+**Inputs:** PR79 head `c9c4c067610ba0442a92603d017172926679c859`; existing local renderer and canonical test command; synthetic authorized image and WAV narration; FFmpeg/ffprobe 6.1.1.
+
+**Acceptance:** narration confined to the authorized workspace and allow-listed formats; real audio stream; loudness normalization plus 48 kHz stereo AAC; exact-duration trim/pad; midpoint JPEG preview; Arabic offline review page with no external URL/script and explicit not-published state; request/video/narration/preview/review hashes; replay, changed-narration conflict, path isolation and review-tamper rejection.
+
+**Result:** code head `61e5e8d428eb7560f1245ae585ad07112d019a7c`; **4/4 tests PASS**; exact GitHub readback **2/2 PASS**. The narrated synthetic artifact is 3 seconds, 53,921 bytes, 720×1280 H.264/yuv420p with AAC stereo/48 kHz; video SHA-256 `4dabaf1cfcfb92625c7adc78a7282f1a2bf8b755a0428e370f533b4dfffafb86`.
+
+**Execution truth:** synthetic local media only. Browser playback, measured human-Arabic narration quality, CP-03 PostgreSQL, TypeScript, build, server-backed owner decision, export and publication are unexecuted. The exact code SHA has zero visible Actions runs/statuses. No customer data, external provider, dependency, production write, merge or deployment occurred. n8n returned transient `-32603`; no row was inserted.
+
+**Next:** restore Actions job creation and execute CP-03 PostgreSQL plus the narrated renderer, TypeScript and build on the exact code SHA; after acceptance bind it to durable leasing and server-backed owner review.

@@ -1,0 +1,86 @@
+{
+  "task_id": "HRB-CONTENT-PIPELINE-20261013",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261025-W05-NARRATED-OFFLINE-REVIEW",
+  "work_order_id": "W05",
+  "attempt_id": "W05-NARRATED-OFFLINE-REVIEW-C9C4C067",
+  "checked_at": "2026-10-25T20:59:07.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "c9c4c067610ba0442a92603d017172926679c859",
+    "code_sha": "61e5e8d428eb7560f1245ae585ad07112d019a7c",
+    "files": {
+      "server/services/contentVideoRenderer.ts": "acf2969a0760086619dc0a74ddc14d5df23c95ab",
+      "scripts/content-video-renderer.test.mjs": "71c88c0f8fd8685e6c688d17b79fe808d49a4d8b"
+    },
+    "github_readback": "PASS_2_OF_2"
+  },
+  "change": {
+    "summary": "Extended the existing local renderer with authorized local narration, a hashed JPEG preview and an offline Arabic owner-review page while preserving NOT_PUBLISHED truth.",
+    "existing_renderer_extended": true,
+    "new_dependency_added": false,
+    "new_workflow_created": false,
+    "network_provider_called": false,
+    "customer_data_used": false,
+    "production_changed": false,
+    "published": false,
+    "durable_job_store_connected": false
+  },
+  "acceptance": {
+    "command": "node --experimental-strip-types --test scripts/content-video-renderer.test.mjs",
+    "node": "v24.22.1",
+    "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5",
+    "ffprobe": "ffprobe version 6.1.1-3ubuntu5",
+    "tests_passed": 4,
+    "tests_failed": 0,
+    "narrated_receipt": {
+      "scope": "synthetic-authorized-local-narration",
+      "job_key": "authorized-narration-ar-001",
+      "request_sha256": "5da04be48f987449fab6916ae609d766a9ff5640fca86b06b9e695d211375556",
+      "video_sha256": "4dabaf1cfcfb92625c7adc78a7282f1a2bf8b755a0428e370f533b4dfffafb86",
+      "preview_sha256": "2a729cce3c3e52b7b0d70592ae01ba479bf098b8f27709a497805ce2b71645bf",
+      "review_html_sha256": "317f2b97b76d7c284b05043c6180a5d939136a7eac4495dd7207b99e6733f550",
+      "narration_source_sha256": "35d96975baf81c9daca730c2fe918706bfca2ed17d0a053383bda0fade16f0e9",
+      "bytes": 53921,
+      "duration_seconds": 3,
+      "video": {
+        "codec": "h264",
+        "width": 720,
+        "height": 1280,
+        "pixel_format": "yuv420p"
+      },
+      "audio": {
+        "codec": "aac",
+        "channels": 2,
+        "sample_rate": 48000,
+        "source": "authorized-local"
+      },
+      "review_state": "AWAITING_OWNER_REVIEW",
+      "offline_review_has_external_urls": false,
+      "changed_narration_conflict": "PASS",
+      "narration_path_isolation": "PASS",
+      "review_tamper_detection": "PASS",
+      "publish_state": "NOT_PUBLISHED"
+    },
+    "module_import": "PASS",
+    "javascript_syntax": "PASS",
+    "github_actions_runs_at_check": 0,
+    "github_commit_statuses_at_check": 0
+  },
+  "limits": [
+    "The narration and product image are synthetic local acceptance assets, not customer media.",
+    "The configured loudness normalization filter executed, but measured integrated loudness was not independently benchmarked.",
+    "The offline HTML was source-inspected and hash-verified; real browser playback and owner interaction were not executed.",
+    "The renderer remains intentionally disconnected from content_jobs/content_stage_runs until the existing PostgreSQL gate succeeds.",
+    "No voice provider, brand approval, export authorization, channel publication or 10–15 minute SLA was tested."
+  ],
+  "blocker": "GitHub Actions still exposes no run or status for the exact code SHA, and CP-03 PostgreSQL acceptance remains unexecuted.",
+  "next_action": "Restore Actions job creation and run CP-03 PostgreSQL plus the narrated renderer, TypeScript and build on exact code SHA 61e5e8d428eb7560f1245ae585ad07112d019a7c. After acceptance, bind VIDEO_COMPOSE and the offline review bundle to durable stage leasing and server-backed owner review.",
+  "customer_value": "Gives the owner a playable narrated draft, local preview and tamper-evident Arabic review page without sending product media to an external provider or implying publication.",
+  "n8n": {
+    "project_id": "Bu6E5yYlrn00VAR5",
+    "data_table_id": "MZKrvIZi8xxurMhC",
+    "recorded": false,
+    "status": "TRANSIENT_INTERNAL_ERROR_-32603_BEFORE_DEDUPLICATION"
+  }
+}

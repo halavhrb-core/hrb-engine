@@ -1,3 +1,15 @@
+## W05 narrated offline owner-review bundle — 2026-10-25
+
+PR79 code head `61e5e8d428eb7560f1245ae585ad07112d019a7c` extends the existing local `VIDEO_COMPOSE` executor rather than adding another content engine. An optional narration file must resolve inside the authorized workspace, use an allow-listed audio type, contain a real audio stream and stay within 60 seconds. FFmpeg normalizes it toward -16 LUFS, resamples it to 48 kHz stereo, pads/trims it to the exact scene duration and encodes AAC. The prior synthetic-silence path remains available.
+
+Every render now also extracts a midpoint JPEG preview and writes a self-contained Arabic `review.html` that points only to local `video.mp4` and `preview.jpg`, states **بانتظار مراجعة المالك — غير منشور**, and contains no script or external URL. Receipt version 2 binds the narration source, video, preview and review page by SHA-256. Replay verifies all saved hashes; changed narration under the same key conflicts, outside-workspace audio is denied, and a modified review file fails closed.
+
+The expanded behavioral suite passed **4/4**. The narrated synthetic artifact is 3 seconds and 53,921 bytes at 720×1280 H.264/yuv420p with AAC stereo/48 kHz. Its video SHA-256 is `4dabaf1cfcfb92625c7adc78a7282f1a2bf8b755a0428e370f533b4dfffafb86`; preview and review hashes are recorded in `docs/operations/evidence/HRB_W05_NARRATED_OFFLINE_REVIEW_20261025.json`. Exact GitHub readback matched **2/2** code files.
+
+This is synthetic local acceptance, not customer media, measured human-Arabic narration quality, browser review, server-backed owner approval, CP-03 completion, export or publication. The exact code SHA has zero visible Actions runs/statuses; PostgreSQL, frozen install, TypeScript and build remain unexecuted. No dependency, customer data, provider call, production write, merge or deploy occurred. n8n returned transient `-32603`, so no row was inserted without duplicate verification.
+
+**Next:** restore Actions job creation and execute CP-03 PostgreSQL, the narrated renderer, TypeScript and build on exact code SHA `61e5e8d428eb7560f1245ae585ad07112d019a7c`; only after acceptance bind the bundle to durable leasing and server-backed owner review.
+
 ## W05 local Arabic product-video renderer acceptance — 2026-10-25
 
 PR79 code head `fa47a5ab06b93c206547637ee157406437925dd4` adds the missing local `VIDEO_COMPOSE` execution boundary without replacing the existing nine-stage content model, durable CP-03 store or canonical workflow. It accepts one to six images only from an authorized workspace, normalizes Arabic captions, composes a 720×1280 H.264/AAC MP4 through FFmpeg/libass, probes the output, and atomically commits the video plus a receipt containing request/source/video hashes. Shell execution, network access and publication are absent. A repeated identical job key verifies the prior video hash and returns a replay receipt; changed input conflicts, and real paths outside the workspace fail closed.

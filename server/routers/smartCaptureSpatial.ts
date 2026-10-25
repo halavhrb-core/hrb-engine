@@ -285,8 +285,8 @@ async function refreshReadiness(
 
   const measureResult = await db.execute(sql`
     SELECT
-      indoor, measurement_confirmed, length_m, width_m, height_m,
-      measurement_source, audit_report
+      session_id, zone_id, indoor, measurement_confirmed,
+      length_m, width_m, height_m, measurement_source, audit_report
     FROM smart_capture_zones
     WHERE tenant_id = ${tenantId}
       AND session_id = ${sessionId}::uuid
@@ -302,6 +302,10 @@ async function refreshReadiness(
     isPersistedMeasurementCalibrationValid(
       row.measurement_source,
       row.audit_report,
+      {
+        sessionId: String(row.session_id),
+        zoneId: String(row.zone_id),
+      },
     )
   ).length;
   const measurementPercent =
@@ -818,6 +822,8 @@ export const smartCaptureSpatialRouter = router({
         ? JSON.stringify({
             source: input.source,
             unit: "m",
+            sessionId: input.sessionId.toLowerCase(),
+            zoneId: input.zoneId.toLowerCase(),
             ...measurementAccuracy,
             verifiedAt: new Date().toISOString(),
           })

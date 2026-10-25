@@ -63,7 +63,7 @@ test("PostgreSQL fixture rejects historical and accepts current zone registratio
   assert.match(postgres, /zoneId: historicalZone/);
   assert.match(postgres, /rejects\.toMatchObject\(\{ code: "NOT_FOUND" \}\)/);
   assert.match(postgres, /zoneId: currentZone/);
-  assert.match(postgres, /resolves\.toMatchObject\(\{ protocolStatus: "UNVERIFIED" \}\)/);
+  assert.match(postgres, /expect\(currentDevice\)\.toMatchObject\(\{ protocolStatus: "UNVERIFIED" \}\)/);
 });
 
 test("Canonical CI runs the current-zone registration contract", () => {

@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261025-T06-R5",
+  "generated_at": "2026-10-25T11:06:25+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "objective": "Fail closed for Express RBAC unless the access-token identity still has exactly one active current tenant membership, and derive tenant authority from that membership instead of the global token role.",
+  "start_head": "69c04275fe9e8cbdb2bca09db915d6744e47e706",
+  "lock_acquired_commit": "d6c078273140b017ebfe4530b851b507ea553a29",
+  "code_candidate": "967f53d04495a38a3cc41633856f9526ec21a53e",
+  "finding": {
+    "severity": "high",
+    "status": "FIXED_ON_BRANCH_ACCEPTANCE_BLOCKED",
+    "description": "The sibling Express RBAC path granted global admin permissions and role guards from the signed token without re-resolving current tenant membership, allowing a global admin with an ordinary tenant membership to receive tenant-admin authority."
+  },
+  "attempts": [
+    {
+      "approach": "Direct sibling-path reproduction and caller inventory",
+      "commands": [
+        "rg getUserPermissions/checkRouteAccess across server/auth and server routers",
+        "inspect access-token verification and Express route presentation"
+      ],
+      "result": "BYPASS_CONFIRMED",
+      "detail": "getUserPermissions(role=admin) returned all modules; Express middleware and auth responses consumed token global role without a current membership refresh."
+    },
+    {
+      "approach": "Central current-membership authorization repair",
+      "commands": [
+        "add resolveActiveTenantAuthorization user-id/active-membership query",
+        "add resolveTenantAuthorizationRole",
+        "route requireModule/requireRole/autoRbacMiddleware/checkRouteAccess and auth presentation through resolveCurrentTenantPermissions"
+      ],
+      "result": "PASS_CODE",
+      "detail": "Exactly one active current membership is required; tenant mismatch, duplicate rows, missing database or malformed roles fail closed. Platform-owner scope remains explicitly limited to tenantId=platform."
+    },
+    {
+      "approach": "Independent regression challenge and exact-branch verification",
+      "commands": [
+        "node --test scripts/verify-tenant-rbac-boundaries.test.mjs",
+        "node --experimental-strip-types --test scripts/verify-tenant-rbac-membership-resolution.test.mjs",
+        "Node stripTypeScriptTypes plus vm.SourceTextModule parse",
+        "GitHub exact blob comparison for all eight files"
+      ],
+      "result": "PASS_LOCAL_EXACT_BYTES",
+      "detail": "Global admin plus member/viewer stays ordinary; elevated membership retains admin; ordinary roles are preserved; malformed membership fails closed; module caller supplies userId."
+    }
+  ],
+  "corrected_attempts": [
+    {
+      "failed_attempt": "The first local source-contract run lacked supporting repository files and failed eight legacy assertions.",
+      "correction": "Materialized the exact supporting GitHub files into the isolated subset and reran; 9/9 passed.",
+      "classification": "LOCAL_FIXTURE_ERROR_NOT_PRODUCT_FAILURE"
+    },
+    {
+      "failed_attempt": "node --experimental-strip-types --check did not strip TypeScript for --check.",
+      "correction": "Used stripTypeScriptTypes followed by vm.SourceTextModule parsing; all 6 files parsed.",
+      "classification": "TOOL_MODE_LIMITATION"
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "server/auth/tenantAdminRole.ts",
+      "blob_sha": "fdddc2970ec36c16f83a860835548515b2e0dba1",
+      "exact_match": true
+    },
+    {
+      "path": "server/_core/tenantMembership.ts",
+      "blob_sha": "092d2246a12a2242ba5bc5d3aed9f08ff268927f",
+      "exact_match": true
+    },
+    {
+      "path": "server/auth/rbac.ts",
+      "blob_sha": "6006fbcd044805eaa2b6e521cbe9caf1178b72d1",
+      "exact_match": true
+    },
+    {
+      "path": "server/auth/router.ts",
+      "blob_sha": "9c1f17591648f2ee8dc6e8385e48257fff45c5b1",
+      "exact_match": true
+    },
+    {
+      "path": "server/auth/tenantAdminRole.test.ts",
+      "blob_sha": "5de561fe35a898fa9bab9158c0916db3880fa958",
+      "exact_match": true
+    },
+    {
+      "path": "server/auth/router-security.test.ts",
+      "blob_sha": "d45f4054c4901805c6b64588bc60d71785415be2",
+      "exact_match": true
+    },
+    {
+      "path": "scripts/verify-tenant-rbac-boundaries.test.mjs",
+      "blob_sha": "ae595575c8738854b631253044b195577fc86d55",
+      "exact_match": true
+    },
+    {
+      "path": "scripts/verify-tenant-rbac-membership-resolution.test.mjs",
+      "blob_sha": "cc7e95547e7b0bef265acd3164ced098366a56df",
+      "exact_match": true
+    }
+  ],
+  "tests": [
+    {
+      "name": "tenant RBAC source boundary contract",
+      "command": "node --test scripts/verify-tenant-rbac-boundaries.test.mjs",
+      "result": "PASS",
+      "cases": "9/9"
+    },
+    {
+      "name": "membership authorization behavior",
+      "command": "node --experimental-strip-types --test scripts/verify-tenant-rbac-membership-resolution.test.mjs",
+      "result": "PASS",
+      "cases": "4/4"
+    },
+    {
+      "name": "TypeScript parse",
+      "command": "stripTypeScriptTypes + vm.SourceTextModule",
+      "result": "PASS",
+      "cases": "6/6"
+    },
+    {
+      "name": "GitHub exact bytes",
+      "result": "PASS",
+      "cases": "8/8"
+    }
+  ],
+  "database_gate": {
+    "executed": false,
+    "reason": "DATABASE_URL, psql, Docker and Podman are absent in the isolated runtime.",
+    "required_cases": [
+      "Tenant A global admin with member role cannot access tenant-admin modules or role guards",
+      "Tenant A elevated membership retains authorized tenant admin",
+      "Tenant B mismatch is rejected",
+      "zero or multiple active memberships fail closed",
+      "membership downgrade/revocation takes effect before the next Express request"
+    ]
+  },
+  "github_gate": {
+    "compare_from_lock": {
+      "status": "ahead",
+      "ahead_by": 8,
+      "behind_by": 0,
+      "files": 8
+    },
+    "exact_head_workflow_runs": 0,
+    "exact_head_statuses": 0,
+    "pull_request_reviews": 0,
+    "pull_request": 76,
+    "draft": true,
+    "mergeable": false
+  },
+  "live_observation": {
+    "observed_at": "2026-10-25T11:03:00+03:00",
+    "endpoints": [
+      {
+        "url": "https://hrb.it.com/ready",
+        "content_type": "text/plain",
+        "body": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      },
+      {
+        "url": "https://hrb.it.com/api/version",
+        "content_type": "text/plain",
+        "body": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      },
+      {
+        "url": "https://hrb.it.com/robots.txt",
+        "content_type": "text/plain",
+        "body": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      },
+      {
+        "url": "https://hrb.it.com/sitemap.xml",
+        "content_type": "text/plain",
+        "body": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      }
+    ],
+    "accepted_as_release_evidence": false
+  },
+  "safety": {
+    "branch_only": true,
+    "production_deploy": false,
+    "main_merge": false,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps": "DEFERRED"
+  },
+  "blockers": [
+    "Disposable PostgreSQL Tenant A/B and revocation/downgrade acceptance",
+    "Exact-head GitHub Actions/status",
+    "Independent PR review",
+    "Recovered production upstream and task-24 guarded deployment acceptance"
+  ],
+  "next_task": 9
+}

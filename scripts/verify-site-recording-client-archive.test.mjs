@@ -72,7 +72,7 @@ test("UI never claims server success before finalize completes", () => {
 });
 
 test("server independently enforces owner, active recording link and stored object proof", () => {
-  assert.equal((router.match(/requireAdmin\\(ctx\\.user\\)/g) ?? []).length, 4);
+  assert.equal((router.match(/requireAdmin\(ctx\.user\)/g) ?? []).length, 4);
   assert.match(router, /created_by=\$\{ctx\.user\.id\}/);
   assert.match(router, /status='ACTIVE'/);
   assert.match(router, /allow_recording=true/);

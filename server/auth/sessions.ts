@@ -1,9 +1,15 @@
 import crypto from "crypto";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 import { auditTrail, sessions, users } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { isPlatformOwnerIdentity } from "./platformOwner";
+import {
+  classifyLockedRefreshSession,
+  deriveRefreshSuccessor,
+  hashRefreshToken,
+  refreshRetryDeadline,
+} from "./sessionRotationPolicy";
 
 const ACCESS_TOKEN_EXPIRY = "30m";
 const REFRESH_TOKEN_EXPIRY_DAYS = 7;
@@ -19,17 +25,19 @@ export interface AccessTokenClaims {
   jti: string;
 }
 
-function getSecret(): Uint8Array {
+function getSecretValue(): string {
   const secret = process.env.JWT_SECRET;
   if (!secret || secret.length < 32) {
     throw new Error("JWT_SECRET must be configured with at least 32 characters");
   }
-  return new TextEncoder().encode(secret);
+  return secret;
 }
 
-function hashToken(token: string): string {
-  return crypto.createHash("sha256").update(token).digest("hex");
+function getSecret(): Uint8Array {
+  return new TextEncoder().encode(getSecretValue());
 }
+
+const hashToken = hashRefreshToken;
 
 function sessionScopeForUser(user: { id: number; role: string; tenantId?: string | null }): string {
   if (isPlatformOwnerIdentity({ id: user.id, role: user.role })) return PLATFORM_OWNER_SCOPE;
@@ -197,58 +205,168 @@ export async function refreshSession(
   if (!db) return null;
 
   const oldHash = hashToken(oldRefreshToken);
-  const sessionRows = await db
-    .select()
-    .from(sessions)
-    .where(eq(sessions.refreshTokenHash, oldHash))
-    .limit(1);
 
-  if (sessionRows.length === 0) return null;
-  const session = sessionRows[0];
+  return db.transaction(async (tx) => {
+    type LockedRefreshRow = {
+      id: number;
+      user_id: number;
+      tenant_id: string;
+      refresh_token: string;
+      device_info: string | null;
+      expires_at: Date | string;
+      revoked: boolean;
+    };
+    const locked = await tx.execute(sql<LockedRefreshRow>`
+      SELECT id, user_id, tenant_id, refresh_token, device_info, expires_at, revoked
+      FROM sessions
+      WHERE refresh_token_hash = ${oldHash}
+      LIMIT 1
+      FOR UPDATE
+    `);
+    const session = locked.rows[0] as LockedRefreshRow | undefined;
+    if (!session) return null;
+    const now = new Date();
 
-  if (session.revoked) {
-    await db.update(sessions).set({ revoked: true }).where(eq(sessions.userId, session.userId));
-    await db.insert(auditTrail).values({
-      tenantId: session.tenantId,
-      actorId: String(session.userId),
-      action: "refresh_token_reuse_detected",
-      entityType: "session",
-      entityId: String(session.id),
-      ipAddress: ipAddress ?? null,
-      newValue: {
-        outcome: "blocked",
-        reason: "Revoked token reused — all sessions invalidated",
+    const decision = classifyLockedRefreshSession({
+      revoked: session.revoked,
+      expiresAt: session.expires_at,
+      refreshToken: session.refresh_token,
+    }, oldHash, now.getTime());
+
+    if (decision === "EXPIRED") {
+      await tx.update(sessions).set({ revoked: true }).where(eq(sessions.id, session.id));
+      await tx.insert(auditTrail).values({
+        tenantId: session.tenant_id,
+        actorId: String(session.user_id),
+        action: "refresh_token_expired",
+        entityType: "session",
+        entityId: String(session.id),
+        ipAddress: ipAddress ?? null,
+        newValue: { outcome: "failure" },
+      });
+      return null;
+    }
+
+    if (decision === "REUSE_REVOKE_ALL") {
+      await tx.update(sessions).set({ revoked: true }).where(eq(sessions.userId, session.user_id));
+      await tx.insert(auditTrail).values({
+        tenantId: session.tenant_id,
+        actorId: String(session.user_id),
+        action: "refresh_token_reuse_detected",
+        entityType: "session",
+        entityId: String(session.id),
+        ipAddress: ipAddress ?? null,
+        newValue: {
+          outcome: "blocked",
+          reason: "Revoked token reused outside the bounded retry window",
+        },
+      });
+      return null;
+    }
+
+    const userRows = await tx
+      .select({
+        id: users.id,
+        role: users.role,
+        tenantId: users.tenantId,
+        status: users.status,
+      })
+      .from(users)
+      .where(eq(users.id, session.user_id))
+      .limit(1);
+    const user = userRows[0];
+    if (!user || user.status !== "active") {
+      await tx.update(sessions).set({ revoked: true }).where(eq(sessions.id, session.id));
+      return null;
+    }
+    const currentScope = sessionScopeForUser(user);
+    if (currentScope !== session.tenant_id) {
+      await tx.update(sessions).set({ revoked: true }).where(eq(sessions.id, session.id));
+      return null;
+    }
+
+    const successorToken = deriveRefreshSuccessor(oldRefreshToken, getSecretValue());
+    const successorHash = hashToken(successorToken);
+
+    if (decision === "RETRY_SUCCESSOR") {
+      if (session.refresh_token !== successorHash) {
+        await tx.update(sessions).set({ revoked: true }).where(eq(sessions.userId, session.user_id));
+        return null;
+      }
+      const successorRows = await tx
+        .select({ id: sessions.id })
+        .from(sessions)
+        .where(and(
+          eq(sessions.userId, session.user_id),
+          eq(sessions.refreshTokenHash, successorHash),
+          eq(sessions.revoked, false),
+          gt(sessions.expiresAt, now),
+        ))
+        .limit(1);
+      const successor = successorRows[0];
+      if (!successor) return null;
+      await tx.insert(auditTrail).values({
+        tenantId: currentScope,
+        actorId: String(user.id),
+        action: "refresh_retry_reused",
+        entityType: "session",
+        entityId: String(successor.id),
+        ipAddress: ipAddress ?? null,
+        newValue: { outcome: "success", predecessorSessionId: session.id },
+      });
+      return {
+        accessToken: await createAccessToken(user.id, user.role, currentScope, successor.id),
+        refreshToken: successorToken,
+      };
+    }
+
+    const successorExpiresAt = new Date(
+      now.getTime() + REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1000,
+    );
+    const inserted = await tx.insert(sessions).values({
+      userId: user.id,
+      tenantId: currentScope,
+      refreshToken: successorHash,
+      refreshTokenHash: successorHash,
+      deviceInfo: session.device_info,
+      ipAddress: ipAddress || null,
+      expiresAt: successorExpiresAt,
+      revoked: false,
+    }).returning({ id: sessions.id });
+    const successorId = inserted[0]?.id;
+    if (!successorId) throw new Error("Session rotation did not return an id");
+
+    await tx.update(sessions).set({
+      revoked: true,
+      refreshToken: successorHash,
+      expiresAt: refreshRetryDeadline(now.getTime()),
+    }).where(eq(sessions.id, session.id));
+    await tx.insert(auditTrail).values([
+      {
+        tenantId: currentScope,
+        actorId: String(user.id),
+        action: "token_refreshed",
+        entityType: "session",
+        entityId: String(session.id),
+        ipAddress: ipAddress ?? null,
+        newValue: { outcome: "success", successorSessionId: successorId },
       },
-    });
-    return null;
-  }
+      {
+        tenantId: currentScope,
+        actorId: String(user.id),
+        action: "session_created",
+        entityType: "session",
+        entityId: String(successorId),
+        ipAddress: ipAddress ?? null,
+        newValue: { outcome: "success", source: "refresh_rotation" },
+      },
+    ]);
 
-  if (new Date() > session.expiresAt) {
-    await db.update(sessions).set({ revoked: true }).where(eq(sessions.id, session.id));
-    await db.insert(auditTrail).values({
-      tenantId: session.tenantId,
-      actorId: String(session.userId),
-      action: "refresh_token_expired",
-      entityType: "session",
-      entityId: String(session.id),
-      ipAddress: ipAddress ?? null,
-      newValue: { outcome: "failure" },
-    });
-    return null;
-  }
-
-  await db.update(sessions).set({ revoked: true }).where(eq(sessions.id, session.id));
-  await db.insert(auditTrail).values({
-    tenantId: session.tenantId,
-    actorId: String(session.userId),
-    action: "token_refreshed",
-    entityType: "session",
-    entityId: String(session.id),
-    ipAddress: ipAddress ?? null,
-    newValue: { outcome: "success" },
+    return {
+      accessToken: await createAccessToken(user.id, user.role, currentScope, successorId),
+      refreshToken: successorToken,
+    };
   });
-
-  return createSession(session.userId, ipAddress, session.deviceInfo || undefined);
 }
 
 export async function revokeSession(refreshToken: string): Promise<boolean> {
@@ -264,19 +382,34 @@ export async function revokeSession(refreshToken: string): Promise<boolean> {
   return true;
 }
 
-export async function revokeAllUserSessions(userId: number, ipAddress?: string): Promise<void> {
+export async function revokeAllUserSessions(userId: number, ipAddress?: string): Promise<number> {
   const db = await getDb();
-  if (!db) return;
+  if (!db) throw new Error("Database unavailable");
 
-  const userRows = await db.select({ tenantId: users.tenantId }).from(users).where(eq(users.id, userId)).limit(1);
+  return db.transaction(async (tx) => {
+    const userRows = await tx
+      .select({ id: users.id, role: users.role, tenantId: users.tenantId })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    const user = userRows[0];
+    if (!user) throw new Error("User not found");
+    const scope = sessionScopeForUser(user);
 
-  await db.update(sessions).set({ revoked: true }).where(eq(sessions.userId, userId));
-  await db.insert(auditTrail).values({
-    tenantId: userRows[0]?.tenantId ?? "default",
-    actorId: String(userId),
-    action: "all_sessions_revoked",
-    entityType: "session",
-    ipAddress: ipAddress ?? null,
-    newValue: { outcome: "success" },
+    const revoked = await tx
+      .update(sessions)
+      .set({ revoked: true })
+      .where(and(eq(sessions.userId, userId), eq(sessions.revoked, false)))
+      .returning({ id: sessions.id });
+    await tx.insert(auditTrail).values({
+      tenantId: scope,
+      actorId: String(userId),
+      action: "all_sessions_revoked",
+      entityType: "session",
+      ipAddress: ipAddress ?? null,
+      newValue: { outcome: "success", revokedSessions: revoked.length },
+    });
+    return revoked.length;
   });
 }
+

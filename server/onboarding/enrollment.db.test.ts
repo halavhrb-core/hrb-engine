@@ -424,6 +424,52 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
   });
 
 
+  it("coalesces concurrent refresh retries into one successor session", async () => {
+    const requested = await post("/api/auth/request-otp", { email: a.email });
+    expect(requested.status).toBe(202);
+    const message = inbox.findLast(item => item.recipient === a.email);
+    const loginCode = message?.body.match(/\b\d{6}\b/)?.[0];
+    expect(loginCode).toMatch(/^\d{6}$/);
+    const verified = await post("/api/auth/verify-otp", { email: a.email, code: loginCode });
+    expect(verified.status).toBe(200);
+    const currentCookies = responseCookies(verified);
+    const originalRefresh = cookieValue(currentCookies, ONBOARDING_REFRESH_COOKIE_NAME);
+    expect(originalRefresh?.length).toBeGreaterThan(40);
+
+    const before = await pool.query(
+      "SELECT count(*) FILTER (WHERE NOT s.revoked)::int AS active, count(*)::int AS total FROM sessions s JOIN users u ON u.id=s.user_id WHERE u.email=$1",
+      [a.email],
+    );
+    const attempts = await Promise.all(
+      Array.from({ length: 8 }, () => post("/api/auth/refresh", {}, currentCookies.join("; "))),
+    );
+    expect(attempts.every(response => response.status === 200)).toBe(true);
+    const issuedCookies = attempts.map(responseCookies);
+    const successorRefreshes = new Set(
+      issuedCookies.map(cookies => cookieValue(cookies, ONBOARDING_REFRESH_COOKIE_NAME)),
+    );
+    expect(successorRefreshes.size).toBe(1);
+    const successorRefresh = [...successorRefreshes][0];
+    expect(successorRefresh).toBeTruthy();
+    expect(successorRefresh).not.toBe(originalRefresh);
+    expect(issuedCookies.every(cookies =>
+      cookieValue(cookies, ONBOARDING_SESSION_COOKIE_NAME) &&
+      cookieValue(cookies, ONBOARDING_REFRESH_COOKIE_NAME) === successorRefresh,
+    )).toBe(true);
+
+    expect((await journey({ ...a, cookie: issuedCookies[0].join("; ") })).identity.tenant_name).toBe(a.businessName);
+    const successorHash = createHash("sha256").update(successorRefresh!).digest("hex");
+    const after = await pool.query(
+      "SELECT count(*) FILTER (WHERE NOT s.revoked)::int AS active, count(*)::int AS total, count(*) FILTER (WHERE s.refresh_token_hash=$2 AND NOT s.revoked)::int AS successors FROM sessions s JOIN users u ON u.id=s.user_id WHERE u.email=$1",
+      [a.email, successorHash],
+    );
+    expect(after.rows[0]).toMatchObject({
+      active: before.rows[0].active,
+      total: before.rows[0].total + 1,
+      successors: 1,
+    });
+  });
+
   it("revokes every session for one tenant owner without affecting the other institution", async () => {
     const requested = await post("/api/auth/request-otp", { email: a.email });
     expect(requested.status).toBe(202);
@@ -436,7 +482,9 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
 
     const response = await post("/api/auth/logout-all", {}, currentCookies.join("; "));
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ success: true });
+    const logoutReceipt = await response.json();
+    expect(logoutReceipt).toMatchObject({ success: true });
+    expect(logoutReceipt.revokedSessions).toBeGreaterThan(0);
     const cleared = response.headers.getSetCookie();
     expect(cleared.some(value => value.startsWith(`${ONBOARDING_SESSION_COOKIE_NAME}=`))).toBe(true);
     expect(cleared.some(value => value.startsWith(`${ONBOARDING_REFRESH_COOKIE_NAME}=`))).toBe(true);

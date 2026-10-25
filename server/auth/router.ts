@@ -156,9 +156,13 @@ authRouter.post("/logout-all", async (req: Request, res: Response) => {
     if (!token) return res.status(401).json({ error: "Unauthorized" });
     const payload = await verifyAccessToken(token);
     if (!payload) return res.status(401).json({ error: "Invalid token" });
-    await revokeAllUserSessions(payload.userId, getIp(req));
+    const revokedSessions = await revokeAllUserSessions(payload.userId, getIp(req));
     clearBrowserSessionCookies(req, res);
-    return res.json({ success: true, message: "تم تسجيل الخروج من جميع الأجهزة" });
+    return res.json({
+      success: true,
+      revokedSessions,
+      message: "تم تسجيل الخروج من جميع الأجهزة",
+    });
   } catch {
     return res.status(500).json({ error: "خطأ في الخادم" });
   }

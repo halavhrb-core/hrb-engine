@@ -381,3 +381,18 @@ pnpm asset:inventory
 **Execution truth:** the PostgreSQL/SMTP cases, provider callbacks, TypeScript and build are unexecuted. No Actions run or commit status was associated with the exact code SHA at the 2026-10-25T11:06:31Z check. No provider/customer/production write, merge or deployment occurred. n8n remained blocked by `-32603`; no row was inserted.
 
 **Next:** execute exact code SHA `f6b236f17ecde975669650ce3bbb50a112d5871c` through the canonical onboarding gate; require both session cases plus the existing PostgreSQL, TypeScript and build receipts before accepting registration-session behavior.
+
+## W03 command — serialize refresh rotation and fail closed on all-device logout (2026-10-25)
+
+**Command:** close concurrent browser-session refresh and false-success logout gaps inside the existing authentication/session store; do not add a second identity engine, database or provider.
+
+**Inputs:** PR79 head `931f4a3bf909b9e11dcc1633bdbdb92a048a9998`; existing PostgreSQL sessions table, server-backed access/refresh cookies, isolated onboarding namespace, and disposable two-institution HTTP suite.
+
+**Acceptance:** lock the presented refresh row; eight concurrent retries create one successor session and receive one successor refresh value; retries are recoverable only inside a ten-second grace window; reuse afterward revokes all sessions; raw refresh values remain unstored; all-device logout commits revocation plus audit before clearing cookies and returns `revokedSessions`.
+
+**Result:** code head `f120b5e81d7fb860a662a67cb0398d48383430da`; local dependency-free policy contracts **7/7 PASS**; exact GitHub changed-file readback **7/7 PASS**. The PostgreSQL/HTTP suite now declares three session cases, including eight-way refresh concurrency and two-institution isolation.
+
+**Execution truth:** no Actions run or status was associated with the exact SHA at the 2026-10-25T12:00:26.000Z check. PostgreSQL concurrency, TypeScript and build are **declared but unexecuted**. No customer data, provider call, dependency addition, production write, merge or deployment occurred. n8n preferences returned transient `-32603`; no row was inserted.
+
+**Next:** execute exact SHA `f120b5e81d7fb860a662a67cb0398d48383430da` through the canonical onboarding gate; require all session PostgreSQL cases, TypeScript and build receipts before accepting the login package.
+

@@ -1,3 +1,13 @@
+## W03 atomic refresh rotation and fail-closed all-device logout — 2026-10-25
+
+PR79 code head `f120b5e81d7fb860a662a67cb0398d48383430da` closes two server-session reliability gaps in the registration runtime. Refresh rotation now locks the presented session row inside one PostgreSQL transaction. The first request creates one successor; retries during a bounded ten-second window derive the same opaque HMAC successor token and reuse that single active row. Reuse after the grace window still revokes all user sessions. Raw refresh tokens are not stored.
+
+All-device logout now performs the active-session update and immutable audit receipt in one transaction, returns the exact number of newly revoked sessions, and throws when the database or user record is unavailable. The route clears browser credentials only after the revocation transaction succeeds, so a database outage can no longer be reported as successful logout.
+
+The dependency-free policy contracts passed **7/7** locally on Node v24.22.1. Exact GitHub readback passed for **7/7** changed files. The disposable onboarding suite now declares eight concurrent refresh requests converging on one successor session while keeping tenant readback valid, plus the earlier platform-name rejection and all-device/two-institution cases. These PostgreSQL cases, TypeScript and build are unexecuted. No Actions run or commit status was associated with the exact code SHA at the 2026-10-25T12:00:26.000Z check.
+
+No customer data, provider call, production write, dependency addition, merge or deployment occurred. Evidence: `docs/operations/evidence/HRB_W03_ATOMIC_SESSION_ROTATION_20261025.json`. n8n preference access still returns transient MCP `-32603`; no row was inserted. Next: run exact SHA through canonical CI and require all three database-backed session cases, full onboarding PostgreSQL, TypeScript and build receipts before acceptance.
+
 ## W03 revocable browser sessions and one-click all-device logout — 2026-10-25
 
 PR79 code head `f6b236f17ecde975669650ce3bbb50a112d5871c` replaces the registration surface's long-lived stateless browser credential with the existing server-backed session contract for every current sign-in path: verified email subscription, email OTP login, password login/reset, Google signup, Microsoft signup/login and the canonical provider callback. The browser receives a 30-minute access credential and a rotating refresh credential; the isolated onboarding boundary preserves its own cookie names and caps its refresh lifetime at eight hours. Direct Express consumers now accept the same validated server session instead of depending only on the legacy SDK cookie.

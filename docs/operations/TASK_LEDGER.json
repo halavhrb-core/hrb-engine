@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-25T11:06:31.250Z",
+  "updated_at": "2026-10-25T12:00:26.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3658,8 +3658,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "W03_REVOCABLE_BROWSER_SESSIONS_SOURCE_READY_ACCEPTANCE_BLOCKED",
-      "updated_at": "2026-10-25T11:06:31.250Z",
+      "status": "W03_ATOMIC_SESSION_ROTATION_SOURCE_READY_ACCEPTANCE_BLOCKED",
+      "updated_at": "2026-10-25T12:00:26.000Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3668,7 +3668,9 @@
         "Build, scoped TypeScript and 17 actual HTTP checks",
         "W05 CP-03 durable tenant-scoped content jobs, stage attempts, leases, append-only events and owner-approval receipts",
         "W05 CP-03 canonical CI gate with 11 live PostgreSQL restart, idempotency, tenant-isolation and owner-approval cases",
-        "W06 durable tenant-scoped cashier/payment simulation source gate with replay-safe receipts, UNKNOWN outcome handling and 11 declared PostgreSQL cases"
+        "W06 durable tenant-scoped cashier/payment simulation source gate with replay-safe receipts, UNKNOWN outcome handling and 11 declared PostgreSQL cases",
+        "Serialized refresh rotation with a PostgreSQL row lock and one bounded deterministic successor for concurrent retries",
+        "Made all-device logout fail closed and return an exact newly-revoked session count"
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3691,7 +3693,8 @@
         "docs/operations/evidence/HRB_W05_CP03_POSTGRESQL_ACCEPTANCE_GATE_20261024.json",
         "docs/operations/evidence/HRB_W06_PAYMENT_SIMULATION_GATE_20261024.json",
         "docs/operations/evidence/HRB_W03_ONBOARDING_REFRESH_ROTATION_ACCEPTANCE_20261025.json",
-        "docs/operations/evidence/HRB_W03_REVOCABLE_BROWSER_SESSIONS_20261025.json"
+        "docs/operations/evidence/HRB_W03_REVOCABLE_BROWSER_SESSIONS_20261025.json",
+        "docs/operations/evidence/HRB_W03_ATOMIC_SESSION_ROTATION_20261025.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -5061,9 +5064,53 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false
+        },
+        {
+          "checked_at": "2026-10-25T12:00:26.000Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-ATOMIC-SESSION-ROTATION",
+          "idempotency_key": "hrb-w03-atomic-session-rotation-f120b5e8-20261025",
+          "work_order": "W03",
+          "attempt_id": "W03-ATOMIC-SESSION-ROTATION-931F4A3B",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "931f4a3bf909b9e11dcc1633bdbdb92a048a9998",
+          "code_head": "f120b5e81d7fb860a662a67cb0398d48383430da",
+          "evidence": "docs/operations/evidence/HRB_W03_ATOMIC_SESSION_ROTATION_20261025.json",
+          "evidence_blob_sha": "a79306c5ae39447c04ac62acf9119a5ef29aff42",
+          "status": "SOURCE_ATOMIC_SESSION_ROTATION_CONTRACT_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BLOCKED",
+          "result": {
+            "row_locked_rotation": true,
+            "bounded_retry_grace_seconds": 10,
+            "concurrent_refresh_attempts_declared": 8,
+            "expected_successor_sessions": 1,
+            "raw_refresh_token_stored": false,
+            "reuse_outside_grace_revokes_all": true,
+            "all_device_logout_fail_closed": true,
+            "all_device_revocation_count_receipt": true,
+            "local_policy_contracts": "7/7 PASS",
+            "github_exact_readback": "7/7 PASS",
+            "session_database_cases_declared": 3,
+            "session_database_cases_executed": 0,
+            "actions_runs_observed": 0,
+            "commit_statuses_observed": 0
+          },
+          "blockers": [
+            "No GitHub Actions run or commit status was associated with exact code SHA f120b5e81d7fb860a662a67cb0398d48383430da at the recorded check.",
+            "Concurrent PostgreSQL HTTP behavior, TypeScript and build remain declared but unexecuted.",
+            "n8n project preference access returned transient MCP -32603; duplicate-safe insertion was not attempted."
+          ],
+          "next_action": "Execute exact code SHA f120b5e81d7fb860a662a67cb0398d48383430da in canonical CI; require the three session cases, full onboarding PostgreSQL, TypeScript and build receipts before accepting browser-session behavior.",
+          "customer_value": "Prevents concurrent browser refreshes from creating duplicate live sessions and prevents false all-device logout success when revocation was not committed.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "external_provider_calls_executed": false,
+          "dependencies_changed": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Execute exact code SHA f6b236f17ecde975669650ce3bbb50a112d5871c in canonical CI; require session rotation/revocation, full onboarding PostgreSQL, TypeScript and build receipts before accepting the login package."
+      "next_action": "Execute exact code SHA f120b5e81d7fb860a662a67cb0398d48383430da in canonical CI; require concurrent session rotation, all-device revocation, full onboarding PostgreSQL, TypeScript and build receipts.",
+      "code_head": "f120b5e81d7fb860a662a67cb0398d48383430da"
     }
   ]
 }

@@ -1,0 +1,63 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-ATOMIC-SESSION-ROTATION",
+  "idempotency_key": "hrb-w03-atomic-session-rotation-f120b5e8-20261025",
+  "checked_at": "2026-10-25T12:00:26.000Z",
+  "change": "Serialized refresh-token rotation under a PostgreSQL row lock, added a bounded deterministic retry receipt so concurrent browser retries converge on one successor session, made all-device logout fail closed with an exact newly-revoked session count, and declared live two-tenant HTTP/PostgreSQL acceptance.",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "931f4a3bf909b9e11dcc1633bdbdb92a048a9998",
+    "code_sha": "f120b5e81d7fb860a662a67cb0398d48383430da",
+    "changed_files": 7
+  },
+  "rotation_contract": {
+    "row_lock": "SELECT ... FOR UPDATE",
+    "retry_grace_seconds": 10,
+    "successor_derivation": "HMAC-SHA512 with server secret",
+    "raw_refresh_token_stored": false,
+    "concurrent_retry_successor_sessions": 1,
+    "reuse_outside_grace_revokes_all": true,
+    "all_device_logout_fail_closed": true,
+    "all_device_receipt_field": "revokedSessions"
+  },
+  "verification": {
+    "local_runtime": "Node v24.22.1",
+    "pure_policy_contracts": {
+      "passed": 7,
+      "failed": 0,
+      "command": "node --experimental-strip-types --test scripts/session-rotation-policy.test.mjs"
+    },
+    "exact_remote_readback": "7/7 changed files PASS",
+    "database_session_cases": {
+      "declared": 3,
+      "executed": 0,
+      "covers": [
+        "platform-name rejection plus ordinary refresh rotation",
+        "eight concurrent refresh requests converge on one successor row",
+        "all-device revocation preserves the second institution"
+      ]
+    },
+    "typescript_executed": false,
+    "build_executed": false,
+    "github_actions": {
+      "runs_observed": 0,
+      "commit_statuses_observed": 0,
+      "checked_at": "2026-10-25T12:00:26.000Z"
+    }
+  },
+  "status": "SOURCE_ATOMIC_SESSION_ROTATION_CONTRACT_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BLOCKED",
+  "scope": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "external_provider_calls": false,
+    "deployed": false,
+    "merged": false,
+    "accepted": false,
+    "n8n_recorded": false
+  },
+  "blocker": "Canonical execution receipts are absent: no Actions run/status was associated with the exact code SHA, and the local executor has no approved disposable PostgreSQL or dependency-installed TypeScript/build runtime.",
+  "next_action": "Execute exact code SHA f120b5e81d7fb860a662a67cb0398d48383430da in canonical CI; require all three session cases, full onboarding PostgreSQL, TypeScript and build receipts before accepting browser-session behavior.",
+  "customer_value": "Prevents double refreshes from creating duplicate live sessions, preserves a recoverable retry window for ordinary browser races, and stops all-device logout from reporting success when revocation was not committed."
+}

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { calculateMeasurementAccuracy } from "./measurementAccuracy.ts";
 import { buildLocalSiteMaps, type SiteMapInput } from "./siteMapModel.ts";
 
 function fixture(): SiteMapInput {
@@ -38,6 +39,43 @@ test("keeps measured, estimated and not-measured states distinct", () => {
   assert.equal(map.summary.measuredZones, 1);
   assert.equal(map.summary.estimatedZones, 1);
   assert.equal(map.summary.notMeasuredZones, 1);
+});
+
+test("does not claim an AR or LiDAR measurement without a scope-bound calibration", () => {
+  const data = fixture();
+  const zone = data.zones.find(candidate => candidate.zoneId === "z1")!;
+  zone.measurementSource = "AR";
+  assert.equal(
+    buildLocalSiteMaps(data)[0].floors[0].zones[0].measurementState,
+    "NOT_MEASURED",
+  );
+
+  zone.auditReport = {
+    measurementCalibration: {
+      source: "AR",
+      unit: "m",
+      sessionId: zone.sessionId,
+      zoneId: zone.zoneId,
+      ...calculateMeasurementAccuracy(2, 2.04),
+    },
+  };
+  assert.equal(
+    buildLocalSiteMaps(data)[0].floors[0].zones[0].measurementState,
+    "MEASURED",
+  );
+
+  zone.auditReport = {
+    ...zone.auditReport,
+    measurementCalibration: {
+      ...(zone.auditReport as { measurementCalibration: Record<string, unknown> })
+        .measurementCalibration,
+      zoneId: "copied-zone",
+    },
+  };
+  assert.equal(
+    buildLocalSiteMaps(data)[0].floors[0].zones[0].measurementState,
+    "NOT_MEASURED",
+  );
 });
 
 test("reports visibility, access evidence, devices and blind spots from bounded records", () => {

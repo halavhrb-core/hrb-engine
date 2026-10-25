@@ -79,3 +79,71 @@ export function serializeJourneyOutbox(events: JourneyPendingEvent[]): string {
   if (!validated || validated.length !== events.length) throw new Error("INVALID_JOURNEY_OUTBOX");
   return JSON.stringify({ version: 1, events: validated });
 }
+
+export type JourneyOutboxStorage = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+};
+
+export class JourneyDeliveryQueue {
+  private readonly storage: JourneyOutboxStorage;
+  private readonly durableVisits = new Set<string>();
+  private readonly pending: JourneyPendingEvent[];
+
+  constructor(storage: JourneyOutboxStorage) {
+    this.storage = storage;
+    let serialized: string | null = null;
+    try { serialized = storage.getItem(JOURNEY_OUTBOX_STORAGE_KEY); }
+    catch { /* Storage denial leaves the ordered in-memory queue available. */ }
+    this.pending = restoreJourneyOutbox(serialized);
+    for (const event of this.pending) this.durableVisits.add(event.visitId);
+    if (serialized && !this.pending.length) {
+      try { storage.removeItem(JOURNEY_OUTBOX_STORAGE_KEY); }
+      catch { /* A corrupt inaccessible value cannot enter the queue. */ }
+    }
+  }
+
+  head(): JourneyPendingEvent | null {
+    return this.pending[0] ?? null;
+  }
+
+  size(): number {
+    return this.pending.length;
+  }
+
+  enqueue(event: JourneyPendingEvent): boolean {
+    if (this.pending.length >= JOURNEY_OUTBOX_LIMIT) return false;
+    this.pending.push(event);
+    this.persist();
+    return true;
+  }
+
+  acknowledgeHead(): JourneyPendingEvent | null {
+    const recorded = this.pending.shift() ?? null;
+    if (recorded?.eventType === "STARTED") this.durableVisits.add(recorded.visitId);
+    this.persist();
+    return recorded;
+  }
+
+  discardHeadVisit(): string | null {
+    const visitId = this.head()?.visitId ?? null;
+    if (!visitId) return null;
+    for (let index = this.pending.length - 1; index >= 0; index--) {
+      if (this.pending[index].visitId === visitId) this.pending.splice(index, 1);
+    }
+    this.durableVisits.delete(visitId);
+    this.persist();
+    return visitId;
+  }
+
+  private persist() {
+    try {
+      const durable = this.pending.filter(event => this.durableVisits.has(event.visitId) && event.sequence >= 2);
+      if (durable.length) this.storage.setItem(JOURNEY_OUTBOX_STORAGE_KEY, serializeJourneyOutbox(durable));
+      else this.storage.removeItem(JOURNEY_OUTBOX_STORAGE_KEY);
+    } catch {
+      // Storage denial/quota never bypasses ordered in-memory delivery.
+    }
+  }
+}

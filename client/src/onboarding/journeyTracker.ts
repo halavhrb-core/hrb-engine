@@ -1,11 +1,7 @@
 import {
-  JOURNEY_OUTBOX_LIMIT,
-  JOURNEY_OUTBOX_STORAGE_KEY,
-  restoreJourneyOutbox,
-  serializeJourneyOutbox,
+  JourneyDeliveryQueue,
   type JourneyEventType as EventType,
   type JourneyPageCode as PageCode,
-  type JourneyPendingEvent as PendingEvent,
   type JourneyReasonCode as ReasonCode,
 } from "./journeyOutbox";
 
@@ -20,32 +16,10 @@ const headings = new Map<string, PageCode>([
 const pageCodes = new Set<PageCode>(["ONBOARDING_HOME", ...headings.values()]);
 
 let active: { visitId: string; pageCode: PageCode; sequence: number; blocked: boolean } | null = null;
-const pending: PendingEvent[] = (() => {
-  try { return restoreJourneyOutbox(window.sessionStorage.getItem(JOURNEY_OUTBOX_STORAGE_KEY)); }
-  catch { return []; }
-})();
-const durableVisits = new Set(pending.map(event => event.visitId));
+const delivery = new JourneyDeliveryQueue(window.sessionStorage);
 let pumping = false;
 let retryTimer: number | null = null;
 let retryAttempt = 0;
-
-function persistPending() {
-  try {
-    const durable = pending.filter(event => durableVisits.has(event.visitId) && event.sequence >= 2).slice(0, JOURNEY_OUTBOX_LIMIT);
-    if (durable.length) window.sessionStorage.setItem(JOURNEY_OUTBOX_STORAGE_KEY, serializeJourneyOutbox(durable));
-    else window.sessionStorage.removeItem(JOURNEY_OUTBOX_STORAGE_KEY);
-  } catch {
-    // Storage denial/quota never bypasses ordered in-memory delivery.
-  }
-}
-
-function discardVisit(visitId: string) {
-  for (let index = pending.length - 1; index >= 0; index--) {
-    if (pending[index].visitId === visitId) pending.splice(index, 1);
-  }
-  durableVisits.delete(visitId);
-  persistPending();
-}
 
 function scheduleRetry() {
   if (retryTimer !== null) return;
@@ -55,36 +29,32 @@ function scheduleRetry() {
 }
 
 async function pump() {
-  if (pumping || !pending.length) return;
+  if (pumping || !delivery.head()) return;
   pumping = true;
   try {
-    while (pending.length) {
+    while (delivery.head()) {
       let response: Response;
       try {
         response = await fetch("/api/onboarding/journey-events", {
           method: "POST", credentials: "same-origin", keepalive: true,
-          headers: { "content-type": "application/json" }, body: JSON.stringify(pending[0]),
+          headers: { "content-type": "application/json" }, body: JSON.stringify(delivery.head()),
         });
       } catch {
         scheduleRetry(); return;
       }
       if (response.ok) {
-        const recorded = pending.shift();
-        if (recorded?.eventType === "STARTED") durableVisits.add(recorded.visitId);
-        persistPending(); retryAttempt = 0;
+        delivery.acknowledgeHead(); retryAttempt = 0;
         document.dispatchEvent(new Event("hrb:onboarding-journey-recorded"));
         continue;
       }
       // Never carry an anonymous/pre-login visit into a later signed-in scope.
       // Other failures keep the exact head event so later sequences cannot pass it.
       if (response.status === 401) {
-        const rejectedVisit = pending[0].visitId;
-        discardVisit(rejectedVisit);
+        delivery.discardHeadVisit();
         retryAttempt = 0; continue;
       }
       if (response.status === 400 || response.status === 409) {
-        const rejectedVisit = pending[0].visitId;
-        discardVisit(rejectedVisit);
+        delivery.discardHeadVisit();
         retryAttempt = 0; continue;
       }
       scheduleRetry(); return;
@@ -96,11 +66,16 @@ async function pump() {
 
 function transmit(eventType: EventType, reasonCode: ReasonCode | null = null) {
   if (!active) return;
-  pending.push({
+  const event = {
     visitId: active.visitId, pageCode: active.pageCode,
-    sequence: ++active.sequence, eventType, reasonCode,
-  });
-  persistPending();
+    sequence: active.sequence + 1, eventType, reasonCode,
+  };
+  if (!delivery.enqueue(event)) {
+    document.dispatchEvent(new Event("hrb:onboarding-journey-sync-blocked"));
+    active = null;
+    return;
+  }
+  active.sequence = event.sequence;
   void pump();
 }
 

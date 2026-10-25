@@ -84,19 +84,20 @@ test("the browser tracker sends fixed page codes rather than URLs", () => {
 });
 test("the browser tracker keeps failed events at the queue head and resumes online", () => {
   const source = readFileSync(new URL("../client/src/onboarding/journeyTracker.ts", import.meta.url), "utf8");
-  assert.match(source, /body: JSON\.stringify\(pending\[0\]\)/);
-  assert.match(source, /const recorded = pending\.shift\(\)/);
-  assert.match(source, /persistPending\(\); retryAttempt = 0/);
+  assert.match(source, /body: JSON\.stringify\(delivery\.head\(\)\)/);
+  assert.match(source, /delivery\.acknowledgeHead\(\); retryAttempt = 0/);
   assert.match(source, /scheduleRetry\(\); return/);
   assert.match(source, /window\.addEventListener\("online"/);
   assert.doesNotMatch(source, /\.catch\(\(\) => undefined\)/);
 });
 test("the browser tracker restores only acknowledged continuation events from same-tab storage", () => {
   const source = readFileSync(new URL("../client/src/onboarding/journeyTracker.ts", import.meta.url), "utf8");
-  assert.match(source, /window\.sessionStorage\.getItem\(JOURNEY_OUTBOX_STORAGE_KEY\)/);
-  assert.match(source, /if \(recorded\?\.eventType === "STARTED"\) durableVisits\.add/);
-  assert.match(source, /event\.sequence >= 2/);
-  assert.match(source, /discardVisit\(rejectedVisit\)/);
+  const delivery = readFileSync(new URL("../client/src/onboarding/journeyOutbox.ts", import.meta.url), "utf8");
+  assert.match(source, /new JourneyDeliveryQueue\(window\.sessionStorage\)/);
+  assert.match(delivery, /recorded\?\.eventType === "STARTED"/);
+  assert.match(delivery, /event\.sequence >= 2/);
+  assert.match(source, /delivery\.discardHeadVisit\(\)/);
+  assert.match(source, /hrb:onboarding-journey-sync-blocked/);
   assert.doesNotMatch(source, /localStorage/);
 });
 test("successful owner actions close fixed sections and trigger server readback", () => {

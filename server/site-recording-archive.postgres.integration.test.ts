@@ -20,13 +20,13 @@ let callerB: typeof callerA;
 const userIds = new Map<string, number>();
 const siteIds = new Map<string, number>();
 
-const context = (tenantId: string) =>
+const context = (tenantId: string, tenantRole = "owner") =>
   ({
     user: {
       id: userIds.get(tenantId)!,
       tenantId,
       role: "admin",
-      tenantRole: "owner",
+      tenantRole,
       status: "active",
       openId: `recording-archive-${tenantId}`,
     },
@@ -75,6 +75,10 @@ suite("tenant recording archive PostgreSQL acceptance", () => {
         RETURNING id
       `);
       userIds.set(tenantId, Number(user.rows[0].id));
+      await db.execute(sql`
+        INSERT INTO tenant_memberships(user_open_id,tenant_id,tenant_role,status)
+        VALUES(${`recording-archive-${tenantId}`},${tenantId},'owner','active')
+      `);
     }
 
     const { siteOperationsRouter } = await import("./routers/siteOperations");
@@ -155,6 +159,7 @@ suite("tenant recording archive PostgreSQL acceptance", () => {
       await db.execute(sql`DELETE FROM legal_data_admissions WHERE tenant_id=${tenantId}`);
       await db.execute(sql`DELETE FROM tenant_subscriptions WHERE tenant_id=${tenantId}`);
       await db.execute(sql`DELETE FROM tenant_registrations WHERE tenant_id=${tenantId}`);
+      await db.execute(sql`DELETE FROM tenant_memberships WHERE tenant_id=${tenantId}`);
       await db.execute(sql`DELETE FROM users WHERE tenant_id=${tenantId}`);
       await db.execute(sql`DELETE FROM tenants WHERE id=${tenantId}`);
     }
@@ -183,6 +188,39 @@ suite("tenant recording archive PostgreSQL acceptance", () => {
       .createCaller(context(tenantA))
       .list({ linkId: linkA });
     expect(reopened).toEqual(rowsA);
+  });
+
+  it("rejects archive mutation after a tenant-admin downgrade despite stale caller claims", async () => {
+    await db.execute(sql`
+      UPDATE tenant_memberships
+      SET tenant_role='member',updated_at=now()
+      WHERE tenant_id=${tenantA}
+        AND user_open_id=${`recording-archive-${tenantA}`}
+    `);
+    try {
+      await expect(
+        callerA.prepare({
+          linkId: linkA,
+          contentType: "video/webm",
+          contentLength: 4096,
+          durationSeconds: 12,
+          retentionDays: 7,
+        }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      const uploads = await db.execute(sql`
+        SELECT count(*)::int AS count
+        FROM site_live_recordings
+        WHERE tenant_id=${tenantA} AND status='UPLOADING'
+      `);
+      expect(Number(uploads.rows[0]?.count ?? -1)).toBe(0);
+    } finally {
+      await db.execute(sql`
+        UPDATE tenant_memberships
+        SET tenant_role='owner',updated_at=now()
+        WHERE tenant_id=${tenantA}
+          AND user_open_id=${`recording-archive-${tenantA}`}
+      `);
+    }
   });
 
   it("rejects cross-tenant link and storage-key scope at the database boundary", async () => {

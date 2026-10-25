@@ -1,0 +1,90 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W04-ONBOARDING-COMPONENT-INVENTORY",
+  "idempotency_key": "hrb-w04-onboarding-component-inventory-f417668b-20261025",
+  "checked_at": "2026-10-25T19:05:30.000Z",
+  "change": "Made the scoped onboarding build emit exact observed client/server component identities with license truth, purpose, impact, test evidence, alternative decision and explicit missing coverage.",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "0e082a28f3c7afbc7616b5c615ebd1de1ba79256",
+    "code_sha": "f417668be58cd8af05ca33f2c56bc492dcde3f66",
+    "changed_files": 6
+  },
+  "contract": {
+    "client_identity_source": "installed package manifests reached by Vite bundle module graph",
+    "server_identity_source": "esbuild external imports joined to scoped runtime lock",
+    "recorded_fields": [
+      "name",
+      "version",
+      "purl",
+      "license",
+      "licenseStatus",
+      "location",
+      "purpose",
+      "customerImpact",
+      "testEvidence",
+      "alternative",
+      "moduleCount"
+    ],
+    "missing_license_result": "NOASSERTION",
+    "duplicate_identity_fails_closed": true,
+    "missing_exact_version_fails_closed": true,
+    "missing_runtime_lock_component_fails_closed": true,
+    "forbidden_packages": [
+      "@builder.io/jsx-loc-internals",
+      "@builder.io/vite-plugin-jsx-loc",
+      "@n8n/chat",
+      "vite-plugin-manus-runtime"
+    ],
+    "dependency_changes": 0
+  },
+  "verification": {
+    "local_runtime": "Node v24.22.1",
+    "command": "node --test scripts/onboarding-component-inventory.test.mjs",
+    "behavioral_tests": {
+      "passed": 9,
+      "failed": 0
+    },
+    "exact_remote_readback": "6/6 changed files PASS",
+    "syntax_checks": {
+      "passed": 3,
+      "failed": 0,
+      "files": [
+        "scripts/build-onboarding.mjs",
+        "vite.onboarding.config.ts",
+        "scripts/onboarding-license-scope.test.mjs"
+      ]
+    },
+    "github_actions": {
+      "workflow_dispatched": false,
+      "run_id": 40224089407,
+      "run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40224089407",
+      "event": "push",
+      "conclusion": "startup_failure",
+      "path": "BuildFailed",
+      "jobs_created": 0
+    },
+    "component_inventory_artifact_generated": false,
+    "postgresql_http_tests_executed": 0,
+    "typescript_executed": false,
+    "build_executed": false,
+    "browser_acceptance_executed": false
+  },
+  "status": "SOURCE_COMPONENT_INVENTORY_GATE_PASS_BUILD_ARTIFACT_AND_CI_BLOCKED",
+  "scope": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "external_provider_calls": false,
+    "dependencies_changed": false,
+    "workflow_dispatched": false,
+    "deployed": false,
+    "merged": false,
+    "accepted": false,
+    "n8n_recorded": false
+  },
+  "blocker": "GitHub Actions run 40224089407 ended startup_failure with zero jobs, so no exact-head build artifact or canonical gate receipt exists.",
+  "next_action": "Owner restores GitHub Actions job creation, reruns exact SHA f417668be58cd8af05ca33f2c56bc492dcde3f66, and requires component inventory, PostgreSQL/HTTP, TypeScript, build and browser receipts.",
+  "customer_value": "Makes the registration package disclose exactly what it uses and what remains unverified, preventing missing license claims or package names from being mistaken for approved, tested components."
+}

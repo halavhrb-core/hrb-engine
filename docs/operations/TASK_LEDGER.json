@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-25T18:08:51.000Z",
+  "updated_at": "2026-10-25T19:05:30.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3658,8 +3658,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "W03_JOURNEY_DELIVERY_BEHAVIOR_SOURCE_READY_CI_STARTUP_BLOCKED",
-      "updated_at": "2026-10-25T18:08:51.000Z",
+      "status": "W04_SCOPED_COMPONENT_INVENTORY_GATE_SOURCE_READY_CI_STARTUP_BLOCKED",
+      "updated_at": "2026-10-25T19:05:30.000Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3675,7 +3675,8 @@
         "Added privacy-preserving active-device session inventory and exact one-session revocation with user/tenant isolation, immutable audit and UI readback",
         "Added privacy-preserving browser-to-PostgreSQL onboarding journey telemetry with fixed page/event/reason codes, server timestamps, resumable sequence receipts and actor/tenant readback",
         "Added owner-visible bounded journey readback, ordered client retry without sequence overtaking, complete-visit pagination and actual disposable PostgreSQL telemetry cases",
-        "Converted same-tab journey delivery to a directly tested bounded coordinator with acknowledgement-gated persistence, reload restore, rejection cleanup and overflow/storage failure behavior"
+        "Converted same-tab journey delivery to a directly tested bounded coordinator with acknowledgement-gated persistence, reload restore, rejection cleanup and overflow/storage failure behavior",
+        "Added an exact observed onboarding component inventory gate with client bundle versions/licenses/module counts, server runtime-lock joins, purpose/impact/test/alternative fields and fail-closed missing/forbidden component handling"
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3704,7 +3705,8 @@
         "docs/operations/evidence/HRB_W03_SESSION_DEVICE_MANAGEMENT_20261025.json",
         "docs/operations/evidence/HRB_W03_ONBOARDING_JOURNEY_TELEMETRY_20261025.json",
         "docs/operations/evidence/HRB_W03_JOURNEY_RESUME_READBACK_20261025.json",
-        "docs/operations/evidence/HRB_W03_JOURNEY_DELIVERY_BEHAVIOR_20261025.json"
+        "docs/operations/evidence/HRB_W03_JOURNEY_DELIVERY_BEHAVIOR_20261025.json",
+        "docs/operations/evidence/HRB_W04_ONBOARDING_COMPONENT_INVENTORY_20261025.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -5389,11 +5391,63 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false
+        },
+        {
+          "checked_at": "2026-10-25T19:05:30.000Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W04-ONBOARDING-COMPONENT-INVENTORY",
+          "idempotency_key": "hrb-w04-onboarding-component-inventory-f417668b-20261025",
+          "work_order": "W04",
+          "attempt_id": "W04-ONBOARDING-COMPONENT-INVENTORY-0E082A28",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "0e082a28f3c7afbc7616b5c615ebd1de1ba79256",
+          "code_head": "f417668be58cd8af05ca33f2c56bc492dcde3f66",
+          "evidence": "docs/operations/evidence/HRB_W04_ONBOARDING_COMPONENT_INVENTORY_20261025.json",
+          "status": "SOURCE_COMPONENT_INVENTORY_GATE_PASS_BUILD_ARTIFACT_AND_CI_BLOCKED",
+          "result": {
+            "exact_client_identity_from_installed_manifest": true,
+            "exact_server_identity_from_scoped_runtime_lock": true,
+            "inventory_fields": [
+              "name",
+              "version",
+              "license",
+              "location",
+              "purpose",
+              "customerImpact",
+              "testEvidence",
+              "alternative"
+            ],
+            "missing_license_preserved_as": "NOASSERTION",
+            "forbidden_packages_fail_closed": 4,
+            "local_behavior_tests": "9/9 PASS",
+            "github_exact_readback": "6/6 PASS",
+            "syntax_checks": "3/3 PASS",
+            "github_run_id": 40224089407,
+            "github_run_conclusion": "startup_failure",
+            "github_run_path": "BuildFailed",
+            "github_jobs_created": 0,
+            "component_inventory_artifact_generated": false,
+            "dependencies_changed": false
+          },
+          "blockers": [
+            "Exact code SHA run 40224089407 ended startup_failure before creating any job; this is not a build, TypeScript, PostgreSQL or application-test result.",
+            "No real component-inventory.json was generated because the exact-head scoped build did not execute.",
+            "Installed license text hashes, vulnerability, compatibility, performance and production-runtime verification remain unexecuted.",
+            "n8n project preference and table reads returned transient MCP -32603; duplicate-safe insertion was not attempted."
+          ],
+          "next_action": "Owner restores GitHub Actions job creation, then reruns exact code SHA f417668be58cd8af05ca33f2c56bc492dcde3f66 and requires the generated component inventory plus config, TypeScript, onboarding, PostgreSQL and build receipts.",
+          "customer_value": "Makes the registration package disclose which exact components actually reached its client and server surfaces, why they exist, what is still unverified, and whether replacement is justified—without silently approving missing licenses.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "external_provider_calls_executed": false,
+          "dependencies_changed": false,
+          "workflow_dispatched": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Owner restores GitHub Actions job creation, then reruns exact code SHA efe5ad2c6731fe5bccdc613165807f309e7e4c5a and requires journey PostgreSQL/HTTP, TypeScript, build and real browser reload receipts.",
-      "code_head": "efe5ad2c6731fe5bccdc613165807f309e7e4c5a"
+      "next_action": "Owner restores GitHub Actions job creation, then reruns exact code SHA f417668be58cd8af05ca33f2c56bc492dcde3f66 and requires component-inventory, PostgreSQL/HTTP, TypeScript, build and browser receipts.",
+      "code_head": "f417668be58cd8af05ca33f2c56bc492dcde3f66"
     }
   ]
 }
-

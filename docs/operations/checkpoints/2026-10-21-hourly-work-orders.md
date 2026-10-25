@@ -482,3 +482,17 @@ pnpm asset:inventory
 
 **Next:** the owner restores Actions job creation from repository/organization settings, policy or billing, then reruns exact SHA `efe5ad2c6731fe5bccdc613165807f309e7e4c5a` and requires the four journey PostgreSQL cases, TypeScript, build and a real browser reload receipt.
 
+## W04 command — scoped onboarding component inventory gate (2026-10-25)
+
+**Command:** while the canonical acceptance workflow remains blocked before job creation, make the existing onboarding artifact package gate emit an exact, auditable component register rather than package names alone.
+
+**Inputs:** PR79 head `0e082a28f3c7afbc7616b5c615ebd1de1ba79256`; Vite client module graph; esbuild server external-import graph; `config/onboarding-runtime-lock.json`; existing SBOM license normalization and four reviewed forbidden packages.
+
+**Acceptance:** record name, exact version, license claim, location, purpose, customer impact, test evidence and explicit alternative decision; preserve missing/file-reference licenses as `NOASSERTION`; fail closed on missing identity/runtime lock, duplicate identity or forbidden components; retain explicit coverage gaps and `NOT_ACCEPTED`.
+
+**Result:** code head `f417668be58cd8af05ca33f2c56bc492dcde3f66`; local behavior tests **9/9 PASS**; exact GitHub readback **6/6 PASS**; syntax **3/3 PASS**. Exact [Actions run 40224089407](https://github.com/halavhrb-core/hrb-engine/actions/runs/40224089407) ended `startup_failure / BuildFailed` with **0 jobs**.
+
+**Execution truth:** the code path is present but no real `component-inventory.json` artifact was generated because the build never started. Installed license text, security, compatibility, performance, PostgreSQL, TypeScript, application tests and production runtime remain unverified. No dependency was installed or updated; no customer data, production write, workflow dispatch, merge or deployment occurred. n8n returned transient `-32603`, so no unverified or duplicate row was inserted.
+
+**Next:** restore Actions job creation, rerun exact SHA `f417668be58cd8af05ca33f2c56bc492dcde3f66`, and inspect the generated component inventory and acceptance manifest together with the existing PostgreSQL/TypeScript/build receipts.
+

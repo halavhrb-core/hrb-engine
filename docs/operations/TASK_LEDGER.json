@@ -4928,9 +4928,53 @@
           "n8n_recorded": false,
           "github_run_id": 40175175687,
           "github_run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40175175687"
+        },
+        {
+          "checked_at": "2026-10-25T09:10:30.466Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-ONBOARDING-REFRESH-ISOLATION",
+          "idempotency_key": "hrb-w03-onboarding-refresh-isolation-fd509138-20261025",
+          "work_order": "W03",
+          "attempt_id": "W03-ONBOARDING-REFRESH-ISOLATION-66F58810",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "66f58810f0d5c938739f5728f1be66e8ad509582",
+          "code_head": "fd5091383518c0216910aba5d7a00625459a1ebf",
+          "evidence": "docs/operations/evidence/HRB_W03_ONBOARDING_REFRESH_ISOLATION_20261025.json",
+          "status": "SOURCE_REFRESH_BOUNDARY_CONTRACT_PASS_HTTP_TYPESCRIPT_POSTGRESQL_BUILD_BLOCKED",
+          "result": {
+            "platform_access_cookie_ignored": true,
+            "platform_refresh_cookie_ignored": true,
+            "bearer_ignored": true,
+            "onboarding_access_cookie_mapped": true,
+            "onboarding_refresh_cookie_mapped": true,
+            "outbound_access_cookie_isolated": true,
+            "outbound_refresh_cookie_isolated": true,
+            "preview_credential_max_age_hours": 8,
+            "local_contracts": "7/7 PASS",
+            "scoped_http_cases_declared": 2,
+            "scoped_http_cases_executed": 0,
+            "github_exact_readback": "5/5 PASS",
+            "actions_run": 40179453735,
+            "actions_result": "startup_failure",
+            "actions_jobs": 0
+          },
+          "blockers": [
+            "Exact-code Actions run 40179453735 ended startup_failure before job creation with zero jobs.",
+            "The two scoped HTTP cases, TypeScript, onboarding PostgreSQL, build and browser/provider behavior did not execute.",
+            "n8n project preference and table reads returned transient MCP -32603; duplicate-safe table insertion was not attempted."
+          ],
+          "next_action": "Restore Actions job creation and rerun exact code SHA fd5091383518c0216910aba5d7a00625459a1ebf; require HTTP/session, TypeScript, onboarding PostgreSQL and build receipts before login-isolation acceptance.",
+          "customer_value": "Prevents a normal HRB platform access or refresh credential from being consumed or rewritten by the isolated registration preview, reducing cross-surface sign-in surprises and accidental session coupling.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false,
+          "github_run_id": 40179453735,
+          "github_run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40179453735"
         }
       ],
-      "next_action": "Restore GitHub Actions job creation and rerun exact code SHA 086afd90e61694e37f46d395a1d68136baa68b4e; require W03 runtime, onboarding and W05/W06/W07 PostgreSQL, TypeScript and build receipts before UI/provider expansion."
+      "next_action": "Restore GitHub Actions job creation and rerun exact code SHA fd5091383518c0216910aba5d7a00625459a1ebf; require W03 HTTP/session plus onboarding and W05/W06/W07 PostgreSQL, TypeScript and build receipts before UI/provider expansion."
     }
   ]
 }

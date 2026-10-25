@@ -336,3 +336,18 @@ pnpm asset:inventory
 **Execution truth:** run [40175175687](https://github.com/halavhrb-core/hrb-engine/actions/runs/40175175687) ended `startup_failure` with **0 jobs and 0 check-runs**. PostgreSQL, tRPC runtime, TypeScript and build are declared but unexecuted.
 
 **Next:** restore Actions job creation and rerun exact SHA `086afd90e61694e37f46d395a1d68136baa68b4e`; require the W07 PostgreSQL receipt plus TypeScript/build before customer UI exposure.
+
+
+## W03 command — isolate onboarding access and refresh credentials (2026-10-25)
+
+**Command:** continue W03 inside the existing onboarding runtime; prevent platform access/refresh credentials from entering or being rewritten by the isolated registration preview.
+
+**Inputs:** PR79 head `66f58810f0d5c938739f5728f1be66e8ad509582`; existing `app_session_id`, `hrb_refresh_token`, `hrb_onboarding_session`, canonical auth router and onboarding HTTP suite.
+
+**Acceptance:** one shared platform refresh-cookie constant; platform bearer/access/refresh credentials removed; only onboarding access/refresh names mapped; outgoing writes and clears remain in onboarding namespace; both preview credentials capped at eight hours; OAuth state preserved; repeatable source/HTTP contracts; exact-SHA receipt.
+
+**Result:** code head `fd5091383518c0216910aba5d7a00625459a1ebf`; local pure contracts **7/7 PASS**; exact changed-file readback **5/5 PASS**. Two scoped HTTP cases were added but did not execute. No customer data, provider call, dependency change, production write, merge or deployment.
+
+**Execution truth:** run [40179453735](https://github.com/halavhrb-core/hrb-engine/actions/runs/40179453735) ended `startup_failure` with **0 jobs**. HTTP, TypeScript, PostgreSQL, build and browser/provider acceptance remain blocked. n8n reads returned transient `-32603`, so no row was inserted.
+
+**Next:** restore Actions job creation and rerun exact code SHA `fd5091383518c0216910aba5d7a00625459a1ebf`; accept the isolation only after HTTP/session, onboarding PostgreSQL, TypeScript and build receipts pass.

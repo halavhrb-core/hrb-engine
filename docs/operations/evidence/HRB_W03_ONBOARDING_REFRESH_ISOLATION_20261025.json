@@ -1,0 +1,54 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-ONBOARDING-REFRESH-ISOLATION",
+  "idempotency_key": "hrb-w03-onboarding-refresh-isolation-fd509138-20261025",
+  "checked_at": "2026-10-25T09:10:30.466Z",
+  "change": "Isolated both access and refresh credentials for the existing registration preview: platform bearer/access/refresh inputs are removed; only onboarding credential names are mapped; outgoing set/clear operations use onboarding names; both preview credentials are capped at eight hours; OAuth state remains preserved.",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "66f58810f0d5c938739f5728f1be66e8ad509582",
+    "code_sha": "fd5091383518c0216910aba5d7a00625459a1ebf",
+    "files": [
+      "shared/const.ts",
+      "server/auth/router.ts",
+      "server/onboarding/sessionBoundary.ts",
+      "scripts/onboarding-session-boundary.test.mjs",
+      "server/onboarding/app.test.ts"
+    ]
+  },
+  "verification": {
+    "local_runtime": "Node v24.22.1",
+    "local_contracts": {
+      "passed": 7,
+      "failed": 0,
+      "command": "node --experimental-strip-types --test scripts/onboarding-session-boundary.test.mjs"
+    },
+    "scoped_http_cases": {
+      "declared": 2,
+      "executed": 0
+    },
+    "github_exact_readback": "5/5 changed files PASS",
+    "github_actions": {
+      "run_id": 40179453735,
+      "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40179453735",
+      "result": "startup_failure",
+      "jobs": 0
+    }
+  },
+  "status": "SOURCE_REFRESH_BOUNDARY_CONTRACT_PASS_HTTP_TYPESCRIPT_POSTGRESQL_BUILD_BLOCKED",
+  "scope": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "dependencies_changed": false,
+    "external_calls": false,
+    "deployed": false,
+    "merged": false,
+    "accepted": false,
+    "n8n_recorded": false
+  },
+  "blocker": "Exact-code GitHub Actions run 40179453735 ended startup_failure before job creation. The two scoped HTTP cases, TypeScript, onboarding PostgreSQL, build and browser/provider behavior did not execute.",
+  "next_action": "Restore Actions job creation and rerun exact code SHA fd5091383518c0216910aba5d7a00625459a1ebf. Require HTTP/session, onboarding PostgreSQL, TypeScript and build receipts before accepting login/session isolation.",
+  "customer_value": "Prevents a normal HRB platform access or refresh credential from being consumed or rewritten by the isolated registration preview, reducing cross-surface sign-in surprises and accidental session coupling."
+}

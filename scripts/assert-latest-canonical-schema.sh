@@ -179,6 +179,9 @@ assert_eq SITE_RECORDING_RETENTION_INDEX 1 "select count(*) from pg_indexes wher
 assert_eq SENSOR_EVENT_INBOX_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='sensor_event_inbox';"
 assert_eq SENSOR_EVENT_INBOX_CONSTRAINTS 7 "select count(*) from pg_constraint where conrelid='sensor_event_inbox'::regclass and conname in ('sensor_event_inbox_pkey','sensor_event_inbox_digest_ck','sensor_event_inbox_event_type_ck','sensor_event_inbox_protocol_ck','sensor_event_inbox_quality_ck','sensor_event_inbox_attempts_ck','sensor_event_inbox_published_attempt_ck');"
 assert_eq SENSOR_EVENT_DEVICE_SCOPE_TRIGGER 1 "select count(*) from pg_trigger where not tgisinternal and tgname='sensor_event_device_scope_trg' and tgrelid='public.sensor_event_inbox'::regclass;"
+# 0080: admission remains closed after tenant or site deactivation in both runtime and DB paths.
+assert_eq SENSOR_EVENT_ACTIVE_TENANT_SCOPE 1 "select case when pg_get_functiondef('enforce_sensor_event_device_scope()'::regprocedure) like '%JOIN tenants AS tenant%' and pg_get_functiondef('enforce_sensor_event_device_scope()'::regprocedure) like '%tenant.is_active = true%' then 1 else 0 end;"
+assert_eq SENSOR_EVENT_ACTIVE_SITE_SCOPE 1 "select case when pg_get_functiondef('enforce_sensor_event_device_scope()'::regprocedure) like '%JOIN branches AS branch%' and pg_get_functiondef('enforce_sensor_event_device_scope()'::regprocedure) like '%branch.is_active = true%' then 1 else 0 end;"
 assert_eq SENSOR_EVENT_PENDING_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and indexname='sensor_event_inbox_pending_idx';"
 
 

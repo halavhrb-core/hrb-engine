@@ -45,6 +45,28 @@ type BrowserSessionSummary = {
   browser: "EDGE" | "CHROME" | "FIREFOX" | "SAFARI" | "UNKNOWN";
   createdAt: string; expiresAt: string;
 };
+type JourneyPageCode = "ONBOARDING_HOME" | "CAMERA_SCAN" | "SCAN_DRAFT" | "BUSINESS_IDENTITY" |
+  "OWNER_REVIEW" | "SESSION_SECURITY" | "STATUS_REVIEW";
+type JourneyVisitSummary = {
+  visitId: string; pageCode: JourneyPageCode;
+  state: "STARTED" | "HEARTBEAT" | "BLOCKED" | "RESUMED" | "STOPPED" | "COMPLETED";
+  startedAt: string; lastEventAt: string;
+  durationMs: number | null; blockedDurationMs: number | null;
+  blockCount: number; resumeCount: number; reasonCodes: string[];
+};
+const journeySectionIds: Partial<Record<JourneyPageCode, string>> = {
+  SCAN_DRAFT: "onboarding-scan-draft", BUSINESS_IDENTITY: "onboarding-business-identity",
+  OWNER_REVIEW: "onboarding-owner-review", SESSION_SECURITY: "onboarding-session-security",
+  STATUS_REVIEW: "onboarding-status-review",
+};
+const journeyPageLabels: Record<JourneyPageCode, string> = {
+  ONBOARDING_HOME: "بداية الإعداد", CAMERA_SCAN: "الكاميرا والمسح",
+  SCAN_DRAFT: "مسودة العنصر", BUSINESS_IDENTITY: "هوية المؤسسة",
+  OWNER_REVIEW: "مراجعة المالك", SESSION_SECURITY: "جلسات الأجهزة", STATUS_REVIEW: "حالة التجهيز",
+};
+function completeJourneySection(pageCode: JourneyPageCode) {
+  document.dispatchEvent(new CustomEvent("hrb:onboarding-section-completed", { detail: { pageCode } }));
+}
 const deviceLabels: Record<BrowserSessionSummary["device"], string> = {
   IPHONE_IPAD: "آيفون أو آيباد", ANDROID: "أندرويد", WINDOWS: "ويندوز",
   MAC: "ماك", LINUX: "لينكس", UNKNOWN: "جهاز غير معروف",
@@ -77,6 +99,9 @@ function Setup() {
   const [browserSessions, setBrowserSessions] = useState<BrowserSessionSummary[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [sessionRevoking, setSessionRevoking] = useState<number | null>(null);
+  const [journeyVisits, setJourneyVisits] = useState<JourneyVisitSummary[]>([]);
+  const [journeyVisitsLoading, setJourneyVisitsLoading] = useState(false);
+  const [journeyVisitsTruncated, setJourneyVisitsTruncated] = useState(false);
   const [reviewReasons, setReviewReasons] = useState<Record<string, string>>({});
   const [itemSkus, setItemSkus] = useState<Record<string, string>>({});
   const exactReceipt = trpc.businessOnboarding.getPrefillReceipt.useQuery(
@@ -84,7 +109,7 @@ function Setup() {
     { enabled: Boolean(activeSession && draft?.confirmation), retry: false },
   );
 
-  const loadBrowserSessions = async () => {
+  const loadBrowserSessions = async (markCompleted = false) => {
     if (!activeSession) return;
     setSessionsLoading(true);
     try {
@@ -94,6 +119,7 @@ function Setup() {
       if (!response.ok) throw new Error("SESSION_LIST_FAILED");
       const payload = await response.json() as { sessions?: BrowserSessionSummary[] };
       setBrowserSessions(Array.isArray(payload.sessions) ? payload.sessions : []);
+      if (markCompleted) completeJourneySection("SESSION_SECURITY");
     } catch {
       setNotice("تعذر استرجاع جلسات أجهزتك؛ لم تُعرض بيانات قديمة كأنها حديثة.");
       setBrowserSessions([]);
@@ -102,8 +128,34 @@ function Setup() {
     }
   };
 
+  const loadJourneyVisits = async () => {
+    if (!activeSession) return;
+    setJourneyVisitsLoading(true);
+    try {
+      const response = await fetchWithSessionRefresh("/api/onboarding/journey-events", {
+        credentials: "same-origin",
+      });
+      if (!response.ok) throw new Error("JOURNEY_READBACK_FAILED");
+      const payload = await response.json() as { visits?: JourneyVisitSummary[]; truncated?: boolean };
+      setJourneyVisits(Array.isArray(payload.visits) ? payload.visits : []);
+      setJourneyVisitsTruncated(payload.truncated === true);
+    } catch {
+      setJourneyVisits([]); setJourneyVisitsTruncated(false);
+      setNotice("تعذر استرجاع سجل الاستئناف؛ لم تُعرض بيانات قديمة كأنها حديثة.");
+    } finally {
+      setJourneyVisitsLoading(false);
+    }
+  };
+
   useEffect(() => {
-    if (activeSession) void loadBrowserSessions();
+    if (activeSession) { void loadBrowserSessions(); void loadJourneyVisits(); }
+  }, [activeSession?.tenantId, activeSession?.email]);
+
+  useEffect(() => {
+    if (!activeSession) return;
+    const refresh = () => { void loadJourneyVisits(); };
+    document.addEventListener("hrb:onboarding-journey-recorded", refresh);
+    return () => document.removeEventListener("hrb:onboarding-journey-recorded", refresh);
   }, [activeSession?.tenantId, activeSession?.email]);
 
   useEffect(() => {
@@ -173,6 +225,7 @@ function Setup() {
     try {
       const result = await submit.mutateAsync({ legalName: legalName.trim() || identity?.legal_name || identity?.tenant_name || "", commercialRegistration: registration.trim() || undefined });
       setRegistration(""); await journey.refetch();
+      completeJourneySection("BUSINESS_IDENTITY");
       setNotice(result.verificationStatus === "PENDING" ? "حُفظت هوية المؤسسة للمراجعة. لم تُعتمد الهوية أو تُفتح بيانات التشغيل." : "حُفظ الطلب؛ راجع حالة المراجعة.");
     } catch { setNotice("تعذر حفظ هوية المؤسسة. تحقق من البيانات والاتصال ثم أعد المحاولة."); }
   };
@@ -208,6 +261,7 @@ function Setup() {
       const restored = saveScanDraftWithReadback(window.localStorage, confirmed); setDraft(restored);
       setReceiptReadback("PENDING");
       await reviewQueue.refetch();
+      completeJourneySection("SCAN_DRAFT");
       setNotice(`أكد الخادم الطلب ${result.requestId}${result.reused ? " دون إنشاء أثر مكرر" : ""}. حُفظ تعريف العنصر ولون الملصق في سجل التدقيق، ولم يُنشأ صنف تشغيلي بعد.`);
     } catch { setNotice("تعذر تأكيد المسودة أو اختلفت عن طلب سابق للرمز نفسه. لم يُنشأ طلب بديل تلقائيًا."); }
   };
@@ -221,6 +275,7 @@ function Setup() {
       });
       await reviewQueue.refetch();
       if (draft?.confirmation?.requestId === requestId) await exactReceipt.refetch();
+      completeJourneySection("OWNER_REVIEW");
       setNotice(`سُجل قرار المالك للطلب ${result.requestId}${result.reused ? " دون أثر مكرر" : ""}. لم يُنشأ صنف أو حركة مخزون أو قيد مالي.`);
     } catch {
       setNotice("تعذر تسجيل قرار المالك. قد تكون المسودة غير جاهزة أو سبق اتخاذ قرار مختلف.");
@@ -278,6 +333,7 @@ function Setup() {
         return;
       }
       await loadBrowserSessions();
+      completeJourneySection("SESSION_SECURITY");
       setNotice(`أُبطلت الجلسة ${receipt.revokedSessionId} وقُرئت القائمة راجعًا من الخادم.`);
     } catch {
       setNotice("تعذر إبطال الجلسة المحددة. لم تُعرض العملية كمنجزة.");
@@ -289,8 +345,20 @@ function Setup() {
   return <main className="setup" dir="rtl">
     <header><div><span className="eyebrow">HRB · الإعداد الأولي</span><h1>{identity?.legal_name || identity?.tenant_name || "تجهيز مؤسستك"}</h1><p>{activeSession.name} · {activeSession.email}</p></div><div className="actions"><button className="secondary" onClick={async () => { await logout.mutateAsync(); window.location.assign("/login"); }}>تسجيل الخروج</button><button className="secondary" disabled={logoutAllPending} onClick={() => void logoutEverywhere()}>{logoutAllPending ? "جارٍ الإبطال…" : "خروج من كل الأجهزة"}</button></div></header>
     <aside className="notice">نسخة تجهيز مستقلة. التشغيل اليومي غير متاح هنا. اعتماد البيانات والاتصالات له خطوات تحقق منفصلة.</aside>
-    <div className="setup-grid"><div><CameraScan onRead={(value, type) => { setIdentifier(value); setIdentifierType(type); setNotice("تمت القراءة محليًا. أكمل تعريف العنصر واحفظ المسودة قبل التأكيد الخادمي."); }}/>
-      <section><h2>تعريف العنصر من الملصق</h2>
+    <section aria-label="استئناف رحلة الإعداد"><h2>متابعة الإعداد</h2>
+      <p>هذه قراءة خادمية لآخر 20 زيارة مكتملة أو مفتوحة لهذا المستخدم والمؤسسة فقط.</p>
+      {journeyVisitsLoading ? <p>جارٍ استرجاع نقطة الاستئناف…</p> : journeyVisits.length ? <>
+        {journeyVisits.slice(0, 7).map(visit => <article key={visit.visitId}>
+          <h3>{journeyPageLabels[visit.pageCode]} · {visit.state === "COMPLETED" ? "مكتمل" : visit.state === "BLOCKED" ? "متوقف بعائق" : visit.state === "STOPPED" ? "متوقف" : "قابل للاستئناف"}</h3>
+          <p>آخر تحديث <time dateTime={visit.lastEventAt}>{new Date(visit.lastEventAt).toLocaleString("ar-SA")}</time>{visit.durationMs === null ? " · المدة غير مكتملة" : ` · ${Math.round(visit.durationMs / 1000)} ثانية`}</p>
+          {journeySectionIds[visit.pageCode] && <button className="secondary" onClick={() => document.getElementById(journeySectionIds[visit.pageCode]!)?.scrollIntoView({ behavior: "smooth", block: "start" })}>فتح هذا القسم</button>}
+        </article>)}
+        {journeyVisitsTruncated && <p>توجد زيارات أقدم غير معروضة؛ لم تُقص أحداث زيارة ضمن القائمة الحالية.</p>}
+      </> : <p>لا توجد نقطة استئناف خادمية بعد.</p>}
+      <button className="secondary" disabled={journeyVisitsLoading} onClick={() => void loadJourneyVisits()}>تحديث القراءة الراجعة</button>
+    </section>
+    <div className="setup-grid"><div><CameraScan onRead={(value, type) => { setIdentifier(value); setIdentifierType(type); completeJourneySection("CAMERA_SCAN"); setNotice("تمت القراءة محليًا. أكمل تعريف العنصر واحفظ المسودة قبل التأكيد الخادمي."); }}/>
+      <section id="onboarding-scan-draft"><h2>تعريف العنصر من الملصق</h2>
         <label>نوع الرمز<select value={identifierType} onChange={event => setIdentifierType(event.target.value as IdentifierType)}><option value="QR">QR</option><option value="BARCODE">باركود</option></select></label>
         <label>الرمز المقروء أو المدخل يدويًا<input value={identifier} maxLength={identifierLimit(identifierType)} onChange={event => setIdentifier(event.target.value)}/></label>
         <label>اسم العنصر المقترح<input value={itemName} maxLength={160} onChange={event => setItemName(event.target.value)} placeholder="اسم واضح يراجعه المالك"/></label>
@@ -309,8 +377,8 @@ function Setup() {
         </article>}
         <div className="actions"><button disabled={currentIdentifier.length < 2 || currentItemName.length < 2} onClick={saveLocalDraft}>حفظ المسودة محليًا</button><button disabled={prefill.isPending || !draftMatchesCurrent} onClick={() => void saveScan()}>تأكيد خادمي واحد</button>{draft && <button className="secondary" onClick={discardLocal}>حذف المسودة المحلية</button>}</div>
       </section>
-    </div><div><section><h2>هوية المؤسسة</h2><label>الاسم النظامي<input value={legalName} placeholder={identity?.legal_name || identity?.tenant_name || "اسم المؤسسة"} onChange={event => setLegalName(event.target.value)} maxLength={256}/></label><label>السجل التجاري، إن توفر<input value={registration} onChange={event => setRegistration(event.target.value)} inputMode="numeric" maxLength={32}/></label><button disabled={submit.isPending || journey.isLoading || journey.isError} onClick={() => void saveIdentity()}>حفظ وإرسال للمراجعة</button></section>
-      <section><h2>مراجعة المالك لمسودات العناصر</h2>
+    </div><div><section id="onboarding-business-identity"><h2>هوية المؤسسة</h2><label>الاسم النظامي<input value={legalName} placeholder={identity?.legal_name || identity?.tenant_name || "اسم المؤسسة"} onChange={event => setLegalName(event.target.value)} maxLength={256}/></label><label>السجل التجاري، إن توفر<input value={registration} onChange={event => setRegistration(event.target.value)} inputMode="numeric" maxLength={32}/></label><button disabled={submit.isPending || journey.isLoading || journey.isError} onClick={() => void saveIdentity()}>حفظ وإرسال للمراجعة</button></section>
+      <section id="onboarding-owner-review"><h2>مراجعة المالك لمسودات العناصر</h2>
         {reviewQueue.isLoading ? <p>جارٍ استرجاع المسودات…</p> : reviewQueue.isError ? <><p role="alert">تعذر استرجاع مسودات هذه المؤسسة.</p><button onClick={() => void reviewQueue.refetch()}>إعادة المحاولة</button></> :
           reviewQueue.data?.length ? reviewQueue.data.map(item => <article key={item.requestId}>
             <h3>{item.itemDraft?.displayName || "مسودة بلا تعريف صالح"}</h3>
@@ -321,7 +389,7 @@ function Setup() {
           </article>) : <p>لا توجد مسودات عناصر للمراجعة.</p>}
         <p>الاعتماد هنا يثبت قرار المالك على المسودة فقط؛ إنشاء الصنف والحركة والمحاسبة تبقى بوابات مستقلة.</p>
       </section>
-      <section><h2>أجهزتك وجلساتك النشطة</h2>
+      <section id="onboarding-session-security"><h2>أجهزتك وجلساتك النشطة</h2>
         <p>لا تُعرض عناوين الشبكة أو بصمة المتصفح الخام. يمكنك إنهاء جهاز واحد دون إسقاط بقية الأجهزة.</p>
         {sessionsLoading ? <p>جارٍ استرجاع الجلسات…</p> : browserSessions.length ? browserSessions.map(item => <article key={item.sessionId}>
           <h3>{deviceLabels[item.device]} · {browserLabels[item.browser]}{item.current ? " · هذه الجلسة" : ""}</h3>
@@ -330,11 +398,12 @@ function Setup() {
             {sessionRevoking === item.sessionId ? "جارٍ الإبطال…" : item.current ? "إنهاء هذه الجلسة" : "إنهاء جلسة هذا الجهاز"}
           </button>
         </article>) : <p>لا توجد جلسات نشطة معروضة.</p>}
-        <button className="secondary" disabled={sessionsLoading} onClick={() => void loadBrowserSessions()}>تحديث القائمة</button>
+        <button className="secondary" disabled={sessionsLoading} onClick={() => void loadBrowserSessions(true)}>تحديث القائمة</button>
       </section>
-      <section><h2>حالة التجهيز</h2>{journey.isError ? <><p role="alert">تعذر استرجاع حالة المؤسسة.</p><button onClick={() => void journey.refetch()}>إعادة المحاولة</button></> : journey.isLoading ? <p>جارٍ استرجاع البيانات…</p> : <><p>حالة الهوية: {identity?.verification_status || "لم تُرسل"}</p><p>بيانات التشغيل: {journey.data?.realDataAllowed ? "مسموحة وفق صلاحيات المؤسسة" : "مقفلة حتى استيفاء متطلبات الاعتماد"}</p><p>الربط بالأجهزة والمزودين: يحتاج اختبارًا وتفويضًا لكل خدمة؛ لا تعني قراءة الرمز نجاح الربط.</p></>}</section>
+      <section id="onboarding-status-review"><h2>حالة التجهيز</h2>{journey.isError ? <><p role="alert">تعذر استرجاع حالة المؤسسة.</p><button onClick={() => void journey.refetch()}>إعادة المحاولة</button></> : journey.isLoading ? <p>جارٍ استرجاع البيانات…</p> : <><p>حالة الهوية: {identity?.verification_status || "لم تُرسل"}</p><p>بيانات التشغيل: {journey.data?.realDataAllowed ? "مسموحة وفق صلاحيات المؤسسة" : "مقفلة حتى استيفاء متطلبات الاعتماد"}</p><p>الربط بالأجهزة والمزودين: يحتاج اختبارًا وتفويضًا لكل خدمة؛ لا تعني قراءة الرمز نجاح الربط.</p><button className="secondary" onClick={() => { completeJourneySection("STATUS_REVIEW"); void loadJourneyVisits(); }}>تأكيد مراجعة الحالة</button></>}</section>
     </div></div>{notice && <p className="notice" role="status">{notice}</p>}
   </main>;
 }
 createRoot(document.getElementById("root")!).render(<trpc.Provider client={client} queryClient={queryClient}><QueryClientProvider client={queryClient}><Setup/></QueryClientProvider></trpc.Provider>);
+
 

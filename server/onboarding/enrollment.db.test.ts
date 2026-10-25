@@ -626,5 +626,107 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     expect(audits.rows[0].total).toBe(1);
   });
 
+  async function journeyEvents(account: Account) {
+    const response = await fetch(`${origin}/api/onboarding/journey-events`, {
+      headers: { cookie: account.cookie },
+    });
+    expect(response.status).toBe(200);
+    return response.json() as Promise<{
+      visits: Array<{
+        visitId: string; state: string; durationMs: number | null;
+        blockedDurationMs: number | null;
+      }>;
+      truncated: boolean; visitLimit: number;
+    }>;
+  }
+
+  it("denies anonymous telemetry and records replay-safe server-timed owner progress", async () => {
+    const visitId = randomUUID();
+    const started = { visitId, pageCode: "BUSINESS_IDENTITY", sequence: 1, eventType: "STARTED", reasonCode: null };
+    expect((await post("/api/onboarding/journey-events", started)).status).toBe(401);
+    expect((await fetch(`${origin}/api/onboarding/journey-events`)).status).toBe(401);
+
+    const first = await post("/api/onboarding/journey-events", started, a.cookie);
+    expect(first.status).toBe(201);
+    const replay = await post("/api/onboarding/journey-events", started, a.cookie);
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toMatchObject({ visitId, sequence: 1, reused: true });
+    const conflict = await post(
+      "/api/onboarding/journey-events",
+      { ...started, eventType: "STOPPED", reasonCode: "PAGE_HIDDEN" },
+      a.cookie,
+    );
+    expect(conflict.status).toBe(409);
+
+    expect((await post("/api/onboarding/journey-events", {
+      visitId, pageCode: "BUSINESS_IDENTITY", sequence: 2,
+      eventType: "BLOCKED", reasonCode: "REQUIRED_INPUT",
+    }, a.cookie)).status).toBe(201);
+    const open = (await journeyEvents(a)).visits.find(item => item.visitId === visitId)!;
+    expect(open.durationMs).toBeNull();
+    expect(open.blockedDurationMs).toBeNull();
+    expect((await post("/api/onboarding/journey-events", {
+      visitId, pageCode: "BUSINESS_IDENTITY", sequence: 3,
+      eventType: "RESUMED", reasonCode: null,
+    }, a.cookie)).status).toBe(201);
+    expect((await post("/api/onboarding/journey-events", {
+      visitId, pageCode: "BUSINESS_IDENTITY", sequence: 4,
+      eventType: "COMPLETED", reasonCode: null,
+    }, a.cookie)).status).toBe(201);
+    const completed = (await journeyEvents(a)).visits.find(item => item.visitId === visitId)!;
+    expect(completed.state).toBe("COMPLETED");
+    expect(completed.durationMs).not.toBeNull();
+    expect(completed.blockedDurationMs).not.toBeNull();
+  });
+
+  it("isolates telemetry readback by tenant and actor", async () => {
+    const aVisits = await journeyEvents(a);
+    const bVisits = await journeyEvents(b);
+    expect(aVisits.visits.length).toBeGreaterThan(0);
+    const aIds = new Set(aVisits.visits.map(item => item.visitId));
+    expect(bVisits.visits.every(item => !aIds.has(item.visitId))).toBe(true);
+  });
+
+  it("converges concurrent same-sequence retries on one stored event", async () => {
+    const visitId = randomUUID();
+    expect((await post("/api/onboarding/journey-events", {
+      visitId, pageCode: "OWNER_REVIEW", sequence: 1,
+      eventType: "STARTED", reasonCode: null,
+    }, a.cookie)).status).toBe(201);
+    const stopped = {
+      visitId, pageCode: "OWNER_REVIEW", sequence: 2,
+      eventType: "STOPPED", reasonCode: "PAGE_HIDDEN",
+    };
+    const responses = await Promise.all(Array.from({ length: 8 }, () =>
+      post("/api/onboarding/journey-events", stopped, a.cookie),
+    ));
+    expect(responses.every(response => response.status === 200 || response.status === 201)).toBe(true);
+    const rows = await pool.query(
+      "SELECT count(*)::int AS total FROM business_onboarding_audit_log WHERE tenant_id=$1 AND actor_id=(SELECT id FROM users WHERE email=$2) AND action='ONBOARDING_PAGE_EVENT' AND subject_ref=$3",
+      [a.tenantId, a.email, visitId],
+    );
+    expect(rows.rows[0].total).toBe(2);
+  });
+
+  it("returns complete recent visits and reports the bounded readback window", async () => {
+    for (let index = 0; index < 21; index += 1) {
+      const visitId = randomUUID();
+      expect((await post("/api/onboarding/journey-events", {
+        visitId, pageCode: "STATUS_REVIEW", sequence: 1,
+        eventType: "STARTED", reasonCode: null,
+      }, a.cookie)).status).toBe(201);
+      expect((await post("/api/onboarding/journey-events", {
+        visitId, pageCode: "STATUS_REVIEW", sequence: 2,
+        eventType: "COMPLETED", reasonCode: null,
+      }, a.cookie)).status).toBe(201);
+    }
+    const readback = await journeyEvents(a);
+    expect(readback.visitLimit).toBe(20);
+    expect(readback.truncated).toBe(true);
+    expect(readback.visits).toHaveLength(20);
+    expect(readback.visits.every(item => item.state === "COMPLETED")).toBe(true);
+  });
+
 
 });
+

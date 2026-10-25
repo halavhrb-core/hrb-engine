@@ -95,14 +95,32 @@ export function registerOnboardingJourneyTelemetry(app: express.Express) {
       if (!owner) { res.status(401).json({ error: "VERIFIED_BUSINESS_OWNER_REQUIRED" }); return; }
       const db = await getDb();
       if (!db) { res.status(503).json({ error: "DATABASE_UNAVAILABLE" }); return; }
+      // Select complete visits, not an arbitrary tail of event rows. A row limit can
+      // cut away STARTED while retaining later events and make the whole readback
+      // fail. The ranked visit boundary keeps every selected visit resumable.
       const result = await db.execute(sql`
-        SELECT subject_ref, actor_id, created_at, detail
-        FROM business_onboarding_audit_log
-        WHERE tenant_id = ${owner.tenantId}
-          AND actor_id = ${owner.actorId}
-          AND action = 'ONBOARDING_PAGE_EVENT'
-        ORDER BY id DESC
-        LIMIT 500
+        WITH ranked_visits AS (
+          SELECT subject_ref, MAX(id) AS latest_id,
+            ROW_NUMBER() OVER (ORDER BY MAX(id) DESC) AS visit_rank,
+            COUNT(*) OVER () AS total_visits
+          FROM business_onboarding_audit_log
+          WHERE tenant_id = ${owner.tenantId}
+            AND actor_id = ${owner.actorId}
+            AND action = 'ONBOARDING_PAGE_EVENT'
+          GROUP BY subject_ref
+        ), recent_visits AS (
+          SELECT subject_ref, latest_id, total_visits
+          FROM ranked_visits
+          WHERE visit_rank <= 20
+        )
+        SELECT audit.subject_ref, audit.actor_id, audit.created_at, audit.detail,
+          recent.latest_id, recent.total_visits
+        FROM business_onboarding_audit_log audit
+        INNER JOIN recent_visits recent ON recent.subject_ref = audit.subject_ref
+        WHERE audit.tenant_id = ${owner.tenantId}
+          AND audit.actor_id = ${owner.actorId}
+          AND audit.action = 'ONBOARDING_PAGE_EVENT'
+        ORDER BY recent.latest_id DESC, audit.id ASC
       `);
       const grouped = new Map<string, StoredJourneyEvent[]>();
       for (const row of result.rows as Array<Record<string, unknown>>) {
@@ -112,9 +130,17 @@ export function registerOnboardingJourneyTelemetry(app: express.Express) {
       }
       const visits = [...grouped.values()].map(summarizeJourneyVisit)
         .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
-      res.json({ visits, truncated: result.rows.length === 500, rawUrlsStored: false, freeTextReasonsStored: false });
+      const totalVisits = Number((result.rows[0] as Record<string, unknown> | undefined)?.total_visits ?? 0);
+      res.json({
+        visits,
+        truncated: totalVisits > 20,
+        visitLimit: 20,
+        rawUrlsStored: false,
+        freeTextReasonsStored: false,
+      });
     } catch {
       res.status(500).json({ error: "JOURNEY_READBACK_FAILED" });
     }
   });
 }
+

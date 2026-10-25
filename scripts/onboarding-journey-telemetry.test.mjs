@@ -67,6 +67,14 @@ test("the HTTP response declares privacy boundaries", () => {
   assert.match(source, /freeTextReasonsStored: false/);
   assert.doesNotMatch(source, /ip_address|user_agent/);
 });
+test("readback selects complete ranked visits instead of truncating event rows", () => {
+  const source = readFileSync(new URL("../server/onboarding/journeyTelemetryHttp.ts", import.meta.url), "utf8");
+  assert.match(source, /WITH ranked_visits AS/);
+  assert.match(source, /ROW_NUMBER\(\) OVER \(ORDER BY MAX\(id\) DESC\)/);
+  assert.match(source, /WHERE visit_rank <= 20/);
+  assert.match(source, /visitLimit: 20/);
+  assert.doesNotMatch(source, /LIMIT 500/);
+});
 test("the browser tracker sends fixed page codes rather than URLs", () => {
   const source = readFileSync(new URL("../client/src/onboarding/journeyTracker.ts", import.meta.url), "utf8");
   for (const page of ["CAMERA_SCAN", "SCAN_DRAFT", "BUSINESS_IDENTITY", "OWNER_REVIEW", "SESSION_SECURITY", "STATUS_REVIEW"]) {
@@ -74,9 +82,41 @@ test("the browser tracker sends fixed page codes rather than URLs", () => {
   }
   assert.doesNotMatch(source, /location\.(href|pathname)|document\.URL|navigator\.userAgent/);
 });
+test("the browser tracker keeps failed events at the queue head and resumes online", () => {
+  const source = readFileSync(new URL("../client/src/onboarding/journeyTracker.ts", import.meta.url), "utf8");
+  assert.match(source, /body: JSON\.stringify\(pending\[0\]\)/);
+  assert.match(source, /pending\.shift\(\); retryAttempt = 0/);
+  assert.match(source, /scheduleRetry\(\); return/);
+  assert.match(source, /window\.addEventListener\("online"/);
+  assert.doesNotMatch(source, /\.catch\(\(\) => undefined\)/);
+});
+test("successful owner actions close fixed sections and trigger server readback", () => {
+  const tracker = readFileSync(new URL("../client/src/onboarding/journeyTracker.ts", import.meta.url), "utf8");
+  const client = readFileSync(new URL("../client/src/onboarding/main.tsx", import.meta.url), "utf8");
+  assert.match(tracker, /hrb:onboarding-section-completed/);
+  assert.match(tracker, /transmit\("COMPLETED"\)/);
+  assert.match(tracker, /hrb:onboarding-journey-recorded/);
+  for (const page of ["CAMERA_SCAN", "SCAN_DRAFT", "BUSINESS_IDENTITY", "OWNER_REVIEW", "SESSION_SECURITY", "STATUS_REVIEW"]) {
+    assert.match(client, new RegExp(`completeJourneySection\\(\\"${page}\\"\\)`));
+  }
+  assert.match(client, /fetchWithSessionRefresh\("\/api\/onboarding\/journey-events"/);
+  assert.match(client, /تحديث القراءة الراجعة/);
+});
 test("the isolated HTTP allow-list exposes only read and write journey receipts", () => {
   const source = readFileSync(new URL("../server/onboarding/app.ts", import.meta.url), "utf8");
   assert.match(source, /GET \/api\/onboarding\/journey-events/);
   assert.match(source, /POST \/api\/onboarding\/journey-events/);
   assert.match(source, /registerOnboardingJourneyTelemetry\(app\)/);
 });
+test("the disposable PostgreSQL suite declares telemetry auth, replay, isolation, concurrency and bounded readback", () => {
+  const source = readFileSync(new URL("../server/onboarding/enrollment.db.test.ts", import.meta.url), "utf8");
+  for (const marker of [
+    "denies anonymous telemetry and records replay-safe server-timed owner progress",
+    "isolates telemetry readback by tenant and actor",
+    "converges concurrent same-sequence retries on one stored event",
+    "returns complete recent visits and reports the bounded readback window",
+  ]) assert.match(source, new RegExp(marker));
+  assert.match(source, /Array\.from\(\{ length: 8 \}/);
+  assert.match(source, /expect\(readback\.visits\)\.toHaveLength\(20\)/);
+});
+

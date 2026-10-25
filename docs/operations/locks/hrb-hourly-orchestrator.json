@@ -1,23 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261025T1758+03",
-  "task_id": "HRB-24-TASK-20261025-T12-R6",
-  "purpose": "Task 12 local site-map integrity closure",
-  "expected_head": "34688402ab8b79881b9ba15b9417cf6d6ceac29e",
-  "acquired_at": "2026-10-25T17:59:00+03:00",
-  "released_at": "2026-10-25T18:20:00+03:00",
-  "expires_at": "2026-10-25T18:59:00+03:00",
-  "result": {
-    "outcome": "BLOCKED_ACCEPTANCE_CODE_REPAIRED",
-    "candidate": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
-    "evidence_commit": "eea78f520604fed53291464004511a5f4cec9a42",
-    "state_commit": "60288ee7667355fd3beec0656617cd7851f81aff",
-    "next_task": 13,
-    "production_writes": 0,
-    "customer_data_writes": 0,
-    "financial_operations": 0,
-    "outbound_messages": 0
-  },
+  "status": "ACQUIRED",
+  "owner": "codex-hourly-orchestrator-20261025T2004+03",
+  "task_id": "HRB-24-TASK-20261025-T13-R6",
+  "purpose": "Task 13 device inventory current-placement truth closure",
+  "expected_head": "e3496d516acc153b3b951c8e1d5d3a7bfb9d3ceb",
+  "acquired_at": "2026-10-25T20:05:00+03:00",
+  "released_at": null,
+  "expires_at": "2026-10-25T21:05:00+03:00",
+  "result": null,
   "recovery": null
 }

@@ -26,6 +26,12 @@ describe("auth route security invariants", () => {
       /checkRouteAccess\(\s*payload\.role,\s*route,\s*payload\.tenantId,\s*payload\.userId,?\s*\)/,
     );
     expect(routerSource).not.toContain('permissions.includes("*")');
+    expect(routerSource).toContain(
+      "const authorization = await resolveCurrentTenantPermissions(payload)",
+    );
+    expect(routerSource).not.toMatch(
+      /getUserPermissions\(\s*(?:payload\.role|user\.role)/,
+    );
   });
 
   it("binds OTP verification to login purpose and the newest code", () => {
@@ -64,3 +70,4 @@ describe("auth route security invariants", () => {
     );
   });
 });
+

@@ -1,13 +1,17 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
   "status": "ACQUIRED",
-  "owner": "codex-hourly-orchestrator-20261025T0503+03",
-  "task_id": "HRB-24-TASK-20261025-T05-R4",
-  "purpose": "Task 5 Microsoft identity security invariant closure",
-  "expected_head": "853432ffd184b7e1839b7c64442febe58da953fd",
-  "acquired_at": "2026-10-25T05:04:00+03:00",
+  "owner": "codex-hourly-orchestrator-20261025T0955+03",
+  "task_id": "HRB-24-TASK-20261025-T05-R5",
+  "purpose": "Task 5 OAuth account-linking atomicity closure",
+  "expected_head": "72d972a9ccd2779ece7d74f223da7078ee1b5c2a",
+  "acquired_at": "2026-10-25T09:56:00+03:00",
   "released_at": null,
-  "expires_at": "2026-10-25T06:04:00+03:00",
+  "expires_at": "2026-10-25T10:56:00+03:00",
   "result": null,
-  "recovery": null
+  "recovery": {
+    "previous_owner": "codex-hourly-orchestrator-20261025T0503+03",
+    "previous_expired_at": "2026-10-25T06:04:00+03:00",
+    "reason": "expired lease recovered; branch head unchanged"
+  }
 }

@@ -1,0 +1,59 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-PAYMENT-SIMULATION-RUNTIME-BOUNDARY",
+  "idempotency_key": "hrb-w03-payment-simulation-runtime-boundary-1b1602f5-20261025",
+  "checked_at": "2026-10-25T07:10:00Z",
+  "change": "Separated the W06 payment simulation API from production/customer runtime by requiring a non-production isolated_test environment, loopback synthetic PostgreSQL database name, server-configured synthetic tenant and actor, canonical tenant authentication, terminal scope, and explicit SIMULATION mode on every operation including readback.",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "367c30d24517350db338813378d1758a0f33bef0",
+    "code_sha": "1b1602f5dcfe371aad2e98891f38eabc5fa3645c",
+    "workflow": ".github/workflows/hrb-canonical-ci.yml"
+  },
+  "runtime_boundary": {
+    "production_always_denied": true,
+    "required_environment": "HRB_PAYMENT_SIMULATION_ENV=isolated_test",
+    "database_protocol": "PostgreSQL only",
+    "database_network": "loopback only",
+    "database_name_markers": ["simulation", "test", "acceptance"],
+    "tenant_source": "authenticated server-side membership plus HRB_PAYMENT_SIMULATION_TENANT_ID exact match",
+    "actor_source": "authenticated openId plus HRB_PAYMENT_SIMULATION_ACTOR_OPEN_ID exact match",
+    "terminal_scope_required": true,
+    "client_tenant_input_accepted": false,
+    "explicit_mode_operations": ["start", "recordResult", "issueReceipt", "readback"],
+    "customer_legal_data_gate_used": false,
+    "reason_customer_gate_removed": "The route is now fail-closed before store access unless it is bound to isolated synthetic infrastructure; customer data admission is not a simulation authorization mechanism."
+  },
+  "receipts": {
+    "local_command": "node --test --experimental-strip-types scripts/retail-payment-simulation.test.ts scripts/retail-payment-simulation-persistence.test.mjs",
+    "local_result": "31/31 PASS",
+    "local_scope": "Pure/runtime-configuration and source/schema contracts only; no PostgreSQL server, tRPC HTTP runtime, browser, customer session, provider or payment terminal execution.",
+    "initial_run": "30/31 PASS; the only failure was an outdated source-count assertion expecting three inline z.literal declarations after one shared literal was introduced. The contract was corrected to verify all four mode-bound operations, then the complete suite passed.",
+    "github_exact_readback": "4/4 changed files PASS by blob SHA",
+    "postgresql_cases_declared": 14,
+    "postgresql_cases_executed": 0,
+    "actions_run": 40171477081,
+    "actions_result": "startup_failure",
+    "actions_jobs": 0,
+    "actions_check_runs": 0
+  },
+  "status": "SOURCE_RUNTIME_BOUNDARY_PASS_HTTP_POSTGRESQL_TYPESCRIPT_BUILD_BLOCKED",
+  "boundaries": {
+    "simulation_only": true,
+    "customer_session_sufficient": false,
+    "customer_database_allowed": false,
+    "collected": false,
+    "provider_connected": false,
+    "mada_connected": false,
+    "card_data_stored": false,
+    "inventory_changed": false,
+    "invoice_created": false,
+    "production_changed": false,
+    "deployed": false
+  },
+  "blocker": "Exact-code GitHub Actions run 40171477081 ended startup_failure before creating any job or check run. The runtime deny/allow HTTP matrix, 14 disposable PostgreSQL cases, TypeScript and build did not execute.",
+  "next_action": "Restore GitHub Actions job creation and rerun exact code SHA 1b1602f5dcfe371aad2e98891f38eabc5fa3645c. Require production deny, customer tenant/actor deny, isolated synthetic allow, 14 PostgreSQL cases, TypeScript and build receipts before any cashier UI or ECR/SDK connection.",
+  "customer_value": "Prevents a normal customer session or production deployment from writing simulation attempts into customer data while preserving a bounded, auditable test path for cashier recovery behavior."
+}

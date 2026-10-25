@@ -306,3 +306,18 @@ pnpm asset:inventory
 **Execution truth:** exact-code run [40127831863](https://github.com/halavhrb-core/hrb-engine/actions/runs/40127831863) ended `startup_failure` with **0 jobs and 0 check-runs**. Thus the concurrent PostgreSQL operations, typecheck and build are declared but **not executed**.
 
 **Next:** owner restores GitHub Actions job creation and reruns exact code SHA `32898e639d47faaa2f21ba34983a7e554f851970`; require all 14 disposable PostgreSQL cases plus TypeScript/build receipts before UI/ECR work.
+
+
+## W03 payment simulation runtime boundary — 2026-10-25
+
+**Command:** prevent the cashier/payment simulation API from using production or ordinary customer runtime while preserving one isolated synthetic acceptance path.
+
+**Inputs:** PR79 head `367c30d2...`, existing W03 onboarding session separation, W06 attempt/event/receipt API, canonical tenant membership and cashier scope.
+
+**Acceptance for this attempt:** production always denied; isolated-test environment required; only loopback PostgreSQL with a synthetic/test/acceptance database name; exact server-configured tenant and actor match; no tenant from request input; explicit `SIMULATION` on start/result/receipt/readback; existing terminal scope retained.
+
+**Result:** code head `1b1602f5dcfe371aad2e98891f38eabc5fa3645c`; local pure/source contracts **31/31 PASS**; exact changed-file readback **4/4 PASS**. One initial source-count assertion was updated to verify the four operation bindings after the literal was centralized, then the full suite passed.
+
+**Execution truth:** run [40171477081](https://github.com/halavhrb-core/hrb-engine/actions/runs/40171477081) ended `startup_failure` with **0 jobs and 0 check-runs**. No HTTP session matrix, PostgreSQL, typecheck, build, customer database or production path executed.
+
+**Next:** restore Actions job creation and rerun exact SHA `1b1602f5dcfe371aad2e98891f38eabc5fa3645c`; require runtime deny/allow, 14 PostgreSQL, TypeScript and build receipts before cashier UI or ECR/SDK integration.

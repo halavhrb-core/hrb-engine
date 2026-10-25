@@ -1284,3 +1284,16 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - Evidence: `docs/operations/evidence/HRB_W06_PAYMENT_SIMULATION_CONCURRENCY_GATE_20261024.json`.
 - Boundary: simulation only; no money collection, card/PIN data, provider/ECR connection, invoice, inventory movement, customer data, deployment or merge.
 - Next: restore Actions job creation and execute the 14 cases on exact SHA `32898e639d47faaa2f21ba34983a7e554f851970` before any cashier UI or physical terminal connection.
+
+
+## W03 payment simulation runtime boundary — 2026-10-25
+
+- Code head `1b1602f5dcfe371aad2e98891f38eabc5fa3645c` separates the W06 API from customer runtime: production is always denied, `HRB_PAYMENT_SIMULATION_ENV=isolated_test` is required, and `DATABASE_URL` must point to a loopback PostgreSQL database whose name is explicitly synthetic/test/acceptance.
+- A canonical signed tenant session remains necessary but is no longer sufficient. The authenticated tenant and actor must exactly match server-side `HRB_PAYMENT_SIMULATION_TENANT_ID` and `HRB_PAYMENT_SIMULATION_ACTOR_OPEN_ID`, followed by the existing cashier/owner terminal scope check.
+- The simulation route now uses the tenant boundary instead of customer Legal Data Admission because customer-data approval is not authority to run a simulation. Store access remains unreachable unless the synthetic runtime gate passes.
+- All four operations—start, result, receipt and readback—require explicit `SIMULATION` mode. Tenant identity is never accepted from request input.
+- Local pure/source contracts: **31/31 PASS**. Exact GitHub changed-file readback: **4/4 PASS**.
+- Exact-code Actions run [40171477081](https://github.com/halavhrb-core/hrb-engine/actions/runs/40171477081) ended `startup_failure` before job creation (**0 jobs, 0 check-runs**); HTTP runtime, PostgreSQL, TypeScript and build remain unexecuted.
+- Evidence: `docs/operations/evidence/HRB_W03_PAYMENT_SIMULATION_RUNTIME_BOUNDARY_20261025.json`.
+- n8n preferences remain unreadable with transient MCP `-32603`; no table row was inserted.
+- Next: restore Actions job creation and run the production-deny/customer-deny/synthetic-allow HTTP matrix plus all 14 PostgreSQL cases on exact SHA `1b1602f5dcfe371aad2e98891f38eabc5fa3645c` before UI/ECR work.

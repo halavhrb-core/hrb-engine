@@ -11,6 +11,7 @@ import {
 } from "../storage";
 import { requireDb } from "./_helpers";
 import { siteRecordingDeleteLeaseCutoff } from "../siteRecordingDeletionLease";
+import { isTenantAdminRole } from "../auth/tenantAdminRole";
 
 const access = admittedEnterpriseProcedure("monitoring", "monitoring");
 const VIDEO_CONTENT_TYPE =
@@ -22,8 +23,39 @@ const MAX_RETENTION_DAYS = 30;
 const recordingId = z.string().uuid();
 const linkId = z.string().uuid();
 
-function requireAdmin(role: string) {
-  if (role !== "admin") {
+function requireAdmin(user: { role: string; tenantRole?: string | null }) {
+  if (user.role !== "admin" || !isTenantAdminRole(user.tenantRole)) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "إدارة أرشيف التسجيلات لمدير المؤسسة",
+    });
+  }
+}
+
+type ArchiveDb = Awaited<ReturnType<typeof requireDb>>;
+type ArchiveTx = Parameters<Parameters<ArchiveDb["transaction"]>[0]>[0];
+
+async function assertCurrentTenantAdmin(
+  tx: ArchiveTx,
+  tenantId: string,
+  actorId: number,
+) {
+  const authority = await tx.execute(sql`
+    SELECT 1
+    FROM users AS actor
+    JOIN tenant_memberships AS membership
+      ON membership.user_open_id=actor.openid
+     AND membership.tenant_id=${tenantId}
+     AND membership.status='active'
+     AND lower(btrim(membership.tenant_role)) IN (
+       'admin','tenant_admin','owner','business_owner'
+     )
+    WHERE actor.id=${actorId}
+      AND actor.role='admin'
+      AND actor.status='active'
+    FOR SHARE OF actor, membership
+  `);
+  if (!authority.rows[0]) {
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "إدارة أرشيف التسجيلات لمدير المؤسسة",
@@ -84,100 +116,107 @@ export const siteRecordingArchiveRouter = router({
         .strict(),
     )
     .mutation(async ({ ctx, input }) => {
-      requireAdmin(ctx.user.role);
+      requireAdmin(ctx.user);
       const db = await requireDb();
-      const link = await db.execute(sql`
-        SELECT id, branch_id
-        FROM site_live_links
-        WHERE tenant_id=${ctx.tenantId}
-          AND id=${input.linkId}::uuid
-          AND created_by=${ctx.user.id}
-          AND status='ACTIVE'
-          AND allow_recording=true
-          AND session_expires_at>now()
-      `);
-      if (!link.rows[0]) notFound();
-
-      const id = randomUUID();
-      const extension = input.contentType.toLowerCase().includes("mp4")
-        ? "mp4"
-        : "webm";
-      const upload = await createPresignedUpload({
-        key:
-          `tenants/${ctx.tenantId}/site-recordings/${input.linkId}/` +
-          `${id}.${extension}`,
-        contentType: input.contentType,
-        contentLength: input.contentLength,
-      });
-
-      try {
-        await db.execute(sql`
-          INSERT INTO site_live_recordings(
-            id,tenant_id,link_id,branch_id,recorded_by,storage_key,
-            content_type,declared_size_bytes,duration_seconds,retention_days,
-            retention_expires_at
-          ) VALUES(
-            ${id}::uuid,${ctx.tenantId},${input.linkId}::uuid,
-            ${Number(link.rows[0].branch_id)},${ctx.user.id},${upload.key},
-            ${input.contentType},${input.contentLength},
-            ${input.durationSeconds},${input.retentionDays},
-            now()+make_interval(days=>${input.retentionDays})
-          )
+      return db.transaction(async tx => {
+        await assertCurrentTenantAdmin(tx, ctx.tenantId, ctx.user.id);
+        const link = await tx.execute(sql`
+          SELECT id, branch_id
+          FROM site_live_links
+          WHERE tenant_id=${ctx.tenantId}
+            AND id=${input.linkId}::uuid
+            AND created_by=${ctx.user.id}
+            AND status='ACTIVE'
+            AND allow_recording=true
+            AND session_expires_at>now()
+          FOR SHARE
         `);
-      } catch {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "تعذر تسجيل طلب الأرشفة؛ لم يُعتمد أي ملف",
-        });
-      }
+        if (!link.rows[0]) notFound();
 
-      return {
-        recordingId: id,
-        uploadUrl: upload.uploadUrl,
-        requiredHeaders: upload.requiredHeaders,
-        expiresInSeconds: upload.expiresInSeconds,
-      };
+        const id = randomUUID();
+        const extension = input.contentType.toLowerCase().includes("mp4")
+          ? "mp4"
+          : "webm";
+        const upload = await createPresignedUpload({
+          key:
+            `tenants/${ctx.tenantId}/site-recordings/${input.linkId}/` +
+            `${id}.${extension}`,
+          contentType: input.contentType,
+          contentLength: input.contentLength,
+        });
+
+        try {
+          await tx.execute(sql`
+            INSERT INTO site_live_recordings(
+              id,tenant_id,link_id,branch_id,recorded_by,storage_key,
+              content_type,declared_size_bytes,duration_seconds,retention_days,
+              retention_expires_at
+            ) VALUES(
+              ${id}::uuid,${ctx.tenantId},${input.linkId}::uuid,
+              ${Number(link.rows[0].branch_id)},${ctx.user.id},${upload.key},
+              ${input.contentType},${input.contentLength},
+              ${input.durationSeconds},${input.retentionDays},
+              now()+make_interval(days=>${input.retentionDays})
+            )
+          `);
+        } catch {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "تعذر تسجيل طلب الأرشفة؛ لم يُعتمد أي ملف",
+          });
+        }
+
+        return {
+          recordingId: id,
+          uploadUrl: upload.uploadUrl,
+          requiredHeaders: upload.requiredHeaders,
+          expiresInSeconds: upload.expiresInSeconds,
+        };
+      });
     }),
 
   finalize: access
     .input(z.object({ recordingId }).strict())
     .mutation(async ({ ctx, input }) => {
-      requireAdmin(ctx.user.role);
+      requireAdmin(ctx.user);
       const db = await requireDb();
-      const result = await db.execute(sql`
-        SELECT *
-        FROM site_live_recordings
-        WHERE tenant_id=${ctx.tenantId}
-          AND id=${input.recordingId}::uuid
-          AND recorded_by=${ctx.user.id}
-          AND status='UPLOADING'
-        FOR UPDATE
-      `);
-      const row = result.rows[0] as unknown as RecordingRow | undefined;
-      if (!row) notFound();
+      return db.transaction(async tx => {
+        await assertCurrentTenantAdmin(tx, ctx.tenantId, ctx.user.id);
+        const result = await tx.execute(sql`
+          SELECT *
+          FROM site_live_recordings
+          WHERE tenant_id=${ctx.tenantId}
+            AND id=${input.recordingId}::uuid
+            AND recorded_by=${ctx.user.id}
+            AND status='UPLOADING'
+          FOR UPDATE
+        `);
+        const row = result.rows[0] as unknown as RecordingRow | undefined;
+        if (!row) notFound();
 
-      await verifyStoredObject({
-        key: row.storage_key,
-        expectedContentType: row.content_type,
-        expectedSize: Number(row.declared_size_bytes),
-        sizeToleranceBytes: 0,
+        await verifyStoredObject({
+          key: row.storage_key,
+          expectedContentType: row.content_type,
+          expectedSize: Number(row.declared_size_bytes),
+          sizeToleranceBytes: 0,
+        });
+
+        const updated = await tx.execute(sql`
+          UPDATE site_live_recordings
+          SET status='AVAILABLE',verified_at=now()
+          WHERE tenant_id=${ctx.tenantId}
+            AND id=${input.recordingId}::uuid
+            AND recorded_by=${ctx.user.id}
+            AND status='UPLOADING'
+          RETURNING id,retention_expires_at
+        `);
+        if (!updated.rows[0]) notFound();
+        return {
+          available: true,
+          recordingId: input.recordingId,
+          retentionExpiresAt: updated.rows[0].retention_expires_at,
+        };
       });
-
-      const updated = await db.execute(sql`
-        UPDATE site_live_recordings
-        SET status='AVAILABLE',verified_at=now()
-        WHERE tenant_id=${ctx.tenantId}
-          AND id=${input.recordingId}::uuid
-          AND recorded_by=${ctx.user.id}
-          AND status='UPLOADING'
-        RETURNING id,retention_expires_at
-      `);
-      if (!updated.rows[0]) notFound();
-      return {
-        available: true,
-        recordingId: input.recordingId,
-        retentionExpiresAt: updated.rows[0].retention_expires_at,
-      };
     }),
 
   list: access
@@ -237,21 +276,24 @@ export const siteRecordingArchiveRouter = router({
   remove: access
     .input(z.object({ recordingId }).strict())
     .mutation(async ({ ctx, input }) => {
-      requireAdmin(ctx.user.role);
+      requireAdmin(ctx.user);
       const db = await requireDb();
       const staleDeleteClaim = siteRecordingDeleteLeaseCutoff(new Date());
-      const selected = await db.execute(sql`
-        UPDATE site_live_recordings
-        SET status='DELETING',delete_claimed_at=now()
-        WHERE tenant_id=${ctx.tenantId}
-          AND id=${input.recordingId}::uuid
-          AND recorded_by=${ctx.user.id}
-          AND (
-            status IN ('AVAILABLE','DELETE_FAILED')
-            OR (status='DELETING' AND delete_claimed_at<=${staleDeleteClaim})
-          )
-        RETURNING storage_key,delete_claimed_at
-      `);
+      const selected = await db.transaction(async tx => {
+        await assertCurrentTenantAdmin(tx, ctx.tenantId, ctx.user.id);
+        return tx.execute(sql`
+          UPDATE site_live_recordings
+          SET status='DELETING',delete_claimed_at=now()
+          WHERE tenant_id=${ctx.tenantId}
+            AND id=${input.recordingId}::uuid
+            AND recorded_by=${ctx.user.id}
+            AND (
+              status IN ('AVAILABLE','DELETE_FAILED')
+              OR (status='DELETING' AND delete_claimed_at<=${staleDeleteClaim})
+            )
+          RETURNING storage_key,delete_claimed_at
+        `);
+      });
       const key = String(selected.rows[0]?.storage_key ?? "");
       const claimToken = selected.rows[0]?.delete_claimed_at;
       if (!key || !claimToken) notFound();
@@ -285,10 +327,11 @@ export const siteRecordingArchiveRouter = router({
   purgeExpired: access
     .input(z.object({ limit: z.number().int().min(1).max(50).default(25) }))
     .mutation(async ({ ctx, input }) => {
-      requireAdmin(ctx.user.role);
+      requireAdmin(ctx.user);
       const db = await requireDb();
       const staleDeleteClaim = siteRecordingDeleteLeaseCutoff(new Date());
       const claimed = await db.transaction(async tx => {
+        await assertCurrentTenantAdmin(tx, ctx.tenantId, ctx.user.id);
         const rows = await tx.execute(sql`
           WITH picked AS (
             SELECT id

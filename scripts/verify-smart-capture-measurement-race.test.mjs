@@ -22,12 +22,26 @@ test("readiness refresh preserves analysis and completed states", () => {
 
 test("readiness requires valid persisted calibration for sensor measurements", () => {
   const refresh = between("async function refreshReadiness", "async function zoneImages");
+  assert.match(refresh, /session_id, zone_id, indoor/);
   assert.match(refresh, /measurement_source, audit_report/);
   assert.match(refresh, /isPersistedMeasurementCalibrationValid\(/);
+  assert.match(refresh, /sessionId: String\(row\.session_id\)/);
+  assert.match(refresh, /zoneId: String\(row\.zone_id\)/);
   assert.ok(
     refresh.indexOf("isPersistedMeasurementCalibrationValid(") <
       refresh.indexOf("const measurementPercent"),
     "calibration validity must affect completion before the percentage is calculated",
+  );
+});
+
+test("sensor calibration receipt is bound to the submitted session and zone", () => {
+  const save = between("saveMeasurements:", "beginMultipartTask:");
+  assert.match(save, /sessionId: input\.sessionId\.toLowerCase\(\)/);
+  assert.match(save, /zoneId: input\.zoneId\.toLowerCase\(\)/);
+  assert.ok(
+    save.indexOf("sessionId: input.sessionId.toLowerCase()") <
+      save.indexOf("UPDATE smart_capture_zones"),
+    "scope binding must be created before persistence",
   );
 });
 

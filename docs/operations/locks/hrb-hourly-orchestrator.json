@@ -1,23 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261025T2004+03",
-  "task_id": "HRB-24-TASK-20261025-T13-R6",
-  "purpose": "Task 13 device inventory current-placement truth closure",
-  "expected_head": "e3496d516acc153b3b951c8e1d5d3a7bfb9d3ceb",
-  "acquired_at": "2026-10-25T20:05:00+03:00",
-  "released_at": "2026-10-25T20:23:00+03:00",
-  "expires_at": "2026-10-25T21:05:00+03:00",
-  "result": {
-    "outcome": "BLOCKED_ACCEPTANCE_CODE_REPAIRED",
-    "candidate": "48cd75c25e6884e2e228cb3200ed872093077b45",
-    "evidence_commit": "01e2a1e8a0fb7a7399d483950c5a7acd4b59d126",
-    "state_commit": "d31a05d8bcd83d6849c73997a7cb12ba34f38773",
-    "next_task": 14,
-    "production_writes": 0,
-    "customer_data_writes": 0,
-    "financial_operations": 0,
-    "outbound_messages": 0
-  },
+  "status": "ACQUIRED",
+  "owner": "codex-hourly-orchestrator-20261025T2100+03",
+  "task_id": "HRB-24-TASK-20261025-T14-R6",
+  "purpose": "Task 14 recording archive lifecycle integrity closure",
+  "expected_head": "01b44b2ac942fa3cad5d06ce00f82623e495dac7",
+  "acquired_at": "2026-10-25T21:01:00+03:00",
+  "released_at": null,
+  "expires_at": "2026-10-25T22:01:00+03:00",
+  "result": null,
   "recovery": null
 }

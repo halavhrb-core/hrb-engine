@@ -2,10 +2,25 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const [router, adapters] = await Promise.all([
+const [router, adapters, accountLinking] = await Promise.all([
   readFile(new URL("../server/auth/router.ts", import.meta.url), "utf8"),
   readFile(new URL("../server/auth/oauth-adapters.ts", import.meta.url), "utf8"),
+  readFile(new URL("../server/auth/oauthAccountLinking.ts", import.meta.url), "utf8"),
 ]);
+
+test("email fallback cannot replace a provider binding and claims it atomically", () => {
+  assert.match(router, /isEligibleForVerifiedOAuthLink\(candidate\)/);
+  assert.match(router, /isNull\(users\.oauthProvider\)/);
+  assert.match(router, /isNull\(users\.oauthProviderId\)/);
+  assert.match(router, /\.returning\(\)/);
+  assert.match(router, /account_link_conflict/);
+  assert.match(
+    router,
+    /const activeRows = await db[\s\S]*eq\(users\.status, "active"\)[\s\S]*\.returning\(\)/,
+  );
+  assert.match(accountLinking, /account\.oauthProvider === null/);
+  assert.match(accountLinking, /account\.oauthProviderId === null/);
+});
 
 test("the browser transaction is host-only, provider-bound and single-use", () => {
   assert.match(router, /OAUTH_STATE_COOKIE/);
@@ -34,3 +49,4 @@ test("the ID token and Graph object are cryptographically and structurally joine
   assert.match(adapters, /profile\.id !== identity\.objectId/);
   assert.match(adapters, /providerId: identity\.objectId/);
 });
+

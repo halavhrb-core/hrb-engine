@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261026-T02-R6",
+  "round": 113,
+  "scheduled_task": 2,
+  "title": "Full-data fingerprint binding for disposable PostgreSQL restore",
+  "recorded_at": "2026-10-26T21:13:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "195d878da1af816edbb26604e7c7af136f82a475",
+  "acquired_lock_commit": "dd5d0b20a07169a059271a6474a9bec94b460153",
+  "code_candidate": "9170d571d232b222cb54ddc036ea4b28b24d8f52",
+  "issue": "Schema v2 could accept a restore receipt with equal public-table counts and one restored marker but no proof that the remaining source rows matched the restored rows.",
+  "attempts": [
+    {
+      "layer": "direct receipt exploit",
+      "hypothesis": "A receipt with no source or restored data fingerprint still passes when table counts and the synthetic marker match.",
+      "command": "node pre-fix-exploit.mjs against the exact pre-fix verifier blob db9cfb11a0e7d1777dfaa67a8b90e198e8b42c97",
+      "result": "CONFIRMED_BEFORE_FIX: pass=true, failures=[], both data fingerprints absent."
+    },
+    {
+      "layer": "verifier and canonical workflow repair",
+      "hypothesis": "A deterministic per-table manifest of row count plus sorted JSONB row digests can bind the entire public-schema data set across the source and disposable restore.",
+      "action": "Bump receipt schema to v3, require two SHA-256 data fingerprints and exact equality, calculate them independently on source and restored databases, and fail the workflow before integration tests when they differ.",
+      "result": "PASS_CODE: missing, malformed and mismatched fingerprints fail closed; the workflow records both computed values."
+    },
+    {
+      "layer": "exact candidate verification",
+      "action": "Refetch all three GitHub files, compare blob IDs, run the focused Node suite and syntax checks, parse the exact YAML, syntax-check the exact PostgreSQL shell block, then inspect CI/status/reviews and the live public paths.",
+      "result": "22/22 tests, 2/2 JavaScript syntax, YAML and shell syntax pass; 3/3 Git blobs match. Exact candidate has zero runs/statuses/reviews. PostgreSQL execution remains unavailable in this runner."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/verify-backup-restore-receipt.mjs",
+      "scripts/verify-backup-restore-receipt.test.mjs",
+      ".github/workflows/hrb-canonical-ci.yml"
+    ],
+    "summary": "Require an exact full-data fingerprint match between the independently queried source database and disposable restored database.",
+    "source_blob": "db81afd055424d98d7f70a330889598a3dc9ed36",
+    "test_blob": "07ffae9c0243cb6199ac5671144edab85a3557f1",
+    "workflow_blob": "7215fdc714cdc70b52e13f7e545333928b956f87"
+  },
+  "verification": {
+    "pre_fix_exploit": {
+      "pass": true,
+      "failures": [],
+      "source_data_fingerprint": "ABSENT",
+      "restored_data_fingerprint": "ABSENT"
+    },
+    "post_fix_exploit": {
+      "pass": false,
+      "failures": [
+        "schemaVersion",
+        "sourceDataFingerprint",
+        "restoredDataFingerprint",
+        "exactDataFingerprint"
+      ]
+    },
+    "behavioral_tests": {
+      "passed": 22,
+      "failed": 0
+    },
+    "javascript_syntax": "2/2 PASS",
+    "workflow_yaml": "PASS",
+    "workflow_shell_syntax": "PASS",
+    "workflow_markers": "7/7 PASS",
+    "exact_blob_match": "3/3 PASS",
+    "exact_candidate_gates": {
+      "workflow_runs": 0,
+      "statuses": 0,
+      "independent_reviews": 0
+    },
+    "actual_postgresql_run": "NOT_RUN: psql, pg_dump, Docker and Podman are absent from the isolated runner",
+    "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "production": {
+      "checked_at": "2026-10-26T21:12:00+03:00",
+      "endpoints": {
+        "/": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+        "/api/version": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+        "/ready": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+        "/robots.txt": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+        "/sitemap.xml": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      },
+      "conclusion": "Branch-only change; no backup, restore, migration, rollback or deployment was run against HRB705 or production."
+    }
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "production_backup_restore": false
+  },
+  "status": "PASS_CODE_FULL_DATA_FINGERPRINT_BINDING_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "limitations": [
+    "No disposable PostgreSQL source/restore execution was possible in this runner.",
+    "No exact-candidate GitHub Actions run, status or independent review exists.",
+    "The work branch remains diverged from canonical and must be reconciled before task-24 release acceptance.",
+    "The public upstream is unavailable, so live SHA/readiness and crawl assets cannot be accepted."
+  ],
+  "next_action": "Move task 2 to the final acceptance tail and resume task 3; require exact-head Canonical CI to produce the schema-v3 PostgreSQL artifact, independent review, canonical reconciliation and guarded release acceptance."
+}

@@ -1,12 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261026T0903+03",
   "task_id": "HRB-24-TASK-20261026-T19-R6",
   "purpose": "Resume task 19 commerce/accounting acceptance integrity",
-  "expected_head": "52dbf21e6fe94f49177660108330d5f40b02ac3d",
+  "expected_head": "eccf2f2f678cd3c297238a16d5ea1ca3cbdd07b0",
   "acquired_at": "2026-10-26T09:05:00+03:00",
-  "released_at": null,
+  "released_at": "2026-10-26T09:12:00+03:00",
   "expires_at": "2026-10-26T12:00:00+03:00",
-  "result": "IN_PROGRESS"
+  "result": "PASS_CODE_COMMERCE_RECEIPT_MANIFEST_AND_MEMBER_GATE_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "final_head": "fcdd661932bc719565568fe2ccc768a1db5d6862"
 }

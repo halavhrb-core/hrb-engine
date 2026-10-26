@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-26T15:24:00+03:00",
+  "updated_at": "2026-10-26T16:46:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -5318,6 +5318,49 @@
       "risk_recommendation": "hold_for_evidence",
       "dependency": "Exact-head Canonical CI, independent review, authorized HRB705 loopback collector/retention/dashboard receipt, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 23; return task 22 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T23-R5",
+      "idempotency_key": "hrb-24-task-20261026-t23-r5-runtime-gate-unit-integrity",
+      "objective": "Reject type-erased proof gates and unsupported quantity units before a retail or manufacturing journey can claim proved synthetic value.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node runtime harness",
+      "status": "PASS_CODE_RUNTIME_GATE_AND_UNIT_INTEGRITY_CI_REVIEW_PHYSICAL_SECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 111,
+      "base_sha": "5dbede2dfd37d4c03e57207d3133ad5f0e265011",
+      "candidate_sha": "8f32637805d9a526408aca708de371391579cef6",
+      "evidence_commit": "0edbb5d05d3ced21cf73e8da8672fe7004d6cb12",
+      "updated_at": "2026-10-26T16:46:00+03:00",
+      "attempts": [
+        "Reproduced the type-erasure bypass from exact source: truthy string gates returned PROVED_SYNTHETIC and COUNTED accepted unit crate.",
+        "Added exact boolean validation and explicit per-sector unit allowlists; dependency-free behavioral suite passed 12/12.",
+        "Refetched exact candidate bytes, reran 12/12 and matched 3/3 Git blobs; node --check could not strip TypeScript, while the actual TypeScript import executed successfully."
+      ],
+      "completed_steps": [
+        "Retail and manufacturing inventoryApplied must be literal booleans.",
+        "Manufacturing qualityApproved must be a literal boolean.",
+        "Retail units are limited to piece/box/pack/kg/liter; manufacturing units to piece/box/pack/kg.",
+        "Six forged runtime payload cases are covered without weakening prior reconciliation tests."
+      ],
+      "blockers": [
+        "No exact-candidate Canonical CI run/status or independent PR review exists.",
+        "No authorized physical retail/manufacturing/agriculture or mounted persistence receipt exists.",
+        "Public upstream and controlled production deployment remain unavailable."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK23_RUNTIME_GATE_UNIT_INTEGRITY_20261026.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/8f32637805d9a526408aca708de371391579cef6",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Candidate sector-value proofs now fail closed on type-erased status gates and unsupported units; no physical-sector or production acceptance is claimed.",
+      "risk_recommendation": "hold_for_evidence",
+      "dependency": "Exact-head Canonical CI including Vitest/build, independent review, authorized physical sector and mounted persistence receipts, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 24; return task 23 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

@@ -416,6 +416,25 @@ jobs:
             "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
           test "$source_table_count" -gt 0
 
+          database_fingerprint() {
+            local database_url="$1"
+            local manifest
+            manifest=$(
+              while IFS= read -r table_ident; do
+                row_count=$(psql "$database_url" -v ON_ERROR_STOP=1 -Atc \
+                  "SELECT count(*) FROM public.${table_ident}")
+                row_digest=$(psql "$database_url" -v ON_ERROR_STOP=1 -Atc \
+                  "SELECT md5(COALESCE(string_agg(md5(to_jsonb(t)::text), '' ORDER BY md5(to_jsonb(t)::text)), '')) FROM public.${table_ident} AS t")
+                printf '%s|%s|%s\n' "$table_ident" "$row_count" "$row_digest"
+              done < <(psql "$database_url" -v ON_ERROR_STOP=1 -Atc \
+                "SELECT quote_ident(tablename) FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename")
+            )
+            test -n "$manifest"
+            printf '%s' "$manifest" | sha256sum | awk '{print $1}'
+          }
+
+          source_data_fingerprint=$(database_fingerprint "$DATABASE_URL")
+
           pg_dump --format=custom --no-owner --no-acl \
             --file="$backup_file" "$DATABASE_URL"
           test -s "$backup_file"
@@ -429,8 +448,10 @@ jobs:
             "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
           restored_marker=$(psql "$RESTORE_DATABASE_URL" -Atc \
             "SELECT marker FROM public.hrb_backup_restore_probe WHERE id = 1")
+          restored_data_fingerprint=$(database_fingerprint "$RESTORE_DATABASE_URL")
 
           test "$restored_table_count" = "$source_table_count"
+          test "$restored_data_fingerprint" = "$source_data_fingerprint"
           test "$restored_marker" = "synthetic-backup-restore-evidence"
 
           DATABASE_URL="$RESTORE_DATABASE_URL" \
@@ -450,7 +471,7 @@ jobs:
           observed_at=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
           cat > artifacts/backup-restore-receipt.json <<JSON
           {
-            "schemaVersion": 2,
+            "schemaVersion": 3,
             "candidateSha": "$GITHUB_SHA",
             "backupSha256": "$backup_sha256",
             "backupBytes": $backup_bytes,
@@ -461,6 +482,8 @@ jobs:
             "restoreDatabase": "$restore_database",
             "sourceTableCount": $source_table_count,
             "restoredTableCount": $restored_table_count,
+            "sourceDataFingerprint": "$source_data_fingerprint",
+            "restoredDataFingerprint": "$restored_data_fingerprint",
             "restoredMarker": "$restored_marker",
             "restoredIntegrationTests": "PASS",
             "migrationsPlan": "UP_VERIFY_DOWN_PASS",

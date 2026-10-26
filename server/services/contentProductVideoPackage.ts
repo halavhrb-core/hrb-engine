@@ -13,21 +13,16 @@ import {
 import path from "node:path";
 import { buildExecutionTruth } from "../../shared/execution-truth.ts";
 import { renderLocalContentVideo, type ContentVideoReceipt } from "./contentVideoRenderer.ts";
+import {
+  assertLocalProductVideoReviewDecision,
+  type LocalProductVideoReviewDecision,
+  type LocalProductVideoReviewReason,
+} from "../../shared/content-local-export-review.ts";
+export type { LocalProductVideoReviewDecision, LocalProductVideoReviewReason } from "../../shared/content-local-export-review.ts";
 
 const SAFE_REF = /^[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,127}$/;
 const JOB_KEY = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const ARABIC = /[\u0600-\u06ff]/;
-const REVIEW_REASONS: Record<LocalProductVideoReviewDecision, readonly LocalProductVideoReviewReason[]> = {
-  APPROVE_LOCAL_EXPORT: ["CONTENT_RIGHTS_VERIFIED"],
-  REQUEST_CHANGES: [
-    "COPY_CHANGE_REQUIRED",
-    "VISUAL_CHANGE_REQUIRED",
-    "PRODUCT_DATA_CHANGE_REQUIRED",
-    "RIGHTS_EVIDENCE_CHANGE_REQUIRED",
-  ],
-  REJECT: ["RIGHTS_NOT_AUTHORIZED", "POLICY_RESTRICTED", "PRODUCT_NOT_ELIGIBLE"],
-};
-
 export type ProductImageRole = "FRONT" | "DETAIL" | "USE" | "PACKAGING" | "OTHER";
 
 export type AuthorizedProductImage = {
@@ -90,21 +85,6 @@ export type LocalProductVideoReviewReceipt = {
   evidenceRef: string;
   reviewedAt: string;
 };
-
-export type LocalProductVideoReviewDecision =
-  | "APPROVE_LOCAL_EXPORT"
-  | "REQUEST_CHANGES"
-  | "REJECT";
-
-export type LocalProductVideoReviewReason =
-  | "CONTENT_RIGHTS_VERIFIED"
-  | "COPY_CHANGE_REQUIRED"
-  | "VISUAL_CHANGE_REQUIRED"
-  | "PRODUCT_DATA_CHANGE_REQUIRED"
-  | "RIGHTS_EVIDENCE_CHANGE_REQUIRED"
-  | "RIGHTS_NOT_AUTHORIZED"
-  | "POLICY_RESTRICTED"
-  | "PRODUCT_NOT_ELIGIBLE";
 
 export type LocalProductVideoReviewDecisionReceipt = {
   schema: "HRB_LOCAL_PRODUCT_VIDEO_REVIEW_V2";
@@ -459,10 +439,7 @@ export function recordLocalProductVideoReviewDecision(input: {
   reviewedAt: string;
 }): LocalProductVideoReviewDecisionReceipt {
   if (!JOB_KEY.test(input.jobKey)) fail("CONTENT_PRODUCT_JOB_KEY_INVALID");
-  if (!Object.hasOwn(REVIEW_REASONS, input.decision)) fail("CONTENT_PRODUCT_REVIEW_DECISION_INVALID");
-  if (!REVIEW_REASONS[input.decision].includes(input.reasonCode)) {
-    fail("CONTENT_PRODUCT_REVIEW_REASON_INVALID");
-  }
+  assertLocalProductVideoReviewDecision(input.decision, input.reasonCode);
   if (!["SYNTHETIC_LOCAL", "AUTHORIZED_LOCAL"].includes(input.reviewMode)) {
     fail("CONTENT_PRODUCT_REVIEW_MODE_INVALID");
   }

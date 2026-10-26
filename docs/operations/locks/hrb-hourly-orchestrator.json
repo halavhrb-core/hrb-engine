@@ -1,10 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261026T1503+03",
   "task_id": "HRB-24-TASK-20261026-T22-R6",
   "purpose": "Resume task 22 observability path privacy and route-series bounds",
   "expected_head": "0f408731f6c1843247087884506102afe76f8829",
   "acquired_at": "2026-10-26T15:08:00+03:00",
-  "expires_at": "2026-10-26T18:00:00+03:00"
+  "released_at": "2026-10-26T15:29:00+03:00",
+  "expires_at": "2026-10-26T18:00:00+03:00",
+  "result": "PASS_CODE_OBSERVABILITY_PATH_PRIVACY_AND_ROUTE_BOUND_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "final_head": "d6e15b5b99e2d3f3d77b1263649558a6429a480e"
 }

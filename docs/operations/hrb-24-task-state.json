@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261026-T17-R6",
-  "idempotency_key": "hrb-24-task17-whatsapp-loopback-manifest-binding-20261026-r105",
-  "generated_at": "2026-10-26T07:02:00+03:00",
+  "task_id": "HRB-24-TASK-20261026-T18-R6",
+  "idempotency_key": "hrb-24-task18-social-credential-durable-commit-gate-20261026-r106",
+  "generated_at": "2026-10-26T08:18:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 105,
-  "selected_task": 17,
-  "selected_local_hour": 0,
-  "objective": "Prevent WhatsApp acceptance from touching a non-local PostgreSQL endpoint and bind its receipt digests to exact reviewed working-tree bytes.",
-  "start_head": "3eda59705c91d9db5dc968e7bd2bc032465958b4",
+  "round": 106,
+  "selected_task": 18,
+  "selected_local_hour": 1,
+  "objective": "Prevent a stale social provider proof from recreating credentials after local disconnect and eliminate a verifier false positive.",
+  "start_head": "e7c647e1ecdc94aa37980b59788c6ebac47c27be",
   "live_observation": {
     "observed_at": "2026-10-26T07:01:00+03:00",
     "homepage_http": null,
@@ -124,7 +124,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "f6287ed793fad8cfae864cc02ce0684f9f0d5c44",
+    "pr_76_head_at_gate": "6f3ca4a34dcfc219a77bcffa31d65bfe3c0949b9",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -333,7 +333,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "8566243bc5fad9fc13b64a65113dab523f632e91",
+    "pr_head": "58eac332d593cfd528d7d6a17142b576dd046cd1",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -545,6 +545,14 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK17_WHATSAPP_LOOPBACK_MANIFEST_BINDING_20261026.json"
+    },
+    "task_18_social_credential_commit_gate_exact_head_ci": {
+      "head": "6f3ca4a34dcfc219a77bcffa31d65bfe3c0949b9",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK18_SOCIAL_CREDENTIAL_COMMIT_GATE_20261026.json"
     }
   },
   "non_overlap": {
@@ -601,12 +609,11 @@
       23,
       24
     ],
-    "next_task": 18,
-    "next_task_title": "شبكات التواصل",
-    "next_expected_local_hour": 1,
-    "oldest_pending_task": 18,
+    "next_task": 19,
+    "next_task_title": "التجارة والمحاسبة",
+    "next_expected_local_hour": 2,
+    "oldest_pending_task": 19,
     "pending_tasks": [
-      18,
       19,
       20,
       21,
@@ -626,10 +633,11 @@
       14,
       15,
       16,
-      17
+      17,
+      18
     ],
-    "pending_reason": "Task 17 now requires a numeric-loopback PostgreSQL endpoint before runtime imports and recomputes the reviewed manifest plus named file digests; disposable PostgreSQL, Meta identity/callback, recipient approval, CI, review, upstream and deployment acceptance remain at the tail.",
-    "current_candidate": "f6287ed793fad8cfae864cc02ce0684f9f0d5c44",
+    "pending_reason": "Task 18 now fails closed when a provider proof completes after local disconnect and its verifier no longer passes on a guard from another procedure; disposable PostgreSQL concurrency, authorized provider proof, CI, review, upstream and deployment acceptance remain at the tail.",
+    "current_candidate": "6f3ca4a34dcfc219a77bcffa31d65bfe3c0949b9",
     "displaced_rounds": [
       {
         "round": 4,
@@ -834,12 +842,6 @@
         "resume_condition": "Run exact-head PostgreSQL/MinIO crash-after-delete and concurrent-claim acceptance, scheduled purge recovery, one authorized physical recording, independent review and task-24 controlled release gates."
       },
       {
-        "task": 18,
-        "status": "BLOCKED_POSTGRESQL_PROVIDER_CALLBACK_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "In-flight Telegram credential saves and reverification can no longer override local disconnect or report stale success; PostgreSQL concurrency, authorized provider proof, CI/review/deployment remain absent.",
-        "resume_condition": "Run exact-head PostgreSQL concurrent disconnect/probe acceptance, authorized provider callback/account/scope proof, green CI, independent review and task-24 release gates."
-      },
-      {
         "task": 19,
         "status": "BLOCKED_POSTGRESQL_SALLA_CALLBACK_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Commerce staging now requires current elevated tenant membership at request and transaction boundaries; 5/5 focused tests and 3/3 TypeScript transpiles pass, but disposable PostgreSQL, authorized Salla callback, CI, review and deployment evidence are absent.",
@@ -952,6 +954,12 @@
         "status": "BLOCKED_NUMERIC_LOOPBACK_POSTGRESQL_META_CALLBACK_RECIPIENT_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Acceptance now rejects DNS/remote PostgreSQL before getDb and binds the receipt to exact working-tree bytes. 2/2 endpoint and 11/11 source/receipt tests plus 5/5 exact blobs pass, but direct integration could not collect without drizzle-orm/vitest or an isolated PostgreSQL runtime.",
         "resume_condition": "Run the exact candidate with repository dependencies against a disposable numeric-loopback hrb_test database; provide authorized Meta callback/WABA/phone proof and any explicitly approved synthetic recipient/content; obtain exact-head CI and independent review, recover the upstream, then pass task-24 controlled release."
+      },
+      {
+        "task": 18,
+        "status": "BLOCKED_POSTGRESQL_PROVIDER_CALLBACK_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "A stale provider proof can no longer recreate a locally disconnected social credential, and source verification is scoped to saveCredential. Behavioral/source/parse/blob tests pass, but PostgreSQL concurrency, authorized provider proof, CI/review/upstream/deployment remain absent.",
+        "resume_condition": "Run exact-candidate disposable PostgreSQL disconnect-versus-proof acceptance, authorized provider callback/account/scope proof, green Canonical CI, independent review, upstream recovery and task-24 controlled release."
       }
     ],
     "counts": {
@@ -1123,10 +1131,10 @@
       "task_number": 18,
       "local_hour": 1,
       "title": "شبكات التواصل",
-      "state": "PASS_CODE_SOCIAL_HANDOFF_TRUTH_CI_POSTGRESQL_PROVIDER_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "f56c9673fd1c319fe2bbfd298749493d25b259f1",
-      "finding": "Prevent a preserved verified social connection from being reported to the UI as a newly started provider handoff.",
-      "evidence": "docs/operations/evidence/HRB_TASK18_HANDOFF_TRUTH_20261022.json"
+      "state": "PASS_CODE_SOCIAL_CREDENTIAL_DURABLE_COMMIT_GATE_POSTGRESQL_PROVIDER_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "6f3ca4a34dcfc219a77bcffa31d65bfe3c0949b9",
+      "finding": "saveCredential now rechecks the locked durable social status after provider proof and before secret persistence; the regression verifier is scoped to that exact procedure.",
+      "evidence": "docs/operations/evidence/HRB_TASK18_SOCIAL_CREDENTIAL_COMMIT_GATE_20261026.json"
     },
     {
       "task_number": 19,
@@ -1541,11 +1549,25 @@
       "statuses": 0,
       "reviews": 0,
       "artifact": "docs/operations/evidence/HRB_TASK17_WHATSAPP_LOOPBACK_MANIFEST_BINDING_20261026.json"
+    },
+    "task_18_social_credential_commit_gate": {
+      "pre_fix_false_positive": "1/1 CONFIRMED",
+      "behavioral": "3/3 PASS",
+      "dependency_free_source": "10/10 PASS",
+      "typescript_vm_parse": "2/2 PASS",
+      "javascript_syntax": "1/1 PASS",
+      "exact_blobs": "2/2 MATCH",
+      "postgresql": "NOT_RUN: DATABASE_URL, psql, Docker, Podman, drizzle-orm and Vitest absent",
+      "provider_api": "NOT_CONTACTED",
+      "workflow_runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "artifact": "docs/operations/evidence/HRB_TASK18_SOCIAL_CREDENTIAL_COMMIT_GATE_20261026.json"
     }
   },
-  "status": "PASS_CODE_WHATSAPP_LOOPBACK_DATABASE_AND_MANIFEST_BINDING_POSTGRESQL_META_RECIPIENT_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 18; return task 17 at the acceptance tail.",
-  "current_head": "449caec2d6ed5b011618bf7412a7481479838ce5",
+  "status": "PASS_CODE_SOCIAL_CREDENTIAL_DURABLE_COMMIT_GATE_POSTGRESQL_PROVIDER_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 19; return task 18 at the acceptance tail.",
+  "current_head": "58eac332d593cfd528d7d6a17142b576dd046cd1",
   "round_history": [
     {
       "round": 2,
@@ -2955,6 +2977,23 @@
       ],
       "dependency": "Exact-candidate numeric-loopback PostgreSQL receipt, authorized Meta WABA/phone/callback proof, explicitly approved synthetic recipient/content for outbound acceptance, exact-head CI, independent review, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 18; return task 17 at the acceptance tail."
+    },
+    {
+      "round": 106,
+      "task": 18,
+      "scheduled_task": 18,
+      "started_from": "e7c647e1ecdc94aa37980b59788c6ebac47c27be",
+      "code_candidate": "6f3ca4a34dcfc219a77bcffa31d65bfe3c0949b9",
+      "evidence_commit": "58eac332d593cfd528d7d6a17142b576dd046cd1",
+      "status": "PASS_CODE_SOCIAL_CREDENTIAL_DURABLE_COMMIT_GATE_POSTGRESQL_PROVIDER_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK18_SOCIAL_CREDENTIAL_COMMIT_GATE_20261026.json",
+      "attempts": [
+        "Confirmed the old source verifier passed even though saveCredential lacked the reported durable status gate.",
+        "Added a tenant-scoped row lock and AWAITING_AUTHORIZATION recheck after provider proof and before credential persistence.",
+        "Passed 3/3 behavioral, 10/10 source, 2/2 TypeScript parse, 1/1 JavaScript syntax and 2/2 exact-blob checks; runtime/provider/release acceptance remains blocked."
+      ],
+      "dependency": "Exact-candidate disposable PostgreSQL concurrency receipt, authorized provider callback/account/scope proof, exact-head green CI, independent review, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 19; return task 18 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3066,10 +3105,10 @@
     }
   },
   "evidence": {
-    "task": 17,
-    "candidate_sha": "f6287ed793fad8cfae864cc02ce0684f9f0d5c44",
-    "evidence_commit": "449caec2d6ed5b011618bf7412a7481479838ce5",
-    "evidence_file": "docs/operations/evidence/HRB_TASK17_WHATSAPP_LOOPBACK_MANIFEST_BINDING_20261026.json",
+    "task": 18,
+    "candidate_sha": "6f3ca4a34dcfc219a77bcffa31d65bfe3c0949b9",
+    "evidence_commit": "58eac332d593cfd528d7d6a17142b576dd046cd1",
+    "evidence_file": "docs/operations/evidence/HRB_TASK18_SOCIAL_CREDENTIAL_COMMIT_GATE_20261026.json",
     "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
     "production_deployed": false
   },
@@ -6378,6 +6417,59 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-26T07:02:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T18-R6",
+      "round": 106,
+      "scheduled_task": 18,
+      "reason": "saveCredential could persist AUTH_VERIFIED after a concurrent local disconnect, while the verifier falsely matched a guard in saveSetup.",
+      "hypothesis": "Rechecking the locked durable social status after provider proof and scoping regression assertions to saveCredential makes disconnect authoritative and prevents false test passes.",
+      "attempts": [
+        {
+          "layer": "pre-fix exploit and verifier challenge",
+          "action": "Extract exact saveCredential bytes and replay the old whole-router assertions.",
+          "result": "Confirmed saveCredential lacked the durable social gate while the old verifier falsely passed on matching saveSetup bytes."
+        },
+        {
+          "layer": "transactional repair",
+          "action": "Lock id,status and require AWAITING_AUTHORIZATION after provider proof but before credential persistence.",
+          "result": "A completed local disconnect now rejects the stale provider proof with CONFLICT and cannot recreate the deleted credential."
+        },
+        {
+          "layer": "independent regression and exact-byte verification",
+          "action": "Scope source assertions to saveCredential; run behavioral/source/parse/syntax/blob/CI/review/live gates.",
+          "result": "3/3 behavioral, 10/10 source, 2/2 TypeScript parse, 1/1 JavaScript syntax and 2/2 exact blobs pass; PostgreSQL/provider/CI/review/upstream/deployment remain blocked."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/routers/integrations.ts",
+          "scripts/verify-social-adapters.test.mjs"
+        ],
+        "summary": "Require an armed durable social handoff under row lock before credential persistence and scope the source contract to saveCredential."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "6f3ca4a34dcfc219a77bcffa31d65bfe3c0949b9",
+        "focused_tests": "1/1 pre-fix exploit, 3/3 behavioral, 10/10 source, 2/2 TypeScript parse, 1/1 JavaScript syntax, 2/2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK18_SOCIAL_CREDENTIAL_COMMIT_GATE_20261026.json",
+        "evidence_commit": "58eac332d593cfd528d7d6a17142b576dd046cd1",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "postgresql": "NOT_RUN",
+        "provider_api": "NOT_CONTACTED",
+        "outbound_messages_or_posts": 0,
+        "production": "All four public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_SOCIAL_CREDENTIAL_DURABLE_COMMIT_GATE_POSTGRESQL_PROVIDER_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-candidate disposable PostgreSQL concurrency receipt, authorized provider callback/account/scope proof, exact-head green CI, independent review, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 19; return task 18 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-26T08:18:00+03:00"
     }
   ],
   "task_runs": [
@@ -10619,6 +10711,59 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-26T07:02:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T18-R6",
+      "round": 106,
+      "scheduled_task": 18,
+      "reason": "saveCredential could persist AUTH_VERIFIED after a concurrent local disconnect, while the verifier falsely matched a guard in saveSetup.",
+      "hypothesis": "Rechecking the locked durable social status after provider proof and scoping regression assertions to saveCredential makes disconnect authoritative and prevents false test passes.",
+      "attempts": [
+        {
+          "layer": "pre-fix exploit and verifier challenge",
+          "action": "Extract exact saveCredential bytes and replay the old whole-router assertions.",
+          "result": "Confirmed saveCredential lacked the durable social gate while the old verifier falsely passed on matching saveSetup bytes."
+        },
+        {
+          "layer": "transactional repair",
+          "action": "Lock id,status and require AWAITING_AUTHORIZATION after provider proof but before credential persistence.",
+          "result": "A completed local disconnect now rejects the stale provider proof with CONFLICT and cannot recreate the deleted credential."
+        },
+        {
+          "layer": "independent regression and exact-byte verification",
+          "action": "Scope source assertions to saveCredential; run behavioral/source/parse/syntax/blob/CI/review/live gates.",
+          "result": "3/3 behavioral, 10/10 source, 2/2 TypeScript parse, 1/1 JavaScript syntax and 2/2 exact blobs pass; PostgreSQL/provider/CI/review/upstream/deployment remain blocked."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/routers/integrations.ts",
+          "scripts/verify-social-adapters.test.mjs"
+        ],
+        "summary": "Require an armed durable social handoff under row lock before credential persistence and scope the source contract to saveCredential."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "6f3ca4a34dcfc219a77bcffa31d65bfe3c0949b9",
+        "focused_tests": "1/1 pre-fix exploit, 3/3 behavioral, 10/10 source, 2/2 TypeScript parse, 1/1 JavaScript syntax, 2/2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK18_SOCIAL_CREDENTIAL_COMMIT_GATE_20261026.json",
+        "evidence_commit": "58eac332d593cfd528d7d6a17142b576dd046cd1",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "postgresql": "NOT_RUN",
+        "provider_api": "NOT_CONTACTED",
+        "outbound_messages_or_posts": 0,
+        "production": "All four public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_SOCIAL_CREDENTIAL_DURABLE_COMMIT_GATE_POSTGRESQL_PROVIDER_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-candidate disposable PostgreSQL concurrency receipt, authorized provider callback/account/scope proof, exact-head green CI, independent review, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 19; return task 18 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-26T08:18:00+03:00"
     }
   ],
   "workspace_lease_state": {

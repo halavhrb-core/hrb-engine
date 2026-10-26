@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-26T10:12:04.000Z",
+  "updated_at": "2026-10-26T11:10:01.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3783,8 +3783,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "W05_SERVER_LOCAL_EXPORT_REVIEW_LOCAL_PASS_POSTGRESQL_CI_BLOCKED",
-      "updated_at": "2026-10-26T10:12:04.000Z",
+      "status": "W05_SERVER_REVIEW_EXPORT_BINDING_LOCAL_PASS_POSTGRESQL_CI_BLOCKED",
+      "updated_at": "2026-10-26T11:10:01.000Z",
       "base_sha": "1342a4fe1398c6804452ac99542c4b34bf56f6b7",
       "branch": "audit/phase1-prefill-idempotency-20261018",
       "completed_steps": [
@@ -3812,7 +3812,8 @@
         "Unified REST, full-app tRPC and onboarding tRPC logout on one truthful session-termination policy that revokes the refresh token when present and clears access, refresh and legacy cookies with their actual paths.",
         "Extended the existing asset inventory and SPDX evidence with a deterministic direct-component consumer, test, license, purpose, customer-impact and alternative-disposition index without adding or updating dependencies.",
         "Added a standalone source-bound direct-component index plus a fail-closed verification receipt with artifact SHA-256, coverage arithmetic and evidence-status invariants to the existing asset-inventory CI path.",
-        "Added a platform-owner-authenticated, tenant-scoped and replay-safe local-export review event that binds the exact package/video/local-review hashes while leaving publication approval and PUBLISH_DRAFT closed."
+        "Added a platform-owner-authenticated, tenant-scoped and replay-safe local-export review event that binds the exact package/video/local-review hashes while leaving publication approval and PUBLISH_DRAFT closed.",
+        "Bound AUTHORIZED_LOCAL product-video export to the exact server-recorded owner receipt and local-review file hash while preserving explicit unauthenticated synthetic export and NOT_PUBLISHED state."
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3831,7 +3832,8 @@
         "Exact W03 session-termination head cbb544fbaa7c750358934baa63a8a030d83bf60f produced run 40283755834 as BuildFailed/startup_failure with 0 jobs and 0 statuses; TypeScript, build, PostgreSQL-backed revocation and browser login/logout/refresh remain unexecuted.",
         "Exact W04 component-index head a2418fea4ef60c6cc016643218fc327a93a4b4bc exposed 0 Actions runs/statuses at inspection; full-repository inventory generation, frozen installation, pnpm audit, TypeScript and build remain unexecuted.",
         "Exact W04 attestation head be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb exposed 0 Actions runs/statuses at inspection; standalone full-repository artifacts, actual counts, frozen install, pnpm audit, TypeScript and build remain unexecuted.",
-        "Exact W05 server-review head 02574e7e8cb397525008939ff160db4198e341bc exposed 0 Actions runs/statuses; four PostgreSQL cases, TypeScript, build and authenticated HTTP/browser review remain unexecuted."
+        "Exact W05 server-review head 02574e7e8cb397525008939ff160db4198e341bc exposed 0 Actions runs/statuses; four PostgreSQL cases, TypeScript, build and authenticated HTTP/browser review remain unexecuted.",
+        "Exact W05 server-review export-binding head 1a6dc63530a9be1798c902448d6a15e43589c71c exposed 0 Actions runs/statuses; four PostgreSQL cases, TypeScript, build and authenticated HTTP/browser integration remain unexecuted."
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-18-phase1-isolation-candidate.md",
@@ -3864,7 +3866,8 @@
         "docs/operations/evidence/HRB_W03_SESSION_TERMINATION_20261026.json",
         "docs/operations/evidence/HRB_W04_COMPONENT_CONSUMER_INDEX_20261026.json",
         "docs/operations/evidence/HRB_W04_COMPONENT_INDEX_ATTESTATION_20261026.json",
-        "docs/operations/evidence/HRB_W05_SERVER_LOCAL_EXPORT_REVIEW_20261026.json"
+        "docs/operations/evidence/HRB_W05_SERVER_LOCAL_EXPORT_REVIEW_20261026.json",
+        "docs/operations/evidence/HRB_W05_SERVER_REVIEW_EXPORT_BINDING_20261026.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -6245,10 +6248,54 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false
+        },
+        {
+          "checked_at": "2026-10-26T11:10:01.000Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W05-SERVER-REVIEW-EXPORT-BINDING",
+          "idempotency_key": "hrb-w05-server-review-export-binding-1a6dc635-20261026",
+          "work_order": "W05",
+          "attempt_id": "W05-SERVER-REVIEW-EXPORT-BINDING-6B17BB58",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "6b17bb588495d92d82b8719ed0878bc033966bdd",
+          "code_head": "1a6dc63530a9be1798c902448d6a15e43589c71c",
+          "evidence": "docs/operations/evidence/HRB_W05_SERVER_REVIEW_EXPORT_BINDING_20261026.json",
+          "status": "SERVER_REVIEW_EXPORT_BINDING_LOCAL_PASS_POSTGRESQL_TYPESCRIPT_BUILD_HTTP_BLOCKED",
+          "result": {
+            "authorized_local_requires_server_receipt": true,
+            "local_review_file_sha256_bound": true,
+            "package_and_video_hash_bound": true,
+            "synthetic_path_authenticated": false,
+            "authorized_bundle_authenticated": true,
+            "publish_draft_stage_opened": false,
+            "combined_local_acceptance": "24/24 PASS",
+            "github_exact_readback": "2/2 PASS",
+            "postgresql_cases_declared": 4,
+            "postgresql_cases_executed": 0,
+            "actions_runs_observed": 0,
+            "commit_statuses_observed": 0,
+            "cursor_delivery_status": "READY_NOT_DELIVERED"
+          },
+          "blockers": [
+            "The exact code head has no visible GitHub Actions run or status, so no real CI job executed.",
+            "Four disposable PostgreSQL cases, TypeScript, build and authenticated HTTP/browser acceptance remain unexecuted.",
+            "n8n preference/table access returned transient -32603; duplicate-safe insertion was not possible.",
+            "Cursor/Slack identity and credentials remain unbound; the command package is saved but not delivered."
+          ],
+          "next_action": "Restore GitHub Actions job creation; on exact SHA 1a6dc63530a9be1798c902448d6a15e43589c71c run pnpm test:content-video-renderer, pnpm test:content-jobs:postgresql, pnpm check and pnpm build; then exercise platform-owner decision, tenant-isolated readback and authorized local export in one disposable authenticated HTTP/browser flow.",
+          "customer_value": "Requires an authorized customer-media package to match the server-recorded owner decision and the exact reviewed bytes before local handoff, while publication remains closed.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "external_provider_calls_executed": false,
+          "dependencies_changed": false,
+          "exported_customer_media": false,
+          "published": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Restore GitHub Actions job creation; on exact SHA 02574e7e8cb397525008939ff160db4198e341bc run pnpm test:content-video-renderer, pnpm test:content-jobs:postgresql, pnpm check and pnpm build; then verify a platform-owner-authenticated decision and tenant-isolated readback before any customer export or PUBLISH_DRAFT stage.",
-      "code_head": "02574e7e8cb397525008939ff160db4198e341bc"
+      "next_action": "Restore GitHub Actions job creation; on exact SHA 1a6dc63530a9be1798c902448d6a15e43589c71c run pnpm test:content-video-renderer, pnpm test:content-jobs:postgresql, pnpm check and pnpm build; then exercise platform-owner decision, tenant-isolated readback and authorized local export in one disposable authenticated HTTP/browser flow.",
+      "code_head": "1a6dc63530a9be1798c902448d6a15e43589c71c"
     }
   ]
 }

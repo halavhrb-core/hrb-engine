@@ -1,0 +1,80 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W05-SERVER-REVIEW-EXPORT-BINDING",
+  "idempotency_key": "hrb-w05-server-review-export-binding-1a6dc635-20261026",
+  "work_order": "W05",
+  "attempt_id": "W05-SERVER-REVIEW-EXPORT-BINDING-6B17BB58",
+  "checked_at": "2026-10-26T11:10:01.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "pull_request": 79,
+    "base_sha": "6b17bb588495d92d82b8719ed0878bc033966bdd",
+    "code_head": "1a6dc63530a9be1798c902448d6a15e43589c71c"
+  },
+  "change": {
+    "scope": "AUTHORIZED_LOCAL_EXPORT_SERVER_REVIEW_BINDING",
+    "authorized_local_requires_server_receipt": true,
+    "local_review_file_sha256_bound": true,
+    "package_request_sha256_bound": true,
+    "video_sha256_bound": true,
+    "fixed_approved_outcome_required": true,
+    "server_time_not_before_local_review": true,
+    "synthetic_path_authenticated": false,
+    "authorized_bundle_authenticated": true,
+    "review_receipts_copied_to_customer_bundle": false,
+    "owner_approved_event_written": false,
+    "publish_draft_stage_opened": false,
+    "publish_state": "NOT_PUBLISHED"
+  },
+  "receipts": {
+    "local_command": "node --test scripts/content-product-video-package.candidate.test.mjs scripts/content-local-export-review.test.mjs",
+    "product_package_tests": {
+      "executed": 16,
+      "passed": 16,
+      "failed": 0
+    },
+    "server_review_contract_tests": {
+      "executed": 8,
+      "passed": 8,
+      "failed": 0
+    },
+    "combined_local_acceptance": "24/24 PASS",
+    "github_exact_readback": "2/2 PASS",
+    "postgresql_cases": {
+      "declared": 4,
+      "executed": 0,
+      "passed": null
+    },
+    "actions_runs_observed": 0,
+    "commit_statuses_observed": 0,
+    "typescript_executed": false,
+    "build_executed": false,
+    "authenticated_http_browser_executed": false
+  },
+  "truth_boundary": [
+    "The local server receipt is structurally generated in tests; only a live authenticated route plus PostgreSQL readback can prove server authentication.",
+    "A materialized local bundle is not customer export or publication.",
+    "No network/provider/publication path exists in the package service."
+  ],
+  "blockers": [
+    "The exact code head has no visible GitHub Actions run or status, so no real CI job executed.",
+    "Four disposable PostgreSQL cases, TypeScript, build and authenticated HTTP/browser acceptance remain unexecuted.",
+    "n8n preference/table access returned transient -32603; duplicate-safe insertion was not possible.",
+    "Cursor/Slack identity and credentials remain unbound; the command package is saved but not delivered."
+  ],
+  "next_action": "Restore GitHub Actions job creation; on exact SHA 1a6dc63530a9be1798c902448d6a15e43589c71c run pnpm test:content-video-renderer, pnpm test:content-jobs:postgresql, pnpm check and pnpm build; then exercise platform-owner decision, tenant-isolated readback and authorized local export in one disposable authenticated HTTP/browser flow.",
+  "customer_value": "Requires an authorized customer-media package to match the server-recorded owner decision and the exact reviewed bytes before local handoff, while publication remains closed.",
+  "production_changed": false,
+  "customer_data_used": false,
+  "external_provider_calls_executed": false,
+  "dependencies_changed": false,
+  "migrations_changed": false,
+  "exported_customer_media": false,
+  "published": false,
+  "deployed": false,
+  "merged": false,
+  "accepted": false,
+  "n8n_recorded": false,
+  "cursor_delivery_status": "READY_NOT_DELIVERED"
+}

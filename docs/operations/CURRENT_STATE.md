@@ -1,3 +1,15 @@
+## W05 authenticated-review binding for authorized local export — 2026-10-26
+
+PR79 code head `1a6dc63530a9be1798c902448d6a15e43589c71c` connects the prior server-recorded owner decision to the existing local product-video export package without opening CP-03 publication. An `AUTHORIZED_LOCAL` package now fails closed unless it receives both the exact local review receipt and the corresponding server review receipt. The exporter binds the package request hash, video hash and actual local-review file SHA-256, requires the fixed approved/right-verified outcome, rejects an older server timestamp, and records only hashed actor/decision bindings in the manifest.
+
+Synthetic packages preserve the prior disconnected path but now state `authenticated: false` explicitly. Authorized bundles record `authenticated: true` plus the server-receipt SHA-256; review receipts themselves are not copied into the seven-file customer handoff. Changed local hashes, requested changes, rejection, malformed server receipts and missing server evidence all block export. Every manifest, index and bundle remains `NOT_PUBLISHED`; no `OWNER_APPROVED`, `PUBLISH_DRAFT`, provider or network path was added.
+
+Local synthetic/structural validation is **24/24 PASS**: sixteen product-package cases plus eight server-review policy/router/store cases. Exact GitHub readback is **2/2 PASS**. This proves local receipt binding and fail-closed behavior, not an authenticated HTTP call or database event: the four disposable PostgreSQL review cases remain **0/4 executed**, and exact head exposed **0 Actions runs / 0 statuses**. TypeScript, build, authenticated HTTP/browser and real customer export remain unexecuted.
+
+No dependency, migration, customer data, external provider, production setting, merge, deployment or publication changed. n8n remained unavailable with transient `-32603`; Cursor/Slack remains `READY_NOT_DELIVERED`.
+
+Next: restore GitHub Actions job creation; run `pnpm test:content-video-renderer`, `pnpm test:content-jobs:postgresql`, `pnpm check` and `pnpm build` on exact SHA `1a6dc63530a9be1798c902448d6a15e43589c71c`; then exercise the platform-owner route and export consumer together using disposable PostgreSQL and an authenticated HTTP/browser session before any customer media handoff.
+
 ## W05 server-authenticated local-export review boundary — 2026-10-26
 
 PR79 code head `02574e7e8cb397525008939ff160db4198e341bc` adds a platform-owner-only server route and immutable, tenant-scoped event for the existing local product-video review decisions. The route derives the actor from the authenticated server context; callers cannot supply an actor identity. It binds the exact package request, video and prior local-review receipt hashes, serializes concurrent retries on the tenant/job row, replays only an identical decision, and fails closed on a changed decision, corrupt event or foreign tenant.

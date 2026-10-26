@@ -1,14 +1,12 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261026T0404+03",
-  "task_id": "HRB-24-TASK-20261026-T17-R6",
-  "purpose": "Resume task 17 WhatsApp Business reliability and acceptance closure",
-  "expected_head": "f6287ed793fad8cfae864cc02ce0684f9f0d5c44",
-  "acquired_at": "2026-10-26T04:05:00+03:00",
-  "released_at": "2026-10-26T07:04:00+03:00",
-  "expires_at": "2026-10-26T08:00:00+03:00",
-  "result": "PASS_CODE_WHATSAPP_LOOPBACK_DATABASE_AND_MANIFEST_BINDING_ACCEPTANCE_BLOCKED",
-  "reacquired_at": "2026-10-26T07:00:00+03:00",
-  "final_head": "ae80768a91efe4248492dffa4f80324f5bcc513f"
+  "status": "ACQUIRED",
+  "owner": "codex-hourly-orchestrator-20261026T0759+03",
+  "task_id": "HRB-24-TASK-20261026-T18-R6",
+  "purpose": "Resume task 18 social adapter lifecycle and acceptance closure",
+  "expected_head": "e7c647e1ecdc94aa37980b59788c6ebac47c27be",
+  "acquired_at": "2026-10-26T08:01:00+03:00",
+  "released_at": null,
+  "expires_at": "2026-10-26T11:00:00+03:00",
+  "result": "IN_PROGRESS"
 }

@@ -1,0 +1,95 @@
+{
+  "schema": "HRB_W03_SESSION_TERMINATION_V1",
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-SESSION-TERMINATION",
+  "idempotency_key": "hrb-w03-session-termination-cbb544fb-20261026",
+  "checked_at": "2026-10-26T07:07:15.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "pull_request": 79,
+    "base_sha": "7dbc9ed1d516a5caf3a90b9c6f52c47d2255f4a7",
+    "code_sha": "cbb544fbaa7c750358934baa63a8a030d83bf60f"
+  },
+  "change": {
+    "shared_policy": "server/auth/sessionTerminationPolicy.ts",
+    "browser_adapter": "server/auth/browserSession.ts",
+    "surfaces": [
+      "server/auth/router.ts",
+      "server/routers.ts",
+      "server/onboarding/router.ts"
+    ],
+    "tests": [
+      "scripts/session-termination-policy.test.mjs",
+      "scripts/onboarding-session-boundary.test.mjs",
+      "server/auth.logout.test.ts"
+    ]
+  },
+  "behavior": {
+    "server_refresh_revocation": true,
+    "cookies_cleared": [
+      {
+        "name": "hrb_session",
+        "path": "/"
+      },
+      {
+        "name": "hrb_refresh_token",
+        "path": "/api/auth"
+      },
+      {
+        "name": "app_session_id",
+        "path": "/"
+      }
+    ],
+    "receipt_states": [
+      "REVOKED",
+      "NO_REFRESH_TOKEN",
+      "UNAVAILABLE",
+      "ERROR"
+    ],
+    "secret_values_returned": false,
+    "all_clears_attempted_after_failure": true
+  },
+  "verification": {
+    "command": "node --experimental-strip-types --test scripts/onboarding-session-boundary.test.mjs scripts/session-rotation-policy.test.mjs scripts/session-management-policy.test.mjs scripts/session-termination-policy.test.mjs",
+    "new_termination_cases": {
+      "executed": 7,
+      "passed": 7,
+      "failed": 0
+    },
+    "combined_session_cases": {
+      "executed": 31,
+      "passed": 31,
+      "failed": 0
+    },
+    "github_exact_source_readback": {
+      "executed": 9,
+      "matched": 9
+    },
+    "exact_head_run": {
+      "id": 40283755834,
+      "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40283755834",
+      "path": "BuildFailed",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "startup_failure",
+      "jobs_total": 0,
+      "commit_statuses_total": 0
+    },
+    "postgresql_revocation_executed": false,
+    "typescript_executed": false,
+    "build_executed": false,
+    "browser_journey_executed": false
+  },
+  "status": "LOCAL_POLICY_AND_WIRING_PASS_CI_POSTGRESQL_BROWSER_BLOCKED",
+  "accepted": false,
+  "blocker": "GitHub Actions still fails before job creation; environment-backed session revocation and browser acceptance remain unexecuted.",
+  "next_action": "Restore Actions job creation and run onboarding/session, TypeScript, build, synthetic PostgreSQL auth/session and browser login/logout/refresh-denied gates on the exact code SHA.",
+  "customer_value": "Prevents logout from leaving a usable refresh cookie that can silently recreate the browser session.",
+  "cursor_delivery_status": "READY_NOT_DELIVERED",
+  "n8n_recorded": false,
+  "production_changed": false,
+  "customer_data_used": false,
+  "deployed": false,
+  "merged": false
+}

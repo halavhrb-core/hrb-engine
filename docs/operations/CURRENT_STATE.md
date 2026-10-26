@@ -1,3 +1,15 @@
+## W03 complete browser-session termination — 2026-10-26
+
+PR79 code head `cbb544fbaa7c750358934baa63a8a030d83bf60f` closes one shared logout gap across the full tRPC application, the phase-one onboarding router and the REST authentication route. Previously both tRPC logout procedures cleared only an access/legacy cookie; the isolated onboarding refresh cookie could remain and the refresh endpoint could issue a new access session after the user had selected logout.
+
+The package adds one shared fail-closed termination policy and reuses the existing server refresh-token revoker. Every logout now attempts, in order, server refresh revocation and clearing of the access, refresh and legacy cookies using their real paths. A non-sensitive receipt distinguishes `REVOKED`, `NO_REFRESH_TOKEN`, `UNAVAILABLE` and `ERROR`; it never returns token, tenant, cookie value or exception text. All cookie clears are attempted even if revocation or one adapter clear fails, while `success` remains false when cleanup is incomplete instead of silently claiming full termination.
+
+Local session-policy acceptance passed **31/31** cases, including **7/7** new termination cases and the mapped onboarding access/refresh boundary. Exact GitHub readback matched **9/9** files. Exact-head run [40283755834](https://github.com/halavhrb-core/hrb-engine/actions/runs/40283755834) again ended `BuildFailed/startup_failure` with **0 jobs** and **0 statuses**, so TypeScript, build, PostgreSQL-backed revocation and browser login/logout/refresh remain unexecuted rather than passed or failed.
+
+No production/customer data, dependency, schema, connector, merge or deployment changed. n8n preferences remain unavailable with transient `-32603`, so no duplicate-unsafe table row was inserted. Cursor/Slack delivery remains `READY_NOT_DELIVERED`.
+
+**Next:** restore GitHub Actions job creation; run `pnpm test:onboarding-config`, `pnpm check:onboarding`, `pnpm check`, `pnpm build`, the synthetic PostgreSQL auth/session suite and a browser login → logout → refresh-denied journey on exact SHA `cbb544fbaa7c750358934baa63a8a030d83bf60f`.
+
 ## W02 repeatable GitHub Actions startup-truth gate — 2026-10-26
 
 PR79 code head `4ef659c02efe72164b81593268f2cbdf78c95537` adds a standard-library-only, fail-closed classifier for GitHub Actions failures that occur before any job starts. It binds the last successful run, first startup failure, both workflow-file inventories and the latest exact-head run. The previously recorded success-to-failure boundary remains unchanged; this package turns that known boundary into repeatable executable truth rather than re-diagnosing it.

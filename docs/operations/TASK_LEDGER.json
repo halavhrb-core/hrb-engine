@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-26T06:13:30.000Z",
+  "updated_at": "2026-10-26T07:07:15.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3783,8 +3783,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "W02_ACTIONS_STARTUP_TRUTH_GATE_PASS_JOB_CREATION_BLOCKED",
-      "updated_at": "2026-10-26T06:13:30.000Z",
+      "status": "W03_SESSION_TERMINATION_LOCAL_PASS_CI_POSTGRESQL_BROWSER_BLOCKED",
+      "updated_at": "2026-10-26T07:07:15.000Z",
       "base_sha": "1342a4fe1398c6804452ac99542c4b34bf56f6b7",
       "branch": "audit/phase1-prefill-idempotency-20261018",
       "completed_steps": [
@@ -3808,7 +3808,8 @@
         "Added one fixed fail-closed execution-truth dictionary to W05 video receipts, W06 payment-simulation readback and W07 guidance readback, with explicit synthetic/authorized-local mode and no connection/publication promotion.",
         "Extended the existing W05 renderer into a deterministic local product package: permission-gated images and Arabic product data to script, storyboard, playable MP4, offline review and exact-hash manual export manifest.",
         "Added synchronized Arabic WebVTT, a local-review-only hashed rights manifest, narration-permission symmetry and execution-mode-bound owner review to the existing W05 product-video package.",
-        "Added a repeatable fail-closed GitHub Actions startup-truth classifier and wired its tests into canonical CI; it separates zero-job control-plane evidence from application/PostgreSQL test truth."
+        "Added a repeatable fail-closed GitHub Actions startup-truth classifier and wired its tests into canonical CI; it separates zero-job control-plane evidence from application/PostgreSQL test truth.",
+        "Unified REST, full-app tRPC and onboarding tRPC logout on one truthful session-termination policy that revokes the refresh token when present and clears access, refresh and legacy cookies with their actual paths."
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3823,7 +3824,8 @@
         "Exact execution-truth code head 2ce1892e8c6f3327bce0e1d1c90be85386e530df has 0 Actions runs/statuses; 37 existing W05/W06/W07 PostgreSQL cases, TypeScript, build and authenticated HTTP/browser readback remain unexecuted.",
         "Exact W05 product-package code head 4dc1d6553f0c329a363ea1822cd178c15c97b88d has 0 Actions runs/statuses; CP-03 PostgreSQL remains 0/11 and TypeScript, build, server-authenticated owner review and browser acceptance are unexecuted.",
         "Exact W05 captions/rights head 2e178e69b7c30af0dd74346565066432e03d6600 has 0 Actions runs/statuses; CP-03 PostgreSQL remains 0/11 and TypeScript, build, server-authenticated owner review and browser acceptance are unexecuted.",
-        "Exact code head 4ef659c02efe72164b81593268f2cbdf78c95537 produced run 40278259032 as BuildFailed/startup_failure with 0 jobs and 0 statuses; PostgreSQL, TypeScript, build and browser gates remain unexecuted until GitHub Actions creates real jobs."
+        "Exact code head 4ef659c02efe72164b81593268f2cbdf78c95537 produced run 40278259032 as BuildFailed/startup_failure with 0 jobs and 0 statuses; PostgreSQL, TypeScript, build and browser gates remain unexecuted until GitHub Actions creates real jobs.",
+        "Exact W03 session-termination head cbb544fbaa7c750358934baa63a8a030d83bf60f produced run 40283755834 as BuildFailed/startup_failure with 0 jobs and 0 statuses; TypeScript, build, PostgreSQL-backed revocation and browser login/logout/refresh remain unexecuted."
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-18-phase1-isolation-candidate.md",
@@ -3852,7 +3854,8 @@
         "docs/operations/evidence/HRB_W01_EXECUTION_TRUTH_VOCABULARY_20261026.json",
         "docs/operations/evidence/HRB_W05_PRODUCT_VIDEO_PACKAGE_20261026.json",
         "docs/operations/evidence/HRB_W05_CAPTIONS_RIGHTS_PACKAGE_20261026.json",
-        "docs/operations/evidence/HRB_W02_ACTIONS_STARTUP_TRUTH_GATE_20261026.json"
+        "docs/operations/evidence/HRB_W02_ACTIONS_STARTUP_TRUTH_GATE_20261026.json",
+        "docs/operations/evidence/HRB_W03_SESSION_TERMINATION_20261026.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -6048,10 +6051,64 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false
+        },
+        {
+          "checked_at": "2026-10-26T07:07:15.000Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-SESSION-TERMINATION",
+          "idempotency_key": "hrb-w03-session-termination-cbb544fb-20261026",
+          "work_order": "W03",
+          "attempt_id": "W03-SESSION-TERMINATION-CBB544FB",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "7dbc9ed1d516a5caf3a90b9c6f52c47d2255f4a7",
+          "code_head": "cbb544fbaa7c750358934baa63a8a030d83bf60f",
+          "evidence": "docs/operations/evidence/HRB_W03_SESSION_TERMINATION_20261026.json",
+          "status": "SESSION_TERMINATION_LOCAL_PASS_CI_POSTGRESQL_BROWSER_BLOCKED",
+          "result": {
+            "logout_surfaces": [
+              "REST_AUTH",
+              "FULL_APP_TRPC",
+              "ONBOARDING_TRPC"
+            ],
+            "canonical_cookie_clears": [
+              "hrb_session:/",
+              "hrb_refresh_token:/api/auth",
+              "app_session_id:/"
+            ],
+            "server_refresh_revocation_requested": true,
+            "non_sensitive_receipt": true,
+            "new_termination_tests": "7/7 PASS",
+            "combined_session_acceptance": "31/31 PASS",
+            "github_exact_readback": "9/9 PASS",
+            "exact_run_id": 40283755834,
+            "exact_run_conclusion": "startup_failure",
+            "exact_run_jobs": 0,
+            "commit_statuses_observed": 0,
+            "postgresql_revocation_executed": false,
+            "typescript_executed": false,
+            "build_executed": false,
+            "browser_journey_executed": false,
+            "cursor_delivery_status": "READY_NOT_DELIVERED"
+          },
+          "blockers": [
+            "GitHub Actions produced a synthetic pre-job failure and created no real job.",
+            "PostgreSQL-backed refresh revocation, TypeScript, build and browser login/logout/refresh were not executed.",
+            "n8n preference/table access returned transient -32603; duplicate-safe insertion was not possible.",
+            "Cursor/Slack identity and credentials remain unbound; the command package is saved but not delivered."
+          ],
+          "next_action": "Restore GitHub Actions job creation; on exact SHA cbb544fbaa7c750358934baa63a8a030d83bf60f run onboarding/session tests, onboarding and full TypeScript checks, build, synthetic PostgreSQL auth/session coverage and browser login → logout → refresh denied; do not deploy or merge.",
+          "customer_value": "Logout now removes both browser credentials across onboarding and daily-operation surfaces and truthfully reports when server revocation needs retry, preventing a hidden refresh token from silently restoring the session.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "external_provider_calls_executed": false,
+          "dependencies_changed": false,
+          "published": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Owner/admin restores GitHub Actions job creation, then reruns exact SHA 4ef659c02efe72164b81593268f2cbdf78c95537; only after real jobs exist run all 11 CP-03 PostgreSQL cases, TypeScript, build and authenticated browser/owner review; do not deploy or merge.",
-      "code_head": "4ef659c02efe72164b81593268f2cbdf78c95537"
+      "next_action": "Restore GitHub Actions job creation; on exact SHA cbb544fbaa7c750358934baa63a8a030d83bf60f run test:onboarding-config, TypeScript, build, synthetic PostgreSQL auth/session and browser login → logout → refresh denied; do not deploy or merge.",
+      "code_head": "cbb544fbaa7c750358934baa63a8a030d83bf60f"
     }
   ]
 }

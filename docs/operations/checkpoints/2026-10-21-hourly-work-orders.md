@@ -666,3 +666,17 @@ pnpm asset:inventory
 
 **Next:** owner/admin inspects Actions enablement, billing/quota, action allow-list and event registry. After real jobs are created, rerun this exact SHA and continue W02 before inventory movement or CP-03 connection.
 
+## W03 — complete access/refresh session termination (2026-10-26)
+
+**Command:** close the shared logout gap for REST, the full tRPC app and phase-one onboarding without creating another session engine.
+
+**Inputs:** live PR79 base `7dbc9ed1d516a5caf3a90b9c6f52c47d2255f4a7`; existing server-backed `revokeSession`; canonical access cookie `hrb_session`, refresh cookie `hrb_refresh_token`, legacy cookie `app_session_id`; isolated onboarding cookie mapper.
+
+**Acceptance:** revoke the refresh token when present; clear access, refresh and legacy cookies with correct paths; attempt all clears after any revocation/adapter failure; expose only a non-sensitive truth receipt; keep REST and both tRPC surfaces on one policy; preserve onboarding cookie isolation.
+
+**Result:** code head `cbb544fbaa7c750358934baa63a8a030d83bf60f`; combined session tests **31/31 PASS** (**7/7** new termination policy); exact GitHub source readback **9/9 PASS**. REST, full-app tRPC and onboarding tRPC now call the same termination adapter. Run [40283755834](https://github.com/halavhrb-core/hrb-engine/actions/runs/40283755834) is `BuildFailed/startup_failure`, **0 jobs**, **0 statuses**. TypeScript, build, PostgreSQL revocation and browser acceptance did not execute.
+
+**Cursor-ready package (not delivered):** checkout `cbb544fbaa7c750358934baa63a8a030d83bf60f`; run `pnpm test:onboarding-config`, `pnpm check:onboarding`, `pnpm check`, `pnpm build` and the synthetic PostgreSQL auth/session tests; then prove login → refresh → logout → refresh denied in a browser, recording exact SHA and receipts. Delivery remains `READY_NOT_DELIVERED`.
+
+**Next:** restore real Actions jobs and execute the package above. Do not connect customer data, deploy or merge.
+

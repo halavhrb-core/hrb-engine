@@ -16,6 +16,13 @@ function createImage(outputPath, color) {
   ], { stdio: ["ignore", "pipe", "pipe"] });
 }
 
+function createNarration(outputPath) {
+  execFileSync("ffmpeg", [
+    "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+    "sine=frequency=440:sample_rate=48000:duration=2", "-c:a", "pcm_s16le", outputPath,
+  ], { stdio: ["ignore", "pipe", "pipe"] });
+}
+
 function fixture() {
   const root = mkdtempSync(path.join(tmpdir(), "hrb-product-video-package-"));
   const assets = path.join(root, "authorized-assets");
@@ -60,6 +67,12 @@ test("turns authorized product data and images into Arabic script, storyboard an
     assert.deepEqual(storyboard.scenes.map(scene => scene.role), ["FRONT", "DETAIL"]);
     assert.ok(storyboard.scenes.every(scene => /^[a-f0-9]{64}$/.test(scene.permissionEvidenceSha256)));
     assert.ok(storyboard.scenes.every(scene => !Object.hasOwn(scene, "permissionEvidenceRef")));
+    assert.match(readFileSync(path.join(root, receipt.captions.relativePath), "utf8"), /^WEBVTT[\s\S]*00:00:00\.000 --> 00:00:01\.000[\s\S]*منتج تجريبي موثوق/);
+    const rights = JSON.parse(readFileSync(path.join(root, receipt.rightsManifest.relativePath), "utf8"));
+    assert.equal(rights.usageScope, "LOCAL_OWNER_REVIEW_ONLY");
+    assert.equal(rights.sources.length, 2);
+    assert.ok(rights.sources.every(source => /^[a-f0-9]{64}$/.test(source.permissionEvidenceSha256)));
+    assert.ok(rights.sources.every(source => !Object.hasOwn(source, "permissionEvidenceRef")));
 
     const replay = buildLocalProductVideoPackage(input);
     assert.equal(replay.replayed, true);
@@ -108,7 +121,7 @@ test("requires an exact local review receipt before producing a replay-safe manu
     assert.equal(manifest.publishState, "NOT_PUBLISHED");
     assert.equal(manifest.truth.stages.simulation.verified, true);
     assert.equal(manifest.truth.stages.published.verified, false);
-    assert.equal(manifest.files.length, 7);
+    assert.equal(manifest.files.length, 9);
     assert.equal(prepareReviewedLocalProductVideoExport({
       workspaceRoot: root,
       jobKey: "synthetic-reviewed-export-001",
@@ -179,9 +192,98 @@ test("detects script tampering before review export", () => {
   }
 });
 
+test("binds authorized local narration and its permission evidence to rights and export artifacts", () => {
+  const { root, input } = fixture();
+  try {
+    const narrationPath = path.join(root, "authorized-assets", "narration.wav");
+    createNarration(narrationPath);
+    const authorizedInput = {
+      ...input,
+      jobKey: "authorized-narrated-product-001",
+      executionMode: "AUTHORIZED_LOCAL",
+      narrationPath,
+      narrationPermissionEvidenceRef: "owner-audio-consent-001",
+    };
+    const receipt = buildLocalProductVideoPackage(authorizedInput);
+    assert.equal(receipt.video.output.audio.source, "authorized-local");
+    assert.equal(receipt.rightsManifest.sourceCount, 3);
+    const rights = JSON.parse(readFileSync(path.join(root, receipt.rightsManifest.relativePath), "utf8"));
+    const narration = rights.sources.find(source => source.assetType === "NARRATION");
+    assert.ok(narration);
+    assert.equal(narration.sourceRelativePath, "authorized-assets/narration.wav");
+    assert.match(narration.sourceSha256, /^[a-f0-9]{64}$/);
+    assert.match(narration.permissionEvidenceSha256, /^[a-f0-9]{64}$/);
+    assert.equal(Object.hasOwn(narration, "permissionEvidenceRef"), false);
+    assert.equal(buildLocalProductVideoPackage(authorizedInput).replayed, true);
+    assert.throws(() => buildLocalProductVideoPackage({
+      ...authorizedInput,
+      narrationPermissionEvidenceRef: "owner-audio-consent-002",
+    }), /IDEMPOTENCY_CONFLICT/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("requires narration permission symmetry and matching review mode", () => {
+  const { root, input } = fixture();
+  try {
+    const narrationPath = path.join(root, "authorized-assets", "narration.wav");
+    createNarration(narrationPath);
+    assert.throws(() => buildLocalProductVideoPackage({
+      ...input,
+      jobKey: "narration-without-permission",
+      narrationPath,
+    }), /NARRATION_PERMISSION_REQUIRED/);
+    assert.throws(() => buildLocalProductVideoPackage({
+      ...input,
+      jobKey: "permission-without-narration",
+      narrationPermissionEvidenceRef: "orphan-permission",
+    }), /NARRATION_PERMISSION_REQUIRED/);
+
+    const receipt = buildLocalProductVideoPackage({
+      ...input,
+      jobKey: "authorized-review-mode-match",
+      executionMode: "AUTHORIZED_LOCAL",
+      narrationPath,
+      narrationPermissionEvidenceRef: "owner-audio-consent-003",
+    });
+    const reviewPath = path.join(root, "authorized-assets", "wrong-mode-review.json");
+    writeFileSync(reviewPath, JSON.stringify({
+      schema: "HRB_LOCAL_PRODUCT_VIDEO_REVIEW_V1",
+      jobKey: "authorized-review-mode-match",
+      videoSha256: receipt.video.videoSha256,
+      decision: "APPROVE_LOCAL_EXPORT",
+      reviewMode: "SYNTHETIC_LOCAL",
+      evidenceRef: "owner-review-003",
+      reviewedAt: "2026-10-26T03:00:00.000Z",
+    }));
+    assert.throws(() => prepareReviewedLocalProductVideoExport({
+      workspaceRoot: root,
+      jobKey: "authorized-review-mode-match",
+      reviewReceiptPath: reviewPath,
+    }), /OWNER_REVIEW_INVALID/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("detects captions and rights-manifest tampering before review export", () => {
+  for (const artifact of ["captions", "rightsManifest"]) {
+    const { root, input } = fixture();
+    try {
+      const receipt = buildLocalProductVideoPackage({ ...input, jobKey: `tampered-${artifact}` });
+      writeFileSync(path.join(root, receipt[artifact].relativePath), "tampered", "utf8");
+      assert.throws(() => buildLocalProductVideoPackage({ ...input, jobKey: `tampered-${artifact}` }), /ARTIFACT_CORRUPT/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
 test("package service has no network, provider, publication or shell execution path", () => {
   const source = readFileSync(new URL("../server/services/contentProductVideoPackage.ts", import.meta.url), "utf8");
   assert.doesNotMatch(source, /fetch\(|axios|https?:\/\/|publish\w*\(|exec(?:File|Sync)?\(|spawn\(/i);
   assert.match(source, /READY_FOR_MANUAL_LOCAL_EXPORT/);
   assert.match(source, /NOT_PUBLISHED/);
 });
+

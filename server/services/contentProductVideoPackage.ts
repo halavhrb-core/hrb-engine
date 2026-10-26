@@ -35,12 +35,13 @@ export type LocalProductVideoPackageInput = {
   images: AuthorizedProductImage[];
   secondsPerScene?: number;
   narrationPath?: string;
+  narrationPermissionEvidenceRef?: string;
   ffmpegPath?: string;
   ffprobePath?: string;
 };
 
 export type LocalProductVideoPackageReceipt = {
-  receiptVersion: 1;
+  receiptVersion: 2;
   kind: "HRB_LOCAL_PRODUCT_VIDEO_PACKAGE";
   jobKey: string;
   productRef: string;
@@ -50,6 +51,13 @@ export type LocalProductVideoPackageReceipt = {
   video: Pick<ContentVideoReceipt, "requestSha256" | "videoSha256" | "output" | "review" | "truth">;
   script: { relativePath: string; sha256: string };
   storyboard: { relativePath: string; sha256: string; sceneCount: number };
+  captions: { relativePath: string; sha256: string; format: "text/vtt"; language: "ar" };
+  rightsManifest: {
+    relativePath: string;
+    sha256: string;
+    usageScope: "LOCAL_OWNER_REVIEW_ONLY";
+    sourceCount: number;
+  };
   sources: Array<{
     relativePath: string;
     sha256: string;
@@ -147,10 +155,29 @@ function readJson<T>(target: string, code: string): T {
   }
 }
 
+function vttTime(seconds: number): string {
+  const wholeMilliseconds = Math.round(seconds * 1000);
+  const milliseconds = wholeMilliseconds % 1000;
+  const totalSeconds = Math.floor(wholeMilliseconds / 1000);
+  const secs = totalSeconds % 60;
+  const totalMinutes = Math.floor(totalSeconds / 60);
+  const minutes = totalMinutes % 60;
+  const hours = Math.floor(totalMinutes / 60);
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(milliseconds).padStart(3, "0")}`;
+}
+
 function verifyPackageArtifacts(root: string, receipt: LocalProductVideoPackageReceipt): void {
-  if (!JOB_KEY.test(receipt.jobKey)) fail("CONTENT_PRODUCT_PACKAGE_RECEIPT_CORRUPT");
+  if (
+    receipt.receiptVersion !== 2 ||
+    !JOB_KEY.test(receipt.jobKey) ||
+    receipt.captions?.format !== "text/vtt" ||
+    receipt.captions?.language !== "ar" ||
+    receipt.rightsManifest?.usageScope !== "LOCAL_OWNER_REVIEW_ONLY"
+  ) fail("CONTENT_PRODUCT_PACKAGE_RECEIPT_CORRUPT");
   const scriptPath = path.join(root, receipt.script.relativePath);
   const storyboardPath = path.join(root, receipt.storyboard.relativePath);
+  const captionsPath = path.join(root, receipt.captions.relativePath);
+  const rightsManifestPath = path.join(root, receipt.rightsManifest.relativePath);
   const videoPath = path.join(root, receipt.video.output.relativePath);
   const previewPath = path.join(root, receipt.video.review.previewRelativePath);
   const reviewPath = path.join(root, receipt.video.review.htmlRelativePath);
@@ -163,6 +190,8 @@ function verifyPackageArtifacts(root: string, receipt: LocalProductVideoPackageR
     rendererReceipt.review.htmlSha256 !== receipt.video.review.htmlSha256 ||
     sha256(readFileSync(resolveInsideFile(root, scriptPath, "SCRIPT"))) !== receipt.script.sha256 ||
     sha256(readFileSync(resolveInsideFile(root, storyboardPath, "STORYBOARD"))) !== receipt.storyboard.sha256 ||
+    sha256(readFileSync(resolveInsideFile(root, captionsPath, "CAPTIONS"))) !== receipt.captions.sha256 ||
+    sha256(readFileSync(resolveInsideFile(root, rightsManifestPath, "RIGHTS_MANIFEST"))) !== receipt.rightsManifest.sha256 ||
     sha256(readFileSync(resolveInsideFile(root, videoPath, "VIDEO"))) !== receipt.video.videoSha256 ||
     sha256(readFileSync(resolveInsideFile(root, previewPath, "PREVIEW"))) !== receipt.video.review.previewSha256 ||
     sha256(readFileSync(resolveInsideFile(root, reviewPath, "REVIEW"))) !== receipt.video.review.htmlSha256
@@ -175,6 +204,9 @@ export function buildLocalProductVideoPackage(input: LocalProductVideoPackageInp
   const productNameAr = cleanArabic(input.productNameAr, 60, "NAME_AR");
   const keyBenefitAr = cleanArabic(input.keyBenefitAr, 80, "BENEFIT_AR");
   const callToActionAr = cleanArabic(input.callToActionAr, 60, "CTA_AR");
+  if (Boolean(input.narrationPath) !== Boolean(input.narrationPermissionEvidenceRef)) {
+    fail("CONTENT_PRODUCT_NARRATION_PERMISSION_REQUIRED");
+  }
   if (!Array.isArray(input.images) || input.images.length < 2 || input.images.length > 6) {
     fail("CONTENT_PRODUCT_IMAGE_COUNT_INVALID");
   }
@@ -197,12 +229,16 @@ export function buildLocalProductVideoPackage(input: LocalProductVideoPackageInp
     imagePath: image.imagePath,
     caption: index === 0 ? `${productNameAr} — ${keyBenefitAr}` : index === normalized.length - 1 ? callToActionAr : keyBenefitAr,
   }));
+  const secondsPerScene = input.secondsPerScene ?? 3;
+  const narrationPermissionEvidenceSha256 = input.narrationPermissionEvidenceRef
+    ? sha256(cleanRef(input.narrationPermissionEvidenceRef, "NARRATION_PERMISSION_REF"))
+    : null;
   const video = renderLocalContentVideo({
     workspaceRoot: root,
     jobKey: input.jobKey,
     executionMode: input.executionMode,
     scenes,
-    secondsPerScene: input.secondsPerScene,
+    secondsPerScene,
     narrationPath: input.narrationPath,
     ffmpegPath: input.ffmpegPath,
     ffprobePath: input.ffprobePath,
@@ -229,6 +265,39 @@ export function buildLocalProductVideoPackage(input: LocalProductVideoPackageInp
     })),
   };
   const storyboardText = JSON.stringify(storyboardValue, null, 2) + "\n";
+  const captionsText = [
+    "WEBVTT",
+    "",
+    ...scenes.flatMap((scene, index) => [
+      String(index + 1),
+      `${vttTime(index * secondsPerScene)} --> ${vttTime((index + 1) * secondsPerScene)}`,
+      scene.caption,
+      "",
+    ]),
+  ].join("\n");
+  const rightsManifestValue = {
+    schema: "HRB_LOCAL_PRODUCT_RIGHTS_V1",
+    productRef,
+    usageScope: "LOCAL_OWNER_REVIEW_ONLY" as const,
+    sources: [
+      ...normalized.map(image => ({
+        assetType: "IMAGE" as const,
+        role: image.role,
+        sourceRelativePath: image.relativePath,
+        sourceSha256: image.sha256,
+        permissionEvidenceSha256: image.permissionEvidenceSha256,
+      })),
+      ...(input.narrationPath && narrationPermissionEvidenceSha256
+        ? [{
+            assetType: "NARRATION" as const,
+            sourceRelativePath: video.output.audio.sourceRelativePath!,
+            sourceSha256: video.output.audio.sourceSha256!,
+            permissionEvidenceSha256: narrationPermissionEvidenceSha256,
+          }]
+        : []),
+    ],
+  };
+  const rightsManifestText = JSON.stringify(rightsManifestValue, null, 2) + "\n";
   const requestSha256 = sha256(canonicalJson({
     productRef,
     productNameAr,
@@ -237,18 +306,22 @@ export function buildLocalProductVideoPackage(input: LocalProductVideoPackageInp
     executionMode: input.executionMode,
     videoRequestSha256: video.requestSha256,
     storyboard: storyboardValue,
+    captionsSha256: sha256(captionsText),
+    rightsManifest: rightsManifestValue,
   }));
 
   const jobDirectory = path.join(root, "artifacts", "content-video", input.jobKey);
   mkdirSync(jobDirectory, { recursive: true });
   const scriptPath = path.join(jobDirectory, "script-ar.txt");
   const storyboardPath = path.join(jobDirectory, "storyboard.json");
+  const captionsPath = path.join(jobDirectory, "captions-ar.vtt");
+  const rightsManifestPath = path.join(jobDirectory, "rights-manifest.json");
   const packagePath = path.join(jobDirectory, "product-package.json");
   if (existsSync(packagePath)) {
     const receipt = readJson<LocalProductVideoPackageReceipt>(packagePath, "CONTENT_PRODUCT_PACKAGE_RECEIPT_CORRUPT");
     if (
       receipt.kind !== "HRB_LOCAL_PRODUCT_VIDEO_PACKAGE" ||
-      receipt.receiptVersion !== 1 ||
+      receipt.receiptVersion !== 2 ||
       receipt.jobKey !== input.jobKey ||
       receipt.productRef !== productRef ||
       receipt.executionMode !== input.executionMode ||
@@ -262,8 +335,10 @@ export function buildLocalProductVideoPackage(input: LocalProductVideoPackageInp
 
   atomicWrite(scriptPath, scriptText);
   atomicWrite(storyboardPath, storyboardText);
+  atomicWrite(captionsPath, captionsText);
+  atomicWrite(rightsManifestPath, rightsManifestText);
   const receipt: LocalProductVideoPackageReceipt = {
-    receiptVersion: 1,
+    receiptVersion: 2,
     kind: "HRB_LOCAL_PRODUCT_VIDEO_PACKAGE",
     jobKey: input.jobKey,
     productRef,
@@ -279,6 +354,13 @@ export function buildLocalProductVideoPackage(input: LocalProductVideoPackageInp
     },
     script: { relativePath: relative(root, scriptPath), sha256: sha256(scriptText) },
     storyboard: { relativePath: relative(root, storyboardPath), sha256: sha256(storyboardText), sceneCount: normalized.length },
+    captions: { relativePath: relative(root, captionsPath), sha256: sha256(captionsText), format: "text/vtt", language: "ar" },
+    rightsManifest: {
+      relativePath: relative(root, rightsManifestPath),
+      sha256: sha256(rightsManifestText),
+      usageScope: "LOCAL_OWNER_REVIEW_ONLY",
+      sourceCount: rightsManifestValue.sources.length,
+    },
     sources: normalized.map(image => ({
       relativePath: image.relativePath,
       sha256: image.sha256,
@@ -302,7 +384,11 @@ export function prepareReviewedLocalProductVideoExport(input: {
   const root = realpathSync(input.workspaceRoot);
   const packagePath = path.join(root, "artifacts", "content-video", input.jobKey, "product-package.json");
   const packageReceipt = readJson<LocalProductVideoPackageReceipt>(packagePath, "CONTENT_PRODUCT_PACKAGE_RECEIPT_MISSING");
-  if (packageReceipt.kind !== "HRB_LOCAL_PRODUCT_VIDEO_PACKAGE" || packageReceipt.jobKey !== input.jobKey) {
+  if (
+    packageReceipt.kind !== "HRB_LOCAL_PRODUCT_VIDEO_PACKAGE" ||
+    packageReceipt.receiptVersion !== 2 ||
+    packageReceipt.jobKey !== input.jobKey
+  ) {
     fail("CONTENT_PRODUCT_PACKAGE_RECEIPT_CORRUPT");
   }
   verifyPackageArtifacts(root, packageReceipt);
@@ -316,6 +402,7 @@ export function prepareReviewedLocalProductVideoExport(input: {
     review.videoSha256 !== packageReceipt.video.videoSha256 ||
     review.decision !== "APPROVE_LOCAL_EXPORT" ||
     !["SYNTHETIC_LOCAL", "AUTHORIZED_LOCAL"].includes(review.reviewMode) ||
+    review.reviewMode !== (packageReceipt.executionMode === "SYNTHETIC" ? "SYNTHETIC_LOCAL" : "AUTHORIZED_LOCAL") ||
     !SAFE_REF.test(review.evidenceRef) ||
     !Number.isFinite(Date.parse(review.reviewedAt))
   ) fail("CONTENT_PRODUCT_OWNER_REVIEW_INVALID");
@@ -326,6 +413,8 @@ export function prepareReviewedLocalProductVideoExport(input: {
     { relativePath: packageReceipt.video.review.htmlRelativePath, sha256: packageReceipt.video.review.htmlSha256 },
     packageReceipt.script,
     { relativePath: packageReceipt.storyboard.relativePath, sha256: packageReceipt.storyboard.sha256 },
+    { relativePath: packageReceipt.captions.relativePath, sha256: packageReceipt.captions.sha256 },
+    { relativePath: packageReceipt.rightsManifest.relativePath, sha256: packageReceipt.rightsManifest.sha256 },
     {
       relativePath: relative(root, path.join(root, "artifacts", "content-video", input.jobKey, "receipt.json")),
       sha256: sha256(readFileSync(path.join(root, "artifacts", "content-video", input.jobKey, "receipt.json"))),
@@ -362,3 +451,4 @@ export function prepareReviewedLocalProductVideoExport(input: {
   atomicWrite(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
   return manifest;
 }
+

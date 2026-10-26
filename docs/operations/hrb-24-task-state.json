@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261026-T15-R6",
-  "idempotency_key": "hrb-24-task15-active-tenant-site-sensor-scope-20261026-r103",
-  "generated_at": "2026-10-26T02:15:00+03:00",
+  "task_id": "HRB-24-TASK-20261026-T16-R6",
+  "idempotency_key": "hrb-24-task16-disposable-nats-loopback-receipt-binding-20261026-r104",
+  "generated_at": "2026-10-26T03:13:10+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 103,
-  "selected_task": 15,
-  "selected_local_hour": 22,
-  "objective": "Require every sensor event to originate from a currently active tenant and site at both runtime and database layers.",
-  "start_head": "4a542a3f21dcd0d8c50e7b7bc836a4fc22e267e0",
+  "round": 104,
+  "selected_task": 16,
+  "selected_local_hour": 23,
+  "objective": "Fail closed the offline replay acceptance harness unless its NATS broker is an explicit numeric-loopback endpoint and its receipt manifest is recomputed from the reviewed working-tree bytes.",
+  "start_head": "d6c9b2131b19868059bce7a634c047cfc6d82dfb",
   "live_observation": {
-    "observed_at": "2026-10-26T02:10:00+03:00",
+    "observed_at": "2026-10-26T03:05:00+03:00",
     "homepage_http": null,
     "api_version_http": null,
     "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
@@ -24,11 +24,10 @@
     "robots": "upstream remote connection failure before headers",
     "sitemap": "upstream remote connection failure before headers",
     "attempts": [
-      "Public web lookup returned no indexed result.",
-      "Direct cloud-browser probes of /, /ready, /robots.txt and /sitemap.xml returned upstream remote connection failure before headers.",
-      "Exact candidate blobs, compare, Actions, statuses and reviews were verified; no HRB705, PostgreSQL, NATS, physical-device, deployment or production/customer/financial write was executed."
-    ],
-    "transient_failure_not_used_as_acceptance": true
+      "Fresh public web lookup returned no indexed HRB result.",
+      "Direct browser probes of / and /ready returned upstream remote connection failure before headers.",
+      "Direct browser probes of /robots.txt and /sitemap.xml returned the same upstream failure, so no production SEO/deployment claim was made."
+    ]
   },
   "github_inventory": {
     "permissions": [
@@ -125,7 +124,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
+    "pr_76_head_at_gate": "ea000b4cf98515232404cd4d6e005230f4c24ab7",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -522,13 +521,25 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK15_ACTIVE_TENANT_SITE_SENSOR_SCOPE_20261026.json"
+    },
+    "task_16_loopback_manifest_candidate": "ea000b4cf98515232404cd4d6e005230f4c24ab7",
+    "task_16_loopback_manifest_exact_head_runs": 0,
+    "task_16_loopback_manifest_exact_head_statuses": 0,
+    "task_16_loopback_manifest_reviews": 0,
+    "task_16_loopback_manifest_exact_head_ci": {
+      "head": "ea000b4cf98515232404cd4d6e005230f4c24ab7",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK16_DISPOSABLE_NATS_LOOPBACK_RECEIPT_BINDING_20261026.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261026T0157+03",
-    "acquired_commit": "444f200c110cc6161adc5ae6ace80f1b3b871ab7",
-    "expected_head": "8e8623fc58742761300ee6984ead28e87240dd28",
+    "owner": "codex-hourly-orchestrator-20261026T0305+03",
+    "acquired_commit": "40e6edf345953c74dfd7627d1b86abd938e83023",
+    "expected_head": "d6c9b2131b19868059bce7a634c047cfc6d82dfb",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -577,12 +588,11 @@
       23,
       24
     ],
-    "next_task": 16,
-    "next_task_title": "انقطاع الأجهزة",
-    "next_expected_local_hour": 23,
-    "oldest_pending_task": 16,
+    "next_task": 17,
+    "next_task_title": "WhatsApp Business",
+    "next_expected_local_hour": 0,
+    "oldest_pending_task": 17,
     "pending_tasks": [
-      16,
       17,
       18,
       19,
@@ -602,10 +612,11 @@
       12,
       13,
       14,
-      15
+      15,
+      16
     ],
-    "pending_reason": "Task 15 now fails closed when a registered sensor device belongs to an inactive tenant or site at both application and database layers; PostgreSQL/NATS/physical/CI/review/upstream/deployment acceptance remains at the tail.",
-    "current_candidate": "8e8623fc58742761300ee6984ead28e87240dd28",
+    "pending_reason": "Task 16 now requires numeric-loopback NATS proof before any external import/connection and recomputes the exact working-tree manifest digest; disposable PostgreSQL/NATS, physical power/volume, CI, review, upstream and deployment acceptance remain at the tail.",
+    "current_candidate": "ea000b4cf98515232404cd4d6e005230f4c24ab7",
     "displaced_rounds": [
       {
         "round": 4,
@@ -804,12 +815,6 @@
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
       {
-        "task": 16,
-        "status": "BLOCKED_POSTGRESQL_NATS_PHYSICAL_POWER_VOLUME_RETENTION_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Expired SQLite workers can no longer complete or reschedule after lease expiry; focused and full discovery passed, but disposable runtime and physical power/volume evidence remain absent.",
-        "resume_condition": "Successful exact-head disposable PostgreSQL/NATS replay artifact, approved receipt retention, independent PR review, and one authorized physical disconnect/reconnect and power-loss test on an approved encrypted volume."
-      },
-      {
         "task": 17,
         "status": "BLOCKED_POSTGRESQL_META_CALLBACK_RECIPIENT_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Altered-payload webhook reuse now conflicts while exact digest replay deduplicates; PostgreSQL, authorized Meta identity/callback, recipient, CI, review and deployment evidence remain absent.",
@@ -928,6 +933,12 @@
         "status": "BLOCKED_POSTGRESQL_NATS_CONTAINER_RETENTION_PHYSICAL_DEVICE_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Inactive tenant or site can no longer admit sensor events in application code or the database trigger. 22 tests pass, 4 PostgreSQL tests skip, 0 fail, and 6/6 exact blobs match; PostgreSQL/NATS/container/retention/physical/CI/review/upstream/deployment evidence remains absent.",
         "resume_condition": "Run exact candidate migration 0080 against disposable PostgreSQL including inactive tenant/site fixtures, capture NATS/container redelivery and one authorized physical event, approve retention, obtain green CI and independent review, restore upstream and pass task-24 release gates."
+      },
+      {
+        "task": 16,
+        "status": "BLOCKED_POSTGRESQL_NUMERIC_LOOPBACK_NATS_PHYSICAL_POWER_VOLUME_RETENTION_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "The harness now rejects arbitrary broker URLs before PostgreSQL/NATS imports and the verifier binds the receipt manifest to exact reviewed bytes. 15/15 focused, 28/28 combined and 7/7 verifier tests pass with 5/5 exact blobs, but the real disposable integration case skipped.",
+        "resume_condition": "Run the exact candidate with an isolated disposable PostgreSQL database and numeric-loopback NATS JetStream, approve receipt retention, execute one authorized physical reconnect/power-loss/encrypted-volume recovery, obtain exact-head green CI and independent review, recover the upstream, then pass task-24 controlled release gates."
       }
     ],
     "counts": {
@@ -937,7 +948,13 @@
     },
     "completed_count": 1,
     "in_progress_count": 0,
-    "blocked_count": 21
+    "blocked_count": 21,
+    "outcome_counts": {
+      "completed": 1,
+      "in_progress": 0,
+      "blocked_acceptance": 21,
+      "evidence": "completed_tasks length=1; pending_tasks length=21; task lock released after state update"
+    }
   },
   "schedule": [
     {
@@ -1075,10 +1092,10 @@
       "task_number": 16,
       "local_hour": 23,
       "title": "انقطاع الأجهزة",
-      "state": "PASS_CODE_EXPIRED_OFFLINE_WORKER_MUTATIONS_FAIL_CLOSED_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "ffb928d316a7f4483cbcd6523cbbbbb3976c72e2",
-      "evidence": "docs/operations/evidence/HRB_TASK16_EXPIRED_WORKER_LEASE_20261024.json",
-      "finding": "Expired offline workers can no longer complete or reschedule events after lease expiry; disposable PostgreSQL/NATS and physical power/volume acceptance remain blocked."
+      "state": "PASS_CODE_OFFLINE_REPLAY_LOOPBACK_AND_MANIFEST_BINDING_POSTGRESQL_NATS_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "ea000b4cf98515232404cd4d6e005230f4c24ab7",
+      "evidence": "docs/operations/evidence/HRB_TASK16_DISPOSABLE_NATS_LOOPBACK_RECEIPT_BINDING_20261026.json",
+      "finding": "Offline replay acceptance now validates a numeric-loopback NATS endpoint before external imports/connections and recomputes the exact working-tree manifest digest; disposable runtime, physical and release evidence remain blocked."
     },
     {
       "task_number": 17,
@@ -1240,6 +1257,14 @@
       "candidate": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
       "evidence": "docs/operations/evidence/HRB_TASK14_TENANT_ADMIN_ARCHIVE_AUTHORITY_20261025.json",
       "recorded_at": "2026-10-25T21:20:00+03:00"
+    },
+    {
+      "task": 16,
+      "action": "offline_replay_loopback_and_manifest_binding",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "candidate": "ea000b4cf98515232404cd4d6e005230f4c24ab7",
+      "evidence": "docs/operations/evidence/HRB_TASK16_DISPOSABLE_NATS_LOOPBACK_RECEIPT_BINDING_20261026.json",
+      "recorded_at": "2026-10-26T03:13:10+03:00"
     }
   ],
   "test_results": {
@@ -1468,11 +1493,25 @@
       "nats": "NOT_RUN",
       "physical_sensor": "NOT_RUN",
       "artifact": "docs/operations/evidence/HRB_TASK15_ACTIVE_TENANT_SITE_SENSOR_SCOPE_20261026.json"
+    },
+    "task_16_disposable_nats_loopback_manifest_binding": {
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "offline_spool_unittest": "15/15 PASS",
+      "combined_sensor_offline_unittest": "28/28 PASS",
+      "receipt_verifier": "7/7 PASS",
+      "python_compile": "PASS",
+      "node_syntax": "PASS",
+      "exact_blobs": "5/5 MATCH",
+      "integration": "1/1 SKIPPED after dependency/import recovery; no PostgreSQL/NATS runtime pass claimed",
+      "workflow_runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "artifact": "docs/operations/evidence/HRB_TASK16_DISPOSABLE_NATS_LOOPBACK_RECEIPT_BINDING_20261026.json"
     }
   },
-  "status": "PASS_CODE_SENSOR_ACTIVE_TENANT_SITE_SCOPE_POSTGRESQL_NATS_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 16; return task 15 at the acceptance tail.",
-  "current_head": "8566243bc5fad9fc13b64a65113dab523f632e91",
+  "status": "PASS_CODE_OFFLINE_REPLAY_LOOPBACK_AND_MANIFEST_BINDING_POSTGRESQL_NATS_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 17; return task 16 at the acceptance tail.",
+  "current_head": "3b0ae833ee26a8aaed8662ee1fe6cb601ce240d4",
   "round_history": [
     {
       "round": 2,
@@ -2848,6 +2887,23 @@
       ],
       "dependency": "Exact-head green CI/build, disposable PostgreSQL migration 0080 with inactive tenant/site fixtures, disposable NATS/container redelivery, approved retention, independent review, one authorized physical sensor event, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 16; return task 15 at the acceptance tail."
+    },
+    {
+      "round": 104,
+      "task": 16,
+      "scheduled_task": 16,
+      "started_from": "d6c9b2131b19868059bce7a634c047cfc6d82dfb",
+      "code_candidate": "ea000b4cf98515232404cd4d6e005230f4c24ab7",
+      "evidence_commit": "3b0ae833ee26a8aaed8662ee1fe6cb601ce240d4",
+      "status": "PASS_CODE_OFFLINE_REPLAY_LOOPBACK_AND_MANIFEST_BINDING_POSTGRESQL_NATS_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK16_DISPOSABLE_NATS_LOOPBACK_RECEIPT_BINDING_20261026.json",
+      "attempts": [
+        "Traced the integration harness and receipt verifier; confirmed arbitrary NATS_TEST_URL acceptance and format-only manifest validation.",
+        "Added numeric-loopback-only endpoint validation before all external imports/connections and exact working-tree manifest recomputation.",
+        "Recovered missing pinned Python dependencies in scratch and corrected PYTHONPATH; the integration case then collected but skipped because no disposable PostgreSQL/NATS runtime was authorized."
+      ],
+      "dependency": "Exact-candidate disposable PostgreSQL and numeric-loopback NATS replay, approved receipt retention, authorized physical reconnect/power/encrypted-volume recovery, exact-head CI, independent review, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 17; return task 16 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -2959,10 +3015,10 @@
     }
   },
   "evidence": {
-    "task": 15,
-    "candidate_sha": "8e8623fc58742761300ee6984ead28e87240dd28",
-    "evidence_commit": "8566243bc5fad9fc13b64a65113dab523f632e91",
-    "evidence_file": "docs/operations/evidence/HRB_TASK15_ACTIVE_TENANT_SITE_SENSOR_SCOPE_20261026.json",
+    "task": 16,
+    "candidate_sha": "ea000b4cf98515232404cd4d6e005230f4c24ab7",
+    "evidence_commit": "3b0ae833ee26a8aaed8662ee1fe6cb601ce240d4",
+    "evidence_file": "docs/operations/evidence/HRB_TASK16_DISPOSABLE_NATS_LOOPBACK_RECEIPT_BINDING_20261026.json",
     "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
     "production_deployed": false
   },
@@ -6160,6 +6216,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-26T02:15:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T16-R6",
+      "round": 104,
+      "scheduled_task": 16,
+      "reason": "The acceptance harness could contact an arbitrary NATS_TEST_URL while labeling it disposable, and its manifest digest was not recomputed from reviewed bytes.",
+      "hypothesis": "Validating an explicit numeric-loopback endpoint before any connection and recomputing the receipt manifest from exact working-tree bytes prevents accidental external broker traffic and receipt substitution.",
+      "attempts": [
+        {
+          "layer": "acceptance contract trace",
+          "action": "Trace integration setup and verifier manifest checks.",
+          "result": "Confirmed arbitrary broker URL admission and format-only manifestSha256 validation."
+        },
+        {
+          "layer": "dual fail-closed repair",
+          "action": "Add numeric-loopback validation before imports/connections and exact manifest recomputation.",
+          "result": "External/DNS/credential/path/query endpoint forms and tampered bytes now fail closed."
+        },
+        {
+          "layer": "verification and runtime recovery",
+          "action": "Run unit/combined/verifier/blob gates and recover pinned Python dependencies/PYTHONPATH for integration collection.",
+          "result": "15/15, 28/28, 7/7 and 5/5 pass; integration collected but skipped without the explicit flag and disposable PostgreSQL/NATS endpoints."
+        }
+      ],
+      "change": {
+        "files": [
+          "hrb/bridges/nats/offline_spool.py",
+          "hrb/bridges/nats/test_offline_spool.py",
+          "hrb/bridges/nats/test_offline_replay_postgres_nats.py",
+          "scripts/verify-offline-replay-receipt.mjs",
+          "scripts/verify-offline-replay-receipt.test.mjs"
+        ],
+        "summary": "Restrict replay acceptance to numeric-loopback NATS and bind receipt manifests to exact reviewed files."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "ea000b4cf98515232404cd4d6e005230f4c24ab7",
+        "focused_tests": "15/15 offline spool, 28/28 combined sensor/offline, 7/7 verifier, compile/syntax PASS, 5/5 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK16_DISPOSABLE_NATS_LOOPBACK_RECEIPT_BINDING_20261026.json",
+        "evidence_commit": "3b0ae833ee26a8aaed8662ee1fe6cb601ce240d4",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "integration": "1/1 SKIPPED after dependency/import recovery; no PostgreSQL/NATS pass claimed",
+        "physical_recovery": "NOT_RUN",
+        "production": "All four public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_OFFLINE_REPLAY_LOOPBACK_AND_MANIFEST_BINDING_POSTGRESQL_NATS_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-candidate disposable PostgreSQL and numeric-loopback NATS replay, approved retention, authorized physical reconnect/power/encrypted-volume recovery, exact-head CI, independent review, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 17; return task 16 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-26T03:13:10+03:00"
     }
   ],
   "task_runs": [
@@ -10290,6 +10401,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-26T02:15:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T16-R6",
+      "round": 104,
+      "scheduled_task": 16,
+      "reason": "The acceptance harness could contact an arbitrary NATS_TEST_URL while labeling it disposable, and its manifest digest was not recomputed from reviewed bytes.",
+      "hypothesis": "Validating an explicit numeric-loopback endpoint before any connection and recomputing the receipt manifest from exact working-tree bytes prevents accidental external broker traffic and receipt substitution.",
+      "attempts": [
+        {
+          "layer": "acceptance contract trace",
+          "action": "Trace integration setup and verifier manifest checks.",
+          "result": "Confirmed arbitrary broker URL admission and format-only manifestSha256 validation."
+        },
+        {
+          "layer": "dual fail-closed repair",
+          "action": "Add numeric-loopback validation before imports/connections and exact manifest recomputation.",
+          "result": "External/DNS/credential/path/query endpoint forms and tampered bytes now fail closed."
+        },
+        {
+          "layer": "verification and runtime recovery",
+          "action": "Run unit/combined/verifier/blob gates and recover pinned Python dependencies/PYTHONPATH for integration collection.",
+          "result": "15/15, 28/28, 7/7 and 5/5 pass; integration collected but skipped without the explicit flag and disposable PostgreSQL/NATS endpoints."
+        }
+      ],
+      "change": {
+        "files": [
+          "hrb/bridges/nats/offline_spool.py",
+          "hrb/bridges/nats/test_offline_spool.py",
+          "hrb/bridges/nats/test_offline_replay_postgres_nats.py",
+          "scripts/verify-offline-replay-receipt.mjs",
+          "scripts/verify-offline-replay-receipt.test.mjs"
+        ],
+        "summary": "Restrict replay acceptance to numeric-loopback NATS and bind receipt manifests to exact reviewed files."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "ea000b4cf98515232404cd4d6e005230f4c24ab7",
+        "focused_tests": "15/15 offline spool, 28/28 combined sensor/offline, 7/7 verifier, compile/syntax PASS, 5/5 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK16_DISPOSABLE_NATS_LOOPBACK_RECEIPT_BINDING_20261026.json",
+        "evidence_commit": "3b0ae833ee26a8aaed8662ee1fe6cb601ce240d4",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "integration": "1/1 SKIPPED after dependency/import recovery; no PostgreSQL/NATS pass claimed",
+        "physical_recovery": "NOT_RUN",
+        "production": "All four public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_OFFLINE_REPLAY_LOOPBACK_AND_MANIFEST_BINDING_POSTGRESQL_NATS_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-candidate disposable PostgreSQL and numeric-loopback NATS replay, approved retention, authorized physical reconnect/power/encrypted-volume recovery, exact-head CI, independent review, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 17; return task 16 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-26T03:13:10+03:00"
     }
   ],
   "workspace_lease_state": {

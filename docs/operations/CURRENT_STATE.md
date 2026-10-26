@@ -1,3 +1,15 @@
+## W05 resumable local review decision receipt — 2026-10-26
+
+PR79 code head `e438bc890e7c4b9806e85d627720e5fde7590f49` extends the existing product-video package with a deterministic local decision receipt instead of adding another review engine. The saved decision is one of `APPROVE_LOCAL_EXPORT`, `REQUEST_CHANGES` or `REJECT`; each accepts only its fixed allow-listed reason codes. It binds the exact package request hash, video hash and synthetic/authorized-local mode. The supplied evidence reference is stored only as SHA-256.
+
+The receipt truth is explicit: `authenticated=false`, `connectionState=DISCONNECTED_LOCAL_REVIEW` and `publishState=NOT_PUBLISHED`. Approval permits only a manual local export manifest; requested changes and rejection remain export-blocking with fixed next actions. Identical replay returns the existing receipt, while a changed terminal decision or tampered receipt fails closed. Legacy V1 approval receipts remain readable so the existing package is not stranded.
+
+The expanded package suite passed **11/11** and the combined execution-truth/renderer/package suite passed **22/22** on Node v24.22.1. Exact GitHub source readback matched **2/2** files. The previously observed disposable video/captions/rights hashes remained deterministic.
+
+Acceptance remains blocked: the exact code SHA has **0 Actions runs / 0 statuses**; CP-03 PostgreSQL remains **0/11 executed**; TypeScript, build, server-authenticated owner identity and browser acceptance are unexecuted. n8n preference/table reads returned transient `-32603`, so no row was inserted without duplicate verification. Cursor commands remain `READY_NOT_DELIVERED`. No dependency, table, migration, connector, customer data, export, publication, production write, merge or deployment occurred.
+
+**Next:** restore Actions job creation; run the 22 local cases, all 11 CP-03 PostgreSQL cases, TypeScript and build on exact SHA `e438bc890e7c4b9806e85d627720e5fde7590f49`; then replace the explicit disconnected local-review identity with a server-authenticated owner review receipt before any customer export.
+
 ## W05 Arabic captions and local media-rights package — 2026-10-26
 
 PR79 tested source head `2e178e69b7c30af0dd74346565066432e03d6600` extends the existing local product-video package rather than creating another media engine. Every product package now emits a hashed Arabic WebVTT track synchronized to the fixed scene durations and a separate rights manifest whose only allowed scope is `LOCAL_OWNER_REVIEW_ONLY`. Image permission references remain SHA-256 only. When local narration is supplied, a matching permission-evidence reference is mandatory, the audio source and evidence hashes are bound to the rights manifest, and an orphan permission claim is rejected.

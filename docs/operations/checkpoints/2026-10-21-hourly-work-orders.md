@@ -617,3 +617,20 @@ pnpm asset:inventory
 **Cursor-ready command package (not delivered):** checkout exact SHA `2e178e69b7c30af0dd74346565066432e03d6600`; run `pnpm test:content-product-video-package`, `pnpm test:content-jobs`, `pnpm test:content-jobs:postgresql`, `pnpm check`, and `pnpm build`. Record exact SHA, executed/passed counts and PostgreSQL isolation/restart receipts. Delivery stays `READY_NOT_DELIVERED` pending bound identity, credentials and delivery receipt.
 
 **Next:** restore Actions job creation and execute those gates on the exact SHA. Only after all 11 PostgreSQL cases pass may CP-03 lease the package; require server-authenticated owner review before customer export. Do not deploy or merge.
+
+
+## W05 resumable local review decision receipt — 2026-10-26
+
+**Command:** make the existing W05 review/export boundary resumable and fail closed for approval, requested changes and rejection; do not claim owner authentication, CP-03 connection, export or publication.
+
+**Inputs:** PR79 head `f0f52f120a77b3e73474d40dc64258ac47892023`; existing product package, captions/rights manifest and manual export gate; no new dependency, database, connector or workflow.
+
+**Acceptance:** three fixed decisions with decision-specific fixed reasons; exact package/video/mode binding; raw evidence reference never persisted; explicit disconnected/authenticated-false truth; identical replay without a second receipt; changed terminal decision and receipt tampering fail closed; only approval permits manual local export; change/reject expose fixed next actions and remain not published.
+
+**Result:** code head `e438bc890e7c4b9806e85d627720e5fde7590f49`; package tests **11/11 PASS**; combined execution-truth/renderer/package tests **22/22 PASS**; exact GitHub source readback **2/2 PASS**. Exact code head exposes **0 Actions runs / 0 statuses**.
+
+**Execution truth:** this is a local, disconnected decision receipt with `authenticated=false`; it is not a server-authenticated owner action or customer export. CP-03 PostgreSQL is **0/11 executed**; TypeScript, build and browser acceptance are unexecuted. n8n returned transient `-32603`, so no duplicate-unsafe row was inserted. No dependency, table, customer data, provider call, production write, publication, merge or deployment occurred.
+
+**Cursor-ready command package (not delivered):** checkout exact SHA `e438bc890e7c4b9806e85d627720e5fde7590f49`; run `pnpm test:content-product-video-package`, `pnpm test:content-jobs`, `pnpm test:content-jobs:postgresql`, `pnpm check`, and `pnpm build`. Record exact SHA, executed/passed counts, PostgreSQL isolation/restart receipts and authenticated review identity. Delivery remains `READY_NOT_DELIVERED` pending bound Cursor/Slack identity and credentials.
+
+**Next:** restore Actions job creation and run those gates on the exact code SHA. Only after all 11 CP-03 PostgreSQL cases pass may the durable worker lease this package; require a server-authenticated owner decision before customer export. Do not deploy or merge.

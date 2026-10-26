@@ -1,0 +1,74 @@
+{
+  "schema": "HRB_WORK_ORDER_EVIDENCE_V1",
+  "task_id": "HRB-HOURLY-WORKORDERS-20261021-W05-LOCAL-REVIEW-DECISIONS",
+  "idempotency_key": "hrb-w05-local-review-decisions-e438bc89-20261026",
+  "checked_at": "2026-10-26T04:09:45.005Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "f0f52f120a77b3e73474d40dc64258ac47892023",
+    "code_sha": "e438bc890e7c4b9806e85d627720e5fde7590f49"
+  },
+  "change": {
+    "decisions": [
+      "APPROVE_LOCAL_EXPORT",
+      "REQUEST_CHANGES",
+      "REJECT"
+    ],
+    "fixed_reason_codes": 8,
+    "evidence_reference_storage": "SHA256_ONLY",
+    "receipt_schema": "HRB_LOCAL_PRODUCT_VIDEO_REVIEW_V2",
+    "authenticated": false,
+    "connection_state": "DISCONNECTED_LOCAL_REVIEW",
+    "publish_state": "NOT_PUBLISHED",
+    "legacy_v1_read_compatibility": true
+  },
+  "tests": {
+    "runtime": "Node v24.22.1",
+    "product_package": {
+      "passed": 11,
+      "total": 11
+    },
+    "combined_execution_truth_renderer_package": {
+      "passed": 22,
+      "total": 22
+    },
+    "github_exact_source_readback": {
+      "passed": 2,
+      "total": 2
+    },
+    "postgresql": {
+      "declared": 11,
+      "executed": 0
+    },
+    "typescript_executed": false,
+    "build_executed": false,
+    "browser_executed": false,
+    "github_actions_runs": 0,
+    "commit_statuses": 0
+  },
+  "blockers": [
+    "GitHub Actions job creation remains absent on the exact code SHA.",
+    "CP-03 PostgreSQL, TypeScript, build, browser and server-authenticated owner review remain unexecuted.",
+    "n8n returned transient MCP -32603, preventing duplicate verification and insertion."
+  ],
+  "next_action": "Restore Actions job creation and execute the recorded W05 package on the exact code SHA; require all eleven CP-03 PostgreSQL cases and a server-authenticated owner review receipt before customer export.",
+  "customer_value": "A fixed, resumable review outcome keeps requested changes and rejected media blocked while allowing only the exact approved local package to reach manual export preparation.",
+  "limits": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "provider_called": false,
+    "exported": false,
+    "published": false,
+    "deployed": false,
+    "merged": false
+  },
+  "n8n": {
+    "read_error": "-32603",
+    "duplicate_verified": false,
+    "row_inserted": false
+  },
+  "cursor": {
+    "status": "READY_NOT_DELIVERED"
+  }
+}

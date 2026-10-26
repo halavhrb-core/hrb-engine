@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-26T01:08:47.000Z",
+  "updated_at": "2026-10-26T02:06:09.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3771,9 +3771,9 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "W01_EXECUTION_TRUTH_VOCABULARY_SOURCE_AND_LOCAL_MEDIA_PASS_CI_BLOCKED",
-      "updated_at": "2026-10-26T01:08:47.000Z",
-      "base_sha": "84f04222dad5edbeab57565f1db3ee696b7b15cb",
+      "status": "W05_PRODUCT_VIDEO_PACKAGE_LOCAL_PASS_POSTGRESQL_CI_BLOCKED",
+      "updated_at": "2026-10-26T02:06:09.000Z",
+      "base_sha": "cc1ef2f784feac3b6b0c3e92c123de1f7af157a1",
       "branch": "audit/phase1-prefill-idempotency-20261018",
       "completed_steps": [
         "Independent client/server entry points and route allowlist",
@@ -3793,7 +3793,8 @@
         "Added bounded stable-cursor cashier simulation readback with tenant/terminal isolation, redacted rows and per-currency summaries.",
         "Added fixed-code, idempotent terminal abandonment and actor-scoped stable-cursor recent readback to the existing three-track sector guidance store.",
         "Stabilized the W07 owner recovery inbox with fixed operational error codes, database-snapshot pagination, explicit stop reason, next action and allow-listed state filters.",
-        "Added one fixed fail-closed execution-truth dictionary to W05 video receipts, W06 payment-simulation readback and W07 guidance readback, with explicit synthetic/authorized-local mode and no connection/publication promotion."
+        "Added one fixed fail-closed execution-truth dictionary to W05 video receipts, W06 payment-simulation readback and W07 guidance readback, with explicit synthetic/authorized-local mode and no connection/publication promotion.",
+        "Extended the existing W05 renderer into a deterministic local product package: permission-gated images and Arabic product data to script, storyboard, playable MP4, offline review and exact-hash manual export manifest."
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3805,7 +3806,8 @@
         "Exact-head W06 operational-readback SHA e9e66477b6ac77e4e6d702707fdd93915cbdc1b6 has 0 Actions runs/statuses; 16 PostgreSQL cases, TypeScript, build and authenticated HTTP readback remain unexecuted.",
         "Exact-head W07 SHA fb41874fd70f57e44cc5e657fe709fa754085ee7 has 0 Actions runs/statuses; 10 PostgreSQL cases, TypeScript, build and authenticated HTTP/browser readback remain unexecuted.",
         "Exact-head W07 recovery-inbox SHA 5db0e5df8f59991eb039e6ed0764972962acd9d7 has 0 Actions runs/statuses; 10 PostgreSQL cases, TypeScript, build and authenticated HTTP/browser readback remain unexecuted.",
-        "Exact execution-truth code head 2ce1892e8c6f3327bce0e1d1c90be85386e530df has 0 Actions runs/statuses; 37 existing W05/W06/W07 PostgreSQL cases, TypeScript, build and authenticated HTTP/browser readback remain unexecuted."
+        "Exact execution-truth code head 2ce1892e8c6f3327bce0e1d1c90be85386e530df has 0 Actions runs/statuses; 37 existing W05/W06/W07 PostgreSQL cases, TypeScript, build and authenticated HTTP/browser readback remain unexecuted.",
+        "Exact W05 product-package code head 4dc1d6553f0c329a363ea1822cd178c15c97b88d has 0 Actions runs/statuses; CP-03 PostgreSQL remains 0/11 and TypeScript, build, server-authenticated owner review and browser acceptance are unexecuted."
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-18-phase1-isolation-candidate.md",
@@ -3831,7 +3833,8 @@
         "docs/operations/evidence/HRB_W06_OPERATIONAL_READBACK_20261026.json",
         "docs/operations/evidence/HRB_W07_RESUMABLE_GUIDANCE_STOP_20261026.json",
         "docs/operations/evidence/HRB_W07_RECOVERY_INBOX_20261026.json",
-        "docs/operations/evidence/HRB_W01_EXECUTION_TRUTH_VOCABULARY_20261026.json"
+        "docs/operations/evidence/HRB_W01_EXECUTION_TRUTH_VOCABULARY_20261026.json",
+        "docs/operations/evidence/HRB_W05_PRODUCT_VIDEO_PACKAGE_20261026.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -5777,10 +5780,62 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false
+        },
+        {
+          "checked_at": "2026-10-26T02:06:09.000Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W05-PRODUCT-VIDEO-PACKAGE",
+          "idempotency_key": "hrb-w05-product-video-package-4dc1d655-20261026",
+          "work_order": "W05",
+          "attempt_id": "W05-PRODUCT-VIDEO-PACKAGE-CC1EF2F7",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "cc1ef2f784feac3b6b0c3e92c123de1f7af157a1",
+          "code_head": "4dc1d6553f0c329a363ea1822cd178c15c97b88d",
+          "evidence": "docs/operations/evidence/HRB_W05_PRODUCT_VIDEO_PACKAGE_20261026.json",
+          "status": "LOCAL_PRODUCT_PACKAGE_PASS_POSTGRESQL_TYPESCRIPT_BUILD_OWNER_AUTH_BLOCKED",
+          "result": {
+            "product_image_min": 2,
+            "product_image_max": 6,
+            "permission_refs_stored_raw": false,
+            "arabic_script_generated": true,
+            "storyboard_generated": true,
+            "playable_mp4_generated": true,
+            "offline_review_generated": true,
+            "export_manifest_requires_exact_review_receipt": true,
+            "export_manifest_publishes": false,
+            "new_package_tests": "5/5 PASS",
+            "combined_local_acceptance": "16/16 PASS",
+            "github_exact_readback": "3/3 PASS",
+            "video_sha256": "18f3e274173aa76c017649d2f7abf99f11c239be4c9fd59d8d751b70a3dbdfac",
+            "script_sha256": "10fcee70321b24132c209ab649967023b80e1f6b94d8b4325e3534bacaca70bb",
+            "storyboard_sha256": "e1b0da69d66f2e145e1f95dc6552ed7083f75fabd097a13bba6a2c8ca853b86e",
+            "postgresql_cases_declared": 11,
+            "postgresql_cases_executed": 0,
+            "actions_runs_observed": 0,
+            "commit_statuses_observed": 0,
+            "cursor_delivery_status": "READY_NOT_DELIVERED"
+          },
+          "blockers": [
+            "Exact code head has no visible GitHub Actions run or status.",
+            "The eleven CP-03 PostgreSQL cases, TypeScript, build, server-authenticated owner review and browser acceptance did not execute.",
+            "The local review/export test is synthetic and is not a customer export or publication.",
+            "n8n preference/spec/result/table reads returned transient -32603; duplicate-safe insertion was not possible.",
+            "Cursor/Slack identity and credentials remain unbound; the command package is saved but not delivered."
+          ],
+          "next_action": "Restore GitHub Actions job creation; run the product-package test, all 11 CP-03 PostgreSQL cases, TypeScript and build on 4dc1d6553f0c329a363ea1822cd178c15c97b88d; require server-authenticated owner review before CP-03 connection or customer export; do not deploy or merge.",
+          "customer_value": "Turns authorized product information and images into a deterministic Arabic video-review bundle that can be resumed and checked by hashes, while preventing unreviewed or tampered media from becoming export-ready.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "external_provider_calls_executed": false,
+          "dependencies_changed": false,
+          "exported_customer_media": false,
+          "published": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Restore GitHub Actions job creation; run execution-truth, W05 renderer, all 37 W05/W06/W07 PostgreSQL cases, TypeScript and build on 2ce1892e8c6f3327bce0e1d1c90be85386e530df; require authenticated W06/W07 readback before client wiring; do not deploy or merge.",
-      "code_head": "2ce1892e8c6f3327bce0e1d1c90be85386e530df"
+      "next_action": "Restore GitHub Actions job creation; run the product-package test, all 11 CP-03 PostgreSQL cases, TypeScript and build on 4dc1d6553f0c329a363ea1822cd178c15c97b88d; require server-authenticated owner review before CP-03 connection or customer export; do not deploy or merge.",
+      "code_head": "4dc1d6553f0c329a363ea1822cd178c15c97b88d"
     }
   ]
 }

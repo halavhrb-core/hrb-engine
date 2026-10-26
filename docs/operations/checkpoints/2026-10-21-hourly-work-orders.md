@@ -583,3 +583,20 @@ pnpm asset:inventory
 **Cursor-ready command package (not delivered):** checkout exact SHA `2ce1892e8c6f3327bce0e1d1c90be85386e530df`; run `pnpm test:execution-truth`, `pnpm test:content-video-renderer`, `pnpm test:content-jobs:postgresql`, `pnpm test:payment-simulation`, `pnpm test:payment-simulation:postgresql`, `pnpm test:sector-guidance`, `pnpm test:sector-guidance:postgresql`, `pnpm check`, and `pnpm build`. Reject any report that lacks the exact SHA, executed/passed counts and receipts. Delivery status is `READY_NOT_DELIVERED` because Cursor/Slack identity and credentials are not bound.
 
 **Next:** owner restores Actions job creation; execute the package on the exact code SHA; require all 37 PostgreSQL cases plus authenticated W06/W07 readback before client wiring. Do not deploy or merge.
+
+
+## W05 command — product data to reviewed local video/export package (2026-10-26)
+
+**Command:** complete the safe local W05 path from authorized product data and images through Arabic script/storyboard, playable video, review and manual export manifest; reuse the existing renderer and do not connect CP-03 or publish.
+
+**Inputs:** PR79 head `cc1ef2f784feac3b6b0c3e92c123de1f7af157a1`; existing `VIDEO_COMPOSE` renderer and execution-truth dictionary; synthetic Arabic product record; two generated local images with distinct permission-evidence references; local FFmpeg/ffprobe.
+
+**Acceptance:** 2–6 unique workspace-confined images; permission evidence required and stored only as hashes; bounded Arabic product name/benefit/CTA; deterministic Arabic script and storyboard; actual MP4/preview/review receipts; exact replay and changed-request conflict; missing permission, duplicate image, non-Arabic copy, outside review and tampering fail closed; export manifest requires exact video-hash review receipt; no network/provider/shell/publication path in the package service.
+
+**Result:** code head `4dc1d6553f0c329a363ea1822cd178c15c97b88d`; new product-package tests **5/5 PASS**; combined dictionary/renderer/package tests **16/16 PASS**; exact GitHub source readback **3/3 PASS**. Disposable product video: 2 seconds, 50,685 bytes, SHA-256 `18f3e274173aa76c017649d2f7abf99f11c239be4c9fd59d8d751b70a3dbdfac`. Script SHA-256 `10fcee70321b24132c209ab649967023b80e1f6b94d8b4325e3534bacaca70bb`; storyboard SHA-256 `e1b0da69d66f2e145e1f95dc6552ed7083f75fabd097a13bba6a2c8ca853b86e`. Temporary media was deleted after verification.
+
+**Execution truth:** the tested review receipt is synthetic local evidence. It proves the manual export-manifest gate and files, not owner authentication, customer media, CP-03 persistence, publication or deployment. Exact code head has zero Actions runs/statuses; PostgreSQL is 0/11; TypeScript, build and browser review are unexecuted. n8n returned transient `-32603`; no duplicate-unsafe row was inserted.
+
+**Cursor-ready command package (not delivered):** checkout exact SHA `4dc1d6553f0c329a363ea1822cd178c15c97b88d`; run `pnpm test:content-product-video-package`, `pnpm test:content-jobs`, `pnpm test:content-jobs:postgresql`, `pnpm check`, and `pnpm build`. Record exact executed/passed counts, PostgreSQL isolation/restart receipts and code SHA. Delivery remains `READY_NOT_DELIVERED` pending bound Cursor/Slack identity and credentials.
+
+**Next:** restore Actions job creation and execute the commands on the exact SHA. Only after all 11 PostgreSQL cases pass may CP-03 lease this renderer; require a server-authenticated owner review receipt before any customer export. Do not deploy or merge.

@@ -1479,3 +1479,16 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - Cursor delivery remains **READY_NOT_DELIVERED**: the exact commands and acceptance boundaries are saved in the evidence/checkpoint, but Slack/Cursor identity, credentials and delivery receipt remain unbound.
 - Evidence: `docs/operations/evidence/HRB_W01_EXECUTION_TRUTH_VOCABULARY_20261026.json`.
 - Next: restore GitHub Actions job creation and run the dictionary, W05 renderer, all 37 existing PostgreSQL cases, TypeScript and build on exact SHA `2ce1892e8c6f3327bce0e1d1c90be85386e530df`; then require authenticated W06/W07 readback before client wiring. No deployment or merge.
+
+
+## W05 product data to reviewed local video/export package — 2026-10-26
+
+- Code head `4dc1d6553f0c329a363ea1822cd178c15c97b88d` extends the existing W05 renderer; it does not add a second media engine. The local path now accepts a product reference, Arabic name/benefit/call-to-action and 2–6 workspace-confined images, each with a permission-evidence reference.
+- Permission references are represented in the storyboard only by SHA-256. The package deterministically produces an Arabic script, scene storyboard, playable 720×1280 H.264/AAC MP4, JPEG preview, offline Arabic review page and tamper-evident package receipt.
+- Export remains fail closed. The initial state is `BLOCKED_OWNER_REVIEW / NOT_PUBLISHED`. A separate exact-hash local review receipt is required before creating a replay-safe `READY_FOR_MANUAL_LOCAL_EXPORT` manifest; that manifest performs no upload, provider call or publication.
+- New product-package cases: **5/5 PASS**. Combined dictionary/renderer/product-package acceptance: **16/16 PASS**. The generated disposable product video is 2 seconds / 50,685 bytes / SHA-256 `18f3e274173aa76c017649d2f7abf99f11c239be4c9fd59d8d751b70a3dbdfac`; script SHA-256 `10fcee70321b24132c209ab649967023b80e1f6b94d8b4325e3534bacaca70bb`; storyboard SHA-256 `e1b0da69d66f2e145e1f95dc6552ed7083f75fabd097a13bba6a2c8ca853b86e`. Temporary artifacts were removed after verification.
+- Exact GitHub source readback: **3/3 PASS**. The existing canonical W05 test command now includes the package cases. No dependency, table, migration, connector, workflow, customer record or production route was added.
+- Acceptance remains blocked: exact code head has **0 Actions runs / 0 statuses**; the existing CP-03 PostgreSQL gate executed **0/11**; TypeScript, build, server-backed owner identity and browser review remain unexecuted. The synthetic local review receipt is not a real owner approval or customer export.
+- n8n preference/spec/result/table reads still returned transient `-32603`; no row was inserted without duplicate verification. Cursor commands are saved as `READY_NOT_DELIVERED` because identity, credentials and a delivery receipt remain unbound.
+- Evidence: `docs/operations/evidence/HRB_W05_PRODUCT_VIDEO_PACKAGE_20261026.json`.
+- Next: restore Actions job creation; run `pnpm test:content-product-video-package`, all 11 CP-03 PostgreSQL cases, TypeScript and build on exact SHA `4dc1d6553f0c329a363ea1822cd178c15c97b88d`; after database acceptance require a server-authenticated owner review receipt before connecting CP-03 or exporting customer media. No deployment or merge.

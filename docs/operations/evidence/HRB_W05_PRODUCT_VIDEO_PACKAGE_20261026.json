@@ -1,0 +1,151 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W05-PRODUCT-VIDEO-PACKAGE",
+  "idempotency_key": "hrb-w05-product-video-package-4dc1d655-20261026",
+  "checked_at": "2026-10-26T02:06:09.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "cc1ef2f784feac3b6b0c3e92c123de1f7af157a1",
+    "code_sha": "4dc1d6553f0c329a363ea1822cd178c15c97b88d"
+  },
+  "change": {
+    "reused_existing_renderer": true,
+    "added_parallel_engine": false,
+    "flow": [
+      "product_data",
+      "permission_evidence",
+      "arabic_script",
+      "storyboard",
+      "video_compose",
+      "offline_review",
+      "manual_export_manifest"
+    ],
+    "input_contract": {
+      "images": {
+        "min": 2,
+        "max": 6,
+        "unique": true,
+        "workspace_confined": true,
+        "permission_evidence_required": true
+      },
+      "copy": {
+        "language": "ar",
+        "urls_allowed": false
+      }
+    },
+    "outputs": [
+      "script-ar.txt",
+      "storyboard.json",
+      "video.mp4",
+      "preview.jpg",
+      "review.html",
+      "receipt.json",
+      "product-package.json",
+      "export-manifest.json"
+    ],
+    "export_gate": {
+      "review_receipt_required": true,
+      "exact_video_sha_required": true,
+      "state": "READY_FOR_MANUAL_LOCAL_EXPORT",
+      "publishes": false
+    },
+    "dependencies_added": [],
+    "tables_added": [],
+    "migrations_added": [],
+    "connectors_added": [],
+    "workflows_added": []
+  },
+  "receipts": {
+    "new_product_package_cases": {
+      "declared": 5,
+      "executed": 5,
+      "passed": 5,
+      "status": "PASS"
+    },
+    "combined_local_cases": {
+      "declared": 16,
+      "executed": 16,
+      "passed": 16,
+      "status": "PASS"
+    },
+    "product_video": {
+      "scope": "synthetic disposable local",
+      "duration_seconds": 2,
+      "bytes": 50685,
+      "sha256": "18f3e274173aa76c017649d2f7abf99f11c239be4c9fd59d8d751b70a3dbdfac",
+      "published": false,
+      "temporary_artifact_removed": true
+    },
+    "script": {
+      "sha256": "10fcee70321b24132c209ab649967023b80e1f6b94d8b4325e3534bacaca70bb"
+    },
+    "storyboard": {
+      "scene_count": 2,
+      "sha256": "e1b0da69d66f2e145e1f95dc6552ed7083f75fabd097a13bba6a2c8ca853b86e"
+    },
+    "github_source_readback": {
+      "declared": 3,
+      "executed": 3,
+      "passed": 3,
+      "status": "PASS"
+    },
+    "github_actions": {
+      "runs": 0,
+      "statuses": 0,
+      "status": "NOT_EXECUTED"
+    },
+    "postgresql": {
+      "declared": 11,
+      "executed": 0,
+      "passed": null
+    },
+    "typescript": {
+      "executed": false
+    },
+    "build": {
+      "executed": false
+    },
+    "browser_review": {
+      "executed": false
+    },
+    "server_authenticated_owner_review": {
+      "executed": false
+    }
+  },
+  "cursor_command_package": {
+    "status": "READY_NOT_DELIVERED",
+    "exact_sha": "4dc1d6553f0c329a363ea1822cd178c15c97b88d",
+    "commands": [
+      "pnpm test:content-product-video-package",
+      "pnpm test:content-jobs",
+      "pnpm test:content-jobs:postgresql",
+      "pnpm check",
+      "pnpm build"
+    ],
+    "reason": "Slack/Cursor identity, credentials and delivery receipt are not bound."
+  },
+  "n8n": {
+    "project_id": "Bu6E5yYlrn00VAR5",
+    "data_table_id": "MZKrvIZi8xxurMhC",
+    "preference_read": "TRANSIENT_ERROR_-32603",
+    "spec_and_result_reads": "TRANSIENT_ERROR_-32603",
+    "duplicate_verified": false,
+    "row_inserted": false
+  },
+  "boundaries": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "customer_database_used": false,
+    "provider_call_executed": false,
+    "customer_export_executed": false,
+    "published": false,
+    "merged": false,
+    "deployed": false,
+    "accepted": false
+  },
+  "blocker": "GitHub Actions created no run/status for the exact code SHA; CP-03 PostgreSQL, TypeScript, build, browser and authenticated owner review are unexecuted.",
+  "next_action": "Restore GitHub Actions job creation; run the product-package test, all 11 CP-03 PostgreSQL cases, TypeScript and build on 4dc1d6553f0c329a363ea1822cd178c15c97b88d; require server-authenticated owner review before CP-03 connection or customer export; do not deploy or merge.",
+  "customer_value": "Creates an inspectable Arabic product-video package from authorized local inputs and blocks manual export until an exact-hash review receipt exists."
+}

@@ -1,3 +1,15 @@
+## W04 direct-component consumer and evidence index — 2026-10-26
+
+PR79 code head `a2418fea4ef60c6cc016643218fc327a93a4b4bc` extends the existing asset-inventory/SBOM path; it does not add a second inventory engine or dependency. Every direct runtime and development declaration is now indexed with its manifest location, declared specifier, exact versions available from the pnpm lock, lock-derived license claims, active source/script consumers, direct test imports, purpose, customer impact and an explicit alternative disposition.
+
+The truth boundary is fail-closed: a declaration is not installation or runtime evidence, missing license metadata remains `NOASSERTION`, archived source variants do not prove active use, and a component with no active source or canonical script consumer is marked `REVIEW_BEFORE_RETENTION_OR_REMOVAL` rather than removed or upgraded. Active consumers retain `KEEP_EXISTING_NO_REPLACEMENT_GAP_PROVEN`; this is not an approval of security, compatibility, performance or production use.
+
+Local synthetic validation is **13/13 PASS**: 6 consumer-index cases, 4 SBOM-license cases and 3 integrated inventory-generator cases. Exact GitHub readback is **6/6 PASS**. The full repository inventory, exact component counts, frozen installation, `pnpm audit`, TypeScript and build were not executed locally. At inspection time the exact code head had **0 Actions runs / 0 statuses**, so CI acceptance remains blocked before job execution.
+
+No dependency version, package lock, database, customer record, provider connection, production setting, merge, deployment or publication changed. Cursor/Slack remains `READY_NOT_DELIVERED`; n8n remains unrecorded because preferences/table access returned transient `-32603`.
+
+Next: restore GitHub Actions job creation and run `pnpm test:asset-inventory`, `pnpm asset:inventory` and `pnpm audit --prod --audit-level=high` on exact code head `a2418fea4ef60c6cc016643218fc327a93a4b4bc`; review every `UNPROVEN` and `NOASSERTION` row before any retention, removal or replacement decision.
+
 ## W03 complete browser-session termination — 2026-10-26
 
 PR79 code head `cbb544fbaa7c750358934baa63a8a030d83bf60f` closes one shared logout gap across the full tRPC application, the phase-one onboarding router and the REST authentication route. Previously both tRPC logout procedures cleared only an access/legacy cookie; the isolated onboarding refresh cookie could remain and the refresh endpoint could issue a new access session after the user had selected logout.

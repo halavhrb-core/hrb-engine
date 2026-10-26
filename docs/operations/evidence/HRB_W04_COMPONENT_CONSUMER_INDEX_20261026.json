@@ -1,0 +1,75 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W04-COMPONENT-CONSUMER-INDEX",
+  "idempotency_key": "hrb-w04-component-consumer-index-a2418fea-20261026",
+  "checked_at": "2026-10-26T08:16:51.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "43cef967bf237d1aa4d76684caecc8d780ad5b33",
+    "code_sha": "a2418fea4ef60c6cc016643218fc327a93a4b4bc"
+  },
+  "change": {
+    "work_order": "W04",
+    "scope": "Existing asset inventory and SPDX path only",
+    "files": [
+      "scripts/component-consumer-index.mjs",
+      "scripts/component-consumer-index.test.mjs",
+      "scripts/collect-asset-inventory.mjs",
+      "scripts/collect-asset-inventory.test.mjs",
+      "package.json",
+      ".github/workflows/hrb-canonical-ci.yml"
+    ],
+    "claims": [
+      "Maps every direct dependency declaration to lock versions, license claims, active source/script consumers and direct test imports.",
+      "Records purpose, customer impact and alternative disposition without claiming installation, runtime use or adoption approval.",
+      "Preserves NOASSERTION and ignores archived source variants as active-consumer evidence."
+    ]
+  },
+  "receipts": {
+    "local": {
+      "command": "node --test scripts/collect-asset-inventory.candidate.test.mjs scripts/sbom-license-evidence.test.mjs scripts/component-consumer-index.test.mjs",
+      "passed": 13,
+      "failed": 0,
+      "scope": "Synthetic fixtures; candidate collector exactly matched committed content before save."
+    },
+    "github_readback": {
+      "matched": 6,
+      "total": 6,
+      "ref": "a2418fea4ef60c6cc016643218fc327a93a4b4bc"
+    },
+    "github_actions": {
+      "runs_observed": 0,
+      "statuses_observed": 0,
+      "jobs_observed": null,
+      "classification": "NO_RUN_OBSERVED_PRE_JOB_ACCEPTANCE_BLOCKED"
+    }
+  },
+  "unverified": {
+    "full_repository_inventory_executed": false,
+    "exact_component_counts": null,
+    "frozen_install_executed": false,
+    "pnpm_audit_executed": false,
+    "typescript_executed": false,
+    "build_executed": false,
+    "security_compatibility_performance_accepted": false
+  },
+  "blocker": "GitHub Actions did not expose a run or status for the exact code head at inspection; canonical full-repository generation and audit therefore remain unexecuted.",
+  "next_action": "Restore GitHub Actions job creation; on exact SHA a2418fea4ef60c6cc016643218fc327a93a4b4bc run pnpm test:asset-inventory, pnpm asset:inventory and pnpm audit --prod --audit-level=high; review UNPROVEN and NOASSERTION rows before any retention, removal or replacement decision.",
+  "customer_value": "Makes dependency usage and evidence reviewable while preventing declared packages from being mislabeled as installed, used, tested or approved.",
+  "delivery": {
+    "github": "SAVED_EXACT_READBACK",
+    "n8n": "NOT_RECORDED_TRANSIENT_-32603",
+    "cursor_slack": "READY_NOT_DELIVERED"
+  },
+  "boundaries": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "dependencies_changed": false,
+    "database_changed": false,
+    "published": false,
+    "deployed": false,
+    "merged": false,
+    "accepted": false
+  }
+}

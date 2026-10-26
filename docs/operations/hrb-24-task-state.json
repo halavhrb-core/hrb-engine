@@ -1,27 +1,25 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261026-T20-R6",
-  "idempotency_key": "hrb-24-task-20261026-t20-r6-connector-secret-reference-scope",
-  "generated_at": "2026-10-26T10:10:00+03:00",
+  "task_id": "HRB-24-TASK-20261026-T21-R6",
+  "idempotency_key": "hrb-24-task-20261026-t21-r6-component-link-origin-integrity",
+  "generated_at": "2026-10-26T11:18:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 108,
-  "selected_task": 20,
-  "selected_local_hour": 10,
-  "objective": "Prevent connector manifests from resolving credentials or signature keys owned by another connector, and reject ambiguous secret-reference paths.",
-  "start_head": "f799e093acde4ef5d43be990b5a0599cf6186470",
+  "round": 109,
+  "selected_task": 21,
+  "selected_local_hour": 11,
+  "objective": "Prevent orchestration workspace component links from escaping approved GitHub and HRB origins through URL userinfo, lookalike hosts, alternate ports or suffix parameters.",
+  "start_head": "6f88857dd1ed30a063535308635356d45840d258",
   "live_observation": {
-    "checked_at": "2026-10-26T10:09:00+03:00",
+    "observed_at": "2026-10-26T11:16:00+03:00",
     "urls": [
       "https://hrb.it.com/ready",
       "https://hrb.it.com/",
       "https://hrb.it.com/robots.txt",
       "https://hrb.it.com/sitemap.xml"
     ],
-    "result": "UPSTREAM_REMOTE_CONNECTION_FAILURE_BEFORE_HEADERS",
-    "detail": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
-    "deployed": false,
-    "production_claimed_changed": false
+    "result": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+    "deployed": false
   },
   "github_inventory": {
     "permissions": [
@@ -118,7 +116,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "427571383b388daa3b08c2592f3fa7c102383fda",
+    "pr_76_head_at_gate": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -327,7 +325,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "58eac332d593cfd528d7d6a17142b576dd046cd1",
+    "pr_head": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -565,6 +563,16 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "exact_blobs": 6,
       "compare_changed_files": 6
+    },
+    "task_21_component_link_origin": {
+      "head": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "exact_blobs": 2,
+      "compare_changed_files": 2,
+      "source_evidence": "docs/operations/evidence/HRB_TASK21_COMPONENT_LINK_ORIGIN_20261026.json"
     }
   },
   "non_overlap": {
@@ -617,12 +625,11 @@
       23,
       24
     ],
-    "next_task": 21,
-    "next_task_title": "تنظيم الوكلاء",
-    "next_expected_local_hour": 11,
-    "oldest_pending_task": 21,
+    "next_task": 22,
+    "next_task_title": "المراقبة والتحديثات",
+    "next_expected_local_hour": 12,
+    "oldest_pending_task": 22,
     "pending_tasks": [
-      21,
       22,
       23,
       24,
@@ -642,10 +649,11 @@
       17,
       18,
       19,
-      20
+      20,
+      21
     ],
-    "pending_reason": "Task 20 now rejects cross-connector and ambiguous credential/signature references at mounted and central boundaries; authorized non-Maps provider, full CI, review, upstream and deployment acceptance remain at the tail. Execution resumes at task 21.",
-    "current_candidate": "427571383b388daa3b08c2592f3fa7c102383fda",
+    "pending_reason": "Task 21 now rejects userinfo, lookalike-host, alternate-port and suffix component links at the workspace boundary; full CI, review, upstream and deployment acceptance remain at the tail. Execution resumes at task 22.",
+    "current_candidate": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
     "displaced_rounds": [
       {
         "round": 4,
@@ -850,12 +858,6 @@
         "resume_condition": "Run exact-head PostgreSQL/MinIO crash-after-delete and concurrent-claim acceptance, scheduled purge recovery, one authorized physical recording, independent review and task-24 controlled release gates."
       },
       {
-        "task": 21,
-        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
-        "reason": "Case, whitespace, separator and Unicode variants no longer bypass AI denied actions; 30/30 tests and exact-content exploit replay pass, but exact-head CI/status/reviews are zero and the public upstream is unavailable.",
-        "resume_condition": "Restore public endpoints, obtain exact-head green CI and independent approval, then pass task-24 controlled-release gates."
-      },
-      {
         "task": 22,
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "localhost OTLP transport is now pinned to numeric loopback; exact-content tests pass, but no HRB705 collector/retention/dashboard receipt, exact-head CI/status/review or recovered public upstream exists.",
@@ -968,6 +970,12 @@
         "status": "BLOCKED_AUTHORIZED_PROVIDER_LIVE_RECEIPT_CI_REVIEW_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "Credential and signature secret references are now canonical and bound to connectorId; 30/30 focused tests, TypeScript parse and 6/6 exact blobs pass, but no authorized provider receipt, full exact-head CI/status, independent review, recovered upstream or deployment exists.",
         "resume_condition": "Authorize one official non-Maps provider for a bounded synthetic receipt without external writes, run exact-head Vitest/build/Canonical CI, obtain independent review, restore public endpoints and pass task-24 release gates."
+      },
+      {
+        "task": 21,
+        "status": "BLOCKED_FULL_CANONICAL_CI_REVIEW_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
+        "reason": "Workspace component links are now pinned to exact parsed GitHub/HRB origins; 16/16 selected workspace tests, 9/9 exploit variants, 2/2 compile and 2/2 exact blobs pass, but the full linked-fixture suite, exact-head CI/status, independent review, recovered upstream and deployment remain absent.",
+        "resume_condition": "Run the full exact-head workspace and Canonical CI suites including linked-file hashing, obtain independent review, restore public endpoints and pass task-24 guarded release gates."
       }
     ],
     "counts": {
@@ -1166,10 +1174,10 @@
       "task_number": 21,
       "local_hour": 4,
       "title": "تنظيم الوكلاء",
-      "state": "PASS_CODE_AI_ACTION_CANONICALIZATION_FAIL_CLOSED_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "8bcee825ae470147405ad57e4a16dba3836b285e",
-      "finding": "AI denied actions are normalized across Unicode compatibility, case, whitespace and hyphen separators before policy evaluation; exact-head CI, review, upstream recovery and deployment remain blocked.",
-      "evidence": "docs/operations/evidence/HRB_TASK21_AI_ACTION_CANONICALIZATION_20261024.json"
+      "state": "PASS_CODE_ORCHESTRATION_COMPONENT_LINK_ORIGIN_FAIL_CLOSED_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
+      "finding": "Component links now require exact parsed GitHub/HRB origins; userinfo, lookalike hosts, alternate ports, query and fragment variants fail closed.",
+      "evidence": "docs/operations/evidence/HRB_TASK21_COMPONENT_LINK_ORIGIN_20261026.json"
     },
     {
       "task_number": 22,
@@ -1302,6 +1310,14 @@
       "candidate": "f6287ed793fad8cfae864cc02ce0684f9f0d5c44",
       "evidence": "docs/operations/evidence/HRB_TASK17_WHATSAPP_LOOPBACK_MANIFEST_BINDING_20261026.json",
       "recorded_at": "2026-10-26T07:02:00+03:00"
+    },
+    {
+      "task": 21,
+      "action": "orchestration_component_link_origin_binding",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "candidate": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
+      "evidence": "docs/operations/evidence/HRB_TASK21_COMPONENT_LINK_ORIGIN_20261026.json",
+      "recorded_at": "2026-10-26T11:18:00+03:00"
     }
   ],
   "test_results": {
@@ -1583,11 +1599,24 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Pre-fix exploit confirmed; 30/30 focused dependency-free tests, 2/2 JavaScript syntax, 4/4 TypeScript VM parse and 6/6 exact blobs pass; provider, full CI, review, upstream and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK20_SECRET_REFERENCE_SCOPE_20261026.json"
+    },
+    "task_21_component_link_origin": {
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "pre_fix_exploit": "1/1 CONFIRMED",
+      "exact_candidate_selected_workspace": "16/16 PASS",
+      "post_fix_origin_variants": "9/9 REJECTED",
+      "python_compile": "2/2 PASS",
+      "exact_blobs": "2/2 MATCH",
+      "omitted_linked_fixture_tests": "2 NOT_RUN in isolated checkout",
+      "workflow_runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "artifact": "docs/operations/evidence/HRB_TASK21_COMPONENT_LINK_ORIGIN_20261026.json"
     }
   },
-  "status": "PASS_CODE_CONNECTOR_SECRET_REFERENCE_SCOPE_FAIL_CLOSED_PROVIDER_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 21; return task 20 at the acceptance tail.",
-  "current_head": "f93869748591b6f281c905ecf3a4ed50c29876e3",
+  "status": "PASS_CODE_ORCHESTRATION_COMPONENT_LINK_ORIGIN_FAIL_CLOSED_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 22; return task 21 at the acceptance tail.",
+  "current_head": "5ba908d36f726306508f03b0301eda2148194730",
   "round_history": [
     {
       "round": 2,
@@ -3048,6 +3077,23 @@
       ],
       "dependency": "Authorized non-Maps provider synthetic receipt, exact-head Vitest/build/Canonical CI, independent review, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 21; return task 20 at the acceptance tail."
+    },
+    {
+      "round": 109,
+      "task": 21,
+      "scheduled_task": 21,
+      "started_from": "6f88857dd1ed30a063535308635356d45840d258",
+      "code_candidate": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
+      "evidence_commit": "5ba908d36f726306508f03b0301eda2148194730",
+      "status": "PASS_CODE_ORCHESTRATION_COMPONENT_LINK_ORIGIN_FAIL_CLOSED_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK21_COMPONENT_LINK_ORIGIN_20261026.json",
+      "attempts": [
+        "Confirmed the exact locked-head validator accepted https://hrb.it.com@evil.example/collect as a valid component.",
+        "Replaced string-prefix trust with parsed HTTPS origin, no-userinfo/port/query/fragment and exact GitHub repository path checks.",
+        "Refetched immutable candidate bytes and passed 16/16 selected tests, 9/9 exploit rejections, 2/2 compilation and 2/2 exact blobs; two large linked-fixture tests remain for Canonical CI."
+      ],
+      "dependency": "Full exact-head workspace/Canonical CI, independent review, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 22; return task 21 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3159,10 +3205,10 @@
     }
   },
   "evidence": {
-    "task": 20,
-    "candidate_sha": "427571383b388daa3b08c2592f3fa7c102383fda",
-    "evidence_commit": "f93869748591b6f281c905ecf3a4ed50c29876e3",
-    "evidence_file": "docs/operations/evidence/HRB_TASK20_SECRET_REFERENCE_SCOPE_20261026.json",
+    "task": 21,
+    "candidate_sha": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
+    "evidence_commit": "5ba908d36f726306508f03b0301eda2148194730",
+    "evidence_file": "docs/operations/evidence/HRB_TASK21_COMPONENT_LINK_ORIGIN_20261026.json",
     "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
     "production_deployed": false
   },
@@ -6634,6 +6680,58 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-26T10:10:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T21-R6",
+      "round": 109,
+      "scheduled_task": 21,
+      "reason": "Workspace component links used string prefixes, allowing external effective origins that begin with an approved-looking URL.",
+      "hypothesis": "Parsed exact origins and repository paths prevent component-link origin confusion without expanding agent permissions.",
+      "attempts": [
+        {
+          "layer": "pre-fix exploit",
+          "action": "Validated an HRB-looking URL whose effective host was evil.example.",
+          "result": "Old code returned valid=true."
+        },
+        {
+          "layer": "origin-boundary repair",
+          "action": "Required HTTPS, exact approved hostname, no userinfo/port/query/fragment and the exact GitHub repository path.",
+          "result": "Canonical links remain valid; nine malicious or ambiguous variants fail closed."
+        },
+        {
+          "layer": "exact-byte verification",
+          "action": "Ran focused workspace tests, exploit replay, compile, exact blob matching and compare from immutable GitHub bytes.",
+          "result": "16/16 selected tests, 9/9 exploit rejection, 2/2 compile and 2/2 exact blobs pass; two large linked-fixture tests remain for Canonical CI."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/hrb_workspace.py",
+          "scripts/test-hrb-workspace.py"
+        ],
+        "summary": "Validate workspace component links by parsed exact origin instead of string prefixes."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
+        "focused_tests": "1/1 pre-fix exploit, 16/16 selected workspace, 9/9 post-fix variants, 2/2 py_compile, 2/2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK21_COMPONENT_LINK_ORIGIN_20261026.json",
+        "evidence_commit": "5ba908d36f726306508f03b0301eda2148194730",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "external_processing": false,
+        "permission_expansion": false,
+        "production": "All four public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_ORCHESTRATION_COMPONENT_LINK_ORIGIN_FAIL_CLOSED_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Full exact-head workspace/Canonical CI including linked-file hashing, independent review, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 22; return task 21 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-26T11:18:00+03:00"
     }
   ],
   "task_runs": [

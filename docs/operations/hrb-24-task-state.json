@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261026-T21-R6",
-  "idempotency_key": "hrb-24-task-20261026-t21-r6-component-link-origin-integrity",
-  "generated_at": "2026-10-26T11:18:00+03:00",
+  "task_id": "HRB-24-TASK-20261026-T22-R6",
+  "idempotency_key": "hrb-24-task-20261026-t22-r6-observability-path-privacy",
+  "generated_at": "2026-10-26T15:26:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 109,
-  "selected_task": 21,
-  "selected_local_hour": 11,
-  "objective": "Prevent orchestration workspace component links from escaping approved GitHub and HRB origins through URL userinfo, lookalike hosts, alternate ports or suffix parameters.",
-  "start_head": "6f88857dd1ed30a063535308635356d45840d258",
+  "round": 110,
+  "selected_task": 22,
+  "selected_local_hour": 15,
+  "objective": "Prevent opaque credentials and encoded identities from entering observability route logs/metrics and enforce the declared 50-series bound.",
+  "start_head": "0f408731f6c1843247087884506102afe76f8829",
   "live_observation": {
-    "observed_at": "2026-10-26T11:16:00+03:00",
+    "observed_at": "2026-10-26T15:20:00+03:00",
     "urls": [
       "https://hrb.it.com/ready",
       "https://hrb.it.com/",
@@ -116,7 +116,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
+    "pr_76_head_at_gate": "764daf510c1515a92a4facc6b0ace9c11212c93a",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -325,7 +325,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
+    "pr_head": "764daf510c1515a92a4facc6b0ace9c11212c93a",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -573,13 +573,20 @@
       "exact_blobs": 2,
       "compare_changed_files": 2,
       "source_evidence": "docs/operations/evidence/HRB_TASK21_COMPONENT_LINK_ORIGIN_20261026.json"
+    },
+    "task_22_path_privacy_exact_head_ci": {
+      "head": "764daf510c1515a92a4facc6b0ace9c11212c93a",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261026T1003+03",
-    "acquired_commit": "050db6feaab95f3efcb4dc40a605a54c32e0d7da",
-    "expected_head": "f799e093acde4ef5d43be990b5a0599cf6186470",
+    "owner": "codex-hourly-orchestrator-20261026T1503+03",
+    "acquired_commit": "40e2560e45a80a5a986dac0836d0e84438a612cd",
+    "expected_head": "0f408731f6c1843247087884506102afe76f8829",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -625,12 +632,11 @@
       23,
       24
     ],
-    "next_task": 22,
-    "next_task_title": "المراقبة والتحديثات",
-    "next_expected_local_hour": 12,
-    "oldest_pending_task": 22,
+    "next_task": 23,
+    "next_task_title": "إثبات القيمة القطاعية",
+    "next_expected_local_hour": 16,
+    "oldest_pending_task": 23,
     "pending_tasks": [
-      22,
       23,
       24,
       2,
@@ -650,10 +656,11 @@
       18,
       19,
       20,
-      21
+      21,
+      22
     ],
-    "pending_reason": "Task 21 now rejects userinfo, lookalike-host, alternate-port and suffix component links at the workspace boundary; full CI, review, upstream and deployment acceptance remain at the tail. Execution resumes at task 22.",
-    "current_candidate": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
+    "pending_reason": "Task 22 now redacts demonstrated opaque/encoded path identities and enforces the 50-series bound; Canonical CI, review, HRB705 collector/retention/dashboard, upstream and deployment acceptance remain at the tail. Execution resumes at task 23.",
+    "current_candidate": "764daf510c1515a92a4facc6b0ace9c11212c93a",
     "displaced_rounds": [
       {
         "round": 4,
@@ -860,8 +867,8 @@
       {
         "task": 22,
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
-        "reason": "localhost OTLP transport is now pinned to numeric loopback; exact-content tests pass, but no HRB705 collector/retention/dashboard receipt, exact-head CI/status/review or recovered public upstream exists.",
-        "resume_condition": "Restore public endpoints, run exact-head Canonical CI, obtain independent approval, validate one authorized HRB705 loopback collector with retention/dashboard evidence, then pass task-24 controlled release."
+        "reason": "Opaque credentials and encoded identities are now redacted before route logging/aggregation and overflow stays within 50 series; exact candidate behavior passes 12/12 with 2/2 blobs, but no Canonical CI/status/review, HRB705 collector/retention/dashboard receipt or recovered public upstream exists.",
+        "resume_condition": "Restore public endpoints, run exact-head Canonical CI including the OTLP gate, obtain independent approval, validate one authorized HRB705 loopback collector with retention/dashboard evidence, then pass task-24 controlled release."
       },
       {
         "task": 23,
@@ -1612,11 +1619,23 @@
       "statuses": 0,
       "reviews": 0,
       "artifact": "docs/operations/evidence/HRB_TASK21_COMPONENT_LINK_ORIGIN_20261026.json"
+    },
+    "task_22_path_privacy_route_bound": {
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "pre_fix_reproduction": "1/1 CONFIRMED: opaque/encoded paths visible and 51 series retained",
+      "exact_candidate_behavior": "12/12 PASS",
+      "typescript_source_import": "PASS",
+      "exact_blobs": "2/2 MATCH",
+      "local_vitest": "NOT_RUN_NO_PROJECT_PACKAGE",
+      "workflow_runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "artifact": "docs/operations/evidence/HRB_TASK22_PATH_PRIVACY_ROUTE_BOUND_20261026.json"
     }
   },
-  "status": "PASS_CODE_ORCHESTRATION_COMPONENT_LINK_ORIGIN_FAIL_CLOSED_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 22; return task 21 at the acceptance tail.",
-  "current_head": "5ba908d36f726306508f03b0301eda2148194730",
+  "status": "PASS_CODE_OBSERVABILITY_PATH_PRIVACY_AND_ROUTE_BOUND_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 23; return task 22 at the acceptance tail.",
+  "current_head": "5ecb311c9ded0ebd596c8505bd36acccc98088ae",
   "round_history": [
     {
       "round": 2,
@@ -3094,6 +3113,23 @@
       ],
       "dependency": "Full exact-head workspace/Canonical CI, independent review, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 22; return task 21 at the acceptance tail."
+    },
+    {
+      "round": 110,
+      "task": 22,
+      "scheduled_task": 22,
+      "started_from": "0f408731f6c1843247087884506102afe76f8829",
+      "code_candidate": "764daf510c1515a92a4facc6b0ace9c11212c93a",
+      "evidence_commit": "7488b6883718bc21bbf5c6393acda370092517f4",
+      "status": "PASS_CODE_OBSERVABILITY_PATH_PRIVACY_AND_ROUTE_BOUND_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK22_PATH_PRIVACY_ROUTE_BOUND_20261026.json",
+      "attempts": [
+        "Reproduced opaque/encoded path disclosure and 51 retained route series.",
+        "Added sensitive-segment redaction and a reserved overflow series within the declared maximum.",
+        "Passed 12/12 exact-candidate behavior, TypeScript source import and 2/2 blobs; local Vitest lacked the project package."
+      ],
+      "dependency": "Exact-head Canonical CI including the named OTLP gate, independent review, authorized HRB705 loopback collector/retention/dashboard receipt, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 23; return task 22 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3205,10 +3241,11 @@
     }
   },
   "evidence": {
-    "task": 21,
-    "candidate_sha": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
-    "evidence_commit": "5ba908d36f726306508f03b0301eda2148194730",
-    "evidence_file": "docs/operations/evidence/HRB_TASK21_COMPONENT_LINK_ORIGIN_20261026.json",
+    "task": 22,
+    "candidate_sha": "764daf510c1515a92a4facc6b0ace9c11212c93a",
+    "evidence_commit": "7488b6883718bc21bbf5c6393acda370092517f4",
+    "ledger_commit": "5ecb311c9ded0ebd596c8505bd36acccc98088ae",
+    "evidence_file": "docs/operations/evidence/HRB_TASK22_PATH_PRIVACY_ROUTE_BOUND_20261026.json",
     "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
     "production_deployed": false
   },
@@ -6732,6 +6769,59 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-26T11:18:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T22-R6",
+      "round": 110,
+      "scheduled_task": 22,
+      "reason": "The path normalizer retained opaque credentials and encoded identities, and its overflow bucket exceeded the declared 50-series bound.",
+      "hypothesis": "Fail-closed sensitive-segment redaction plus a reserved overflow series prevents observability leakage and cardinality drift without changing the aggregate OTLP payload.",
+      "attempts": [
+        {
+          "layer": "pre-fix privacy and retention reproduction",
+          "action": "Evaluate opaque credential, encoded email and 51 unique routes with the exact old algorithms.",
+          "result": "Sensitive segments remained visible and retained route series reached 51 while declaring 50."
+        },
+        {
+          "layer": "bounded repair",
+          "action": "Redact encoded/email/opaque segments and reserve __other__ within the 50-series maximum; add focused repository tests.",
+          "result": "Demonstrated secrets collapse to :redacted, numeric/UUID/query behavior remains intact and series stop at 50."
+        },
+        {
+          "layer": "exact-byte and runner verification",
+          "action": "Fetch immutable candidate blobs, run 12 behavior tests plus TypeScript source import and blob checks; attempt repository Vitest.",
+          "result": "12/12, TypeScript import and 2/2 blobs pass. Local Vitest is unavailable because the isolated directory lacks the project package; Canonical CI remains required."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/observability.ts",
+          "server/_core/observability.test.ts"
+        ],
+        "summary": "Redact demonstrated sensitive path segments and enforce the advertised route-series retention maximum."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "764daf510c1515a92a4facc6b0ace9c11212c93a",
+        "focused_tests": "1/1 pre-fix reproduction, 12/12 exact-candidate behavior, TypeScript source import PASS, 2/2 exact blobs",
+        "official_vitest_local": "NOT_RUN: isolated directory has no package manifest/installed Vitest",
+        "evidence_file": "docs/operations/evidence/HRB_TASK22_PATH_PRIVACY_ROUTE_BOUND_20261026.json",
+        "evidence_commit": "7488b6883718bc21bbf5c6393acda370092517f4",
+        "ledger_commit": "5ecb311c9ded0ebd596c8505bd36acccc98088ae",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "external_collector_contacted": false,
+        "production": "All four public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_OBSERVABILITY_PATH_PRIVACY_AND_ROUTE_BOUND_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI including the named OTLP gate, independent review, authorized HRB705 loopback collector/retention/dashboard receipt, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 23; return task 22 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-26T15:26:00+03:00"
     }
   ],
   "task_runs": [
@@ -11136,6 +11226,59 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-26T10:10:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T22-R6",
+      "round": 110,
+      "scheduled_task": 22,
+      "reason": "The path normalizer retained opaque credentials and encoded identities, and its overflow bucket exceeded the declared 50-series bound.",
+      "hypothesis": "Fail-closed sensitive-segment redaction plus a reserved overflow series prevents observability leakage and cardinality drift without changing the aggregate OTLP payload.",
+      "attempts": [
+        {
+          "layer": "pre-fix privacy and retention reproduction",
+          "action": "Evaluate opaque credential, encoded email and 51 unique routes with the exact old algorithms.",
+          "result": "Sensitive segments remained visible and retained route series reached 51 while declaring 50."
+        },
+        {
+          "layer": "bounded repair",
+          "action": "Redact encoded/email/opaque segments and reserve __other__ within the 50-series maximum; add focused repository tests.",
+          "result": "Demonstrated secrets collapse to :redacted, numeric/UUID/query behavior remains intact and series stop at 50."
+        },
+        {
+          "layer": "exact-byte and runner verification",
+          "action": "Fetch immutable candidate blobs, run 12 behavior tests plus TypeScript source import and blob checks; attempt repository Vitest.",
+          "result": "12/12, TypeScript import and 2/2 blobs pass. Local Vitest is unavailable because the isolated directory lacks the project package; Canonical CI remains required."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/observability.ts",
+          "server/_core/observability.test.ts"
+        ],
+        "summary": "Redact demonstrated sensitive path segments and enforce the advertised route-series retention maximum."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "764daf510c1515a92a4facc6b0ace9c11212c93a",
+        "focused_tests": "1/1 pre-fix reproduction, 12/12 exact-candidate behavior, TypeScript source import PASS, 2/2 exact blobs",
+        "official_vitest_local": "NOT_RUN: isolated directory has no package manifest/installed Vitest",
+        "evidence_file": "docs/operations/evidence/HRB_TASK22_PATH_PRIVACY_ROUTE_BOUND_20261026.json",
+        "evidence_commit": "7488b6883718bc21bbf5c6393acda370092517f4",
+        "ledger_commit": "5ecb311c9ded0ebd596c8505bd36acccc98088ae",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "external_collector_contacted": false,
+        "production": "All four public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_OBSERVABILITY_PATH_PRIVACY_AND_ROUTE_BOUND_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI including the named OTLP gate, independent review, authorized HRB705 loopback collector/retention/dashboard receipt, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 23; return task 22 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-26T15:26:00+03:00"
     }
   ],
   "workspace_lease_state": {
@@ -11153,14 +11296,17 @@
   "observability_state": {
     "contract": "loopback-only OTLP/HTTP JSON",
     "redirect_policy": "ERROR_NO_FOLLOW",
-    "pre_fix_paths": [
-      "/v1/metrics",
-      "/outside"
-    ],
-    "post_fix_paths": [
-      "/v1/metrics"
-    ],
     "external_collector_contacted": false,
-    "localhost_transport": "PINNED_TO_127.0.0.1"
+    "localhost_transport": "PINNED_TO_127.0.0.1",
+    "path_privacy": {
+      "query": "REMOVED",
+      "numeric_and_uuid": ":id",
+      "encoded_email_and_opaque_credentials": ":redacted"
+    },
+    "route_series": {
+      "actual_tested": 50,
+      "maximum": 50,
+      "overflow": "__other__"
+    }
   }
 }

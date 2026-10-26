@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +8,7 @@ const REQUIRED_GATES = [
   "positiveTenantAInsert",
   "positiveTenantBInsert",
   "connectionScopedIdentity",
+  "ordinaryMemberReplayRejected",
   "inactiveActorReplayRejected",
   "exactReplayDeduplicated",
   "conflictingReplayRejected",
@@ -48,6 +50,7 @@ export function validateCommerceInboxReceipt(
   if (receipt?.database !== "hrb_test") errors.push("database must be hrb_test");
   if (receipt?.testSuite !== SUITE) errors.push(`testSuite must be ${SUITE}`);
   for (const field of [
+    "manifestSha256",
     "testSuiteSha256",
     "serviceSha256",
     "routerSha256",
@@ -86,10 +89,44 @@ export function validateCommerceInboxReceipt(
   return receipt;
 }
 
+export async function calculateCommerceInboxManifest(root = process.cwd()) {
+  const entries = await Promise.all(
+    MANIFEST.map(async path => ({
+      path,
+      sha256: createHash("sha256").update(await readFile(resolve(root, path))).digest("hex"),
+    })),
+  );
+  return {
+    manifestSha256: createHash("sha256")
+      .update(JSON.stringify(entries))
+      .digest("hex"),
+    fileSha256: Object.fromEntries(entries.map(entry => [entry.path, entry.sha256])),
+  };
+}
+
+export async function verifyCommerceInboxManifest(receipt, root = process.cwd()) {
+  const actual = await calculateCommerceInboxManifest(root);
+  const expected = {
+    manifestSha256: actual.manifestSha256,
+    testSuiteSha256: actual.fileSha256[SUITE],
+    serviceSha256: actual.fileSha256["server/commerceOrderInbox.ts"],
+    routerSha256: actual.fileSha256["server/routers/commerceOrders.ts"],
+    migrationSha256: actual.fileSha256["drizzle/0077_commerce_order_inbox.sql"],
+  };
+  const mismatches = Object.entries(expected)
+    .filter(([field, digest]) => receipt?.[field] !== digest)
+    .map(([field]) => field);
+  if (mismatches.length) {
+    throw new Error(`receipt digests do not match reviewed files: ${mismatches.join(", ")}`);
+  }
+  return receipt;
+}
+
 async function main() {
   const path = process.argv[2] ?? "artifacts/commerce-inbox-receipt.json";
   const receipt = JSON.parse(await readFile(path, "utf8"));
   validateCommerceInboxReceipt(receipt);
+  await verifyCommerceInboxManifest(receipt);
   console.log(`COMMERCE_INBOX_RECEIPT=PASS sha=${receipt.candidateSha}`);
 }
 
@@ -100,4 +137,5 @@ if (invoked) {
     process.exitCode = 1;
   });
 }
+
 

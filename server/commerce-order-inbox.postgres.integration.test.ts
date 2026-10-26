@@ -1,7 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { SyntheticCommerceOrder } from "@shared/commerce-order-contract";
@@ -222,12 +221,28 @@ suite("commerce order inbox PostgreSQL acceptance", () => {
         });
       }
 
-      const suitePath = fileURLToPath(import.meta.url);
-      const servicePath = resolve("server/commerceOrderInbox.ts");
-      const routerPath = resolve("server/routers/commerceOrders.ts");
-      const migrationPath = resolve("drizzle/0077_commerce_order_inbox.sql");
       const hash = async (path: string) =>
         createHash("sha256").update(await readFile(path)).digest("hex");
+      const manifest = [
+        ".github/workflows/hrb-canonical-ci.yml",
+        "drizzle/0077_commerce_order_inbox.sql",
+        "server/commerceOrderInbox.ts",
+        "server/routers/commerceOrders.ts",
+        "server/commerce-order-inbox.postgres.integration.test.ts",
+        "scripts/verify-commerce-inbox-receipt.mjs",
+        "scripts/verify-commerce-inbox-receipt.test.mjs",
+        "scripts/verify-commerce-actor-race.test.mjs",
+        "server/routers.ts",
+      ];
+      const manifestEntries = await Promise.all(
+        manifest.map(async path => ({ path, sha256: await hash(resolve(path)) })),
+      );
+      const manifestSha256 = createHash("sha256")
+        .update(JSON.stringify(manifestEntries))
+        .digest("hex");
+      const fileSha256 = Object.fromEntries(
+        manifestEntries.map(entry => [entry.path, entry.sha256]),
+      );
       const receipt = {
         schemaVersion: 1,
         receiptType: "CI_POSTGRESQL_COMMERCE_ORDER_INBOX",
@@ -242,21 +257,12 @@ suite("commerce order inbox PostgreSQL acceptance", () => {
         liveWebhookAccepted: false,
         tenantFixture: "TWO_POSITIVE_RUNTIME_GENERATED_TENANTS",
         testSuite: "server/commerce-order-inbox.postgres.integration.test.ts",
-        testSuiteSha256: await hash(suitePath),
-        serviceSha256: await hash(servicePath),
-        routerSha256: await hash(routerPath),
-        migrationSha256: await hash(migrationPath),
-        manifest: [
-          ".github/workflows/hrb-canonical-ci.yml",
-          "drizzle/0077_commerce_order_inbox.sql",
-          "server/commerceOrderInbox.ts",
-          "server/routers/commerceOrders.ts",
-          "server/commerce-order-inbox.postgres.integration.test.ts",
-          "scripts/verify-commerce-inbox-receipt.mjs",
-          "scripts/verify-commerce-inbox-receipt.test.mjs",
-          "scripts/verify-commerce-actor-race.test.mjs",
-          "server/routers.ts",
-        ],
+        manifestSha256,
+        testSuiteSha256: fileSha256["server/commerce-order-inbox.postgres.integration.test.ts"],
+        serviceSha256: fileSha256["server/commerceOrderInbox.ts"],
+        routerSha256: fileSha256["server/routers/commerceOrders.ts"],
+        migrationSha256: fileSha256["drizzle/0077_commerce_order_inbox.sql"],
+        manifest,
         gates: {
           positiveTenantAInsert: "PASS",
           positiveTenantBInsert: "PASS",
@@ -302,4 +308,5 @@ suite("commerce order inbox PostgreSQL acceptance", () => {
     }
   });
 });
+
 

@@ -4,9 +4,10 @@
   "owner": "codex-hourly-orchestrator-20261026T0404+03",
   "task_id": "HRB-24-TASK-20261026-T17-R6",
   "purpose": "Resume task 17 WhatsApp Business reliability and acceptance closure",
-  "expected_head": "3eda59705c91d9db5dc968e7bd2bc032465958b4",
+  "expected_head": "f6287ed793fad8cfae864cc02ce0684f9f0d5c44",
   "acquired_at": "2026-10-26T04:05:00+03:00",
   "released_at": null,
-  "expires_at": "2026-10-26T05:05:00+03:00",
-  "result": null
+  "expires_at": "2026-10-26T08:00:00+03:00",
+  "result": "RESUMED_AFTER_SELF_OWNED_LEASE_EXPIRY_NO_INTERVENING_WRITES",
+  "reacquired_at": "2026-10-26T07:00:00+03:00"
 }

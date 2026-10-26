@@ -5,10 +5,10 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
+import { validateDisposableWhatsAppDatabaseUrl } from "./whatsappAcceptanceSafety";
+
 const databaseUrl = process.env.DATABASE_URL ?? "";
-const enabled =
-  process.env.HRB_WHATSAPP_INBOX_POSTGRES_TEST === "1" &&
-  databaseUrl.startsWith("postgres");
+const enabled = process.env.HRB_WHATSAPP_INBOX_POSTGRES_TEST === "1";
 const suite = enabled ? describe : describe.skip;
 const tenantA = `whatsapp-a-${randomUUID()}`;
 const tenantB = `whatsapp-b-${randomUUID()}`;
@@ -22,10 +22,8 @@ const occurredAt = new Date("2026-10-19T01:30:00.000Z");
 
 suite("WhatsApp tenant inbox PostgreSQL acceptance", () => {
   it("binds WABA+phone, isolates tenants and rejects conflicting replay", async () => {
-    const database = new URL(databaseUrl).pathname.replace(/^\//, "");
-    if (database !== "hrb_test") {
-      throw new Error("The exact hrb_test disposable database is required");
-    }
+    const database = validateDisposableWhatsAppDatabaseUrl(databaseUrl)
+      .pathname.replace(/^\//, "");
     const candidateSha = process.env.GITHUB_SHA ?? "";
     if (!/^[0-9a-f]{40}$/.test(candidateSha)) {
       throw new Error("GITHUB_SHA must bind the exact candidate");
@@ -165,6 +163,8 @@ suite("WhatsApp tenant inbox PostgreSQL acceptance", () => {
       const manifest = [
         "drizzle/0078_whatsapp_account_identity.sql",
         "scripts/assert-latest-canonical-schema.sh",
+        "server/integrations/whatsappAcceptanceSafety.ts",
+        "server/integrations/whatsappAcceptanceSafety.test.ts",
         "server/integrations/whatsappStore.ts",
         "server/integrations/whatsappStore.postgres.integration.test.ts",
         "scripts/verify-whatsapp-account-identity.test.mjs",
@@ -175,11 +175,20 @@ suite("WhatsApp tenant inbox PostgreSQL acceptance", () => {
       const storePath = resolve("server/integrations/whatsappStore.ts");
       const migrationPath = resolve("drizzle/0078_whatsapp_account_identity.sql");
       const schemaGatePath = resolve("scripts/assert-latest-canonical-schema.sh");
+      const manifestEntries = await Promise.all(
+        manifest.map(async path => ({
+          path,
+          sha256: createHash("sha256")
+            .update(await readFile(resolve(path)))
+            .digest("hex"),
+        })),
+      );
       const receipt = {
         schemaVersion: 1,
         receiptType: "CI_POSTGRESQL_WHATSAPP_INBOX",
         candidateSha,
         database,
+        databaseEndpointScope: "NUMERIC_LOOPBACK_ONLY",
         syntheticOnly: true,
         productionDataTouched: false,
         metaApiContacted: false,
@@ -199,7 +208,11 @@ suite("WhatsApp tenant inbox PostgreSQL acceptance", () => {
           .update(await readFile(schemaGatePath))
           .digest("hex"),
         manifest,
+        manifestSha256: createHash("sha256")
+          .update(JSON.stringify(manifestEntries))
+          .digest("hex"),
         gates: {
+          disposableDatabaseEndpointValidated: "PASS",
           activePhoneAndWabaAccepted: "PASS",
           wrongWabaRejected: "PASS",
           databaseAccountIdentityBound: "PASS",

@@ -1,14 +1,11 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261027T0159+03",
-  "task_id": "HRB-24-TASK-20261027-T04-R6",
-  "purpose": "Resume task 4 local scheduler continuity acceptance hardening",
-  "expected_head": "90dae039ce0cf4ea61b798d9c9a6cc345059bc05",
-  "acquired_at": "2026-10-27T01:59:00+03:00",
-  "heartbeat_at": "2026-10-27T02:24:00+03:00",
-  "expires_at": "2026-10-27T04:59:00+03:00",
-  "released_at": "2026-10-27T02:24:00+03:00",
-  "result": "PASS_CODE_CATCH_UP_EVIDENCE_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "final_head": "d2c589f30bf737a97a2fc275a3d1a2f92b0d4c18"
+  "status": "ACQUIRED",
+  "owner": "codex-hourly-orchestrator-20261027T0256+03",
+  "task_id": "HRB-24-TASK-20261027-T05-R7",
+  "purpose": "Resume task 5 Microsoft OAuth identity acceptance hardening",
+  "expected_head": "ed85d00301486df6f9fa5b287d7c4d0ef9ac7235",
+  "acquired_at": "2026-10-27T02:56:00+03:00",
+  "heartbeat_at": "2026-10-27T02:56:00+03:00",
+  "expires_at": "2026-10-27T05:56:00+03:00"
 }

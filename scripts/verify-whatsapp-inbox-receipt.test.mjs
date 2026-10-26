@@ -1,12 +1,21 @@
 import assert from "node:assert/strict";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import test from "node:test";
 
-import { validateWhatsAppInboxReceipt } from "./verify-whatsapp-inbox-receipt.mjs";
+import {
+  calculateWhatsAppInboxManifest,
+  validateWhatsAppInboxReceipt,
+  verifyWhatsAppInboxManifest,
+} from "./verify-whatsapp-inbox-receipt.mjs";
 
 const sha = "a".repeat(40);
 const manifest = [
   "drizzle/0078_whatsapp_account_identity.sql",
   "scripts/assert-latest-canonical-schema.sh",
+  "server/integrations/whatsappAcceptanceSafety.ts",
+  "server/integrations/whatsappAcceptanceSafety.test.ts",
   "server/integrations/whatsappStore.ts",
   "server/integrations/whatsappStore.postgres.integration.test.ts",
   "scripts/verify-whatsapp-account-identity.test.mjs",
@@ -18,6 +27,7 @@ const base = {
   receiptType: "CI_POSTGRESQL_WHATSAPP_INBOX",
   candidateSha: sha,
   database: "hrb_test",
+  databaseEndpointScope: "NUMERIC_LOOPBACK_ONLY",
   syntheticOnly: true,
   productionDataTouched: false,
   metaApiContacted: false,
@@ -29,7 +39,9 @@ const base = {
   migrationSha256: "d".repeat(64),
   schemaGateSha256: "e".repeat(64),
   manifest,
+  manifestSha256: "f".repeat(64),
   gates: {
+    disposableDatabaseEndpointValidated: "PASS",
     activePhoneAndWabaAccepted: "PASS",
     wrongWabaRejected: "PASS",
     databaseAccountIdentityBound: "PASS",
@@ -48,6 +60,16 @@ const base = {
 test("accepts exact-SHA synthetic PostgreSQL WhatsApp evidence", () => {
   assert.equal(validateWhatsAppInboxReceipt(structuredClone(base), sha).candidateSha, sha);
 });
+test("rejects missing numeric-loopback database proof", () => {
+  const receipt = structuredClone(base);
+  receipt.databaseEndpointScope = "UNVERIFIED";
+  receipt.gates.disposableDatabaseEndpointValidated = "FAIL";
+  assert.throws(
+    () => validateWhatsAppInboxReceipt(receipt, sha),
+    /databaseEndpointScope.*disposableDatabaseEndpointValidated/,
+  );
+});
+
 test("rejects another candidate SHA", () => {
   assert.throws(
     () => validateWhatsAppInboxReceipt(structuredClone(base), "d".repeat(40)),
@@ -90,4 +112,40 @@ test("rejects an altered manifest or unbound file digests", () => {
     () => validateWhatsAppInboxReceipt(receipt, sha),
     /testSuiteSha256.*storeSha256.*migrationSha256.*schemaGateSha256.*manifest/,
   );
+});
+
+
+test("binds receipt digests to exact working-tree bytes", async () => {
+  const root = await mkdtemp(join(tmpdir(), "hrb-whatsapp-receipt-"));
+  try {
+    for (const path of manifest) {
+      const target = join(root, path);
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, `exact:${path}\n`, "utf8");
+    }
+    const observed = await calculateWhatsAppInboxManifest(root);
+    const receipt = structuredClone(base);
+    receipt.manifestSha256 = observed.manifestSha256;
+    receipt.testSuiteSha256 =
+      observed.fileSha256["server/integrations/whatsappStore.postgres.integration.test.ts"];
+    receipt.storeSha256 =
+      observed.fileSha256["server/integrations/whatsappStore.ts"];
+    receipt.migrationSha256 =
+      observed.fileSha256["drizzle/0078_whatsapp_account_identity.sql"];
+    receipt.schemaGateSha256 =
+      observed.fileSha256["scripts/assert-latest-canonical-schema.sh"];
+    await verifyWhatsAppInboxManifest(receipt, root);
+
+    await writeFile(
+      join(root, "server/integrations/whatsappStore.ts"),
+      "tampered\n",
+      "utf8",
+    );
+    await assert.rejects(
+      verifyWhatsAppInboxManifest(receipt, root),
+      /manifestSha256.*storeSha256/,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

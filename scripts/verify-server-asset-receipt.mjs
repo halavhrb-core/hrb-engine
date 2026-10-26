@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +18,18 @@ export class ServerAssetReceiptError extends Error {
 
 function requireCondition(condition, code) {
   if (!condition) throw new ServerAssetReceiptError(code);
+}
+
+function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+export function runtimeSnapshotSha256(runtime) {
+  return createHash("sha256").update(canonicalJson(runtime)).digest("hex");
 }
 
 function requireRecent(value, nowMs, maxAgeMs, code) {
@@ -51,10 +64,14 @@ export function validateServerAssetReceipt(inventory, sbom, options = {}) {
   const expectedLockfileSha256 = typeof options.expectedLockfileSha256 === "string"
     ? options.expectedLockfileSha256.toLowerCase()
     : null;
+  const expectedRuntimeSha256 = typeof options.expectedRuntimeSha256 === "string"
+    ? options.expectedRuntimeSha256.toLowerCase()
+    : null;
 
   requireCondition(SHA40.test(expectedCandidateSha ?? ""), "EXPECTED_CANDIDATE_SHA_INVALID");
   requireCondition(SHA256.test(expectedHostIdSha256 ?? ""), "EXPECTED_HOST_ID_INVALID");
   requireCondition(SHA256.test(expectedLockfileSha256 ?? ""), "EXPECTED_LOCKFILE_SHA256_INVALID");
+  requireCondition(SHA256.test(expectedRuntimeSha256 ?? ""), "EXPECTED_RUNTIME_SHA256_INVALID");
   requireCondition(inventory?.schemaVersion === 1, "SCHEMA_VERSION_UNSUPPORTED");
   requireCondition(inventory?.generator === "scripts/collect-asset-inventory.mjs", "GENERATOR_UNTRUSTED");
   requireCondition(SHA40.test(inventory?.sourceSha ?? ""), "CANDIDATE_SHA_INVALID");
@@ -112,6 +129,9 @@ export function validateServerAssetReceipt(inventory, sbom, options = {}) {
   if (runtime.gpuProbe.status === "PASS") requireCondition(runtime.gpu.length > 0, "GPU_PASS_WITHOUT_DEVICE");
   if (runtime.gpuProbe.status === "NOT_PRESENT") requireCondition(runtime.gpu.length === 0, "GPU_NOT_PRESENT_WITH_DEVICE");
 
+  const runtimeSha256 = runtimeSnapshotSha256(runtime);
+  requireCondition(runtimeSha256 === expectedRuntimeSha256, "RUNTIME_SNAPSHOT_SHA256_MISMATCH");
+
   const lockfiles = inventory?.repository?.lockfiles;
   requireCondition(Array.isArray(lockfiles), "CANONICAL_LOCK_DIGEST_MISSING");
   const activePnpmLocks = lockfiles.filter(item =>
@@ -167,6 +187,7 @@ export function validateServerAssetReceipt(inventory, sbom, options = {}) {
     observedAt: runtime.observedAt,
     hostIdSha256: runtime.hostIdSha256,
     lockfileSha256,
+    runtimeSha256,
     logicalCpu: runtime.cpu.logicalCount,
     memoryBytes: runtime.memory.totalBytes,
     diskCount: runtime.disks.length,
@@ -182,7 +203,7 @@ if (isMain) {
   const inventoryPath = process.argv[2];
   const sbomPath = process.argv[3];
   if (!inventoryPath || !sbomPath) {
-    process.stderr.write("Usage: EXPECTED_CANDIDATE_SHA=<40-hex> EXPECTED_HOST_ID_SHA256=<64-hex> EXPECTED_LOCKFILE_SHA256=<64-hex> verify-server-asset-receipt.mjs <asset-inventory.json> <sbom.spdx.json>\n");
+    process.stderr.write("Usage: EXPECTED_CANDIDATE_SHA=<40-hex> EXPECTED_HOST_ID_SHA256=<64-hex> EXPECTED_LOCKFILE_SHA256=<64-hex> EXPECTED_RUNTIME_SHA256=<64-hex> verify-server-asset-receipt.mjs <asset-inventory.json> <sbom.spdx.json>\n");
     process.exitCode = 2;
   } else {
     try {
@@ -192,6 +213,7 @@ if (isMain) {
         expectedCandidateSha: process.env.EXPECTED_CANDIDATE_SHA,
         expectedHostIdSha256: process.env.EXPECTED_HOST_ID_SHA256,
         expectedLockfileSha256: process.env.EXPECTED_LOCKFILE_SHA256,
+        expectedRuntimeSha256: process.env.EXPECTED_RUNTIME_SHA256,
       });
       process.stdout.write(`${JSON.stringify(result)}\n`);
     } catch (error) {

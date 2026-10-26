@@ -1,0 +1,187 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+import {
+  buildLocalProductVideoPackage,
+  prepareReviewedLocalProductVideoExport,
+} from "../server/services/contentProductVideoPackage.ts";
+
+function createImage(outputPath, color) {
+  execFileSync("ffmpeg", [
+    "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+    `color=c=${color}:s=720x1280:d=0.04`, "-frames:v", "1", "-threads", "1", outputPath,
+  ], { stdio: ["ignore", "pipe", "pipe"] });
+}
+
+function fixture() {
+  const root = mkdtempSync(path.join(tmpdir(), "hrb-product-video-package-"));
+  const assets = path.join(root, "authorized-assets");
+  mkdirSync(assets, { recursive: true });
+  const front = path.join(assets, "front.png");
+  const detail = path.join(assets, "detail.png");
+  createImage(front, "0xbe185d");
+  createImage(detail, "0x1e3a8a");
+  return {
+    root,
+    input: {
+      workspaceRoot: root,
+      jobKey: "synthetic-product-package-001",
+      executionMode: "SYNTHETIC",
+      productRef: "synthetic-product-001",
+      productNameAr: "منتج تجريبي موثوق",
+      keyBenefitAr: "عرض واضح يساعد العميل على فهم المنتج",
+      callToActionAr: "راجع التفاصيل قبل الطلب",
+      secondsPerScene: 1,
+      images: [
+        { imagePath: front, role: "FRONT", permissionEvidenceRef: "synthetic-permission-front" },
+        { imagePath: detail, role: "DETAIL", permissionEvidenceRef: "synthetic-permission-detail" },
+      ],
+    },
+  };
+}
+
+test("turns authorized product data and images into Arabic script, storyboard and playable review bundle", () => {
+  const { root, input } = fixture();
+  try {
+    const receipt = buildLocalProductVideoPackage(input);
+    assert.equal(receipt.replayed, false);
+    assert.equal(receipt.storyboard.sceneCount, 2);
+    assert.equal(receipt.reviewState, "AWAITING_OWNER_REVIEW");
+    assert.equal(receipt.exportState, "BLOCKED_OWNER_REVIEW");
+    assert.equal(receipt.publishState, "NOT_PUBLISHED");
+    assert.equal(receipt.video.truth.stages.simulation.verified, true);
+    assert.equal(receipt.video.truth.stages.published.verified, false);
+    assert.ok(readFileSync(path.join(root, receipt.video.output.relativePath)).length > 1_000);
+    assert.match(readFileSync(path.join(root, receipt.script.relativePath), "utf8"), /اسم المنتج: منتج تجريبي موثوق/);
+    const storyboard = JSON.parse(readFileSync(path.join(root, receipt.storyboard.relativePath), "utf8"));
+    assert.deepEqual(storyboard.scenes.map(scene => scene.role), ["FRONT", "DETAIL"]);
+    assert.ok(storyboard.scenes.every(scene => /^[a-f0-9]{64}$/.test(scene.permissionEvidenceSha256)));
+    assert.ok(storyboard.scenes.every(scene => !Object.hasOwn(scene, "permissionEvidenceRef")));
+
+    const replay = buildLocalProductVideoPackage(input);
+    assert.equal(replay.replayed, true);
+    assert.equal(replay.video.videoSha256, receipt.video.videoSha256);
+    assert.throws(() => buildLocalProductVideoPackage({ ...input, callToActionAr: "اطلب بعد المراجعة" }), /IDEMPOTENCY_CONFLICT/);
+
+    process.stdout.write(`${JSON.stringify({
+      acceptance: "PASS",
+      scope: "synthetic-local-product-package",
+      requestSha256: receipt.requestSha256,
+      videoSha256: receipt.video.videoSha256,
+      scriptSha256: receipt.script.sha256,
+      storyboardSha256: receipt.storyboard.sha256,
+      bytes: receipt.video.output.bytes,
+      durationSeconds: receipt.video.output.durationSeconds,
+      sceneCount: receipt.storyboard.sceneCount,
+      reviewState: receipt.reviewState,
+      exportState: receipt.exportState,
+      published: false,
+    })}\n`);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("requires an exact local review receipt before producing a replay-safe manual export manifest", () => {
+  const { root, input } = fixture();
+  try {
+    const receipt = buildLocalProductVideoPackage({ ...input, jobKey: "synthetic-reviewed-export-001" });
+    const reviewPath = path.join(root, "authorized-assets", "review-receipt.json");
+    writeFileSync(reviewPath, JSON.stringify({
+      schema: "HRB_LOCAL_PRODUCT_VIDEO_REVIEW_V1",
+      jobKey: "synthetic-reviewed-export-001",
+      videoSha256: receipt.video.videoSha256,
+      decision: "APPROVE_LOCAL_EXPORT",
+      reviewMode: "SYNTHETIC_LOCAL",
+      evidenceRef: "synthetic-owner-review-001",
+      reviewedAt: "2026-10-26T02:00:00.000Z",
+    }, null, 2));
+    const manifest = prepareReviewedLocalProductVideoExport({
+      workspaceRoot: root,
+      jobKey: "synthetic-reviewed-export-001",
+      reviewReceiptPath: reviewPath,
+    });
+    assert.equal(manifest.exportState, "READY_FOR_MANUAL_LOCAL_EXPORT");
+    assert.equal(manifest.publishState, "NOT_PUBLISHED");
+    assert.equal(manifest.truth.stages.simulation.verified, true);
+    assert.equal(manifest.truth.stages.published.verified, false);
+    assert.equal(manifest.files.length, 7);
+    assert.equal(prepareReviewedLocalProductVideoExport({
+      workspaceRoot: root,
+      jobKey: "synthetic-reviewed-export-001",
+      reviewReceiptPath: reviewPath,
+    }).replayed, true);
+    const changed = JSON.parse(readFileSync(reviewPath, "utf8"));
+    changed.evidenceRef = "synthetic-owner-review-002";
+    writeFileSync(reviewPath, JSON.stringify(changed, null, 2));
+    assert.throws(() => prepareReviewedLocalProductVideoExport({
+      workspaceRoot: root,
+      jobKey: "synthetic-reviewed-export-001",
+      reviewReceiptPath: reviewPath,
+    }), /EXPORT_REVIEW_CONFLICT/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("fails closed on missing image permission, duplicate images, non-Arabic copy and outside review evidence", () => {
+  const { root, input } = fixture();
+  const outside = mkdtempSync(path.join(tmpdir(), "hrb-product-video-outside-"));
+  try {
+    assert.throws(() => buildLocalProductVideoPackage({
+      ...input,
+      jobKey: "missing-permission",
+      images: input.images.map((image, index) => index ? image : { ...image, permissionEvidenceRef: "" }),
+    }), /PERMISSION_REF_INVALID/);
+    assert.throws(() => buildLocalProductVideoPackage({
+      ...input,
+      jobKey: "duplicate-image",
+      images: [input.images[0], { ...input.images[0], role: "DETAIL", permissionEvidenceRef: "synthetic-second" }],
+    }), /IMAGE_DUPLICATE/);
+    assert.throws(() => buildLocalProductVideoPackage({
+      ...input,
+      jobKey: "non-arabic",
+      productNameAr: "Product only",
+    }), /NAME_AR_INVALID/);
+    const receipt = buildLocalProductVideoPackage({ ...input, jobKey: "outside-review" });
+    const outsideReview = path.join(outside, "review.json");
+    writeFileSync(outsideReview, JSON.stringify({
+      schema: "HRB_LOCAL_PRODUCT_VIDEO_REVIEW_V1",
+      jobKey: "outside-review",
+      videoSha256: receipt.video.videoSha256,
+      decision: "APPROVE_LOCAL_EXPORT",
+      reviewMode: "SYNTHETIC_LOCAL",
+      evidenceRef: "synthetic-outside",
+      reviewedAt: "2026-10-26T02:00:00.000Z",
+    }));
+    assert.throws(() => prepareReviewedLocalProductVideoExport({
+      workspaceRoot: root,
+      jobKey: "outside-review",
+      reviewReceiptPath: outsideReview,
+    }), /OWNER_REVIEW_OUTSIDE_WORKSPACE/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test("detects script tampering before review export", () => {
+  const { root, input } = fixture();
+  try {
+    const receipt = buildLocalProductVideoPackage({ ...input, jobKey: "tampered-product-package" });
+    writeFileSync(path.join(root, receipt.script.relativePath), "tampered", "utf8");
+    assert.throws(() => buildLocalProductVideoPackage({ ...input, jobKey: "tampered-product-package" }), /ARTIFACT_CORRUPT/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("package service has no network, provider, publication or shell execution path", () => {
+  const source = readFileSync(new URL("../server/services/contentProductVideoPackage.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /fetch\(|axios|https?:\/\/|publish\w*\(|exec(?:File|Sync)?\(|spawn\(/i);
+  assert.match(source, /READY_FOR_MANUAL_LOCAL_EXPORT/);
+  assert.match(source, /NOT_PUBLISHED/);
+});

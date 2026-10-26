@@ -6,6 +6,10 @@ const social = readFileSync("shared/social-adapters.ts", "utf8");
 const dashboard = readFileSync("client/src/pages/integrations/IntegrationsDashboard.tsx", "utf8");
 const setup = readFileSync("client/src/components/CustomerConnectionSetup.tsx", "utf8");
 const router = readFileSync("server/routers/integrations.ts", "utf8");
+const saveCredentialStart = router.indexOf('  saveCredential:');
+const saveCredentialEnd = router.indexOf('  verifyConnection:', saveCredentialStart);
+assert.ok(saveCredentialStart >= 0 && saveCredentialEnd > saveCredentialStart);
+const saveCredential = router.slice(saveCredentialStart, saveCredentialEnd);
 
 test("keeps four social adapters independent", () => {
   for (const id of ["instagram", "tiktok", "snapchat", "telegram"])
@@ -52,9 +56,15 @@ test("disconnect does not claim provider revocation or outbound traffic", () => 
 test("a completed disconnect invalidates an in-flight social credential save", () => {
   assert.match(social, /canCommitSocialCredential/);
   assert.match(social, /=== "AWAITING_AUTHORIZATION"/);
-  assert.match(router, /SELECT id,status FROM integration_registry/);
-  assert.match(router, /FOR UPDATE/);
-  assert.match(router, /getSocialAdapter\(entry\.id\) && !canCommitSocialCredential\(existing\?\.status\)/);
+  assert.match(saveCredential, /SELECT id,status FROM integration_registry/);
+  assert.match(saveCredential, /FOR UPDATE/);
+  assert.match(saveCredential, /getSocialAdapter\(entry\.id\) && !canCommitSocialCredential\(existing\?\.status\)/);
+  assert.match(saveCredential, /throw new TRPCError\(\{\s*code:"CONFLICT"/);
+  assert.ok(
+    saveCredential.indexOf("canCommitSocialCredential") <
+      saveCredential.indexOf("encryptedCredential:encrypted"),
+    "the durable social state gate must run before credential persistence",
+  );
 });
 
 test("verification reports stale authorization when its conditional update loses", () => {
@@ -62,3 +72,4 @@ test("verification reports stale authorization when its conditional update loses
   assert.match(router, /finalizeCredentialVerification\(proof, persisted\.length === 1\)/);
   assert.match(social, /code: "STALE_AUTHORIZATION" as const/);
 });
+

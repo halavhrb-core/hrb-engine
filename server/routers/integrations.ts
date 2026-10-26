@@ -218,8 +218,16 @@ export const integrationsRouter = router({
       const tenantId=resolveTenantId(ctx.user);
       await db.transaction(async tx=>{
         await tx.execute(sql`SELECT id FROM tenants WHERE id=${tenantId} FOR UPDATE`);
-        const rows=await tx.execute(sql`SELECT id FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${entry.id} ORDER BY id DESC LIMIT 1 FOR UPDATE`);
-        const existing=rows.rows[0] as {id:number}|undefined;
+        const rows=await tx.execute(sql`SELECT id,status FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${entry.id} ORDER BY id DESC LIMIT 1 FOR UPDATE`);
+        const existing=rows.rows[0] as {id:number;status:string}|undefined;
+        // A provider proof may finish after the tenant locally disconnects.
+        // Re-check the durable handoff state under the row lock so the stale
+        // proof cannot recreate a social credential that disconnect removed.
+        if (getSocialAdapter(entry.id) && !canCommitSocialCredential(existing?.status))
+          throw new TRPCError({
+            code:"CONFLICT",
+            message:"انتهت محاولة التفويض أو أُلغي الربط؛ ابدأ التفويض مجددًا",
+          });
         const cfg=JSON.stringify({encryptedCredential:encrypted,credentialProvider:entry.id});
         if(existing) await tx.execute(sql`UPDATE integration_registry SET config=COALESCE(config,'{}'::jsonb)||${cfg}::jsonb,status='AUTH_VERIFIED',is_enabled=false,last_checked_at=NOW(),last_check_result='AUTH_OK_NO_SYNC',updated_at=NOW() WHERE tenant_id=${tenantId} AND id=${existing.id}`);
         else await tx.execute(sql`INSERT INTO integration_registry(tenant_id,name,integration_type,status,config,is_enabled,last_checked_at,last_check_result) VALUES(${tenantId},${entry.nameAr},${entry.id},'AUTH_VERIFIED',${cfg}::jsonb,false,NOW(),'AUTH_OK_NO_SYNC')`);
@@ -381,4 +389,5 @@ export const integrationsRouter = router({
     return { ...(integrations[0] ?? {}), ...(keys[0] ?? {}) };
   }),
 });
+
 

@@ -9,7 +9,7 @@ const receiptShas = Object.fromEntries([
   "knownP0", "deploymentState",
 ].map(name => [name, SHA]));
 const allPass = {
-  candidateSha: SHA, prHeadSha: SHA, liveSha: SHA,
+  candidateSha: SHA, prHeadSha: SHA, canonicalHeadSha: SHA, liveSha: SHA,
   exactHeadCi: "PASS", independentApprovals: 1,
   tenantIsolation: "PASS", rbac: "PASS", backupRestore: "PASS",
   migrationsRollback: "PASS", productionChangesPreserved: "PASS",
@@ -30,6 +30,8 @@ describe("task 24 release decision", () => {
     ["backup/restore", { backupRestore: "UNVERIFIED" }, "backupRestorePassed"],
     ["tenant isolation", { tenantIsolation: "BLOCKED" }, "tenantIsolationPassed"],
     ["candidate/head mismatch", { prHeadSha: "b".repeat(40) }, "exactCandidateHead"],
+    ["candidate/canonical mismatch", { canonicalHeadSha: "b".repeat(40) }, "canonicalCandidateHead"],
+    ["missing canonical head", { canonicalHeadSha: undefined }, "canonicalCandidateHead"],
     ["parallel deployment", { deploymentInProgress: true }, "noDeploymentInProgress"],
   ]) {
     it(`blocks on ${name}`, () => {
@@ -84,3 +86,4 @@ describe("task 24 release decision", () => {
     assert.deepEqual(r.receiptShaFailures, ["backupRestore"]);
   });
 });
+

@@ -52,6 +52,20 @@ describe("HRB observability", () => {
     ).toBe("/api/orders/:id/:id");
   });
 
+  it("redacts encoded identities and opaque credentials from path metrics", () => {
+    expect(
+      normalizeObservabilityPath(
+        "/api/recovery/eyJhbGciOiJIUzI1NiJ9.sensitive.signature",
+      ),
+    ).toBe("/api/recovery/:redacted");
+    expect(
+      normalizeObservabilityPath("/api/users/alice%40example.com"),
+    ).toBe("/api/users/:redacted");
+    expect(
+      normalizeObservabilityPath("/api/users/alice@example.com"),
+    ).toBe("/api/users/:redacted");
+  });
+
   it("records bounded latency, status and error metrics", () => {
     recordCompletedRequest({ route: "/api/orders/:id", statusCode: 200, durationMs: 10 });
     recordCompletedRequest({ route: "/api/orders/:id", statusCode: 503, durationMs: 30 });
@@ -70,6 +84,25 @@ describe("HRB observability", () => {
       count: 2,
       errors: 1,
       averageDurationMs: 20,
+    });
+  });
+
+  it("reserves overflow inside the declared route-series maximum", () => {
+    for (let index = 0; index < 61; index += 1) {
+      recordCompletedRequest({
+        route: `/api/route-${index}`,
+        statusCode: 200,
+        durationMs: 1,
+      });
+    }
+    const snapshot = getObservabilitySnapshot();
+    expect(snapshot.retention).toMatchObject({
+      routeSeries: 50,
+      maximumRouteSeries: 50,
+    });
+    expect(snapshot.topRoutes[0]).toMatchObject({
+      route: "__other__",
+      count: 12,
     });
   });
 
@@ -186,5 +219,6 @@ describe("HRB observability", () => {
     ).rejects.toThrow("OTLP_TIMEOUT_INVALID");
   });
 });
+
 
 

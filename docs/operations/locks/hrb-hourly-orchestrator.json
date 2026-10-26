@@ -1,14 +1,11 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261026T2059+03",
-  "task_id": "HRB-24-TASK-20261026-T02-R6",
-  "purpose": "Resume task 2 backup and restore acceptance hardening",
-  "expected_head": "195d878da1af816edbb26604e7c7af136f82a475",
-  "acquired_at": "2026-10-26T20:59:00+03:00",
-  "heartbeat_at": "2026-10-26T20:59:00+03:00",
-  "expires_at": "2026-10-26T23:59:00+03:00",
-  "released_at": "2026-10-26T21:19:00+03:00",
-  "result": "PASS_CODE_FULL_DATA_FINGERPRINT_BINDING_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "final_head": "281eb6084075ebd276d24039120f3b82031e3b94"
+  "status": "ACQUIRED",
+  "owner": "codex-hourly-orchestrator-20261026T2155+03",
+  "task_id": "HRB-24-TASK-20261026-T03-R5",
+  "purpose": "Resume task 3 server and asset inventory acceptance hardening",
+  "expected_head": "44bd9d30dca0e9183be656d2d301a276a13709e6",
+  "acquired_at": "2026-10-26T21:55:00+03:00",
+  "heartbeat_at": "2026-10-26T21:55:00+03:00",
+  "expires_at": "2026-10-27T00:55:00+03:00"
 }

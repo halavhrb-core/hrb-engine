@@ -651,3 +651,18 @@ pnpm asset:inventory
 **Cursor-ready command package (not delivered):** checkout exact SHA `2055a91fd47d3c4bca9177cf7ca4e641af3d590e`; run `pnpm test:content-product-video-package`, `pnpm test:content-jobs`, `pnpm test:content-jobs:postgresql`, `pnpm check`, and `pnpm build`. Record exact SHA, executed/passed counts, PostgreSQL isolation/restart receipts, authenticated review identity and browser playback. Delivery remains `READY_NOT_DELIVERED` pending bound Cursor/Slack identity and credentials.
 
 **Next:** restore Actions job creation and run those gates on the exact code SHA. Only after all 11 CP-03 PostgreSQL cases pass may the worker create this export; require server-authenticated owner approval and browser review before customer media leaves the authorized workspace. Do not deploy or merge.
+
+## W02 — executable Actions startup-truth gate (2026-10-26)
+
+**Command:** replace repeated wrapper-only “0 runs” observations with a deterministic classifier bound to direct GitHub Actions run/job evidence.
+
+**Inputs:** PR79 head `4ef659c02efe72164b81593268f2cbdf78c95537`; last successful run `38595258397` at `d31893e7183bc9f789b79dfe585328988c7e27ef`; first zero-job startup failure `38696455770` at `45ee012f9b7eb6df43891d5708e187b841f9c04b`; identical **13/13** workflow blobs at that known boundary; exact new push run `40278259032`.
+
+**Acceptance:** fail closed on malformed evidence, head mismatch, duplicate workflow names or reversed chronology; never convert a zero-job `startup_failure` into application/PostgreSQL test truth; validate all workflow definitions.
+
+**Result:** code commit `4ef659c02efe72164b81593268f2cbdf78c95537`; classifier tests **6/6 PASS**; workflow startup validator **13/13 PASS**; exact GitHub readback **3/3 PASS**. Run [40278259032](https://github.com/halavhrb-core/hrb-engine/actions/runs/40278259032) is `BuildFailed/startup_failure` with **0 jobs** and **0 statuses**. Classification: `CONTROL_PLANE_OR_EVENT_REGISTRY_BLOCKER`. PostgreSQL, TypeScript, build and browser gates did not execute. No deploy, merge, production/customer write or connector call occurred.
+
+**Cursor-ready package (not delivered):** checkout exact SHA `4ef659c02efe72164b81593268f2cbdf78c95537`; first record a run with at least one real job after the owner/admin restores GitHub Actions job creation; then run the canonical workflow and preserve job IDs, 11 CP-03 PostgreSQL receipts, TypeScript/build output and authenticated owner/browser evidence. Delivery status remains `READY_NOT_DELIVERED`.
+
+**Next:** owner/admin inspects Actions enablement, billing/quota, action allow-list and event registry. After real jobs are created, rerun this exact SHA and continue W02 before inventory movement or CP-03 connection.
+

@@ -1,0 +1,71 @@
+{
+  "schema": "HRB_W02_ACTIONS_STARTUP_TRUTH_GATE_V1",
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W02-ACTIONS-STARTUP-TRUTH",
+  "idempotency_key": "hrb-w02-actions-startup-truth-4ef659c0-20261026",
+  "checked_at": "2026-10-26T06:13:30.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "pull_request": 79,
+    "code_sha": "4ef659c02efe72164b81593268f2cbdf78c95537"
+  },
+  "change": {
+    "classifier": "scripts/actions-startup-truth.mjs",
+    "tests": "scripts/actions-startup-truth.test.mjs",
+    "canonical_workflow": ".github/workflows/hrb-canonical-ci.yml"
+  },
+  "verification": {
+    "local_classifier_tests": {
+      "executed": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    "workflow_definition_validator": {
+      "executed": 13,
+      "passed": 13,
+      "failed": 0
+    },
+    "github_exact_source_readback": {
+      "executed": 3,
+      "matched": 3
+    },
+    "transition": {
+      "last_successful_run_id": 38595258397,
+      "last_successful_sha": "d31893e7183bc9f789b79dfe585328988c7e27ef",
+      "first_startup_failure_run_id": 38696455770,
+      "first_startup_failure_sha": "45ee012f9b7eb6df43891d5708e187b841f9c04b",
+      "workflow_files_compared": 13,
+      "workflow_blobs_identical": 13
+    },
+    "exact_head_run": {
+      "id": 40278259032,
+      "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40278259032",
+      "event": "push",
+      "path": "BuildFailed",
+      "status": "completed",
+      "conclusion": "startup_failure",
+      "jobs_total": 0,
+      "commit_statuses_total": 0
+    }
+  },
+  "classification": "CONTROL_PLANE_OR_EVENT_REGISTRY_BLOCKER",
+  "tests_executed_by_github_actions": false,
+  "postgresql_cases": {
+    "declared": 11,
+    "executed": 0
+  },
+  "typescript_executed": false,
+  "build_executed": false,
+  "browser_acceptance_executed": false,
+  "accepted": false,
+  "blocker": "GitHub Actions created a synthetic run but no real job; administrative control-plane/event-registry inspection is required.",
+  "next_action": "Owner/admin inspects Actions enablement, billing/quota, action allow-list and event registry; restores job creation; reruns exact code SHA; then evaluates PostgreSQL, TypeScript, build and authenticated browser/owner gates.",
+  "customer_value": "Prevents zero-job CI startup failures from being mislabeled as application or PostgreSQL outcomes.",
+  "cursor_delivery_status": "READY_NOT_DELIVERED",
+  "n8n_recorded": false,
+  "production_changed": false,
+  "customer_data_used": false,
+  "deployed": false,
+  "merged": false
+}

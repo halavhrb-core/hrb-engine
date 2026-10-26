@@ -1,3 +1,13 @@
+## W02 repeatable GitHub Actions startup-truth gate — 2026-10-26
+
+PR79 code head `4ef659c02efe72164b81593268f2cbdf78c95537` adds a standard-library-only, fail-closed classifier for GitHub Actions failures that occur before any job starts. It binds the last successful run, first startup failure, both workflow-file inventories and the latest exact-head run. The previously recorded success-to-failure boundary remains unchanged; this package turns that known boundary into repeatable executable truth rather than re-diagnosing it.
+
+Local acceptance passed **6/6** classifier cases, all **13/13** workflow definitions passed the repository startup validator, and exact GitHub source readback matched **3/3** changed files. The push produced exact-head run [40278259032](https://github.com/halavhrb-core/hrb-engine/actions/runs/40278259032): event `push`, path `BuildFailed`, conclusion `startup_failure`, **0 jobs** and **0 commit statuses**. With byte-identical 13-file workflow inventories across the known transition, the classifier returns `CONTROL_PLANE_OR_EVENT_REGISTRY_BLOCKER` without guessing whether the administrative cause is Actions enablement, billing/quota, an action allow-list or event-registry state.
+
+This supersedes current use of wrapper-derived “0 Actions runs” observations: branch runs do exist, but the exact-head run is a synthetic pre-job failure. Therefore PostgreSQL, TypeScript, build and browser gates are **unexecuted**, not failed or passed. No production/customer data, dependency, database, connector, merge or deployment changed. n8n remained unavailable with transient `-32603`, so no duplicate-unsafe evidence row was inserted. Cursor/Slack delivery remains `READY_NOT_DELIVERED`.
+
+**Next:** the owner/admin must inspect organization/repository Actions enablement, billing/quota, action allow-list and event-registry state, restore real job creation, then rerun exact SHA `4ef659c02efe72164b81593268f2cbdf78c95537`. Only after jobs exist should the 11 CP-03 PostgreSQL cases, TypeScript, build and authenticated browser/owner review gates be evaluated.
+
 ## W05 atomic local export bundle — 2026-10-26
 
 PR79 code head `2055a91fd47d3c4bca9177cf7ca4e641af3d590e` turns the approved W05 package from a manifest-only state into an actual local export directory. After an exact accepted review receipt, the service copies only seven allow-listed artifacts—MP4, JPEG preview, local review HTML, Arabic script, storyboard, Arabic WebVTT and rights manifest—into a new `manual-export` directory. The directory is assembled under a unique temporary name and renamed only after every copied hash matches, so a partial directory is never silently overwritten.

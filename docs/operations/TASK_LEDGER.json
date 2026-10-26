@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-20T23:18:00.000Z",
+  "updated_at": "2026-10-26T15:24:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -5279,6 +5279,50 @@
       "deployed": false,
       "real_data_writes": 0,
       "financial_operations": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T22-R6",
+      "idempotency_key": "hrb-24-task-20261026-t22-r6-observability-path-privacy",
+      "objective": "Prevent opaque credentials and encoded identities from entering observability route logs/metrics and enforce the declared 50-series bound.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node loopback harness",
+      "status": "PASS_CODE_OBSERVABILITY_PATH_PRIVACY_AND_ROUTE_BOUND_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 110,
+      "base_sha": "0f408731f6c1843247087884506102afe76f8829",
+      "candidate_sha": "764daf510c1515a92a4facc6b0ace9c11212c93a",
+      "evidence_commit": "7488b6883718bc21bbf5c6393acda370092517f4",
+      "updated_at": "2026-10-26T15:24:00+03:00",
+      "attempts": [
+        "Reproduced opaque/encoded path disclosure and the 51-series off-by-one with a dependency-free exact-source model.",
+        "Added segment redaction and reserved overflow within the 50-series bound; passed 12/12 local behavior tests including a real numeric-loopback redirect refusal.",
+        "Refetched exact GitHub candidate bytes, passed 12/12 plus source TypeScript import and 2/2 blobs; the official Vitest command was unavailable locally because the isolated directory lacks the project package."
+      ],
+      "completed_steps": [
+        "Opaque credential-like, raw email and percent-encoded path segments are redacted before logging and route aggregation.",
+        "Numeric and UUID identifiers plus query removal remain covered.",
+        "The overflow bucket now fits inside the declared 50-series maximum and the snapshot reports actual retained series.",
+        "Loopback-only OTLP transport and redirect refusal remain passing."
+      ],
+      "blockers": [
+        "No exact-candidate Actions run or commit status exists.",
+        "PR #76 remains draft, not mergeable and without independent review.",
+        "No authorized HRB705 loopback collector, retention or dashboard receipt exists.",
+        "Public upstream remains unavailable; no production deployment is claimed."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK22_PATH_PRIVACY_ROUTE_BOUND_20261026.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/764daf510c1515a92a4facc6b0ace9c11212c93a",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Candidate observability routes no longer retain demonstrated opaque credentials or encoded identities, and retained route series cannot exceed the advertised maximum.",
+      "risk_recommendation": "hold_for_evidence",
+      "dependency": "Exact-head Canonical CI, independent review, authorized HRB705 loopback collector/retention/dashboard receipt, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 23; return task 22 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
     }
   ]
 }

@@ -15,6 +15,16 @@ import { renderLocalContentVideo, type ContentVideoReceipt } from "./contentVide
 const SAFE_REF = /^[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,127}$/;
 const JOB_KEY = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const ARABIC = /[\u0600-\u06ff]/;
+const REVIEW_REASONS: Record<LocalProductVideoReviewDecision, readonly LocalProductVideoReviewReason[]> = {
+  APPROVE_LOCAL_EXPORT: ["CONTENT_RIGHTS_VERIFIED"],
+  REQUEST_CHANGES: [
+    "COPY_CHANGE_REQUIRED",
+    "VISUAL_CHANGE_REQUIRED",
+    "PRODUCT_DATA_CHANGE_REQUIRED",
+    "RIGHTS_EVIDENCE_CHANGE_REQUIRED",
+  ],
+  REJECT: ["RIGHTS_NOT_AUTHORIZED", "POLICY_RESTRICTED", "PRODUCT_NOT_ELIGIBLE"],
+};
 
 export type ProductImageRole = "FRONT" | "DETAIL" | "USE" | "PACKAGING" | "OTHER";
 
@@ -79,6 +89,47 @@ export type LocalProductVideoReviewReceipt = {
   reviewedAt: string;
 };
 
+export type LocalProductVideoReviewDecision =
+  | "APPROVE_LOCAL_EXPORT"
+  | "REQUEST_CHANGES"
+  | "REJECT";
+
+export type LocalProductVideoReviewReason =
+  | "CONTENT_RIGHTS_VERIFIED"
+  | "COPY_CHANGE_REQUIRED"
+  | "VISUAL_CHANGE_REQUIRED"
+  | "PRODUCT_DATA_CHANGE_REQUIRED"
+  | "RIGHTS_EVIDENCE_CHANGE_REQUIRED"
+  | "RIGHTS_NOT_AUTHORIZED"
+  | "POLICY_RESTRICTED"
+  | "PRODUCT_NOT_ELIGIBLE";
+
+export type LocalProductVideoReviewDecisionReceipt = {
+  schema: "HRB_LOCAL_PRODUCT_VIDEO_REVIEW_V2";
+  jobKey: string;
+  packageRequestSha256: string;
+  videoSha256: string;
+  decision: LocalProductVideoReviewDecision;
+  reasonCode: LocalProductVideoReviewReason;
+  reviewMode: "SYNTHETIC_LOCAL" | "AUTHORIZED_LOCAL";
+  evidenceRefSha256: string;
+  reviewedAt: string;
+  authenticated: false;
+  connectionState: "DISCONNECTED_LOCAL_REVIEW";
+  reviewState: "APPROVED_LOCAL_EXPORT" | "CHANGES_REQUESTED" | "REJECTED";
+  exportState:
+    | "READY_FOR_MANUAL_LOCAL_EXPORT"
+    | "BLOCKED_CHANGES_REQUIRED"
+    | "BLOCKED_REJECTED";
+  nextAction: "PREPARE_MANUAL_EXPORT" | "REVISE_PACKAGE" | "START_NEW_AUTHORIZED_PACKAGE";
+  publishState: "NOT_PUBLISHED";
+  replayed: boolean;
+};
+
+export type AnyLocalProductVideoReviewReceipt =
+  | LocalProductVideoReviewReceipt
+  | LocalProductVideoReviewDecisionReceipt;
+
 export type LocalProductVideoExportManifest = {
   manifestVersion: 1;
   kind: "HRB_LOCAL_PRODUCT_VIDEO_EXPORT";
@@ -86,7 +137,7 @@ export type LocalProductVideoExportManifest = {
   productRef: string;
   videoSha256: string;
   packageRequestSha256: string;
-  reviewReceipt: { relativePath: string; sha256: string; mode: LocalProductVideoReviewReceipt["reviewMode"] };
+  reviewReceipt: { relativePath: string; sha256: string; mode: AnyLocalProductVideoReviewReceipt["reviewMode"] };
   files: Array<{ relativePath: string; sha256: string }>;
   exportState: "READY_FOR_MANUAL_LOCAL_EXPORT";
   publishState: "NOT_PUBLISHED";
@@ -375,6 +426,85 @@ export function buildLocalProductVideoPackage(input: LocalProductVideoPackageInp
   return receipt;
 }
 
+export function recordLocalProductVideoReviewDecision(input: {
+  workspaceRoot: string;
+  jobKey: string;
+  decision: LocalProductVideoReviewDecision;
+  reasonCode: LocalProductVideoReviewReason;
+  reviewMode: "SYNTHETIC_LOCAL" | "AUTHORIZED_LOCAL";
+  evidenceRef: string;
+  reviewedAt: string;
+}): LocalProductVideoReviewDecisionReceipt {
+  if (!JOB_KEY.test(input.jobKey)) fail("CONTENT_PRODUCT_JOB_KEY_INVALID");
+  if (!Object.hasOwn(REVIEW_REASONS, input.decision)) fail("CONTENT_PRODUCT_REVIEW_DECISION_INVALID");
+  if (!REVIEW_REASONS[input.decision].includes(input.reasonCode)) {
+    fail("CONTENT_PRODUCT_REVIEW_REASON_INVALID");
+  }
+  if (!["SYNTHETIC_LOCAL", "AUTHORIZED_LOCAL"].includes(input.reviewMode)) {
+    fail("CONTENT_PRODUCT_REVIEW_MODE_INVALID");
+  }
+  const reviewedAt = input.reviewedAt.trim();
+  if (!reviewedAt || !Number.isFinite(Date.parse(reviewedAt))) fail("CONTENT_PRODUCT_REVIEW_TIME_INVALID");
+  const evidenceRefSha256 = sha256(cleanRef(input.evidenceRef, "REVIEW_EVIDENCE_REF"));
+  const root = realpathSync(input.workspaceRoot);
+  const jobDirectory = path.join(root, "artifacts", "content-video", input.jobKey);
+  const packagePath = path.join(jobDirectory, "product-package.json");
+  const packageReceipt = readJson<LocalProductVideoPackageReceipt>(packagePath, "CONTENT_PRODUCT_PACKAGE_RECEIPT_MISSING");
+  if (
+    packageReceipt.kind !== "HRB_LOCAL_PRODUCT_VIDEO_PACKAGE" ||
+    packageReceipt.receiptVersion !== 2 ||
+    packageReceipt.jobKey !== input.jobKey
+  ) fail("CONTENT_PRODUCT_PACKAGE_RECEIPT_CORRUPT");
+  verifyPackageArtifacts(root, packageReceipt);
+  const expectedMode = packageReceipt.executionMode === "SYNTHETIC" ? "SYNTHETIC_LOCAL" : "AUTHORIZED_LOCAL";
+  if (input.reviewMode !== expectedMode) fail("CONTENT_PRODUCT_REVIEW_MODE_MISMATCH");
+
+  const outcome = input.decision === "APPROVE_LOCAL_EXPORT"
+    ? {
+        reviewState: "APPROVED_LOCAL_EXPORT" as const,
+        exportState: "READY_FOR_MANUAL_LOCAL_EXPORT" as const,
+        nextAction: "PREPARE_MANUAL_EXPORT" as const,
+      }
+    : input.decision === "REQUEST_CHANGES"
+      ? {
+          reviewState: "CHANGES_REQUESTED" as const,
+          exportState: "BLOCKED_CHANGES_REQUIRED" as const,
+          nextAction: "REVISE_PACKAGE" as const,
+        }
+      : {
+          reviewState: "REJECTED" as const,
+          exportState: "BLOCKED_REJECTED" as const,
+          nextAction: "START_NEW_AUTHORIZED_PACKAGE" as const,
+        };
+  const stable = {
+    schema: "HRB_LOCAL_PRODUCT_VIDEO_REVIEW_V2" as const,
+    jobKey: input.jobKey,
+    packageRequestSha256: packageReceipt.requestSha256,
+    videoSha256: packageReceipt.video.videoSha256,
+    decision: input.decision,
+    reasonCode: input.reasonCode,
+    reviewMode: input.reviewMode,
+    evidenceRefSha256,
+    reviewedAt,
+    authenticated: false as const,
+    connectionState: "DISCONNECTED_LOCAL_REVIEW" as const,
+    ...outcome,
+    publishState: "NOT_PUBLISHED" as const,
+  };
+  const reviewPath = path.join(jobDirectory, "local-review-decision.json");
+  if (existsSync(reviewPath)) {
+    const existing = readJson<LocalProductVideoReviewDecisionReceipt>(reviewPath, "CONTENT_PRODUCT_REVIEW_RECEIPT_CORRUPT");
+    if (
+      existing.schema !== "HRB_LOCAL_PRODUCT_VIDEO_REVIEW_V2" ||
+      canonicalJson({ ...existing, replayed: false }) !== canonicalJson({ ...stable, replayed: false })
+    ) fail("CONTENT_PRODUCT_REVIEW_DECISION_CONFLICT");
+    return { ...existing, replayed: true };
+  }
+  const receipt: LocalProductVideoReviewDecisionReceipt = { ...stable, replayed: false };
+  atomicWrite(reviewPath, JSON.stringify(receipt, null, 2) + "\n");
+  return receipt;
+}
+
 export function prepareReviewedLocalProductVideoExport(input: {
   workspaceRoot: string;
   jobKey: string;
@@ -395,17 +525,40 @@ export function prepareReviewedLocalProductVideoExport(input: {
 
   const reviewPath = resolveInsideFile(root, input.reviewReceiptPath, "OWNER_REVIEW");
   const reviewBytes = readFileSync(reviewPath);
-  const review = readJson<LocalProductVideoReviewReceipt>(reviewPath, "CONTENT_PRODUCT_OWNER_REVIEW_INVALID");
-  if (
-    review.schema !== "HRB_LOCAL_PRODUCT_VIDEO_REVIEW_V1" ||
-    review.jobKey !== input.jobKey ||
-    review.videoSha256 !== packageReceipt.video.videoSha256 ||
-    review.decision !== "APPROVE_LOCAL_EXPORT" ||
-    !["SYNTHETIC_LOCAL", "AUTHORIZED_LOCAL"].includes(review.reviewMode) ||
-    review.reviewMode !== (packageReceipt.executionMode === "SYNTHETIC" ? "SYNTHETIC_LOCAL" : "AUTHORIZED_LOCAL") ||
-    !SAFE_REF.test(review.evidenceRef) ||
-    !Number.isFinite(Date.parse(review.reviewedAt))
-  ) fail("CONTENT_PRODUCT_OWNER_REVIEW_INVALID");
+  const review = readJson<AnyLocalProductVideoReviewReceipt>(reviewPath, "CONTENT_PRODUCT_OWNER_REVIEW_INVALID");
+  const expectedMode = packageReceipt.executionMode === "SYNTHETIC" ? "SYNTHETIC_LOCAL" : "AUTHORIZED_LOCAL";
+  if (review.schema === "HRB_LOCAL_PRODUCT_VIDEO_REVIEW_V1") {
+    if (
+      review.jobKey !== input.jobKey ||
+      review.videoSha256 !== packageReceipt.video.videoSha256 ||
+      review.decision !== "APPROVE_LOCAL_EXPORT" ||
+      !["SYNTHETIC_LOCAL", "AUTHORIZED_LOCAL"].includes(review.reviewMode) ||
+      review.reviewMode !== expectedMode ||
+      !SAFE_REF.test(review.evidenceRef) ||
+      !Number.isFinite(Date.parse(review.reviewedAt))
+    ) fail("CONTENT_PRODUCT_OWNER_REVIEW_INVALID");
+  } else if (review.schema === "HRB_LOCAL_PRODUCT_VIDEO_REVIEW_V2") {
+    if (
+      review.jobKey !== input.jobKey ||
+      review.packageRequestSha256 !== packageReceipt.requestSha256 ||
+      review.videoSha256 !== packageReceipt.video.videoSha256 ||
+      review.reviewMode !== expectedMode ||
+      !/^[a-f0-9]{64}$/.test(review.evidenceRefSha256) ||
+      !Number.isFinite(Date.parse(review.reviewedAt)) ||
+      review.authenticated !== false ||
+      review.connectionState !== "DISCONNECTED_LOCAL_REVIEW" ||
+      review.publishState !== "NOT_PUBLISHED"
+    ) fail("CONTENT_PRODUCT_OWNER_REVIEW_INVALID");
+    if (
+      review.decision !== "APPROVE_LOCAL_EXPORT" ||
+      review.reasonCode !== "CONTENT_RIGHTS_VERIFIED" ||
+      review.reviewState !== "APPROVED_LOCAL_EXPORT" ||
+      review.exportState !== "READY_FOR_MANUAL_LOCAL_EXPORT" ||
+      review.nextAction !== "PREPARE_MANUAL_EXPORT"
+    ) fail("CONTENT_PRODUCT_OWNER_REVIEW_BLOCKS_EXPORT");
+  } else {
+    fail("CONTENT_PRODUCT_OWNER_REVIEW_INVALID");
+  }
 
   const files = [
     { relativePath: packageReceipt.video.output.relativePath, sha256: packageReceipt.video.videoSha256 },

@@ -7,6 +7,7 @@ import test from "node:test";
 import {
   buildLocalProductVideoPackage,
   prepareReviewedLocalProductVideoExport,
+  recordLocalProductVideoReviewDecision,
 } from "../server/services/contentProductVideoPackage.ts";
 
 function createImage(outputPath, color) {
@@ -280,6 +281,123 @@ test("detects captions and rights-manifest tampering before review export", () =
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  }
+});
+
+test("records a hashed replay-safe local approval decision and exports only the exact reviewed package", () => {
+  const { root, input } = fixture();
+  try {
+    const packageReceipt = buildLocalProductVideoPackage({ ...input, jobKey: "local-review-approved" });
+    const reviewInput = {
+      workspaceRoot: root,
+      jobKey: "local-review-approved",
+      decision: "APPROVE_LOCAL_EXPORT",
+      reasonCode: "CONTENT_RIGHTS_VERIFIED",
+      reviewMode: "SYNTHETIC_LOCAL",
+      evidenceRef: "local-review-evidence-001",
+      reviewedAt: "2026-10-26T04:00:00.000Z",
+    };
+    const review = recordLocalProductVideoReviewDecision(reviewInput);
+    assert.equal(review.replayed, false);
+    assert.equal(review.packageRequestSha256, packageReceipt.requestSha256);
+    assert.equal(review.videoSha256, packageReceipt.video.videoSha256);
+    assert.equal(review.authenticated, false);
+    assert.equal(review.connectionState, "DISCONNECTED_LOCAL_REVIEW");
+    assert.equal(review.exportState, "READY_FOR_MANUAL_LOCAL_EXPORT");
+    assert.equal(review.publishState, "NOT_PUBLISHED");
+    assert.match(review.evidenceRefSha256, /^[a-f0-9]{64}$/);
+    const reviewPath = path.join(root, "artifacts", "content-video", "local-review-approved", "local-review-decision.json");
+    assert.doesNotMatch(readFileSync(reviewPath, "utf8"), /local-review-evidence-001/);
+    assert.equal(recordLocalProductVideoReviewDecision(reviewInput).replayed, true);
+    const manifest = prepareReviewedLocalProductVideoExport({
+      workspaceRoot: root,
+      jobKey: "local-review-approved",
+      reviewReceiptPath: reviewPath,
+    });
+    assert.equal(manifest.exportState, "READY_FOR_MANUAL_LOCAL_EXPORT");
+    assert.equal(manifest.publishState, "NOT_PUBLISHED");
+    assert.equal(manifest.reviewReceipt.mode, "SYNTHETIC_LOCAL");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("keeps requested changes and rejection terminally blocked from export with fixed next actions", () => {
+  for (const [suffix, decision, reasonCode, exportState, nextAction] of [
+    ["changes", "REQUEST_CHANGES", "COPY_CHANGE_REQUIRED", "BLOCKED_CHANGES_REQUIRED", "REVISE_PACKAGE"],
+    ["rejected", "REJECT", "RIGHTS_NOT_AUTHORIZED", "BLOCKED_REJECTED", "START_NEW_AUTHORIZED_PACKAGE"],
+  ]) {
+    const { root, input } = fixture();
+    try {
+      const jobKey = `local-review-${suffix}`;
+      buildLocalProductVideoPackage({ ...input, jobKey });
+      const review = recordLocalProductVideoReviewDecision({
+        workspaceRoot: root,
+        jobKey,
+        decision,
+        reasonCode,
+        reviewMode: "SYNTHETIC_LOCAL",
+        evidenceRef: `local-review-${suffix}-evidence`,
+        reviewedAt: "2026-10-26T04:10:00.000Z",
+      });
+      assert.equal(review.exportState, exportState);
+      assert.equal(review.nextAction, nextAction);
+      assert.equal(review.publishState, "NOT_PUBLISHED");
+      const reviewPath = path.join(root, "artifacts", "content-video", jobKey, "local-review-decision.json");
+      assert.throws(() => prepareReviewedLocalProductVideoExport({
+        workspaceRoot: root,
+        jobKey,
+        reviewReceiptPath: reviewPath,
+      }), /OWNER_REVIEW_BLOCKS_EXPORT/);
+      assert.throws(() => recordLocalProductVideoReviewDecision({
+        workspaceRoot: root,
+        jobKey,
+        decision: "APPROVE_LOCAL_EXPORT",
+        reasonCode: "CONTENT_RIGHTS_VERIFIED",
+        reviewMode: "SYNTHETIC_LOCAL",
+        evidenceRef: `local-review-${suffix}-evidence`,
+        reviewedAt: "2026-10-26T04:10:00.000Z",
+      }), /REVIEW_DECISION_CONFLICT/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test("rejects mismatched review reason, execution mode and tampered saved decision", () => {
+  const { root, input } = fixture();
+  try {
+    buildLocalProductVideoPackage({ ...input, jobKey: "local-review-invalid" });
+    const base = {
+      workspaceRoot: root,
+      jobKey: "local-review-invalid",
+      decision: "APPROVE_LOCAL_EXPORT",
+      reasonCode: "CONTENT_RIGHTS_VERIFIED",
+      reviewMode: "SYNTHETIC_LOCAL",
+      evidenceRef: "local-review-invalid-evidence",
+      reviewedAt: "2026-10-26T04:20:00.000Z",
+    };
+    assert.throws(() => recordLocalProductVideoReviewDecision({
+      ...base,
+      reasonCode: "COPY_CHANGE_REQUIRED",
+    }), /REVIEW_REASON_INVALID/);
+    assert.throws(() => recordLocalProductVideoReviewDecision({
+      ...base,
+      reviewMode: "AUTHORIZED_LOCAL",
+    }), /REVIEW_MODE_MISMATCH/);
+    recordLocalProductVideoReviewDecision(base);
+    const reviewPath = path.join(root, "artifacts", "content-video", "local-review-invalid", "local-review-decision.json");
+    const tampered = JSON.parse(readFileSync(reviewPath, "utf8"));
+    tampered.videoSha256 = "0".repeat(64);
+    writeFileSync(reviewPath, JSON.stringify(tampered, null, 2));
+    assert.throws(() => recordLocalProductVideoReviewDecision(base), /REVIEW_DECISION_CONFLICT/);
+    assert.throws(() => prepareReviewedLocalProductVideoExport({
+      workspaceRoot: root,
+      jobKey: "local-review-invalid",
+      reviewReceiptPath: reviewPath,
+    }), /OWNER_REVIEW_INVALID/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
 

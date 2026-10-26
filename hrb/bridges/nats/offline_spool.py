@@ -6,10 +6,12 @@ import hashlib
 import json
 import os
 import sqlite3
+from ipaddress import ip_address
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable
+from urllib.parse import urlsplit
 
 from sensor_events import normalize_sensor_event, sensor_subject_scope
 
@@ -21,6 +23,35 @@ DEFAULT_RETRY_MAX_SECONDS = 300
 
 class SpoolConflictError(ValueError):
     """The same event id was reused with different bytes or routing."""
+
+
+def validate_disposable_nats_url(value: str) -> str:
+    """Require an explicit numeric loopback NATS endpoint for synthetic replay."""
+    if not isinstance(value, str) or not value or len(value) > 512:
+        raise ValueError("DISPOSABLE_NATS_LOOPBACK_REQUIRED")
+    try:
+        parsed = urlsplit(value)
+        port = parsed.port
+    except ValueError as error:
+        raise ValueError("DISPOSABLE_NATS_LOOPBACK_REQUIRED") from error
+    if (
+        parsed.scheme != "nats"
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.path not in ("", "/")
+        or parsed.query
+        or parsed.fragment
+        or parsed.hostname is None
+        or port is None
+    ):
+        raise ValueError("DISPOSABLE_NATS_LOOPBACK_REQUIRED")
+    try:
+        address = ip_address(parsed.hostname)
+    except ValueError as error:
+        raise ValueError("DISPOSABLE_NATS_LOOPBACK_REQUIRED") from error
+    if not address.is_loopback:
+        raise ValueError("DISPOSABLE_NATS_LOOPBACK_REQUIRED")
+    return value
 
 
 @dataclass(frozen=True)

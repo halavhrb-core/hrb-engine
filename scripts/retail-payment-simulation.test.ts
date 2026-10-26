@@ -123,6 +123,15 @@ test("recent-attempt operational readback is tenant and terminal scoped and reda
   assert.doesNotMatch(listBlock.split("const summary")[0], /request_sha256|idempotency_key/);
 });
 
+test("payment readback carries the fixed execution-truth dictionary without promoting simulation", () => {
+  const source = readFileSync(new URL("../server/services/retailPaymentSimulationStore.ts", import.meta.url), "utf8");
+  assert.match(source, /buildExecutionTruth/);
+  assert.match(source, /commandRef: "retailPaymentSimulation\.readback"/);
+  assert.match(source, /commandRef: "retailPaymentSimulation\.listRecent"/);
+  assert.match(source, /simulation: true/);
+  assert.doesNotMatch(source, /publication:\s*\{/);
+});
+
 test("PostgreSQL store serializes same-key starts and order completion", () => {
   const source = readFileSync(new URL("../server/services/retailPaymentSimulationStore.ts", import.meta.url), "utf8");
   assert.match(source, /pg_advisory_xact_lock/);

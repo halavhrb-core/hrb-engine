@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { getDb } from "../db";
+import { buildExecutionTruth } from "../../shared/execution-truth";
 import {
   assertPaymentSimulationIdentity,
   assertPaymentSimulationReceiptAllowed,
@@ -263,7 +264,16 @@ export async function getPaymentSimulationReadback(input: { tenantId: string; pa
     WHERE tenant_id=${input.tenantId} AND payment_attempt_id=${input.paymentAttemptId}::uuid
     ORDER BY created_at,event_id
   `)).rows;
-  return { attempt, receipt, events, mode: "SIMULATION" as const, collected: false as const };
+  const receiptRef = receipt?.receipt_id ?? (events.at(-1) as { event_id?: string } | undefined)?.event_id ?? null;
+  return {
+    attempt, receipt, events, mode: "SIMULATION" as const, collected: false as const,
+    truth: buildExecutionTruth({
+      commandRef: "retailPaymentSimulation.readback",
+      attempted: true,
+      receiptRef,
+      simulation: true,
+    }),
+  };
 }
 
 export async function listRecentPaymentSimulationAttempts(input: {
@@ -325,5 +335,10 @@ export async function listRecentPaymentSimulationAttempts(input: {
     mode: "SIMULATION" as const,
     collected: false as const,
     redacted: true as const,
+    truth: buildExecutionTruth({
+      commandRef: "retailPaymentSimulation.listRecent",
+      attempted: page.length > 0,
+      simulation: true,
+    }),
   };
 }

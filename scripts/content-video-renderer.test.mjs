@@ -50,6 +50,7 @@ test("renders a playable local Arabic-caption MP4 and proves idempotent replay",
     const input = {
       workspaceRoot: root,
       jobKey: "synthetic-product-ar-001",
+      executionMode: "SYNTHETIC",
       secondsPerScene: 2,
       scenes: [
         { imagePath: first, caption: "منتج موثوق لعملك اليومي" },
@@ -59,6 +60,11 @@ test("renders a playable local Arabic-caption MP4 and proves idempotent replay",
     const firstReceipt = renderLocalContentVideo(input);
     assert.equal(firstReceipt.replayed, false);
     assert.equal(firstReceipt.publishState, "NOT_PUBLISHED");
+    assert.equal(firstReceipt.truth.stages.attempt.verified, true);
+    assert.equal(firstReceipt.truth.stages.receipt.verified, true);
+    assert.equal(firstReceipt.truth.stages.simulation.verified, true);
+    assert.equal(firstReceipt.truth.stages.connected.verified, false);
+    assert.equal(firstReceipt.truth.stages.published.verified, false);
     assert.equal(firstReceipt.output.container, "mp4");
     assert.equal(firstReceipt.output.video.codec, "h264");
     assert.equal(firstReceipt.output.video.width, 720);
@@ -133,12 +139,15 @@ test("normalizes authorized local narration and binds it to the receipt and offl
     const input = {
       workspaceRoot: root,
       jobKey: "authorized-narration-ar-001",
+      executionMode: "AUTHORIZED_LOCAL",
       secondsPerScene: 3,
       narrationPath: narration,
       scenes: [{ imagePath: image, caption: "تعليق صوتي محلي للمراجعة" }],
     };
     const receipt = renderLocalContentVideo(input);
     assert.equal(receipt.output.audio.source, "authorized-local");
+    assert.equal(receipt.truth.stages.simulation.verified, false);
+    assert.equal(receipt.truth.stages.receipt.verified, true);
     assert.equal(receipt.output.audio.codec, "aac");
     assert.equal(receipt.output.audio.sampleRate, 48000);
     assert.equal(receipt.output.audio.sourceRelativePath, "authorized-assets/narration.wav");
@@ -191,6 +200,7 @@ test("fails closed when a saved offline review artifact is changed", () => {
     const input = {
       workspaceRoot: root,
       jobKey: "tamper-check-001",
+      executionMode: "SYNTHETIC",
       secondsPerScene: 1,
       scenes: [{ imagePath: image, caption: "إيصال المراجعة محمي" }],
     };

@@ -143,6 +143,15 @@ test("recent guidance list is actor scoped, stable and redacted", () => {
   assert.doesNotMatch(block.split("const attempts")[0], /idempotency_key|request_sha256|tenant_id,actor_open_id/);
 });
 
+test("guidance readback carries the fixed execution-truth dictionary without promoting simulation", () => {
+  const store = readFileSync(new URL("../server/services/sectorGuidanceStore.ts", import.meta.url), "utf8");
+  assert.match(store, /buildExecutionTruth/);
+  assert.match(store, /commandRef: "sectorTemplateSetup\.guidance\.readback"/);
+  assert.match(store, /commandRef: "sectorTemplateSetup\.guidance\.recent"/);
+  assert.match(store, /simulation: true/);
+  assert.doesNotMatch(store, /publication:\s*\{/);
+});
+
 test("store provides replay-safe tenant and actor scoped persistence", () => {
   const store = readFileSync(new URL("../server/services/sectorGuidanceStore.ts", import.meta.url), "utf8");
   assert.match(store, /pg_advisory_xact_lock/);

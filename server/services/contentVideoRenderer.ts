@@ -11,11 +11,12 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { buildExecutionTruth } from "../../shared/execution-truth.ts";
 
 const JOB_KEY = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const ALLOWED_IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 const ALLOWED_AUDIO_EXTENSIONS = new Set([".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg"]);
-const RECEIPT_VERSION = 2;
+const RECEIPT_VERSION = 3;
 
 export type ContentVideoScene = {
   imagePath: string;
@@ -25,6 +26,7 @@ export type ContentVideoScene = {
 export type ContentVideoRenderInput = {
   workspaceRoot: string;
   jobKey: string;
+  executionMode: "SYNTHETIC" | "AUTHORIZED_LOCAL";
   scenes: ContentVideoScene[];
   secondsPerScene?: number;
   narrationPath?: string;
@@ -40,6 +42,8 @@ export type ContentVideoReceipt = {
   videoSha256: string;
   replayed: boolean;
   publishState: "NOT_PUBLISHED";
+  executionMode: "SYNTHETIC" | "AUTHORIZED_LOCAL";
+  truth: ReturnType<typeof buildExecutionTruth>;
   output: {
     relativePath: string;
     bytes: number;
@@ -253,6 +257,9 @@ export function renderLocalContentVideo(input: ContentVideoRenderInput): Content
     fail("CONTENT_VIDEO_SCENE_DURATION_INVALID");
   }
   if (secondsPerScene * input.scenes.length > 60) fail("CONTENT_VIDEO_TOTAL_DURATION_INVALID");
+  if (!(["SYNTHETIC", "AUTHORIZED_LOCAL"] as const).includes(input.executionMode)) {
+    fail("CONTENT_VIDEO_EXECUTION_MODE_INVALID");
+  }
 
   const workspaceRoot = realpathSync(input.workspaceRoot);
   const ffmpegPath = input.ffmpegPath ?? "ffmpeg";
@@ -291,7 +298,8 @@ export function renderLocalContentVideo(input: ContentVideoRenderInput): Content
 
   const requestSha256 = sha256Bytes(
     canonicalJson({
-      contract: "HRB_CONTENT_VIDEO_RENDER_V2",
+      contract: "HRB_CONTENT_VIDEO_RENDER_V3",
+      executionMode: input.executionMode,
       height: 1280,
       scenes: normalizedScenes.map(scene => ({
         caption: scene.caption,
@@ -457,6 +465,13 @@ export function renderLocalContentVideo(input: ContentVideoRenderInput): Content
       videoSha256,
       replayed: false,
       publishState: "NOT_PUBLISHED",
+      executionMode: input.executionMode,
+      truth: buildExecutionTruth({
+        commandRef: "VIDEO_COMPOSE",
+        attempted: true,
+        receiptRef: `local-video:${input.jobKey}:${requestSha256}`,
+        simulation: input.executionMode === "SYNTHETIC",
+      }),
       output: {
         relativePath: path.relative(workspaceRoot, videoPath).split(path.sep).join("/"),
         bytes: statSync(temporaryVideoPath).size,

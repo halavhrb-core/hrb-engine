@@ -35,14 +35,15 @@
     "asset:inventory": "node scripts/collect-asset-inventory.mjs",
     "test:asset-inventory": "node --test scripts/collect-asset-inventory.test.mjs scripts/sbom-license-evidence.test.mjs",
     "test:content-jobs": "tsx --test scripts/content-production.test.ts scripts/content-job-state.test.ts && node --test scripts/content-job-persistence.test.mjs",
-    "test:content-video-renderer": "tsx --test scripts/content-video-renderer.test.mjs",
+    "test:content-video-renderer": "tsx --test scripts/execution-truth.test.ts scripts/content-video-renderer.test.mjs",
     "test:content-jobs:postgresql": "node -e \"if (!process.env.DATABASE_URL) throw new Error('CONTENT_JOB_DATABASE_URL_REQUIRED')\" && vitest run server/services/contentJobStore.integration.test.ts",
     "test:payment-simulation": "tsx --test scripts/retail-payment-simulation.test.ts && node --test scripts/retail-payment-simulation-persistence.test.mjs",
     "test:payment-simulation:postgresql": "node -e \"if (!process.env.DATABASE_URL) throw new Error('PAYMENT_SIMULATION_DATABASE_URL_REQUIRED')\" && vitest run server/services/retailPaymentSimulationStore.integration.test.ts",
     "test:sector-guidance": "tsx --test scripts/sector-guidance.test.ts && node --test scripts/sector-guidance-persistence.test.mjs",
     "test:sector-guidance:postgresql": "node -e \"if (!process.env.DATABASE_URL) throw new Error('SECTOR_GUIDANCE_DATABASE_URL_REQUIRED')\" && vitest run server/services/sectorGuidanceStore.integration.test.ts",
     "test:session-rotation": "node --experimental-strip-types --test scripts/session-rotation-policy.test.mjs",
-    "test:session-management": "node --experimental-strip-types --test scripts/session-management-policy.test.mjs"
+    "test:session-management": "node --experimental-strip-types --test scripts/session-management-policy.test.mjs",
+    "test:execution-truth": "tsx --test scripts/execution-truth.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",

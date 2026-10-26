@@ -11,6 +11,7 @@ import {
   type GuidanceAttemptFilter,
 } from "../../shared/sector-guidance";
 import { getDb } from "../db";
+import { buildExecutionTruth } from "../../shared/execution-truth";
 
 type AttemptState = "STARTED" | "COMPLETED" | "ABANDONED";
 
@@ -57,6 +58,7 @@ function requestHash(input: {
 }
 
 function readback(attempt: AttemptRow, events: unknown[]) {
+  const receiptRef = (events.at(-1) as { event_id?: string } | undefined)?.event_id ?? null;
   return {
     attempt,
     guidance: sectorGuidance(attempt.guidance_id),
@@ -68,6 +70,12 @@ function readback(attempt: AttemptRow, events: unknown[]) {
       resumeCount: Number(attempt.resume_count),
     }),
     events,
+    truth: buildExecutionTruth({
+      commandRef: "sectorTemplateSetup.guidance.readback",
+      attempted: true,
+      receiptRef,
+      simulation: true,
+    }),
   };
 }
 
@@ -321,5 +329,10 @@ export async function listRecentSectorGuidanceAttempts(input: {
       ? { snapshotAt, beforeUpdatedAt: new Date(tail.updated_at).toISOString(), beforeAttemptId: tail.attempt_id }
       : null,
     redacted: true as const,
+    truth: buildExecutionTruth({
+      commandRef: "sectorTemplateSetup.guidance.recent",
+      attempted: page.length > 0,
+      simulation: true,
+    }),
   };
 }

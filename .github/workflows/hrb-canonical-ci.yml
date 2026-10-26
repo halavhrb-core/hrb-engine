@@ -39,6 +39,7 @@ jobs:
           node --test scripts/verify-onboarding-acceptance-manifest.test.mjs
           node --test scripts/run-onboarding-acceptance.test.mjs
           node --test scripts/verify-onboarding-acceptance-receipt.test.mjs
+          node --test scripts/actions-startup-truth.test.mjs
       - name: Validate every workflow definition
         run: |
           node scripts/verify-workflow-startup.mjs
@@ -335,4 +336,5 @@ jobs:
             artifacts/pnpm-audit.json
           if-no-files-found: warn
           retention-days: 90
+
 

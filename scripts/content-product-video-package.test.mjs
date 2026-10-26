@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -10,6 +11,10 @@ import {
   prepareReviewedLocalProductVideoExport,
   recordLocalProductVideoReviewDecision,
 } from "../server/services/contentProductVideoPackage.ts";
+import {
+  buildServerLocalExportReviewPayload,
+  toServerLocalExportReviewReceipt,
+} from "../shared/content-local-export-review.ts";
 
 function createImage(outputPath, color) {
   execFileSync("ffmpeg", [
@@ -318,6 +323,8 @@ test("records a hashed replay-safe local approval decision and exports only the 
     assert.equal(manifest.exportState, "READY_FOR_MANUAL_LOCAL_EXPORT");
     assert.equal(manifest.publishState, "NOT_PUBLISHED");
     assert.equal(manifest.reviewReceipt.mode, "SYNTHETIC_LOCAL");
+    assert.equal(manifest.reviewReceipt.authenticated, false);
+    assert.equal(Object.hasOwn(manifest.reviewReceipt, "serverReceipt"), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -422,6 +429,8 @@ test("atomically materializes the exact approved files into a playable local exp
     assert.equal(receipt.files.length, 7);
     assert.equal(receipt.exportState, "MATERIALIZED_LOCAL_EXPORT");
     assert.equal(receipt.publishState, "NOT_PUBLISHED");
+    assert.equal(receipt.authenticated, false);
+    assert.equal(Object.hasOwn(receipt, "serverReviewReceiptSha256"), false);
     assert.equal(new Set(receipt.files.map(file => file.fileName)).size, 7);
     assert.ok(receipt.files.every(file => file.bytes > 0 && /^[a-f0-9]{64}$/.test(file.sha256)));
     const bundleDirectory = path.join(root, receipt.directoryRelativePath);
@@ -510,6 +519,135 @@ test("refuses a pre-existing partial export directory instead of overwriting it"
     }), /EXPORT_BUNDLE_PARTIAL/);
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+
+test("requires and consumes the exact server-recorded owner receipt for authorized local export", () => {
+  const { root, input } = fixture();
+  try {
+    const jobKey = "authorized-server-reviewed-export";
+    const packageReceipt = buildLocalProductVideoPackage({
+      ...input,
+      jobKey,
+      executionMode: "AUTHORIZED_LOCAL",
+    });
+    recordLocalProductVideoReviewDecision({
+      workspaceRoot: root,
+      jobKey,
+      decision: "APPROVE_LOCAL_EXPORT",
+      reasonCode: "CONTENT_RIGHTS_VERIFIED",
+      reviewMode: "AUTHORIZED_LOCAL",
+      evidenceRef: "authorized-owner-local-review",
+      reviewedAt: "2026-10-26T10:30:00.000Z",
+    });
+    const localReviewPath = path.join(
+      root, "artifacts", "content-video", jobKey, "local-review-decision.json",
+    );
+    assert.throws(() => prepareReviewedLocalProductVideoExport({
+      workspaceRoot: root,
+      jobKey,
+      reviewReceiptPath: localReviewPath,
+    }), /SERVER_REVIEW_REQUIRED/);
+
+    const localReviewSha256 = createHash("sha256")
+      .update(readFileSync(localReviewPath))
+      .digest("hex");
+    const serverPayload = buildServerLocalExportReviewPayload({
+      actorId: "705",
+      packageRequestSha256: packageReceipt.requestSha256,
+      videoSha256: packageReceipt.video.videoSha256,
+      localReviewReceiptSha256: localReviewSha256,
+      decision: "APPROVE_LOCAL_EXPORT",
+      reasonCode: "CONTENT_RIGHTS_VERIFIED",
+    });
+    const serverReceipt = toServerLocalExportReviewReceipt(
+      serverPayload, 77, "2026-10-26T10:31:00.000Z", false,
+    );
+    const serverReceiptPath = path.join(
+      root, "artifacts", "content-video", jobKey, "server-review-receipt.json",
+    );
+    writeFileSync(serverReceiptPath, JSON.stringify(serverReceipt, null, 2) + "\n");
+
+    const manifest = prepareReviewedLocalProductVideoExport({
+      workspaceRoot: root,
+      jobKey,
+      reviewReceiptPath: localReviewPath,
+      serverReviewReceiptPath: serverReceiptPath,
+    });
+    assert.equal(manifest.reviewReceipt.authenticated, true);
+    assert.equal(manifest.reviewReceipt.serverReceipt.eventId, "77");
+    assert.match(manifest.reviewReceipt.serverReceipt.sha256, /^[a-f0-9]{64}$/);
+    assert.equal(manifest.publishState, "NOT_PUBLISHED");
+
+    const bundle = materializeReviewedLocalProductVideoExport({
+      workspaceRoot: root,
+      jobKey,
+      reviewReceiptPath: localReviewPath,
+      serverReviewReceiptPath: serverReceiptPath,
+    });
+    assert.equal(bundle.authenticated, true);
+    assert.equal(
+      bundle.serverReviewReceiptSha256,
+      manifest.reviewReceipt.serverReceipt.sha256,
+    );
+    assert.equal(bundle.publishState, "NOT_PUBLISHED");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("fails closed on a changed local receipt hash or blocked server decision", () => {
+  for (const scenario of ["hash-mismatch", "changes-requested"]) {
+    const { root, input } = fixture();
+    try {
+      const jobKey = `authorized-server-${scenario}`;
+      const packageReceipt = buildLocalProductVideoPackage({
+        ...input,
+        jobKey,
+        executionMode: "AUTHORIZED_LOCAL",
+      });
+      recordLocalProductVideoReviewDecision({
+        workspaceRoot: root,
+        jobKey,
+        decision: "APPROVE_LOCAL_EXPORT",
+        reasonCode: "CONTENT_RIGHTS_VERIFIED",
+        reviewMode: "AUTHORIZED_LOCAL",
+        evidenceRef: `authorized-${scenario}`,
+        reviewedAt: "2026-10-26T10:40:00.000Z",
+      });
+      const localReviewPath = path.join(
+        root, "artifacts", "content-video", jobKey, "local-review-decision.json",
+      );
+      const localHash = createHash("sha256")
+        .update(readFileSync(localReviewPath))
+        .digest("hex");
+      const blocked = scenario === "changes-requested";
+      const payload = buildServerLocalExportReviewPayload({
+        actorId: "705",
+        packageRequestSha256: packageReceipt.requestSha256,
+        videoSha256: packageReceipt.video.videoSha256,
+        localReviewReceiptSha256: blocked ? localHash : "f".repeat(64),
+        decision: blocked ? "REQUEST_CHANGES" : "APPROVE_LOCAL_EXPORT",
+        reasonCode: blocked ? "COPY_CHANGE_REQUIRED" : "CONTENT_RIGHTS_VERIFIED",
+      });
+      const serverReceiptPath = path.join(
+        root, "artifacts", "content-video", jobKey, "server-review-receipt.json",
+      );
+      writeFileSync(serverReceiptPath, JSON.stringify(
+        toServerLocalExportReviewReceipt(payload, 78, "2026-10-26T10:41:00.000Z", false),
+        null,
+        2,
+      ) + "\n");
+      assert.throws(() => prepareReviewedLocalProductVideoExport({
+        workspaceRoot: root,
+        jobKey,
+        reviewReceiptPath: localReviewPath,
+        serverReviewReceiptPath: serverReceiptPath,
+      }), /SERVER_REVIEW_INVALID/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   }
 });
 

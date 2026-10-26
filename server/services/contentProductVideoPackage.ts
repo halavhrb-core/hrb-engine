@@ -17,6 +17,7 @@ import {
   assertLocalProductVideoReviewDecision,
   type LocalProductVideoReviewDecision,
   type LocalProductVideoReviewReason,
+  type ServerLocalExportReviewReceipt,
 } from "../../shared/content-local-export-review.ts";
 export type { LocalProductVideoReviewDecision, LocalProductVideoReviewReason } from "../../shared/content-local-export-review.ts";
 
@@ -119,7 +120,20 @@ export type LocalProductVideoExportManifest = {
   productRef: string;
   videoSha256: string;
   packageRequestSha256: string;
-  reviewReceipt: { relativePath: string; sha256: string; mode: AnyLocalProductVideoReviewReceipt["reviewMode"] };
+  reviewReceipt: {
+    relativePath: string;
+    sha256: string;
+    mode: AnyLocalProductVideoReviewReceipt["reviewMode"];
+    authenticated: boolean;
+    serverReceipt?: {
+      relativePath: string;
+      sha256: string;
+      eventId: string;
+      actorBindingSha256: string;
+      decisionBindingSha256: string;
+      recordedAt: string;
+    };
+  };
   files: Array<{ relativePath: string; sha256: string }>;
   exportState: "READY_FOR_MANUAL_LOCAL_EXPORT";
   publishState: "NOT_PUBLISHED";
@@ -135,6 +149,8 @@ export type LocalProductVideoExportBundleReceipt = {
   packageRequestSha256: string;
   videoSha256: string;
   reviewReceiptSha256: string;
+  authenticated: boolean;
+  serverReviewReceiptSha256?: string;
   directoryRelativePath: string;
   index: { relativePath: string; sha256: string };
   files: Array<{
@@ -505,10 +521,67 @@ export function recordLocalProductVideoReviewDecision(input: {
   return receipt;
 }
 
+
+function bindServerLocalExportReview(input: {
+  root: string;
+  packageReceipt: LocalProductVideoPackageReceipt;
+  review: AnyLocalProductVideoReviewReceipt;
+  reviewBytes: Buffer;
+  serverReviewReceiptPath?: string;
+}): {
+  relativePath: string;
+  sha256: string;
+  receipt: ServerLocalExportReviewReceipt;
+} | null {
+  const expectedMode = input.packageReceipt.executionMode === "SYNTHETIC"
+    ? "SYNTHETIC_LOCAL"
+    : "AUTHORIZED_LOCAL";
+  if (!input.serverReviewReceiptPath) {
+    if (expectedMode === "AUTHORIZED_LOCAL") fail("CONTENT_PRODUCT_SERVER_REVIEW_REQUIRED");
+    return null;
+  }
+  if (input.review.schema !== "HRB_LOCAL_PRODUCT_VIDEO_REVIEW_V2") {
+    fail("CONTENT_PRODUCT_SERVER_REVIEW_LOCAL_RECEIPT_INVALID");
+  }
+  const serverPath = resolveInsideFile(input.root, input.serverReviewReceiptPath, "SERVER_REVIEW");
+  const serverBytes = readFileSync(serverPath);
+  const receipt = readJson<ServerLocalExportReviewReceipt>(
+    serverPath,
+    "CONTENT_PRODUCT_SERVER_REVIEW_INVALID",
+  );
+  if (
+    receipt.schema !== "HRB_SERVER_LOCAL_EXPORT_REVIEW_RECEIPT_V1" ||
+    !/^[1-9]\d*$/.test(receipt.eventId) ||
+    !/^[a-f0-9]{64}$/.test(receipt.actorBindingSha256) ||
+    !/^[a-f0-9]{64}$/.test(receipt.decisionBindingSha256) ||
+    receipt.packageRequestSha256 !== input.packageReceipt.requestSha256 ||
+    receipt.videoSha256 !== input.packageReceipt.video.videoSha256 ||
+    receipt.localReviewReceiptSha256 !== sha256(input.reviewBytes) ||
+    receipt.decision !== "APPROVE_LOCAL_EXPORT" ||
+    receipt.reasonCode !== "CONTENT_RIGHTS_VERIFIED" ||
+    receipt.authenticated !== true ||
+    receipt.connectionState !== "SERVER_RECORDED_LOCAL_REVIEW" ||
+    receipt.reviewState !== "APPROVED_LOCAL_EXPORT" ||
+    receipt.exportState !== "READY_FOR_MANUAL_LOCAL_EXPORT" ||
+    receipt.nextAction !== "PREPARE_MANUAL_EXPORT" ||
+    receipt.publishState !== "NOT_PUBLISHED" ||
+    !Number.isFinite(Date.parse(receipt.recordedAt)) ||
+    Date.parse(receipt.recordedAt) < Date.parse(input.review.reviewedAt)
+  ) {
+    fail("CONTENT_PRODUCT_SERVER_REVIEW_INVALID");
+  }
+  return {
+    relativePath: relative(input.root, serverPath),
+    sha256: sha256(serverBytes),
+    receipt,
+  };
+}
+
 export function prepareReviewedLocalProductVideoExport(input: {
   workspaceRoot: string;
   jobKey: string;
   reviewReceiptPath: string;
+  serverReviewReceiptPath?: string;
 }): LocalProductVideoExportManifest {
   if (!JOB_KEY.test(input.jobKey)) fail("CONTENT_PRODUCT_JOB_KEY_INVALID");
   const root = realpathSync(input.workspaceRoot);
@@ -560,6 +633,14 @@ export function prepareReviewedLocalProductVideoExport(input: {
     fail("CONTENT_PRODUCT_OWNER_REVIEW_INVALID");
   }
 
+  const serverReview = bindServerLocalExportReview({
+    root,
+    packageReceipt,
+    review,
+    reviewBytes,
+    serverReviewReceiptPath: input.serverReviewReceiptPath,
+  });
+
   const files = [
     { relativePath: packageReceipt.video.output.relativePath, sha256: packageReceipt.video.videoSha256 },
     { relativePath: packageReceipt.video.review.previewRelativePath, sha256: packageReceipt.video.review.previewSha256 },
@@ -582,7 +663,22 @@ export function prepareReviewedLocalProductVideoExport(input: {
     productRef: packageReceipt.productRef,
     videoSha256: packageReceipt.video.videoSha256,
     packageRequestSha256: packageReceipt.requestSha256,
-    reviewReceipt: { relativePath: relative(root, reviewPath), sha256: sha256(reviewBytes), mode: review.reviewMode },
+    reviewReceipt: {
+      relativePath: relative(root, reviewPath),
+      sha256: sha256(reviewBytes),
+      mode: review.reviewMode,
+      authenticated: Boolean(serverReview),
+      ...(serverReview ? {
+        serverReceipt: {
+          relativePath: serverReview.relativePath,
+          sha256: serverReview.sha256,
+          eventId: serverReview.receipt.eventId,
+          actorBindingSha256: serverReview.receipt.actorBindingSha256,
+          decisionBindingSha256: serverReview.receipt.decisionBindingSha256,
+          recordedAt: serverReview.receipt.recordedAt,
+        },
+      } : {}),
+    },
     files,
     exportState: "READY_FOR_MANUAL_LOCAL_EXPORT" as const,
     publishState: "NOT_PUBLISHED" as const,
@@ -609,6 +705,7 @@ export function materializeReviewedLocalProductVideoExport(input: {
   workspaceRoot: string;
   jobKey: string;
   reviewReceiptPath: string;
+  serverReviewReceiptPath?: string;
 }): LocalProductVideoExportBundleReceipt {
   if (!JOB_KEY.test(input.jobKey)) fail("CONTENT_PRODUCT_JOB_KEY_INVALID");
   const root = realpathSync(input.workspaceRoot);
@@ -685,6 +782,10 @@ export function materializeReviewedLocalProductVideoExport(input: {
     packageRequestSha256: packageReceipt.requestSha256,
     videoSha256: packageReceipt.video.videoSha256,
     reviewReceiptSha256: exportManifest.reviewReceipt.sha256,
+    authenticated: exportManifest.reviewReceipt.authenticated,
+    ...(exportManifest.reviewReceipt.serverReceipt
+      ? { serverReviewReceiptSha256: exportManifest.reviewReceipt.serverReceipt.sha256 }
+      : {}),
     files,
     exportState: "MATERIALIZED_LOCAL_EXPORT",
     publishState: "NOT_PUBLISHED",
@@ -698,6 +799,10 @@ export function materializeReviewedLocalProductVideoExport(input: {
     packageRequestSha256: packageReceipt.requestSha256,
     videoSha256: packageReceipt.video.videoSha256,
     reviewReceiptSha256: exportManifest.reviewReceipt.sha256,
+    authenticated: exportManifest.reviewReceipt.authenticated,
+    ...(exportManifest.reviewReceipt.serverReceipt
+      ? { serverReviewReceiptSha256: exportManifest.reviewReceipt.serverReceipt.sha256 }
+      : {}),
     directoryRelativePath,
     index: { relativePath: relative(root, indexPath), sha256: sha256(indexText) },
     files,

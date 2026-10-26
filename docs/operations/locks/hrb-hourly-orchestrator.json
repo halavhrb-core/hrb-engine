@@ -1,12 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261026T1003+03",
   "task_id": "HRB-24-TASK-20261026-T20-R6",
   "purpose": "Resume task 20 connector gateway credential-scope acceptance integrity",
-  "expected_head": "f799e093acde4ef5d43be990b5a0599cf6186470",
+  "expected_head": "427571383b388daa3b08c2592f3fa7c102383fda",
   "acquired_at": "2026-10-26T10:06:00+03:00",
-  "released_at": null,
+  "released_at": "2026-10-26T10:12:00+03:00",
   "expires_at": "2026-10-26T13:00:00+03:00",
-  "result": "IN_PROGRESS"
+  "result": "PASS_CODE_CONNECTOR_SECRET_REFERENCE_SCOPE_FAIL_CLOSED_PROVIDER_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "final_head": "9d8e55e2e645df5147e40e966c2779e8785bc891"
 }

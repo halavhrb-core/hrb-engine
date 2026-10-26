@@ -27,6 +27,8 @@ AI_DENIED_ACTIONS = {
 GITHUB_BLOB_PATH_PREFIX = (
     "/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/"
 )
+GITHUB_REPOSITORY_PATH_PREFIX = "/halavhrb-core/hrb-engine/"
+APPROVED_COMPONENT_HOSTS = {"github.com", "hrb.it.com"}
 
 
 class WorkspaceError(ValueError):
@@ -35,6 +37,30 @@ class WorkspaceError(ValueError):
 
 def _canonical(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _validate_component_link(link):
+    if not isinstance(link, str):
+        raise WorkspaceError("UNAPPROVED_COMPONENT_LINK")
+    try:
+        parsed = urllib.parse.urlsplit(link)
+        port = parsed.port
+    except ValueError as error:
+        raise WorkspaceError("UNAPPROVED_COMPONENT_LINK") from error
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname not in APPROVED_COMPONENT_HOSTS
+        or parsed.username is not None
+        or parsed.password is not None
+        or port is not None
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise WorkspaceError("UNAPPROVED_COMPONENT_LINK")
+    if parsed.hostname == "github.com" and not parsed.path.startswith(
+        GITHUB_REPOSITORY_PATH_PREFIX
+    ):
+        raise WorkspaceError("UNAPPROVED_COMPONENT_LINK")
 
 
 def validate_workspace(workspace, agent_registry):
@@ -61,11 +87,7 @@ def validate_workspace(workspace, agent_registry):
         if item.get("status") not in {"LINKED", "BLOCKED"}:
             raise WorkspaceError("INVALID_COMPONENT_STATUS")
         link = item.get("link", "")
-        if not isinstance(link, str) or not (
-            link.startswith("https://github.com/halavhrb-core/hrb-engine/")
-            or link.startswith("https://hrb.it.com")
-        ):
-            raise WorkspaceError("UNAPPROVED_COMPONENT_LINK")
+        _validate_component_link(link)
         if any(key in item for key in ("secret", "token", "password", "credential")):
             raise WorkspaceError("INLINE_SECRET_DENIED")
 

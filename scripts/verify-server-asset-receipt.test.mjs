@@ -5,19 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { validateServerAssetReceipt } from "./verify-server-asset-receipt.mjs";
+import { runtimeSnapshotSha256, validateServerAssetReceipt } from "./verify-server-asset-receipt.mjs";
 
 const NOW = Date.parse("2026-10-17T20:10:00.000Z");
 const SHA = "a".repeat(40);
 const HOST_ID = "c".repeat(64);
 const LOCK_ID = "b".repeat(64);
-const OPTIONS = {
-  nowMs: NOW,
-  expectedCandidateSha: SHA,
-  expectedHostIdSha256: HOST_ID,
-  expectedLockfileSha256: LOCK_ID,
-};
-
 function fixture() {
   const inventory = {
     schemaVersion: 1,
@@ -82,6 +75,15 @@ function fixture() {
   return { inventory, sbom };
 }
 
+const RUNTIME_ID = runtimeSnapshotSha256(fixture().inventory.runtime);
+const OPTIONS = {
+  nowMs: NOW,
+  expectedCandidateSha: SHA,
+  expectedHostIdSha256: HOST_ID,
+  expectedLockfileSha256: LOCK_ID,
+  expectedRuntimeSha256: RUNTIME_ID,
+};
+
 test("accepts a fresh exact-commit expected-host full runtime receipt", () => {
   const { inventory, sbom } = fixture();
   assert.deepEqual(validateServerAssetReceipt(inventory, sbom, OPTIONS), {
@@ -90,6 +92,7 @@ test("accepts a fresh exact-commit expected-host full runtime receipt", () => {
     observedAt: "2026-10-17T20:09:00.000Z",
     hostIdSha256: HOST_ID,
     lockfileSha256: LOCK_ID,
+    runtimeSha256: RUNTIME_ID,
     logicalCpu: 8,
     memoryBytes: 16_000,
     diskCount: 1,
@@ -100,7 +103,7 @@ test("accepts a fresh exact-commit expected-host full runtime receipt", () => {
   });
 });
 
-test("CLI fails closed unless both independent bindings match", () => {
+test("CLI fails closed unless every independent binding matches", () => {
   const root = mkdtempSync(join(tmpdir(), "hrb-asset-receipt-"));
   const inventoryPath = join(root, "inventory.json");
   const sbomPath = join(root, "sbom.json");
@@ -111,22 +114,26 @@ test("CLI fails closed unless both independent bindings match", () => {
   sbom.creationInfo.created = observedAt;
   writeFileSync(inventoryPath, JSON.stringify(inventory));
   writeFileSync(sbomPath, JSON.stringify(sbom));
+  const runtimeId = runtimeSnapshotSha256(inventory.runtime);
   const script = fileURLToPath(new URL("./verify-server-asset-receipt.mjs", import.meta.url));
-  const run = (candidate, host, lock) => {
+  const run = (candidate, host, lock, runtime) => {
     const env = { ...process.env };
     delete env.EXPECTED_CANDIDATE_SHA;
     delete env.EXPECTED_HOST_ID_SHA256;
     delete env.EXPECTED_LOCKFILE_SHA256;
+    delete env.EXPECTED_RUNTIME_SHA256;
     if (candidate !== undefined) env.EXPECTED_CANDIDATE_SHA = candidate;
     if (host !== undefined) env.EXPECTED_HOST_ID_SHA256 = host;
     if (lock !== undefined) env.EXPECTED_LOCKFILE_SHA256 = lock;
+    if (runtime !== undefined) env.EXPECTED_RUNTIME_SHA256 = runtime;
     return spawnSync(process.execPath, [script, inventoryPath, sbomPath], { encoding: "utf8", env });
   };
-  assert.equal(run(undefined, undefined, undefined).status, 1);
-  assert.equal(run("d".repeat(40), HOST_ID, LOCK_ID).status, 1);
-  assert.equal(run(SHA, "e".repeat(64), LOCK_ID).status, 1);
-  assert.equal(run(SHA, HOST_ID, "f".repeat(64)).status, 1);
-  assert.equal(run(SHA, HOST_ID, LOCK_ID).status, 0);
+  assert.equal(run(undefined, undefined, undefined, undefined).status, 1);
+  assert.equal(run("d".repeat(40), HOST_ID, LOCK_ID, runtimeId).status, 1);
+  assert.equal(run(SHA, "e".repeat(64), LOCK_ID, runtimeId).status, 1);
+  assert.equal(run(SHA, HOST_ID, "f".repeat(64), runtimeId).status, 1);
+  assert.equal(run(SHA, HOST_ID, LOCK_ID, "f".repeat(64)).status, 1);
+  assert.equal(run(SHA, HOST_ID, LOCK_ID, runtimeId).status, 0);
 });
 
 test("rejects a missing independent candidate binding", () => {
@@ -147,6 +154,23 @@ test("rejects a missing independent host binding", () => {
 test("rejects a receipt from a different host", () => {
   const { inventory, sbom } = fixture();
   assert.throws(() => validateServerAssetReceipt(inventory, sbom, { ...OPTIONS, expectedHostIdSha256: "e".repeat(64) }), /HOST_ID_MISMATCH/);
+});
+
+test("rejects a missing independent runtime snapshot binding", () => {
+  const { inventory, sbom } = fixture();
+  assert.throws(() => validateServerAssetReceipt(inventory, sbom, {
+    ...OPTIONS,
+    expectedRuntimeSha256: undefined,
+  }), /EXPECTED_RUNTIME_SHA256_INVALID/);
+});
+
+test("rejects a coherently forged runtime container inventory", () => {
+  const { inventory, sbom } = fixture();
+  inventory.runtime.containers = [
+    { id: "evil", name: "miner", state: "running", image: "evil/miner:latest", status: "Up" },
+  ];
+  inventory.runtime.containerProbe = { status: "PASS", scope: "ALL", total: 1, running: 1 };
+  assert.throws(() => validateServerAssetReceipt(inventory, sbom, OPTIONS), /RUNTIME_SNAPSHOT_SHA256_MISMATCH/);
 });
 
 test("rejects a missing independent lockfile binding", () => {

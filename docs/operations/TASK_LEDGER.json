@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-26T20:12:00+03:00",
+  "updated_at": "2026-10-26T21:16:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -5406,6 +5406,50 @@
       "risk_recommendation": "hold_for_evidence",
       "dependency": "Reconcile the 17 canonical-only commits, exact-head Canonical CI, independent review, all candidate-bound database/tenant/P0 receipts, upstream recovery and guarded deployment.",
       "next_action": "Resume task 2 backup/restore acceptance tail; keep task 24 last until canonical reconciliation and all release receipts exist.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T02-R6",
+      "idempotency_key": "hrb-24-task-20261026-t02-r6-full-data-fingerprint",
+      "objective": "Bind disposable PostgreSQL restore acceptance to a deterministic full-data fingerprint, not only table counts and one marker row.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node receipt verifier",
+      "status": "PASS_CODE_FULL_DATA_FINGERPRINT_BINDING_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 113,
+      "base_sha": "195d878da1af816edbb26604e7c7af136f82a475",
+      "candidate_sha": "9170d571d232b222cb54ddc036ea4b28b24d8f52",
+      "evidence_commit": "c04c53c50a0a4789d13f5e2077b7e2bd3da4328b",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-26T21:16:00+03:00",
+      "attempts": [
+        "Reproduced that the exact pre-fix schema-v2 verifier accepted a receipt with no source or restored data fingerprint.",
+        "Upgraded the receipt to schema v3, added full-data fingerprint validation, and made Canonical CI compute and compare deterministic per-table row manifests.",
+        "Refetched all three GitHub files, passed 22/22 focused tests, 2/2 JavaScript syntax, YAML/shell syntax and 3/3 exact blobs; PostgreSQL tools remain absent locally."
+      ],
+      "completed_steps": [
+        "Missing, malformed or mismatched source/restored data fingerprints now fail closed.",
+        "Canonical CI independently computes a sorted JSONB row-digest manifest for every public table in source and restored databases.",
+        "The restore gate stops before acceptance when full-data fingerprints differ.",
+        "The receipt artifact records both fingerprints under schema v3."
+      ],
+      "blockers": [
+        "No disposable PostgreSQL execution was possible in this runner because psql, pg_dump and a container runtime are absent.",
+        "The exact candidate has zero workflow runs/statuses and PR #76 has zero independent reviews.",
+        "The work branch remains 17 canonical commits behind and the public upstream remains unavailable."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK02_FULL_DATA_FINGERPRINT_20261026.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/9170d571d232b222cb54ddc036ea4b28b24d8f52",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Backup/restore acceptance can no longer rely only on equal table counts and one synthetic marker; full public-schema row content must match.",
+      "risk_recommendation": "hold_for_postgresql_ci_and_review",
+      "dependency": "Exact-head Canonical CI must produce the schema-v3 disposable PostgreSQL artifact, followed by independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 3; return task 2 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

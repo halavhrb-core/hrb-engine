@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import {
   buildLocalProductVideoPackage,
+  materializeReviewedLocalProductVideoExport,
   prepareReviewedLocalProductVideoExport,
   recordLocalProductVideoReviewDecision,
 } from "../server/services/contentProductVideoPackage.ts";
@@ -396,6 +397,117 @@ test("rejects mismatched review reason, execution mode and tampered saved decisi
       jobKey: "local-review-invalid",
       reviewReceiptPath: reviewPath,
     }), /OWNER_REVIEW_INVALID/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("atomically materializes the exact approved files into a playable local export bundle", () => {
+  const { root, input } = fixture();
+  try {
+    const jobKey = "materialized-local-export";
+    buildLocalProductVideoPackage({ ...input, jobKey });
+    recordLocalProductVideoReviewDecision({
+      workspaceRoot: root,
+      jobKey,
+      decision: "APPROVE_LOCAL_EXPORT",
+      reasonCode: "CONTENT_RIGHTS_VERIFIED",
+      reviewMode: "SYNTHETIC_LOCAL",
+      evidenceRef: "materialized-export-evidence",
+      reviewedAt: "2026-10-26T05:00:00.000Z",
+    });
+    const reviewReceiptPath = path.join(root, "artifacts", "content-video", jobKey, "local-review-decision.json");
+    const receipt = materializeReviewedLocalProductVideoExport({ workspaceRoot: root, jobKey, reviewReceiptPath });
+    assert.equal(receipt.replayed, false);
+    assert.equal(receipt.files.length, 7);
+    assert.equal(receipt.exportState, "MATERIALIZED_LOCAL_EXPORT");
+    assert.equal(receipt.publishState, "NOT_PUBLISHED");
+    assert.equal(new Set(receipt.files.map(file => file.fileName)).size, 7);
+    assert.ok(receipt.files.every(file => file.bytes > 0 && /^[a-f0-9]{64}$/.test(file.sha256)));
+    const bundleDirectory = path.join(root, receipt.directoryRelativePath);
+    assert.deepEqual(readdirSync(bundleDirectory).sort(), [
+      "captions-ar.vtt",
+      "export-bundle-receipt.json",
+      "export-index.json",
+      "preview.jpg",
+      "review.html",
+      "rights-manifest.json",
+      "script-ar.txt",
+      "storyboard.json",
+      "video.mp4",
+    ]);
+    const indexText = readFileSync(path.join(bundleDirectory, "export-index.json"), "utf8");
+    assert.doesNotMatch(indexText, /materialized-export-evidence|evidenceRef/);
+    const probe = JSON.parse(execFileSync("ffprobe", [
+      "-v", "error", "-show_entries", "format=duration", "-of", "json", path.join(bundleDirectory, "video.mp4"),
+    ], { encoding: "utf8" }));
+    assert.ok(Number(probe.format.duration) > 0);
+    assert.equal(materializeReviewedLocalProductVideoExport({ workspaceRoot: root, jobKey, reviewReceiptPath }).replayed, true);
+    process.stdout.write(`${JSON.stringify({
+      acceptance: "PASS",
+      scope: "materialized-local-export-bundle",
+      jobKey,
+      fileCount: receipt.files.length,
+      videoSha256: receipt.videoSha256,
+      indexSha256: receipt.index.sha256,
+      reviewReceiptSha256: receipt.reviewReceiptSha256,
+      durationSeconds: Number(probe.format.duration),
+      replay: "PASS",
+      published: false,
+    })}\n`);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("detects a changed copied export file before replay", () => {
+  const { root, input } = fixture();
+  try {
+    const jobKey = "tampered-local-export";
+    buildLocalProductVideoPackage({ ...input, jobKey });
+    recordLocalProductVideoReviewDecision({
+      workspaceRoot: root,
+      jobKey,
+      decision: "APPROVE_LOCAL_EXPORT",
+      reasonCode: "CONTENT_RIGHTS_VERIFIED",
+      reviewMode: "SYNTHETIC_LOCAL",
+      evidenceRef: "tampered-export-evidence",
+      reviewedAt: "2026-10-26T05:10:00.000Z",
+    });
+    const reviewReceiptPath = path.join(root, "artifacts", "content-video", jobKey, "local-review-decision.json");
+    const receipt = materializeReviewedLocalProductVideoExport({ workspaceRoot: root, jobKey, reviewReceiptPath });
+    writeFileSync(path.join(root, receipt.directoryRelativePath, "captions-ar.vtt"), "tampered", "utf8");
+    assert.throws(() => materializeReviewedLocalProductVideoExport({
+      workspaceRoot: root,
+      jobKey,
+      reviewReceiptPath,
+    }), /EXPORT_BUNDLE_CORRUPT/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("refuses a pre-existing partial export directory instead of overwriting it", () => {
+  const { root, input } = fixture();
+  try {
+    const jobKey = "partial-local-export";
+    buildLocalProductVideoPackage({ ...input, jobKey });
+    recordLocalProductVideoReviewDecision({
+      workspaceRoot: root,
+      jobKey,
+      decision: "APPROVE_LOCAL_EXPORT",
+      reasonCode: "CONTENT_RIGHTS_VERIFIED",
+      reviewMode: "SYNTHETIC_LOCAL",
+      evidenceRef: "partial-export-evidence",
+      reviewedAt: "2026-10-26T05:20:00.000Z",
+    });
+    const reviewReceiptPath = path.join(root, "artifacts", "content-video", jobKey, "local-review-decision.json");
+    mkdirSync(path.join(root, "artifacts", "content-video", jobKey, "manual-export"));
+    assert.throws(() => materializeReviewedLocalProductVideoExport({
+      workspaceRoot: root,
+      jobKey,
+      reviewReceiptPath,
+    }), /EXPORT_BUNDLE_PARTIAL/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

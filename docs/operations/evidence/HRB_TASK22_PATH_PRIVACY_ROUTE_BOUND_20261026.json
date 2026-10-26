@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261026-T22-R6",
+  "idempotency_key": "hrb-24-task-20261026-t22-r6-observability-path-privacy",
+  "generated_at": "2026-10-26T15:22:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_head": "0f408731f6c1843247087884506102afe76f8829",
+  "lease_commit": "40e2560e45a80a5a986dac0836d0e84438a612cd",
+  "candidate_sha": "764daf510c1515a92a4facc6b0ace9c11212c93a",
+  "objective": "Prevent opaque credentials and encoded identities from entering request-route logs/metrics, and enforce the declared 50-series retention bound.",
+  "root_cause": {
+    "result": "REPRODUCED",
+    "details": [
+      "normalizeObservabilityPath removed queries and numeric/UUID identifiers but retained opaque path credentials and percent-encoded identities.",
+      "recordCompletedRequest admitted 50 named routes and then created __other__ as a 51st series while reporting maximumRouteSeries=50."
+    ],
+    "pre_fix_receipt": {
+      "opaque": "/api/recovery/eyJhbGciOiJIUzI1NiJ9.sensitive.signature",
+      "encoded_email": "/api/users/alice%40example.com",
+      "observed_route_series": 51,
+      "declared_maximum_route_series": 50
+    }
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "Path-only secrets and encoded identities survive the current numeric/UUID-only redaction, and overflow is off by one.",
+      "command": "Dependency-free Node reproduction of the exact pre-fix normalization and route-series selection.",
+      "result": "FAIL_BEFORE_FIX",
+      "receipt": "Both sensitive path values were returned unchanged and 51 series were retained."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "Segment-level fail-closed redaction plus reserving one overflow series prevents the privacy and retention violations without exporting route labels through OTLP.",
+      "command": "Patch observability.ts and focused Vitest contracts; run an independent Node 24 type-stripped behavioral harness including a real loopback redirect server.",
+      "result": "PASS",
+      "receipt": "12/12 behavioral tests; opaque/encoded identity redaction, 50-series cap, loopback-only transport, no redirect, privacy-safe OTLP payload and failure handling passed."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "Immutable GitHub candidate bytes preserve the repair and the repository runner will execute the added contracts.",
+      "command": "Upload two files, fetch exact candidate blobs, rerun the 12-test harness and source TypeScript import, compare blobs, then attempt the repository Vitest command.",
+      "result": "PASS_CODE_CANONICAL_RUNNER_PENDING",
+      "receipt": {
+        "exact_source_blob": "55b531231b236b263f2e716dab8b366a024bbcb4",
+        "exact_test_blob": "96af9f597f31a42121cdcc35ad0176cd35fedff4",
+        "exact_behavior": "12/12 PASS",
+        "source_typescript_import": "PASS",
+        "exact_blobs": "2/2 MATCH",
+        "local_vitest": "NOT_RUN: isolated directory has no package manifest or installed Vitest",
+        "canonical_workflow_gate": "Loopback OTLP observability gate",
+        "workflow_runs": 0,
+        "statuses": 0,
+        "independent_reviews": 0
+      }
+    }
+  ],
+  "change": {
+    "files": [
+      "server/_core/observability.ts",
+      "server/_core/observability.test.ts"
+    ],
+    "summary": "Redact percent-encoded, email-like and opaque credential path segments; reserve __other__ within the declared 50-series maximum; expose actual retained series count.",
+    "compare": {
+      "base": "40e2560e45a80a5a986dac0836d0e84438a612cd",
+      "head": "764daf510c1515a92a4facc6b0ace9c11212c93a",
+      "ahead_by": 2,
+      "behind_by": 0,
+      "changed_files": 2,
+      "additions": 67,
+      "deletions": 12
+    }
+  },
+  "verification": {
+    "pre_fix_exploit": "CONFIRMED",
+    "exact_candidate_behavior": "12/12 PASS",
+    "exact_candidate_typescript_import": "PASS",
+    "exact_candidate_blobs": "2/2 MATCH",
+    "official_vitest_local": "NOT_RUN_NO_PACKAGE_IN_ISOLATED_DIRECTORY",
+    "workflow_runs": 0,
+    "statuses": 0,
+    "independent_reviews": 0,
+    "pull_request_state": "OPEN_DRAFT_NOT_MERGEABLE"
+  },
+  "live_observation": {
+    "checked_at": "2026-10-26T15:20:00+03:00",
+    "urls": [
+      "https://hrb.it.com/ready",
+      "https://hrb.it.com/",
+      "https://hrb.it.com/robots.txt",
+      "https://hrb.it.com/sitemap.xml"
+    ],
+    "result": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+    "deployed": false
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "external_collector_contacted": false,
+    "local_loopback_server_only": true,
+    "permission_expansion": false,
+    "google_maps": "DEFERRED"
+  },
+  "status": "PASS_CODE_OBSERVABILITY_PATH_PRIVACY_AND_ROUTE_BOUND_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "blocker": {
+    "reason": "The exact candidate has no Actions run/status or independent review; no authorized HRB705 collector/retention/dashboard receipt exists and the public upstream is unavailable.",
+    "human_action_url": "https://github.com/halavhrb-core/hrb-engine/pull/76/files",
+    "required_action": "Run Canonical CI on the exact candidate, obtain independent approval, validate one authorized loopback collector on HRB705, then use task-24 controlled release and rollback gates."
+  },
+  "next_task": 23
+}

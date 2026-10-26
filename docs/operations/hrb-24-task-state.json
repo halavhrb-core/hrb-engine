@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261026-T23-R5",
-  "idempotency_key": "hrb-24-task-20261026-t23-r5-runtime-gate-unit-integrity",
-  "generated_at": "2026-10-26T16:50:00+03:00",
+  "task_id": "HRB-24-TASK-20261026-T24-R5",
+  "idempotency_key": "hrb-24-task-20261026-t24-r5-canonical-head-binding",
+  "generated_at": "2026-10-26T20:17:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 111,
-  "selected_task": 23,
-  "selected_local_hour": 16,
-  "objective": "Reject type-erased proof gates and unsupported quantity units before a retail or manufacturing journey can claim proved synthetic value.",
-  "start_head": "5dbede2dfd37d4c03e57207d3133ad5f0e265011",
+  "round": 112,
+  "selected_task": 24,
+  "selected_local_hour": 20,
+  "objective": "Require the reviewed release candidate to equal the current canonical branch head before any pre-deploy approval can be issued.",
+  "start_head": "dc0332b73c0cee01780508e4ae7794371feb4947",
   "live_observation": {
-    "observed_at": "2026-10-26T16:47:00+03:00",
-    "method": "Cloud Browser direct navigation after web-open transport rejected the URLs",
+    "observed_at": "2026-10-26T20:15:00+03:00",
+    "method": "Cloud Browser direct navigation after web-open transport could not access the URLs",
     "endpoints": {
+      "https://hrb.it.com/": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
       "https://hrb.it.com/api/version": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
-      "https://hrb.it.com/api/health": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
       "https://hrb.it.com/ready": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
       "https://hrb.it.com/robots.txt": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
       "https://hrb.it.com/sitemap.xml": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
@@ -117,7 +117,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "8f32637805d9a526408aca708de371391579cef6",
+    "pr_76_head_at_gate": "b2bbef6e8e2713d5f6882f3db82257f8f0917829",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -326,7 +326,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "8f32637805d9a526408aca708de371391579cef6",
+    "pr_head": "b2bbef6e8e2713d5f6882f3db82257f8f0917829",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -589,6 +589,23 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK23_RUNTIME_GATE_UNIT_INTEGRITY_20261026.json"
+    },
+    "branch_comparison": {
+      "base": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "head": "b0a95f03cb9032dc8480d6910d39951deaf34187",
+      "status": "diverged",
+      "ahead_by": 949,
+      "behind_by": 17,
+      "merge_base": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "observed_at": "2026-10-26T20:03:00+03:00"
+    },
+    "task_24_canonical_head_binding_exact_head_ci": {
+      "head": "b0a95f03cb9032dc8480d6910d39951deaf34187",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK24_CANONICAL_HEAD_BINDING_20261026.json"
     }
   },
   "non_overlap": {
@@ -641,12 +658,11 @@
       23,
       24
     ],
-    "next_task": 24,
-    "next_task_title": "التجميع والنشر والتدخلات",
-    "next_expected_local_hour": 17,
-    "oldest_pending_task": 24,
+    "next_task": 2,
+    "next_task_title": "النسخ والاستعادة",
+    "next_expected_local_hour": 21,
+    "oldest_pending_task": 2,
     "pending_tasks": [
-      24,
       2,
       3,
       4,
@@ -666,10 +682,11 @@
       20,
       21,
       22,
-      23
+      23,
+      24
     ],
-    "pending_reason": "Task 23 now rejects type-erased proved-status gates and unsupported units; Canonical CI, review, physical sector/mounted persistence, upstream and deployment acceptance remain at the tail. Execution resumes at task 24.",
-    "current_candidate": "8f32637805d9a526408aca708de371391579cef6",
+    "pending_reason": "Task 24 now rejects a release candidate that is not the current canonical branch head. The work branch is 17 canonical commits behind and has no exact-head CI/status/review, while the public upstream is unavailable; execution resumes at task 2 and task 24 returns to the acceptance tail.",
+    "current_candidate": "b0a95f03cb9032dc8480d6910d39951deaf34187",
     "displaced_rounds": [
       {
         "round": 4,
@@ -887,9 +904,9 @@
       },
       {
         "task": 24,
-        "status": "BLOCKED_EXACT_CANDIDATE_RECEIPTS_CI_REVIEW_POSTGRESQL_RECOVERY_P0_AND_DEPLOYMENT",
-        "reason": "The evaluator now rejects absent, stale, malformed or mixed candidate receipt SHAs; exact GitHub bytes pass 13/13 tests and 2/2 syntax checks. Exact-head CI/status/review, database recovery gates, P0 closure and live acceptance remain absent.",
-        "resume_condition": "Produce exact-candidate-bound receipts for Canonical CI, independent review, tenant/RBAC, backup/restore, migrations/rollback, production preservation, known P0=0 and deployment state; then perform controlled deployment and public SHA/readiness acceptance."
+        "status": "BLOCKED_CANONICAL_DIVERGENCE_EXACT_HEAD_CI_REVIEW_P0_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "The evaluator now requires candidateSha to equal canonicalHeadSha; 15/15 tests, 2/2 syntax and 2/2 exact blobs pass. The work branch remains 17 canonical commits behind with no exact-head CI/status/review, P0 closure, recovered upstream or deployment acceptance.",
+        "resume_condition": "Review and reconcile the 17 canonical-only commits into PR #76 without weakening isolation/database/rollback gates, run Canonical CI on the exact reconciled head, obtain independent approval, close known P0, recover the public upstream, then perform controlled deployment and post-deploy SHA/readiness acceptance."
       },
       {
         "task": 2,
@@ -1217,10 +1234,10 @@
       "task_number": 24,
       "local_hour": 7,
       "title": "التجميع والنشر والتدخلات",
-      "state": "PASS_CODE_CANDIDATE_BOUND_RELEASE_RECEIPTS_DEPLOY_BLOCKED_CI_REVIEW_DB_RECOVERY_P0_LIVE_ACCEPTANCE",
-      "resume_from": "9621d0ee763c420ef216a6ec426c6d3c4e82002e",
-      "finding": "All nine pre-deploy receipts must now carry the exact candidate SHA; stale, absent or mixed receipt sets fail closed. CI, review, database recovery, P0 closure and live acceptance remain blocked.",
-      "evidence": "docs/operations/evidence/HRB_TASK24_CANDIDATE_RECEIPT_BINDING_20261024.json"
+      "state": "PASS_CODE_CANONICAL_HEAD_RELEASE_BINDING_CI_REVIEW_DIVERGENCE_P0_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "b0a95f03cb9032dc8480d6910d39951deaf34187",
+      "finding": "A noncanonical PR candidate can no longer receive release approval: candidateSha must equal the observed canonicalHeadSha. Exact tests pass, but the branch is 17 canonical commits behind with no CI/review and no live upstream.",
+      "evidence": "docs/operations/evidence/HRB_TASK24_CANONICAL_HEAD_BINDING_20261026.json"
     }
   ],
   "interventions": [
@@ -1334,6 +1351,14 @@
       "candidate": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
       "evidence": "docs/operations/evidence/HRB_TASK21_COMPONENT_LINK_ORIGIN_20261026.json",
       "recorded_at": "2026-10-26T11:18:00+03:00"
+    },
+    {
+      "task": 24,
+      "action": "canonical_head_release_binding",
+      "result": "PASS_CODE_HOLD_FOR_RECONCILIATION_AND_ACCEPTANCE",
+      "candidate": "b0a95f03cb9032dc8480d6910d39951deaf34187",
+      "evidence": "docs/operations/evidence/HRB_TASK24_CANONICAL_HEAD_BINDING_20261026.json",
+      "recorded_at": "2026-10-26T20:17:00+03:00"
     }
   ],
   "test_results": {
@@ -1653,11 +1678,21 @@
       },
       "local_vitest": "NOT_RUN_NO_PROJECT_DEPENDENCIES",
       "typescript_runtime_import": "PASS"
+    },
+    "task_24_canonical_head_binding": {
+      "pre_fix_exploit": "1/1 reproduced: noncanonical candidate was accepted when candidateSha equaled prHeadSha but differed from canonicalHeadSha",
+      "exact_candidate_behavior": "15/15 PASS",
+      "syntax": "2/2 PASS",
+      "exact_blobs": "2/2 PASS",
+      "source_blob": "33d825da0ff38ba329cdf903b83badca6328ee80",
+      "test_blob": "78e6cc16ba5ff091cc0ef32611dd8b13882f6da3",
+      "post_fix": "DEPLOY_BLOCKED with failure canonicalCandidateHead",
+      "candidate": "b0a95f03cb9032dc8480d6910d39951deaf34187"
     }
   },
-  "status": "PASS_CODE_RUNTIME_GATE_AND_UNIT_INTEGRITY_CI_REVIEW_PHYSICAL_SECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 24; return task 23 at the acceptance tail.",
-  "current_head": "2b3182231b1172cf863eb08fc500d428e26cd046",
+  "status": "PASS_CODE_CANONICAL_HEAD_RELEASE_BINDING_CI_REVIEW_DIVERGENCE_P0_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 2; return task 24 at the acceptance tail after canonical reconciliation, exact-head CI/review, P0/upstream recovery and controlled deployment acceptance.",
+  "current_head": "b2bbef6e8e2713d5f6882f3db82257f8f0917829",
   "round_history": [
     {
       "round": 2,
@@ -3169,6 +3204,23 @@
       ],
       "dependency": "Exact-head Canonical CI including Vitest/build, independent review, authorized physical sector/mounted persistence receipts, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 24; return task 23 at the acceptance tail."
+    },
+    {
+      "round": 112,
+      "task": 24,
+      "scheduled_task": 24,
+      "started_from": "dc0332b73c0cee01780508e4ae7794371feb4947",
+      "code_candidate": "b0a95f03cb9032dc8480d6910d39951deaf34187",
+      "evidence_commit": "6901ce43208a9e22ecc7d1b8db8d7d10ae3cf9d3",
+      "status": "PASS_CODE_CANONICAL_HEAD_RELEASE_BINDING_CI_REVIEW_DIVERGENCE_P0_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK24_CANONICAL_HEAD_BINDING_20261026.json",
+      "attempts": [
+        "Reproduced release approval for a candidate that matched PR head but not canonical head.",
+        "Added canonicalCandidateHead as a required pre-deploy gate and fail-closed missing/mismatch coverage.",
+        "Refetched exact GitHub bytes, passed 15/15 behavior, 2/2 syntax and 2/2 blobs, then compared current branches and proved 17 canonical-only commits."
+      ],
+      "dependency": "Human review must reconcile the 17 canonical-only commits into PR #76, then exact-head Canonical CI, independent approval, P0 closure, upstream recovery and controlled deployment acceptance.",
+      "next_action": "Proceed to task 2; return task 24 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3280,11 +3332,12 @@
     }
   },
   "evidence": {
-    "task": 23,
-    "candidate_sha": "8f32637805d9a526408aca708de371391579cef6",
-    "evidence_commit": "0edbb5d05d3ced21cf73e8da8672fe7004d6cb12",
-    "ledger_commit": "2b3182231b1172cf863eb08fc500d428e26cd046",
-    "evidence_file": "docs/operations/evidence/HRB_TASK23_RUNTIME_GATE_UNIT_INTEGRITY_20261026.json",
+    "task": 24,
+    "candidate_sha": "b0a95f03cb9032dc8480d6910d39951deaf34187",
+    "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "evidence_commit": "6901ce43208a9e22ecc7d1b8db8d7d10ae3cf9d3",
+    "ledger_commit": "b2bbef6e8e2713d5f6882f3db82257f8f0917829",
+    "evidence_file": "docs/operations/evidence/HRB_TASK24_CANONICAL_HEAD_BINDING_20261026.json",
     "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
     "production_deployed": false
   },
@@ -11371,6 +11424,59 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-26T16:50:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T24-R5",
+      "round": 112,
+      "scheduled_task": 24,
+      "reason": "The release evaluator compared candidateSha only with prHeadSha, allowing an unmerged or stale PR head to satisfy the release gate even when it was not canonical.",
+      "hypothesis": "Binding candidateSha to the independently observed canonicalHeadSha will fail closed until the reviewed candidate is reconciled and merged into the canonical branch.",
+      "attempts": [
+        {
+          "layer": "pre-fix release-gate exploit",
+          "action": "Evaluate a fully passing receipt set with candidateSha=prHeadSha and a different canonicalHeadSha.",
+          "result": "preDeployAllowed=true and releaseAccepted=true."
+        },
+        {
+          "layer": "canonical head repair",
+          "action": "Require canonicalHeadSha and candidateSha equality in preDeploy gates; add missing/mismatch tests.",
+          "result": "Post-fix exploit is DEPLOY_BLOCKED on canonicalCandidateHead; 15/15 tests and 2/2 syntax pass."
+        },
+        {
+          "layer": "exact-candidate and branch verification",
+          "action": "Refetch GitHub blobs, match hashes, rerun tests and compare canonical with the work branch.",
+          "result": "2/2 blobs and 15/15 tests pass; branches diverged and the work branch is 17 commits behind canonical."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/evaluate-task24-release.mjs",
+          "scripts/evaluate-task24-release.test.mjs"
+        ],
+        "summary": "Fail closed unless the exact release candidate equals the current canonical branch head."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "b0a95f03cb9032dc8480d6910d39951deaf34187",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix exploit, 15/15 exact-candidate behavior, 2/2 syntax, 2/2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK24_CANONICAL_HEAD_BINDING_20261026.json",
+        "evidence_commit": "6901ce43208a9e22ecc7d1b8db8d7d10ae3cf9d3",
+        "ledger_commit": "b2bbef6e8e2713d5f6882f3db82257f8f0917829",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; candidate branch 17 commits behind canonical",
+        "production": "Five public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_reconciliation_and_evidence"
+      },
+      "status": "PASS_CODE_CANONICAL_HEAD_RELEASE_BINDING_CI_REVIEW_DIVERGENCE_P0_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Human review must reconcile the 17 canonical-only commits into PR #76, then exact-head Canonical CI, independent approval, P0 closure, upstream recovery and controlled deployment acceptance.",
+      "next_action": "Proceed to task 2; return task 24 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-26T20:17:00+03:00"
     }
   ],
   "workspace_lease_state": {

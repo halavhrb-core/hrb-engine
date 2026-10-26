@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "taskId": "HRB-24-TASK-20261026-T17-R6",
+  "idempotencyKey": "hrb-24-task17-whatsapp-loopback-manifest-binding-20261026-r105",
+  "observedAt": "2026-10-26T07:02:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pullRequest": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "startHead": "3eda59705c91d9db5dc968e7bd2bc032465958b4",
+  "initialLockCommit": "243c40f17df0316ab10b06284533a7ffaecd11bd",
+  "resumedLockCommit": "fdf687504bae0c4d0a55b10cbfb419f9d5609f02",
+  "codeCandidate": "f6287ed793fad8cfae864cc02ce0684f9f0d5c44",
+  "outcome": "BLOCKED_ACCEPTANCE_CODE_REPAIRED",
+  "finding": "The WhatsApp PostgreSQL acceptance test treated any server hosting a database named hrb_test as disposable, and its receipt verifier accepted correctly shaped file digests without recomputing them from the reviewed working tree.",
+  "repair": {
+    "databaseEndpoint": "The acceptance suite now requires postgres/postgresql on an explicit numeric loopback IP, explicit port and exact /hrb_test path, with no query or fragment. DNS localhost and remote/private/public hosts fail closed before getDb import.",
+    "receiptBinding": "The receipt now proves NUMERIC_LOOPBACK_ONLY and carries a manifestSha256 recomputed from all reviewed gate files; the verifier also recomputes and compares the four named file digests.",
+    "metaApiContacted": false,
+    "outboundMessages": 0,
+    "productionDataTouched": false,
+    "customerDataWrites": 0,
+    "financialOperations": 0
+  },
+  "attempts": [
+    {
+      "path": "Direct acceptance trace",
+      "result": "FOUND_GAP",
+      "detail": "Traced the suite and verifier; the database name was checked but endpoint locality was not, and digests were format-only."
+    },
+    {
+      "path": "Fail-closed endpoint and byte-binding repair",
+      "result": "PASS_CODE",
+      "detail": "Added a dependency-free numeric-loopback PostgreSQL guard before runtime imports, receipt endpoint proof, exact manifest recomputation and tamper tests."
+    },
+    {
+      "path": "Runtime and dependency recovery",
+      "result": "PARTIAL",
+      "detail": "Dependency-free and source tests passed. Direct integration launch failed before collection because drizzle-orm and vitest are absent; the runtime bundle also lacks both. No package install or external database contact was attempted because an isolated PostgreSQL endpoint is unavailable."
+    },
+    {
+      "path": "Public production probe",
+      "result": "UPSTREAM_FAILURE",
+      "detail": "Direct browser checks of /, /ready, /robots.txt and /sitemap.xml all returned upstream remote connection failure before headers."
+    }
+  ],
+  "verification": {
+    "endpointSafety": "2/2 PASS",
+    "whatsappSourceAndReceipt": "11/11 PASS",
+    "nodeSyntax": "PASS",
+    "typeStripExecution": "PASS",
+    "exactBlobs": "5/5 MATCH",
+    "compareFromInitialLock": {
+      "aheadBy": 5,
+      "behindBy": 0,
+      "changedFiles": 5
+    },
+    "candidateGates": {
+      "workflowRuns": 0,
+      "statuses": 0,
+      "reviews": 0
+    },
+    "actualPostgresql": "NOT_RUN",
+    "directIntegrationLaunch": "FAILED_BEFORE_COLLECTION: drizzle-orm absent; vitest also absent"
+  },
+  "exactBlobs": {
+    "server/integrations/whatsappAcceptanceSafety.ts": "a5125f042d9b2bb4657ab4ebe58affd5a2741a0b",
+    "server/integrations/whatsappAcceptanceSafety.test.ts": "13634f15937444599c8fa3ee26a205fd4c0e50a1",
+    "server/integrations/whatsappStore.postgres.integration.test.ts": "56e133e4ddc11e05dc4ce6931b5aae2ab743ac9a",
+    "scripts/verify-whatsapp-inbox-receipt.mjs": "6e1c7f1447237cedbc07232093f8e7c19f3709b3",
+    "scripts/verify-whatsapp-inbox-receipt.test.mjs": "b2bb4a7892a9086865719d2345ad7a269f266a78"
+  },
+  "liveObservation": {
+    "checkedAt": "2026-10-26T07:01:00+03:00",
+    "root": "UPSTREAM_REMOTE_CONNECTION_FAILURE_BEFORE_HEADERS",
+    "ready": "UPSTREAM_REMOTE_CONNECTION_FAILURE_BEFORE_HEADERS",
+    "robots": "UPSTREAM_REMOTE_CONNECTION_FAILURE_BEFORE_HEADERS",
+    "sitemap": "UPSTREAM_REMOTE_CONNECTION_FAILURE_BEFORE_HEADERS",
+    "productionDeployed": false
+  },
+  "deferredAcceptance": {
+    "position": "TAIL",
+    "blockers": [
+      "exact-candidate disposable numeric-loopback PostgreSQL receipt",
+      "authorized Meta callback/WABA/phone identity proof",
+      "explicitly approved synthetic recipient/content for any outbound acceptance",
+      "exact-head CI and independent review",
+      "upstream recovery and task-24 guarded deployment"
+    ],
+    "resumeCondition": "Provide an isolated numeric-loopback PostgreSQL runtime with repository dependencies, obtain authorized Meta identity/callback evidence and any separately approved recipient/content, then pass exact-head CI, independent review and controlled release gates."
+  }
+}

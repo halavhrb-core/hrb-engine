@@ -600,3 +600,20 @@ pnpm asset:inventory
 **Cursor-ready command package (not delivered):** checkout exact SHA `4dc1d6553f0c329a363ea1822cd178c15c97b88d`; run `pnpm test:content-product-video-package`, `pnpm test:content-jobs`, `pnpm test:content-jobs:postgresql`, `pnpm check`, and `pnpm build`. Record exact executed/passed counts, PostgreSQL isolation/restart receipts and code SHA. Delivery remains `READY_NOT_DELIVERED` pending bound Cursor/Slack identity and credentials.
 
 **Next:** restore Actions job creation and execute the commands on the exact SHA. Only after all 11 PostgreSQL cases pass may CP-03 lease this renderer; require a server-authenticated owner review receipt before any customer export. Do not deploy or merge.
+
+
+## W05 command — Arabic captions and local media-rights package (2026-10-26)
+
+**Command:** extend the existing reviewed product-video bundle with synchronized Arabic WebVTT and a tamper-evident local-use rights manifest; bind optional narration to explicit permission evidence and keep CP-03, providers and publication disconnected.
+
+**Inputs:** PR79 base `1342a4fe1398c6804452ac99542c4b34bf56f6b7`; existing product package and `VIDEO_COMPOSE` renderer; two synthetic local images with permission references; one generated local narration case with a separate permission reference; FFmpeg/ffprobe.
+
+**Acceptance:** every package emits Arabic `captions-ar.vtt` and `rights-manifest.json`; permission references are stored only as hashes; rights scope is fixed to `LOCAL_OWNER_REVIEW_ONLY`; narration path and permission evidence must appear together; synthetic/authorized review mode must match execution mode; replay verifies all hashes; caption/rights tampering fails closed; manual export includes both artifacts and remains `NOT_PUBLISHED`; package service has no network/provider/shell/publication path.
+
+**Result:** implementation commit `b0ed3e453a68bc1a117ce23b6abf773b3af74234`; tested source head `2e178e69b7c30af0dd74346565066432e03d6600`; product-package tests **8/8 PASS**; combined execution-truth/renderer/package tests **19/19 PASS**; exact GitHub readback **2/2 PASS**. Disposable receipt: video SHA-256 `18f3e274173aa76c017649d2f7abf99f11c239be4c9fd59d8d751b70a3dbdfac`; captions SHA-256 `6cd81445e132bf4b4b1b9b4acbf30e17b3855b8f5776ef8c1a3bc9bcc9d7b15d`; rights SHA-256 `b0956684f920f979b351bf4b1d16d35d2a3d12ff14a1aadd47b9beae9d547b33`. Temporary media was removed.
+
+**Execution truth:** exact tested source has zero Actions runs/statuses. CP-03 PostgreSQL remains **0/11**; TypeScript, build, authenticated owner review and browser acceptance did not execute. n8n returned transient `-32603`; no duplicate-unsafe row was inserted. No customer media, export, provider call, publication, deployment or merge occurred.
+
+**Cursor-ready command package (not delivered):** checkout exact SHA `2e178e69b7c30af0dd74346565066432e03d6600`; run `pnpm test:content-product-video-package`, `pnpm test:content-jobs`, `pnpm test:content-jobs:postgresql`, `pnpm check`, and `pnpm build`. Record exact SHA, executed/passed counts and PostgreSQL isolation/restart receipts. Delivery stays `READY_NOT_DELIVERED` pending bound identity, credentials and delivery receipt.
+
+**Next:** restore Actions job creation and execute those gates on the exact SHA. Only after all 11 PostgreSQL cases pass may CP-03 lease the package; require server-authenticated owner review before customer export. Do not deploy or merge.

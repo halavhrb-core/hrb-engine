@@ -1,3 +1,15 @@
+## W05 Arabic captions and local media-rights package — 2026-10-26
+
+PR79 tested source head `2e178e69b7c30af0dd74346565066432e03d6600` extends the existing local product-video package rather than creating another media engine. Every product package now emits a hashed Arabic WebVTT track synchronized to the fixed scene durations and a separate rights manifest whose only allowed scope is `LOCAL_OWNER_REVIEW_ONLY`. Image permission references remain SHA-256 only. When local narration is supplied, a matching permission-evidence reference is mandatory, the audio source and evidence hashes are bound to the rights manifest, and an orphan permission claim is rejected.
+
+The owner-review boundary was tightened: an `AUTHORIZED_LOCAL` package accepts only an `AUTHORIZED_LOCAL` review receipt, while a synthetic package accepts only `SYNTHETIC_LOCAL`. Captions and rights-manifest hashes are verified on replay and before manual export; tampering fails closed. The manual export manifest now includes both files and remains `NOT_PUBLISHED` with no network/provider/publication path.
+
+The expanded product-package suite passed **8/8** and the combined execution-truth/renderer/package suite passed **19/19** on Node v24.22.1. Exact GitHub source readback matched **2/2** files. Disposable receipt: video SHA-256 `18f3e274173aa76c017649d2f7abf99f11c239be4c9fd59d8d751b70a3dbdfac`, captions SHA-256 `6cd81445e132bf4b4b1b9b4acbf30e17b3855b8f5776ef8c1a3bc9bcc9d7b15d`, rights-manifest SHA-256 `b0956684f920f979b351bf4b1d16d35d2a3d12ff14a1aadd47b9beae9d547b33`. Temporary media was removed.
+
+Acceptance remains blocked: exact tested source has **0 Actions runs / 0 statuses**; CP-03 PostgreSQL remains **0/11 executed**; TypeScript, build, server-authenticated owner review and browser acceptance are unexecuted. n8n preference/table reads returned transient `-32603`; no row was inserted without duplicate verification. Cursor commands remain `READY_NOT_DELIVERED`. No dependency, table, migration, connector, customer data, production write, publication, merge or deployment occurred.
+
+**Next:** restore Actions job creation; run the 19 local cases, all 11 CP-03 PostgreSQL cases, TypeScript and build on exact SHA `2e178e69b7c30af0dd74346565066432e03d6600`; only after database acceptance bind the package to durable leasing and require server-authenticated owner review before customer export.
+
 ## W07 stable owner recovery inbox — 2026-10-26
 
 PR79 code head `5db0e5df8f59991eb039e6ed0764972962acd9d7` strengthens the existing W07 recent-attempt path into a truthful recovery inbox without wiring a client page before PostgreSQL acceptance. Operational errors are now restricted to six fixed codes rather than arbitrary uppercase text. The owner can filter attempts by `STARTED`, `COMPLETED` or `ABANDONED`; every item exposes an explicit next action (`RESUME`, `VIEW_RESULT` or `START_NEW`) and an abandoned attempt exposes only its fixed stop reason.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-26T02:06:09.000Z",
+  "updated_at": "2026-10-26T03:08:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3455,13 +3455,13 @@
       "objective": "Create one ordered HRB content path from article to advertising copy, storyboard, assets, composed video, review and authorized publish draft within a 10–15 minute critical-path target.",
       "assigned_executor": "Codex/GitHub",
       "connector": "GitHub; official provider documentation",
-      "status": "NARRATED_OFFLINE_REVIEW_TESTED_CP03_POSTGRESQL_AND_CI_BLOCKED",
+      "status": "CAPTIONS_RIGHTS_LOCAL_TESTED_CP03_POSTGRESQL_AND_CI_BLOCKED",
       "round": 7,
       "scheduled_task": 16,
-      "base_sha": "c9c4c067610ba0442a92603d017172926679c859",
-      "lease_commit": "61e5e8d428eb7560f1245ae585ad07112d019a7c",
-      "updated_at": "2026-10-25T20:59:07.000Z",
-      "heartbeat_at": "2026-10-25T20:59:07.000Z",
+      "base_sha": "1342a4fe1398c6804452ac99542c4b34bf56f6b7",
+      "lease_commit": "2e178e69b7c30af0dd74346565066432e03d6600",
+      "updated_at": "2026-10-26T03:08:00.000Z",
+      "heartbeat_at": "2026-10-26T03:08:00.000Z",
       "hypothesis": "Existing independent content pieces are not a durable pipeline; making stage order, dependencies, external-effect boundary and SLA executable first prevents duplicate work and false rendered-video claims.",
       "attempts": [
         "Read current owner content page and platform content router.",
@@ -3479,13 +3479,15 @@
         "Added a local-only FFmpeg VIDEO_COMPOSE executor with workspace path isolation, atomic receipts, SHA-256 readback, idempotent replay and changed-request conflict.",
         "Produced and probed a disposable synthetic Arabic-caption MP4 (720x1280 H.264/AAC, 4 seconds) with 2/2 behavioral tests passing.",
         "Added authorized local narration, a hashed JPEG preview and an offline Arabic owner-review page with no network dependency.",
-        "Passed 4/4 behavioral cases including narration normalization, replay/conflict, path isolation and review-tamper rejection."
+        "Passed 4/4 behavioral cases including narration normalization, replay/conflict, path isolation and review-tamper rejection.",
+        "Added Arabic WebVTT and a hashed local-review-only rights manifest, including narration permission evidence and review-mode matching, to the existing product-video package."
       ],
       "blockers": [
         "The durable content job/stage-run schema exists but its eleven-case PostgreSQL acceptance has not executed; the renderer therefore remains intentionally unconnected.",
         "No external voice provider or measured human-Arabic narration benchmark; only a synthetic local authorized-audio path is tested.",
         "No official channel authorization or approved content/audience for publication.",
-        "No same-SHA frozen install, TypeScript/build/Actions job, browser owner review, production deployment or 10–15 minute runtime proof for this candidate."
+        "No same-SHA frozen install, TypeScript/build/Actions job, browser owner review, production deployment or 10–15 minute runtime proof for this candidate.",
+        "CP-03 durable PostgreSQL acceptance remains 0/11, so captions/rights artifacts stay local and are not leased or server-approved."
       ],
       "evidence_links": [
         "docs/operations/evidence/HRB_CONTENT_PIPELINE_20261013.json",
@@ -3498,7 +3500,8 @@
         "https://github.com/halavhrb-core/hrb-engine/actions/runs/38467789861",
         "https://github.com/halavhrb-core/hrb-engine/actions/runs/38467790048",
         "https://github.com/halavhrb-core/hrb-engine/actions/runs/38467789959",
-        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38467789879"
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38467789879",
+        "docs/operations/evidence/HRB_W05_CAPTIONS_RIGHTS_PACKAGE_20261026.json"
       ],
       "remaining_steps": [
         "CP-03: جدول وظائف دائم وحالات/lease/heartbeat/idempotency لكل إنتاج",
@@ -3514,10 +3517,10 @@
       ],
       "result": "Executable pipeline contract and complete backlog are saved; rendered video, runtime SLA, deployment and publication remain unclaimed.",
       "dependency": "Tasks 2,10,18,20,21,22,24; HRI-006; HRI-007",
-      "next_action": "Restore Actions job creation and run CP-03 PostgreSQL plus the narrated renderer, TypeScript and build on exact code SHA 61e5e8d428eb7560f1245ae585ad07112d019a7c; only after acceptance bind VIDEO_COMPOSE and the review bundle to durable leasing and server-backed owner review.",
+      "next_action": "Restore GitHub Actions job creation; run all 19 local cases, 11 CP-03 PostgreSQL cases, TypeScript and build on 2e178e69b7c30af0dd74346565066432e03d6600; require server-authenticated owner review before CP-03 connection or customer export; do not deploy or merge.",
       "production_changed": false,
       "real_data_writes": 0,
-      "candidate_sha": "61e5e8d428eb7560f1245ae585ad07112d019a7c",
+      "candidate_sha": "2e178e69b7c30af0dd74346565066432e03d6600",
       "continuations": [
         {
           "date": "2026-10-21",
@@ -3632,6 +3635,15 @@
           "accepted": false,
           "n8n_recorded": false,
           "n8n_status": "TRANSIENT_INTERNAL_ERROR_-32603_BEFORE_DEDUPLICATION"
+        },
+        {
+          "date": "2026-10-26",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W05-CAPTIONS-RIGHTS",
+          "idempotency_key": "hrb-w05-captions-rights-2e178e69-20261026",
+          "work_order_id": "W05",
+          "code_head": "2e178e69b7c30af0dd74346565066432e03d6600",
+          "evidence": "docs/operations/evidence/HRB_W05_CAPTIONS_RIGHTS_PACKAGE_20261026.json",
+          "status": "LOCAL_CAPTIONS_RIGHTS_PASS_POSTGRESQL_TYPESCRIPT_BUILD_OWNER_AUTH_BLOCKED"
         }
       ]
     },
@@ -3771,9 +3783,9 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "W05_PRODUCT_VIDEO_PACKAGE_LOCAL_PASS_POSTGRESQL_CI_BLOCKED",
-      "updated_at": "2026-10-26T02:06:09.000Z",
-      "base_sha": "cc1ef2f784feac3b6b0c3e92c123de1f7af157a1",
+      "status": "W05_CAPTIONS_RIGHTS_LOCAL_PASS_POSTGRESQL_CI_BLOCKED",
+      "updated_at": "2026-10-26T03:08:00.000Z",
+      "base_sha": "1342a4fe1398c6804452ac99542c4b34bf56f6b7",
       "branch": "audit/phase1-prefill-idempotency-20261018",
       "completed_steps": [
         "Independent client/server entry points and route allowlist",
@@ -3794,7 +3806,8 @@
         "Added fixed-code, idempotent terminal abandonment and actor-scoped stable-cursor recent readback to the existing three-track sector guidance store.",
         "Stabilized the W07 owner recovery inbox with fixed operational error codes, database-snapshot pagination, explicit stop reason, next action and allow-listed state filters.",
         "Added one fixed fail-closed execution-truth dictionary to W05 video receipts, W06 payment-simulation readback and W07 guidance readback, with explicit synthetic/authorized-local mode and no connection/publication promotion.",
-        "Extended the existing W05 renderer into a deterministic local product package: permission-gated images and Arabic product data to script, storyboard, playable MP4, offline review and exact-hash manual export manifest."
+        "Extended the existing W05 renderer into a deterministic local product package: permission-gated images and Arabic product data to script, storyboard, playable MP4, offline review and exact-hash manual export manifest.",
+        "Added synchronized Arabic WebVTT, a local-review-only hashed rights manifest, narration-permission symmetry and execution-mode-bound owner review to the existing W05 product-video package."
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3807,7 +3820,8 @@
         "Exact-head W07 SHA fb41874fd70f57e44cc5e657fe709fa754085ee7 has 0 Actions runs/statuses; 10 PostgreSQL cases, TypeScript, build and authenticated HTTP/browser readback remain unexecuted.",
         "Exact-head W07 recovery-inbox SHA 5db0e5df8f59991eb039e6ed0764972962acd9d7 has 0 Actions runs/statuses; 10 PostgreSQL cases, TypeScript, build and authenticated HTTP/browser readback remain unexecuted.",
         "Exact execution-truth code head 2ce1892e8c6f3327bce0e1d1c90be85386e530df has 0 Actions runs/statuses; 37 existing W05/W06/W07 PostgreSQL cases, TypeScript, build and authenticated HTTP/browser readback remain unexecuted.",
-        "Exact W05 product-package code head 4dc1d6553f0c329a363ea1822cd178c15c97b88d has 0 Actions runs/statuses; CP-03 PostgreSQL remains 0/11 and TypeScript, build, server-authenticated owner review and browser acceptance are unexecuted."
+        "Exact W05 product-package code head 4dc1d6553f0c329a363ea1822cd178c15c97b88d has 0 Actions runs/statuses; CP-03 PostgreSQL remains 0/11 and TypeScript, build, server-authenticated owner review and browser acceptance are unexecuted.",
+        "Exact W05 captions/rights head 2e178e69b7c30af0dd74346565066432e03d6600 has 0 Actions runs/statuses; CP-03 PostgreSQL remains 0/11 and TypeScript, build, server-authenticated owner review and browser acceptance are unexecuted."
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-18-phase1-isolation-candidate.md",
@@ -3834,7 +3848,8 @@
         "docs/operations/evidence/HRB_W07_RESUMABLE_GUIDANCE_STOP_20261026.json",
         "docs/operations/evidence/HRB_W07_RECOVERY_INBOX_20261026.json",
         "docs/operations/evidence/HRB_W01_EXECUTION_TRUTH_VOCABULARY_20261026.json",
-        "docs/operations/evidence/HRB_W05_PRODUCT_VIDEO_PACKAGE_20261026.json"
+        "docs/operations/evidence/HRB_W05_PRODUCT_VIDEO_PACKAGE_20261026.json",
+        "docs/operations/evidence/HRB_W05_CAPTIONS_RIGHTS_PACKAGE_20261026.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -5832,10 +5847,60 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false
+        },
+        {
+          "checked_at": "2026-10-26T03:08:00.000Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W05-CAPTIONS-RIGHTS",
+          "idempotency_key": "hrb-w05-captions-rights-2e178e69-20261026",
+          "work_order": "W05",
+          "attempt_id": "W05-CAPTIONS-RIGHTS-1342A4FE",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "1342a4fe1398c6804452ac99542c4b34bf56f6b7",
+          "implementation_commit": "b0ed3e453a68bc1a117ce23b6abf773b3af74234",
+          "code_head": "2e178e69b7c30af0dd74346565066432e03d6600",
+          "evidence": "docs/operations/evidence/HRB_W05_CAPTIONS_RIGHTS_PACKAGE_20261026.json",
+          "status": "LOCAL_CAPTIONS_RIGHTS_PASS_POSTGRESQL_TYPESCRIPT_BUILD_OWNER_AUTH_BLOCKED",
+          "result": {
+            "captions_format": "text/vtt",
+            "captions_language": "ar",
+            "rights_usage_scope": "LOCAL_OWNER_REVIEW_ONLY",
+            "raw_permission_refs_stored": false,
+            "narration_permission_required": true,
+            "review_mode_bound_to_execution_mode": true,
+            "new_package_tests": "8/8 PASS",
+            "combined_local_acceptance": "19/19 PASS",
+            "github_exact_readback": "2/2 PASS",
+            "video_sha256": "18f3e274173aa76c017649d2f7abf99f11c239be4c9fd59d8d751b70a3dbdfac",
+            "captions_sha256": "6cd81445e132bf4b4b1b9b4acbf30e17b3855b8f5776ef8c1a3bc9bcc9d7b15d",
+            "rights_manifest_sha256": "b0956684f920f979b351bf4b1d16d35d2a3d12ff14a1aadd47b9beae9d547b33",
+            "postgresql_cases_declared": 11,
+            "postgresql_cases_executed": 0,
+            "actions_runs_observed": 0,
+            "commit_statuses_observed": 0,
+            "cursor_delivery_status": "READY_NOT_DELIVERED"
+          },
+          "blockers": [
+            "Exact tested source has no visible GitHub Actions run or status.",
+            "The eleven CP-03 PostgreSQL cases, TypeScript, build, server-authenticated owner review and browser acceptance did not execute.",
+            "The local package tests use synthetic/authorized-local disposable media and are not customer approval, export or publication.",
+            "n8n preference/spec/result/table reads returned transient -32603; duplicate-safe insertion was not possible.",
+            "Cursor/Slack identity and credentials remain unbound; the command package is saved but not delivered."
+          ],
+          "next_action": "Restore GitHub Actions job creation; run all 19 local cases, 11 CP-03 PostgreSQL cases, TypeScript and build on 2e178e69b7c30af0dd74346565066432e03d6600; require server-authenticated owner review before CP-03 connection or customer export; do not deploy or merge.",
+          "customer_value": "Adds a synchronized Arabic caption file and auditable, tamper-evident local-use rights record to every product-video review package while blocking mismatched consent and review evidence.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "external_provider_calls_executed": false,
+          "dependencies_changed": false,
+          "exported_customer_media": false,
+          "published": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Restore GitHub Actions job creation; run the product-package test, all 11 CP-03 PostgreSQL cases, TypeScript and build on 4dc1d6553f0c329a363ea1822cd178c15c97b88d; require server-authenticated owner review before CP-03 connection or customer export; do not deploy or merge.",
-      "code_head": "4dc1d6553f0c329a363ea1822cd178c15c97b88d"
+      "next_action": "Restore GitHub Actions job creation; run all 19 local cases, 11 CP-03 PostgreSQL cases, TypeScript and build on 2e178e69b7c30af0dd74346565066432e03d6600; require server-authenticated owner review before CP-03 connection or customer export; do not deploy or merge.",
+      "code_head": "2e178e69b7c30af0dd74346565066432e03d6600"
     }
   ]
 }

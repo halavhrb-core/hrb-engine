@@ -1,0 +1,144 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W05-CAPTIONS-RIGHTS",
+  "idempotency_key": "hrb-w05-captions-rights-2e178e69-20261026",
+  "checked_at": "2026-10-26T03:08:00.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "1342a4fe1398c6804452ac99542c4b34bf56f6b7",
+    "implementation_commit": "b0ed3e453a68bc1a117ce23b6abf773b3af74234",
+    "tested_code_sha": "2e178e69b7c30af0dd74346565066432e03d6600"
+  },
+  "change": {
+    "reused_existing_renderer": true,
+    "added_parallel_engine": false,
+    "package_receipt_version": 2,
+    "outputs_added": [
+      {
+        "name": "captions-ar.vtt",
+        "format": "text/vtt",
+        "language": "ar",
+        "synchronized_to": "fixed scene duration"
+      },
+      {
+        "name": "rights-manifest.json",
+        "usage_scope": "LOCAL_OWNER_REVIEW_ONLY",
+        "permission_references_raw": false
+      }
+    ],
+    "narration_permission_contract": "narration path and permission reference are both required or both absent",
+    "owner_review_contract": "review mode must match SYNTHETIC or AUTHORIZED_LOCAL execution mode",
+    "export_includes_captions_and_rights": true,
+    "network_path_added": false,
+    "provider_path_added": false,
+    "publication_path_added": false,
+    "dependencies_added": [],
+    "tables_added": [],
+    "migrations_added": [],
+    "connectors_added": [],
+    "workflows_added": []
+  },
+  "receipts": {
+    "new_product_package_cases": {
+      "declared": 8,
+      "executed": 8,
+      "passed": 8,
+      "status": "PASS"
+    },
+    "combined_local_cases": {
+      "declared": 19,
+      "executed": 19,
+      "passed": 19,
+      "status": "PASS"
+    },
+    "disposable_product_video": {
+      "scope": "synthetic local",
+      "duration_seconds": 2,
+      "bytes": 50685,
+      "sha256": "18f3e274173aa76c017649d2f7abf99f11c239be4c9fd59d8d751b70a3dbdfac",
+      "published": false,
+      "temporary_artifact_removed": true
+    },
+    "captions": {
+      "format": "text/vtt",
+      "language": "ar",
+      "sha256": "6cd81445e132bf4b4b1b9b4acbf30e17b3855b8f5776ef8c1a3bc9bcc9d7b15d"
+    },
+    "rights_manifest": {
+      "usage_scope": "LOCAL_OWNER_REVIEW_ONLY",
+      "source_count": 2,
+      "sha256": "b0956684f920f979b351bf4b1d16d35d2a3d12ff14a1aadd47b9beae9d547b33",
+      "raw_permission_refs_stored": false
+    },
+    "authorized_local_narration_case": {
+      "executed": true,
+      "permission_source_count": 3,
+      "raw_permission_ref_stored": false,
+      "review_mode_mismatch_rejected": true
+    },
+    "github_source_readback": {
+      "declared": 2,
+      "executed": 2,
+      "passed": 2,
+      "status": "PASS"
+    },
+    "github_actions": {
+      "runs": 0,
+      "statuses": 0,
+      "status": "NOT_EXECUTED"
+    },
+    "postgresql": {
+      "declared": 11,
+      "executed": 0,
+      "passed": null
+    },
+    "typescript": {
+      "executed": false
+    },
+    "build": {
+      "executed": false
+    },
+    "browser_review": {
+      "executed": false
+    },
+    "server_authenticated_owner_review": {
+      "executed": false
+    }
+  },
+  "cursor_command_package": {
+    "status": "READY_NOT_DELIVERED",
+    "exact_sha": "2e178e69b7c30af0dd74346565066432e03d6600",
+    "commands": [
+      "pnpm test:content-product-video-package",
+      "pnpm test:content-jobs",
+      "pnpm test:content-jobs:postgresql",
+      "pnpm check",
+      "pnpm build"
+    ],
+    "reason": "Slack/Cursor identity, credentials and delivery receipt are not bound."
+  },
+  "n8n": {
+    "project_id": "Bu6E5yYlrn00VAR5",
+    "data_table_id": "MZKrvIZi8xxurMhC",
+    "preference_read": "TRANSIENT_ERROR_-32603",
+    "spec_and_result_reads": "TRANSIENT_ERROR_-32603",
+    "duplicate_verified": false,
+    "row_inserted": false
+  },
+  "boundaries": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "customer_database_used": false,
+    "provider_call_executed": false,
+    "customer_export_executed": false,
+    "published": false,
+    "merged": false,
+    "deployed": false,
+    "accepted": false
+  },
+  "blocker": "GitHub Actions created no run/status for the exact tested source; CP-03 PostgreSQL, TypeScript, build, browser and authenticated owner review are unexecuted.",
+  "next_action": "Restore GitHub Actions job creation; run all 19 local cases, 11 CP-03 PostgreSQL cases, TypeScript and build on 2e178e69b7c30af0dd74346565066432e03d6600; require server-authenticated owner review before CP-03 connection or customer export; do not deploy or merge.",
+  "customer_value": "Adds a synchronized Arabic caption file and auditable, tamper-evident local-use rights record to every product-video review package while blocking mismatched consent and review evidence."
+}

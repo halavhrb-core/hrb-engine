@@ -20,6 +20,7 @@ type RouteMetric = {
 const contextStorage = new AsyncLocalStorage<HrbTraceContext>();
 const recentDurationsMs: number[] = [];
 const routeMetrics = new Map<string, RouteMetric>();
+const MAX_ROUTE_SERIES = 50;
 const statusClasses: Record<string, number> = {
   "2xx": 0,
   "3xx": 0,
@@ -77,13 +78,30 @@ export function getCurrentTraceContext(): HrbTraceContext | undefined {
 }
 
 export function normalizeObservabilityPath(value: string): string {
-  const path = (value.split("?")[0] || "/")
-    .replace(
-      /\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?=\/|$)/gi,
-      "/:id",
-    )
-    .replace(/\/\d+(?=\/|$)/g, "/:id");
-  return path.slice(0, 160);
+  const path = value.split("?")[0] || "/";
+  const segments = path.split("/").map(segment => {
+    if (!segment) return segment;
+    if (
+      /^\d+$/.test(segment) ||
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        segment,
+      )
+    ) {
+      return ":id";
+    }
+    const looksOpaque =
+      /^[a-z0-9._~-]{24,}$/i.test(segment) &&
+      (/\d/.test(segment) || /[A-Z._~]/.test(segment));
+    if (
+      /%[0-9a-f]{2}/i.test(segment) ||
+      segment.includes("@") ||
+      looksOpaque
+    ) {
+      return ":redacted";
+    }
+    return segment;
+  });
+  return segments.join("/").slice(0, 160);
 }
 
 export function recordCompletedRequest(input: {
@@ -92,10 +110,11 @@ export function recordCompletedRequest(input: {
   durationMs: number;
 }): void {
   const durationMs = Math.max(0, Math.round(input.durationMs * 100) / 100);
-  const route =
-    routeMetrics.has(input.route) || routeMetrics.size < 50
-      ? input.route
-      : "__other__";
+  const route = routeMetrics.has(input.route)
+    ? input.route
+    : routeMetrics.has("__other__") || routeMetrics.size >= MAX_ROUTE_SERIES - 1
+      ? "__other__"
+      : input.route;
   const metric = routeMetrics.get(route) ?? {
     count: 0,
     errors: 0,
@@ -153,7 +172,8 @@ export function getObservabilitySnapshot() {
     retention: {
       latencySamples: recentDurationsMs.length,
       maximumLatencySamples: 512,
-      maximumRouteSeries: 50,
+      routeSeries: routeMetrics.size,
+      maximumRouteSeries: MAX_ROUTE_SERIES,
     },
     otlpExporter: { ...otlpExporterStatus },
   };
@@ -409,5 +429,6 @@ export function hrbObservabilityMiddleware(
   res.once("close", complete);
   contextStorage.run(trace, next);
 }
+
 
 

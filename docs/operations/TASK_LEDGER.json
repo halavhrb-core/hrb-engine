@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-26T21:16:00+03:00",
+  "updated_at": "2026-10-27T01:04:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -5453,6 +5453,59 @@
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T03-R5",
+      "idempotency_key": "hrb-24-task-20261026-t03-r5-runtime-snapshot-digest",
+      "objective": "Bind the complete authorized server runtime snapshot to an independently supplied SHA-256 before accepting task-3 asset evidence.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; Desktop Commander; TRIGGERcmd; public HRB HTTPS",
+      "status": "PASS_CODE_RUNTIME_SNAPSHOT_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 114,
+      "scheduled_task": 3,
+      "base_sha": "44bd9d30dca0e9183be656d2d301a276a13709e6",
+      "lock_sha": "2304f5c0ba94d6d8cb3e33519efc1b7d35f4ebcc",
+      "candidate_sha": "dc460ebac64c3bd04be00364ec6d210a0d008b61",
+      "evidence_commit": "b0a46f9850badd31d15e74ecaecedf839a5ce402",
+      "updated_at": "2026-10-27T01:04:00+03:00",
+      "hypothesis": "An independent canonical digest of the complete runtime payload prevents internally coherent substitution of containers and resource readings.",
+      "attempts": [
+        "Desktop Commander listed only unrelated offline DESKTOP-BTVLHB5; HRB705 was absent.",
+        "TRIGGERcmd returned no computers; no remote command executed.",
+        "Reproduced the exact pre-fix verifier accepting evil/miner:latest, then added EXPECTED_RUNTIME_SHA256, refetched exact GitHub bytes and passed 22/22 tests, 2/2 syntax and 2/2 blob checks."
+      ],
+      "completed_steps": [
+        "Proved the pre-fix coherent runtime substitution with PASS.",
+        "Added stable canonical JSON hashing of the entire runtime snapshot.",
+        "Required an independently supplied 64-hex runtime digest in API and CLI paths.",
+        "Added missing/mismatch/forged-container regression coverage.",
+        "Verified exact candidate source and test blobs locally."
+      ],
+      "blockers": [
+        "No authorized HRB705 runtime snapshot or independent runtime digest.",
+        "Candidate has zero Actions runs and zero statuses.",
+        "PR #76 has zero independent reviews and remains draft/not mergeable.",
+        "Work branch is 17 canonical commits behind.",
+        "Public HRB endpoints return upstream remote connection failure."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK03_RUNTIME_SNAPSHOT_DIGEST_BINDING_20261026.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/dc460ebac64c3bd04be00364ec6d210a0d008b61",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "remaining_steps": [
+        "Reconnect authorized HRB705 execution and generate runtime inventory plus independent EXPECTED_RUNTIME_SHA256.",
+        "Reconcile 17 canonical-only commits.",
+        "Run exact-head Canonical CI and obtain independent review.",
+        "Recover production upstream and pass task-24 guarded release."
+      ],
+      "result": "Runtime receipt substitution is closed in candidate code; live HRB705, CI, review and deployment acceptance remain blocked.",
+      "dependency": "Authorized HRB705 receipt, canonical reconciliation, exact-head CI, independent review, upstream recovery and task-24 release.",
+      "next_action": "Proceed to task 4; return task 3 at the acceptance tail.",
+      "production_changed": false,
+      "real_data_writes": 0,
       "financial_operations": 0,
       "outbound_messages": 0
     }

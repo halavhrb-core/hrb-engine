@@ -67,4 +67,11 @@ describe("synthetic retail sector value proof", () => {
     const controlled = fixture(); controlled.lines[0].identityCode = "628000\n000001";
     expect(() => proveSyntheticRetailJourney("tenant-synthetic", controlled)).toThrow("IDENTITY_CODE_INVALID");
   });
+  it("rejects type-erased inventory gates and unsupported units", () => {
+    const gate = fixture(); gate.inventoryApplied = "yes" as unknown as boolean;
+    expect(() => proveSyntheticRetailJourney("tenant-synthetic", gate)).toThrow("INVENTORY_APPLIED_INVALID");
+    const unit = fixture(); unit.lines[0].unit = "crate" as never;
+    expect(() => proveSyntheticRetailJourney("tenant-synthetic", unit)).toThrow("UNIT_INVALID");
+  });
 });
+

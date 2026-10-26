@@ -141,6 +141,16 @@ function nonNegative(value: number, code: string) {
   if (!Number.isFinite(value) || value < 0) throw new SectorValueProofError(code);
 }
 
+function strictBoolean(value: unknown, code: string): asserts value is boolean {
+  if (value !== true && value !== false) throw new SectorValueProofError(code);
+}
+
+function allowedUnit(value: unknown, allowed: readonly string[], code: string): asserts value is string {
+  if (typeof value !== "string" || !allowed.includes(value)) {
+    throw new SectorValueProofError(code);
+  }
+}
+
 function validateScale(unit: string, quantity: number, evidence: ScaleEvidence | undefined) {
   if (!evidence || unit !== "kg") {
     throw new SectorValueProofError("CALIBRATED_SCALE_EVIDENCE_REQUIRED");
@@ -201,6 +211,7 @@ export function proveSyntheticRetailJourney(
     [journey.supplierInvoiceRef, "SUPPLIER_INVOICE_REQUIRED"],
     [journey.idempotencyKey, "IDEMPOTENCY_KEY_REQUIRED"],
   ] as const) requiredRef(value, code);
+  strictBoolean(journey.inventoryApplied, "INVENTORY_APPLIED_INVALID");
   if (!Array.isArray(journey.lines) || journey.lines.length < 1 || journey.lines.length > 200) {
     throw new SectorValueProofError("LINES_REQUIRED");
   }
@@ -209,6 +220,7 @@ export function proveSyntheticRetailJourney(
   let codeIdentityLines = 0;
   for (const line of journey.lines) {
     requiredRef(line.sku, "SKU_REQUIRED");
+    allowedUnit(line.unit, ["piece", "box", "pack", "kg", "liter"], "UNIT_INVALID");
     if (skus.has(line.sku)) throw new SectorValueProofError("DUPLICATE_SKU");
     skus.add(line.sku);
     positive(line.orderedQuantity, "ORDERED_QUANTITY_INVALID");
@@ -280,6 +292,8 @@ export function proveSyntheticManufacturingJourney(
     [journey.outputInventoryMovementRef, "OUTPUT_INVENTORY_REF_REQUIRED"],
     [journey.idempotencyKey, "IDEMPOTENCY_KEY_REQUIRED"],
   ] as const) requiredRef(value, code);
+  strictBoolean(journey.qualityApproved, "QUALITY_APPROVED_INVALID");
+  strictBoolean(journey.inventoryApplied, "INVENTORY_APPLIED_INVALID");
   if (!Array.isArray(journey.materials) || journey.materials.length < 1 || journey.materials.length > 200) {
     throw new SectorValueProofError("MATERIAL_LINES_REQUIRED");
   }
@@ -291,6 +305,7 @@ export function proveSyntheticManufacturingJourney(
   for (const line of journey.materials) {
     requiredRef(line.sku, "MATERIAL_SKU_REQUIRED");
     requiredRef(line.lotRef, "MATERIAL_LOT_REQUIRED");
+    allowedUnit(line.unit, ["piece", "box", "pack", "kg"], "MATERIAL_UNIT_INVALID");
     const lotKey = `${line.sku}\u0000${line.lotRef}`;
     if (materialLots.has(lotKey)) throw new SectorValueProofError("DUPLICATE_MATERIAL_LOT");
     materialLots.add(lotKey);
@@ -311,6 +326,7 @@ export function proveSyntheticManufacturingJourney(
   for (const line of journey.outputs) {
     requiredRef(line.sku, "OUTPUT_SKU_REQUIRED");
     requiredRef(line.batchRef, "OUTPUT_BATCH_REQUIRED");
+    allowedUnit(line.unit, ["piece", "box", "pack", "kg"], "OUTPUT_UNIT_INVALID");
     const batchKey = `${line.sku}\u0000${line.batchRef}`;
     if (outputBatches.has(batchKey)) throw new SectorValueProofError("DUPLICATE_OUTPUT_BATCH");
     outputBatches.add(batchKey);
@@ -362,4 +378,5 @@ export function proveSyntheticManufacturingJourney(
     customerDataWritten: false,
   };
 }
+
 

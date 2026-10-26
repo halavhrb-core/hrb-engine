@@ -1,0 +1,96 @@
+{
+  "schema_version": "1.0",
+  "idempotency_key": "HRB-HOURLY-WORKORDERS-20261021-W07-RECOVERY-INBOX-5DB0E5DF",
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021",
+  "work_order_id": "W07",
+  "inspected_at": "2026-10-25T23:59:44.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "787524e039a4944599b41067aa4f59716dfac432",
+    "code_sha": "5db0e5df8f59991eb039e6ed0764972962acd9d7",
+    "pull_request": 79,
+    "pull_request_state": "OPEN_DRAFT"
+  },
+  "change": {
+    "summary": "The existing W07 recent-attempt query now provides fixed-code operational truth, database-snapshot pagination, allow-listed state filters, fixed stop reason and explicit next action.",
+    "files": [
+      "shared/sector-guidance.ts",
+      "server/services/sectorGuidanceStore.ts",
+      "server/routers/sectorGuidance.ts",
+      "scripts/sector-guidance.test.ts",
+      "scripts/sector-guidance-persistence.test.mjs",
+      "server/services/sectorGuidanceStore.integration.test.ts"
+    ],
+    "fixed_error_codes": [
+      "INVALID_SCAN",
+      "INVALID_INPUT",
+      "CAMERA_UNAVAILABLE",
+      "SAVE_FAILED",
+      "PERMISSION_DENIED",
+      "CONNECTION_INTERRUPTED"
+    ],
+    "state_filters": [
+      "ALL",
+      "STARTED",
+      "COMPLETED",
+      "ABANDONED"
+    ],
+    "cursor": [
+      "snapshot_at",
+      "updated_at",
+      "attempt_id"
+    ],
+    "response_truth": [
+      "stopReasonCode",
+      "nextAction",
+      "filterState",
+      "redacted"
+    ],
+    "new_tables": 0,
+    "dependencies_changed": false
+  },
+  "receipts": {
+    "local_contracts": {
+      "command": "node --experimental-strip-types --test scripts/sector-guidance.test.ts scripts/sector-guidance-persistence.test.mjs",
+      "passed": 26,
+      "total": 26,
+      "status": "PASS"
+    },
+    "module_import": {
+      "command": "node --experimental-strip-types -e await import('./shared/sector-guidance.ts')",
+      "status": "PASS"
+    },
+    "github_readback": {
+      "matched": 6,
+      "total": 6,
+      "status": "PASS"
+    },
+    "postgresql": {
+      "declared": 10,
+      "executed": 0,
+      "status": "UNEXECUTED",
+      "corrected_case": "Three actor attempts now prove a real second page; an intervening resume must not duplicate or shift the saved snapshot."
+    },
+    "github_actions": {
+      "runs": 0,
+      "statuses": 0,
+      "status": "BLOCKED_BEFORE_RECEIPT"
+    }
+  },
+  "status": "SOURCE_CONTRACT_PASS_POSTGRESQL_AND_CI_BLOCKED",
+  "scope": {
+    "synthetic_only": true,
+    "production_changed": false,
+    "customer_data_used": false,
+    "external_connections": false,
+    "merge": false,
+    "deployment": false,
+    "business_transactions": 0,
+    "client_wiring": false
+  },
+  "blocker": "The exact code SHA has no GitHub Actions run/status; PostgreSQL, TypeScript, build and authenticated HTTP/browser acceptance are unexecuted. No local PostgreSQL, Docker or Podman executable is available. n8n reads returned transient -32603.",
+  "next_step": "Restore GitHub Actions job creation and execute the W07 PostgreSQL/source/TypeScript/build gates on exact SHA 5db0e5df8f59991eb039e6ed0764972962acd9d7; require authenticated recovery-inbox readback before client wiring.",
+  "customer_value": "Prevents shifting or duplicate owner recovery pages and explains each attempt using privacy-safe fixed codes and a clear next action."
+}

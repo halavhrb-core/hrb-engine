@@ -552,3 +552,17 @@ pnpm asset:inventory
 **Execution truth:** PostgreSQL cases executed **0/10**; TypeScript, build and authenticated HTTP/browser behavior are unexecuted. The exact code head has zero visible Actions runs/statuses. n8n preferences/table reads returned transient `-32603`, so no duplicate-unsafe evidence row was inserted. No customer data, production write, business transaction, workflow dispatch, merge or deployment occurred.
 
 **Next:** restore Actions job creation; execute the W07 PostgreSQL gate, source contracts, TypeScript and build on the exact SHA; require one authenticated owner stop/replay/recent-readback receipt before client resume-panel wiring.
+
+## W07 command — stable owner recovery inbox (2026-10-26)
+
+**Command:** make the existing recent sector-guidance attempts safe to page, filter and understand while they change; do not wire a client page before PostgreSQL acceptance.
+
+**Inputs:** PR79 head `787524e039a4944599b41067aa4f59716dfac432`; existing fixed-code abandonment, actor/tenant-scoped recent query, append-only event stream and ten-case disposable PostgreSQL suite.
+
+**Acceptance:** operational errors use a fixed allow-list; first page captures a database snapshot; every continuation requires snapshot timestamp plus stable updated-at/UUID tuple; attempts changed after the snapshot do not shift later pages; state filter is allow-listed; stopped reason and next action are explicit; privacy-sensitive scope/idempotency/hash fields remain omitted.
+
+**Result:** code head `5db0e5df8f59991eb039e6ed0764972962acd9d7`; dependency-free source/persistence contracts **26/26 PASS**; shared-module import PASS; exact GitHub readback **6/6 PASS**. The existing PostgreSQL paging case now creates enough records for a real second page and declares update-between-pages, snapshot non-overlap, stop-reason, next-action, state-filter and actor-isolation checks.
+
+**Execution truth:** PostgreSQL remains **0/10 executed**; TypeScript, build and authenticated HTTP/browser behavior are unexecuted. The exact code SHA has zero Actions runs/statuses. n8n reads returned transient `-32603`, so no duplicate-unsafe row was inserted. No table, dependency, customer data, production write, transaction, workflow dispatch, merge or deployment occurred.
+
+**Next:** restore Actions job creation; run W07 PostgreSQL/source/TypeScript/build gates on the exact SHA and require an authenticated recovery-inbox receipt before client wiring.

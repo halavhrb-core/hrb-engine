@@ -1,3 +1,15 @@
+## W07 stable owner recovery inbox — 2026-10-26
+
+PR79 code head `5db0e5df8f59991eb039e6ed0764972962acd9d7` strengthens the existing W07 recent-attempt path into a truthful recovery inbox without wiring a client page before PostgreSQL acceptance. Operational errors are now restricted to six fixed codes rather than arbitrary uppercase text. The owner can filter attempts by `STARTED`, `COMPLETED` or `ABANDONED`; every item exposes an explicit next action (`RESUME`, `VIEW_RESULT` or `START_NEW`) and an abandoned attempt exposes only its fixed stop reason.
+
+Pagination now captures a database timestamp on the first page and carries it with the stable `updated_at + attempt_id` cursor. Later pages exclude attempts modified after that snapshot, preventing duplicates or shifting results while the owner works through the list. Tenant and actor still come from the verified session, and rows still omit tenant IDs, actor IDs, idempotency keys and request hashes.
+
+Dependency-free policy and persistence contracts passed **26/26** on Node v24.22.1; shared-module import passed; exact GitHub readback matched **6/6** changed files. The PostgreSQL suite remains **10 declared / 0 executed**, but its paging case was corrected to create three signed-actor attempts before requiring a second page, then update one attempt between pages and verify snapshot non-overlap, stop reason, next action, state filtering and foreign-actor isolation.
+
+No table, migration, dependency, external connector, client page, customer data, production write, business transaction, merge or deployment was added or executed. The exact code SHA has zero visible Actions runs/statuses. n8n preference/table reads again returned transient `-32603`; no row was inserted without duplicate verification.
+
+**Next:** restore Actions job creation and execute the 10-case W07 PostgreSQL gate, source contracts, TypeScript and build on exact SHA `5db0e5df8f59991eb039e6ed0764972962acd9d7`; only after an authenticated receipt should the recovery inbox be wired into the client.
+
 ## W07 resumable sector guidance stop and recent readback — 2026-10-26
 
 PR79 code head `fb41874fd70f57e44cc5e657fe709fa754085ee7` extends the existing three-track sector guidance path instead of creating another engine. A signed-in admitted owner can explicitly stop an unfinished first-task attempt using one of five fixed reasons; the same operation key replays without a second event, while later resume or completion fails closed. The terminal measurement is explicit: `abandoned=true`, unfinished duration remains `null`, and a resumed-then-abandoned attempt reports `resumeSucceeded=false` rather than inventing success.

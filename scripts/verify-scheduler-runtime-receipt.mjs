@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -32,6 +33,35 @@ function timestamp(value, code) {
   return parsed;
 }
 
+function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).sort().map(key =>
+      `${JSON.stringify(key)}:${canonicalJson(value[key])}`
+    ).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+export function schedulerEvidenceSha256(receipt) {
+  const catchUp = { ...(receipt?.catchUp ?? {}) };
+  delete catchUp.evidenceDigestSha256;
+  const payload = {
+    schemaVersion: receipt?.schemaVersion,
+    source: receipt?.source,
+    candidateSha: receipt?.candidateSha,
+    hostIdSha256: receipt?.hostIdSha256,
+    preRestartBootIdSha256: receipt?.preRestartBootIdSha256,
+    postRestartBootIdSha256: receipt?.postRestartBootIdSha256,
+    restartKind: receipt?.restartKind,
+    restartAt: receipt?.restartAt,
+    observedAt: receipt?.observedAt,
+    timers: receipt?.timers,
+    catchUp,
+  };
+  return createHash("sha256").update(canonicalJson(payload)).digest("hex");
+}
+
 function assertNoSensitiveHostFields(receipt) {
   const forbidden = new Set(["hostname", "ip", "ipAddress", "environment", "credentials", "secret"]);
   const walk = value => {
@@ -47,6 +77,7 @@ function assertNoSensitiveHostFields(receipt) {
 function validateExpectedBindings(options) {
   requireCondition(SHA40.test(options.expectedCandidateSha ?? ""), "EXPECTED_CANDIDATE_SHA_INVALID");
   requireCondition(SHA256.test(options.expectedHostIdSha256 ?? ""), "EXPECTED_HOST_ID_SHA256_INVALID");
+  requireCondition(SHA256.test(options.expectedCatchUpEvidenceSha256 ?? ""), "EXPECTED_CATCH_UP_EVIDENCE_SHA256_INVALID");
   for (const unit of EXPECTED_TIMERS.keys()) {
     const expected = options.expectedUnitDigests?.[unit];
     requireCondition(SHA256.test(expected?.timerUnitSha256 ?? ""), "EXPECTED_TIMER_UNIT_DIGEST_INVALID");
@@ -124,6 +155,9 @@ export function validateSchedulerRuntimeReceipt(receipt, options = {}) {
   requireCondition(receipt.catchUp.preRestartStateFileSha256 === receipt.catchUp.postRestartStateFileSha256, "STATE_DIGEST_CHANGED_ACROSS_RESTART");
   requireCondition(receipt.catchUp.postRestartStateFileSha256 === catchUpTimer.stateFileSha256, "STATE_DIGEST_NOT_BOUND_TO_TIMER");
   requireCondition(SHA256.test(receipt.catchUp.evidenceDigestSha256 ?? ""), "CATCH_UP_EVIDENCE_DIGEST_INVALID");
+  const evidenceDigestSha256 = schedulerEvidenceSha256(receipt);
+  requireCondition(receipt.catchUp.evidenceDigestSha256 === evidenceDigestSha256, "CATCH_UP_EVIDENCE_DIGEST_MISMATCH");
+  requireCondition(evidenceDigestSha256 === options.expectedCatchUpEvidenceSha256, "EXPECTED_CATCH_UP_EVIDENCE_MISMATCH");
 
   return {
     status: "PASS",
@@ -135,6 +169,7 @@ export function validateSchedulerRuntimeReceipt(receipt, options = {}) {
     duplicateDispatchCount: 0,
     overlapDetected: false,
     stateContinuity: true,
+    evidenceDigestSha256,
   };
 }
 
@@ -142,6 +177,7 @@ function cliOptions(env) {
   return {
     expectedCandidateSha: env.EXPECTED_CANDIDATE_SHA,
     expectedHostIdSha256: env.EXPECTED_HOST_ID_SHA256,
+    expectedCatchUpEvidenceSha256: env.EXPECTED_CATCH_UP_EVIDENCE_SHA256,
     expectedUnitDigests: {
       "hrb-coordinator.timer": {
         timerUnitSha256: env.EXPECTED_COORDINATOR_TIMER_SHA256,
@@ -159,7 +195,7 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 if (isMain) {
   const receiptPath = process.argv[2];
   if (!receiptPath) {
-    process.stderr.write("Usage: EXPECTED_CANDIDATE_SHA=<sha> EXPECTED_HOST_ID_SHA256=<sha256> EXPECTED_COORDINATOR_TIMER_SHA256=<sha256> EXPECTED_COORDINATOR_SERVICE_SHA256=<sha256> EXPECTED_MAINTENANCE_TIMER_SHA256=<sha256> EXPECTED_MAINTENANCE_SERVICE_SHA256=<sha256> verify-scheduler-runtime-receipt.mjs <receipt.json>\n");
+    process.stderr.write("Usage: EXPECTED_CANDIDATE_SHA=<sha> EXPECTED_HOST_ID_SHA256=<sha256> EXPECTED_CATCH_UP_EVIDENCE_SHA256=<sha256> EXPECTED_COORDINATOR_TIMER_SHA256=<sha256> EXPECTED_COORDINATOR_SERVICE_SHA256=<sha256> EXPECTED_MAINTENANCE_TIMER_SHA256=<sha256> EXPECTED_MAINTENANCE_SERVICE_SHA256=<sha256> verify-scheduler-runtime-receipt.mjs <receipt.json>\n");
     process.exitCode = 2;
   } else {
     try {
@@ -171,5 +207,6 @@ if (isMain) {
     }
   }
 }
+
 
 

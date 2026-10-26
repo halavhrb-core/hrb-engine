@@ -67,6 +67,36 @@ class WorkspaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "DUPLICATE_COMPONENT"):
             m.validate_workspace(value, self.agents)
 
+    def test_component_links_require_exact_approved_origins(self):
+        allowed = [
+            "https://github.com/halavhrb-core/hrb-engine/pull/76",
+            "https://hrb.it.com/api/version",
+        ]
+        for link in allowed:
+            value = json.loads(json.dumps(self.workspace))
+            value["components"][0]["link"] = link
+            with self.subTest(link=link):
+                self.assertTrue(m.validate_workspace(value, self.agents)["valid"])
+
+        denied = [
+            "https://hrb.it.com@evil.example/collect",
+            "https://hrb.it.com.evil.example/collect",
+            "https://github.com@evil.example/halavhrb-core/hrb-engine/",
+            "https://github.com/halavhrb-core/hrb-engine.evil/tree/main",
+            "https://github.com/another/repository/tree/main",
+            "http://hrb.it.com/api/version",
+            "https://hrb.it.com:8443/api/version",
+            "https://hrb.it.com/api/version?redirect=https://evil.example",
+            "https://hrb.it.com/api/version#fragment",
+        ]
+        for link in denied:
+            value = json.loads(json.dumps(self.workspace))
+            value["components"][0]["link"] = link
+            with self.subTest(link=link), self.assertRaisesRegex(
+                ValueError, "UNAPPROVED_COMPONENT_LINK"
+            ):
+                m.validate_workspace(value, self.agents)
+
     def test_specialists_require_a_real_boundary_not_a_count_target(self):
         value = json.loads(json.dumps(self.workspace)); value["specialists"][0]["reason"] = "MORE_AGENTS"
         with self.assertRaisesRegex(ValueError, "SPECIALIST_JUSTIFICATION_REQUIRED"):

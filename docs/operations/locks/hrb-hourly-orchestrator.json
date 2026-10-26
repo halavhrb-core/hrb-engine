@@ -1,11 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261026T1701+03",
   "task_id": "HRB-24-TASK-20261026-T24-R5",
   "purpose": "Resume task 24 canonical-head release admission binding",
   "expected_head": "dc0332b73c0cee01780508e4ae7794371feb4947",
   "acquired_at": "2026-10-26T17:08:00+03:00",
   "heartbeat_at": "2026-10-26T20:03:00+03:00",
-  "expires_at": "2026-10-26T23:03:00+03:00"
+  "expires_at": "2026-10-26T23:03:00+03:00",
+  "released_at": "2026-10-26T20:19:00+03:00",
+  "result": "PASS_CODE_CANONICAL_HEAD_RELEASE_BINDING_CI_REVIEW_DIVERGENCE_P0_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "final_head": "346ef1993bb90620a2d62cb05b14fd2c21066e48"
 }

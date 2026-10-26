@@ -160,3 +160,48 @@ test("rejects padded and control-character identifiers before sector reconciliat
     /OUTPUT_BATCH_REQUIRED/,
   );
 });
+
+test("rejects type-erased proof gates and unsupported units at runtime", () => {
+  const retailGate = retailFixture();
+  retailGate.inventoryApplied = "yes";
+  assert.throws(
+    () => proveSyntheticRetailJourney("tenant-synthetic", retailGate),
+    /INVENTORY_APPLIED_INVALID/,
+  );
+
+  const retailUnit = retailFixture();
+  retailUnit.lines[0].unit = "crate";
+  assert.throws(
+    () => proveSyntheticRetailJourney("tenant-synthetic", retailUnit),
+    /UNIT_INVALID/,
+  );
+
+  const qualityGate = manufacturingFixture();
+  qualityGate.qualityApproved = 1;
+  assert.throws(
+    () => proveSyntheticManufacturingJourney("tenant-synthetic", qualityGate),
+    /QUALITY_APPROVED_INVALID/,
+  );
+
+  const inventoryGate = manufacturingFixture();
+  inventoryGate.inventoryApplied = "yes";
+  assert.throws(
+    () => proveSyntheticManufacturingJourney("tenant-synthetic", inventoryGate),
+    /INVENTORY_APPLIED_INVALID/,
+  );
+
+  const materialUnit = manufacturingFixture();
+  materialUnit.materials[0].unit = "crate";
+  assert.throws(
+    () => proveSyntheticManufacturingJourney("tenant-synthetic", materialUnit),
+    /MATERIAL_UNIT_INVALID/,
+  );
+
+  const outputUnit = manufacturingFixture();
+  outputUnit.outputs[0].unit = "liter";
+  assert.throws(
+    () => proveSyntheticManufacturingJourney("tenant-synthetic", outputUnit),
+    /OUTPUT_UNIT_INVALID/,
+  );
+});
+

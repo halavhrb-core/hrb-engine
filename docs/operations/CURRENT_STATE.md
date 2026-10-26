@@ -1,3 +1,15 @@
+## W05 atomic local export bundle — 2026-10-26
+
+PR79 code head `2055a91fd47d3c4bca9177cf7ca4e641af3d590e` turns the approved W05 package from a manifest-only state into an actual local export directory. After an exact accepted review receipt, the service copies only seven allow-listed artifacts—MP4, JPEG preview, local review HTML, Arabic script, storyboard, Arabic WebVTT and rights manifest—into a new `manual-export` directory. The directory is assembled under a unique temporary name and renamed only after every copied hash matches, so a partial directory is never silently overwritten.
+
+The export includes a deterministic index with file name, media type, byte count and SHA-256 plus a separate bundle receipt bound to the package request, video and review-receipt hashes. Raw review evidence and internal renderer/package receipts are excluded. Replay validates the index and all copied files; copied-file tampering, source tampering, conflicting review, rejected/change-request review and a pre-existing partial export fail closed. The copied MP4 was read back with ffprobe as a playable two-second file.
+
+The expanded product-package suite passed **14/14** and the combined execution-truth/renderer/package suite passed **25/25** on Node v24.22.1. Exact GitHub source readback matched **2/2** files. Disposable bundle receipt: seven files, video SHA-256 `18f3e274173aa76c017649d2f7abf99f11c239be4c9fd59d8d751b70a3dbdfac`, index SHA-256 `3ae7e420a977a6cb2d1a40fe0b53263831c2f1597febde211652b7c9cc93bd31`, review-receipt SHA-256 `88f45dec0611911fc1faf1714bc913455cb6df478a94e801bcc503471274c998`. Temporary media and export files were removed after verification.
+
+Acceptance remains blocked: the exact code SHA has **0 Actions runs / 0 statuses**; CP-03 PostgreSQL remains **0/11 executed**; TypeScript, build, server-authenticated owner review and browser acceptance are unexecuted. n8n preference/table reads returned transient `-32603`, so no row was inserted without duplicate verification. Cursor commands remain `READY_NOT_DELIVERED`. This proves a disposable local synthetic export bundle, not a customer export or publication. No dependency, table, migration, connector, customer data, production write, merge or deployment occurred.
+
+**Next:** restore Actions job creation; run the 25 local cases, all 11 CP-03 PostgreSQL cases, TypeScript and build on exact SHA `2055a91fd47d3c4bca9177cf7ca4e641af3d590e`; require server-authenticated owner approval and browser review before creating a customer export.
+
 ## W05 resumable local review decision receipt — 2026-10-26
 
 PR79 code head `e438bc890e7c4b9806e85d627720e5fde7590f49` extends the existing product-video package with a deterministic local decision receipt instead of adding another review engine. The saved decision is one of `APPROVE_LOCAL_EXPORT`, `REQUEST_CHANGES` or `REJECT`; each accepts only its fixed allow-listed reason codes. It binds the exact package request hash, video hash and synthetic/authorized-local mode. The supplied evidence reference is stored only as SHA-256.

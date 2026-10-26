@@ -634,3 +634,20 @@ pnpm asset:inventory
 **Cursor-ready command package (not delivered):** checkout exact SHA `e438bc890e7c4b9806e85d627720e5fde7590f49`; run `pnpm test:content-product-video-package`, `pnpm test:content-jobs`, `pnpm test:content-jobs:postgresql`, `pnpm check`, and `pnpm build`. Record exact SHA, executed/passed counts, PostgreSQL isolation/restart receipts and authenticated review identity. Delivery remains `READY_NOT_DELIVERED` pending bound Cursor/Slack identity and credentials.
 
 **Next:** restore Actions job creation and run those gates on the exact code SHA. Only after all 11 CP-03 PostgreSQL cases pass may the durable worker lease this package; require a server-authenticated owner decision before customer export. Do not deploy or merge.
+
+
+## W05 atomic local export bundle — 2026-10-26
+
+**Command:** materialize the existing reviewed W05 package into one atomic, replay-safe local export directory; do not connect CP-03, export customer media or publish.
+
+**Inputs:** PR79 head `d2a88d72af40d31bbed83be3c3bd3628837d93b5`; existing product package, fixed local review decisions, Arabic captions and rights manifest; local filesystem plus FFmpeg/ffprobe already used by the renderer.
+
+**Acceptance:** exact accepted review required; seven allow-listed files only; no raw review evidence or internal receipts copied; file name/media type/bytes/SHA-256 index; package/video/review hash binding; unique temporary directory and atomic rename; identical replay; source/copy/index tamper detection; partial-directory refusal; copied MP4 ffprobe readback; `NOT_PUBLISHED`; no network/provider/shell path.
+
+**Result:** code head `2055a91fd47d3c4bca9177cf7ca4e641af3d590e`; package tests **14/14 PASS**; combined execution-truth/renderer/package tests **25/25 PASS**; exact GitHub source readback **2/2 PASS**. Disposable bundle: seven files; video SHA-256 `18f3e274173aa76c017649d2f7abf99f11c239be4c9fd59d8d751b70a3dbdfac`; index SHA-256 `3ae7e420a977a6cb2d1a40fe0b53263831c2f1597febde211652b7c9cc93bd31`; review receipt SHA-256 `88f45dec0611911fc1faf1714bc913455cb6df478a94e801bcc503471274c998`; two-second copied MP4 read back by ffprobe.
+
+**Execution truth:** the bundle was generated from synthetic disposable media and deleted after verification. It is not a customer export, connected CP-03 worker, server-authenticated owner action or publication. Exact code head exposes **0 Actions runs / 0 statuses**; PostgreSQL is **0/11 executed**; TypeScript, build and browser acceptance are unexecuted. n8n returned transient `-32603`, so no duplicate-unsafe row was inserted. No dependency, table, provider, customer data, production write, merge or deployment occurred.
+
+**Cursor-ready command package (not delivered):** checkout exact SHA `2055a91fd47d3c4bca9177cf7ca4e641af3d590e`; run `pnpm test:content-product-video-package`, `pnpm test:content-jobs`, `pnpm test:content-jobs:postgresql`, `pnpm check`, and `pnpm build`. Record exact SHA, executed/passed counts, PostgreSQL isolation/restart receipts, authenticated review identity and browser playback. Delivery remains `READY_NOT_DELIVERED` pending bound Cursor/Slack identity and credentials.
+
+**Next:** restore Actions job creation and run those gates on the exact code SHA. Only after all 11 CP-03 PostgreSQL cases pass may the worker create this export; require server-authenticated owner approval and browser review before customer media leaves the authorized workspace. Do not deploy or merge.

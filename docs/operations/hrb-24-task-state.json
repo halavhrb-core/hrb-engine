@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261026-T03-R5",
-  "idempotency_key": "hrb-24-task-20261026-t03-r5-runtime-snapshot-digest",
-  "generated_at": "2026-10-27T01:08:00+03:00",
+  "task_id": "HRB-24-TASK-20261027-T04-R6",
+  "idempotency_key": "hrb-24-task-20261027-t04-r6-catch-up-evidence-digest",
+  "generated_at": "2026-10-27T02:22:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 114,
-  "selected_task": 3,
-  "selected_local_hour": 22,
-  "objective": "Bind the complete authorized HRB705 runtime snapshot to an independently supplied digest before accepting server asset evidence.",
-  "start_head": "44bd9d30dca0e9183be656d2d301a276a13709e6",
+  "round": 115,
+  "selected_task": 4,
+  "selected_local_hour": 2,
+  "objective": "Bind the complete scheduler restart/catch-up receipt to canonical and independently expected SHA-256 evidence.",
+  "start_head": "90dae039ce0cf4ea61b798d9c9a6cc345059bc05",
   "live_observation": {
-    "observed_at": "2026-10-26T22:10:00+03:00",
+    "observed_at": "2026-10-27T02:15:00+03:00",
     "method": "Cloud Browser direct navigation after web-open transport could not access the URLs",
     "endpoints": {
       "https://hrb.it.com/": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
@@ -20,7 +20,7 @@
       "https://hrb.it.com/robots.txt": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
       "https://hrb.it.com/sitemap.xml": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
     },
-    "conclusion": "No live SHA, readiness, runtime inventory or crawl-asset acceptance can be claimed."
+    "production_changed": false
   },
   "github_inventory": {
     "permissions": [
@@ -635,14 +635,9 @@
     "outbound_messages": 0
   },
   "connector_state": {
-    "contract": "hrb.connector-gateway.v1",
-    "connector_identifier": "CANONICAL",
-    "credential_reference": "BOUND_TO_CONNECTOR_ID",
-    "signature_reference": "BOUND_TO_CONNECTOR_ID",
-    "provider_contacted": false,
-    "persisted": false,
-    "live_admission_authorized": false,
-    "google_maps": "DEFERRED"
+    "desktop_commander": "Only unrelated offline DESKTOP-BTVLHB5; HRB705 absent.",
+    "triggercmd": "No computers found.",
+    "remote_commands_executed": 0
   },
   "resume": {
     "completed_tasks": [
@@ -674,12 +669,11 @@
       23,
       24
     ],
-    "next_task": 4,
-    "next_task_title": "الجدولة المحلية والاستمرارية",
-    "next_expected_local_hour": 23,
-    "oldest_pending_task": 4,
+    "next_task": 5,
+    "next_task_title": "Microsoft والهوية",
+    "next_expected_local_hour": 3,
+    "oldest_pending_task": 5,
     "pending_tasks": [
-      4,
       5,
       6,
       9,
@@ -699,10 +693,11 @@
       23,
       24,
       2,
-      3
+      3,
+      4
     ],
-    "pending_reason": "Task 3 now rejects coherently substituted runtime inventories through an independent full-snapshot digest. Exact code tests pass, but HRB705 was absent from two authorized connectors and no live runtime receipt, CI/status/review, canonical reconciliation or recovered public upstream exists; execution resumes at task 4 and task 3 returns to the acceptance tail.",
-    "current_candidate": "dc460ebac64c3bd04be00364ec6d210a0d008b61",
+    "pending_reason": "Task 4 now binds the complete restart/catch-up payload to a computed and independently expected digest. Exact code tests pass, but HRB705 is absent from both authorized connectors and live receipt, CI/status/review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 5 and return task 4 to the acceptance tail.",
+    "current_candidate": "c6dcf0e7ebf214fe69d30b2e66543eb9c757f045",
     "displaced_rounds": [
       {
         "round": 4,
@@ -931,12 +926,6 @@
         "resume_condition": "Run exact-head Canonical CI to produce and retain the schema-v3 PostgreSQL backup/restore artifact, obtain independent review, reconcile the 17 canonical-only commits, recover the public upstream, then pass task-24 guarded release gates."
       },
       {
-        "task": 4,
-        "status": "BLOCKED_LIVE_HRB705_RESTART_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "A fresh observedAt could hide a restart/catch-up event 29 days old. The verifier now rejects restart events older than 15 minutes; 20/20 tests, 2/2 syntax checks and two exact blobs pass, but no authorized HRB705 restart receipt, exact-head CI or independent review exists.",
-        "resume_condition": "Fresh authorized exact-candidate HRB705 restart/catch-up receipt within the 15-minute event window, green Canonical CI, independent review and task-24 guarded release gates."
-      },
-      {
         "task": 5,
         "status": "BLOCKED_AUTHORIZED_MICROSOFT_CALLBACK_POSTGRESQL_CONCURRENCY_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Verified-email fallback can no longer replace another provider binding or mutate inactive accounts; the account claim is conditional and atomic. Focused/exact-byte tests pass, but no authorized Microsoft callback, PostgreSQL concurrency receipt, CI, review or recovered production exists.",
@@ -1025,6 +1014,12 @@
         "status": "BLOCKED_AUTHORIZED_HRB705_RUNTIME_DIGEST_EXACT_HEAD_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
         "reason": "The verifier now binds the complete runtime payload to EXPECTED_RUNTIME_SHA256; 22/22 tests, 2/2 syntax and 2/2 exact blobs pass. Desktop Commander exposed only an unrelated offline device and TRIGGERcmd exposed no computers, so no HRB705 runtime receipt exists.",
         "resume_condition": "Reconnect an authorized HRB705 execution path, generate the exact runtime inventory plus independently transmitted runtime digest, reconcile the 17 canonical-only commits, run exact-head Canonical CI, obtain independent review, recover the upstream and pass task-24 controlled release."
+      },
+      {
+        "task": 4,
+        "status": "BLOCKED_LIVE_HRB705_INDEPENDENT_DIGEST_EXACT_HEAD_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "The verifier now computes and independently binds the complete continuity payload; 22/22 tests, 2/2 syntax and 2/2 exact blobs pass. HRB705 was absent from two authorized connectors, and no live receipt, CI/status/review, canonical reconciliation or recovered upstream exists.",
+        "resume_condition": "Reconnect an authorized HRB705 execution path, produce a fresh restart/catch-up receipt plus independently transmitted digest, reconcile the 17 canonical-only commits, run exact-head Canonical CI, obtain independent review, recover upstream and pass task-24 controlled release."
       }
     ],
     "counts": {
@@ -1072,10 +1067,10 @@
       "task_number": 4,
       "local_hour": 11,
       "title": "المجدول المستقل",
-      "state": "PASS_CODE_RESTART_EVENT_FRESHNESS_BOUND_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "66cf73ffab9cb0e2e80554065c16b53f43d74439",
-      "evidence": "docs/operations/evidence/HRB_TASK04_RESTART_EVENT_FRESHNESS_20261025.json",
-      "finding": "A fresh observation previously masked a 29-day-old restart. Exact restart-to-observation freshness is now bounded to 15 minutes; live HRB705, CI, review and deployment remain blocked."
+      "state": "PASS_CODE_CATCH_UP_EVIDENCE_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "c6dcf0e7ebf214fe69d30b2e66543eb9c757f045",
+      "evidence": "docs/operations/evidence/HRB_TASK04_CATCH_UP_EVIDENCE_DIGEST_BINDING_20261027.json",
+      "finding": "Arbitrary or coherently rewritten catch-up evidence can no longer pass: exact continuity bytes must match both a recomputed digest and EXPECTED_CATCH_UP_EVIDENCE_SHA256; live HRB705/CI/review/deployment remain blocked."
     },
     {
       "task_number": 5,
@@ -1391,6 +1386,14 @@
       "candidate": "dc460ebac64c3bd04be00364ec6d210a0d008b61",
       "evidence": "docs/operations/evidence/HRB_TASK03_RUNTIME_SNAPSHOT_DIGEST_BINDING_20261026.json",
       "recorded_at": "2026-10-27T01:08:00+03:00"
+    },
+    {
+      "task": 4,
+      "action": "catch_up_evidence_digest_binding",
+      "result": "PASS_CODE_HOLD_FOR_HRB705_CI_AND_REVIEW",
+      "candidate": "c6dcf0e7ebf214fe69d30b2e66543eb9c757f045",
+      "evidence": "docs/operations/evidence/HRB_TASK04_CATCH_UP_EVIDENCE_DIGEST_BINDING_20261027.json",
+      "recorded_at": "2026-10-27T02:22:00+03:00"
     }
   ],
   "test_results": {
@@ -1747,11 +1750,23 @@
       "statuses": 0,
       "reviews": 0,
       "candidate": "dc460ebac64c3bd04be00364ec6d210a0d008b61"
+    },
+    "task_4_catch_up_evidence_digest": {
+      "pre_fix_arbitrary_digest": "CONFIRMED: PASS with f*64",
+      "first_post_fix": "21/22 PASS; fixture digest stale after timestamp mutation",
+      "corrected_behavior": "22/22 PASS",
+      "syntax": "2/2 PASS",
+      "exact_blobs": "2/2 MATCH",
+      "exact_candidate": {
+        "runs": 0,
+        "statuses": 0,
+        "reviews": 0
+      }
     }
   },
-  "status": "PASS_CODE_RUNTIME_SNAPSHOT_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 4; return task 3 at the acceptance tail after authorized HRB705 runtime/digest evidence, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 release acceptance.",
-  "current_head": "a7523633c9b1d2712d1fc803343d93edc7ea6d5c",
+  "status": "PASS_CODE_CATCH_UP_EVIDENCE_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 5; return task 4 at the acceptance tail.",
+  "current_head": "c6dcf0e7ebf214fe69d30b2e66543eb9c757f045",
   "round_history": [
     {
       "round": 2,
@@ -3314,6 +3329,23 @@
       ],
       "dependency": "Authorized HRB705 runtime/digest receipt, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 release.",
       "next_action": "Proceed to task 4; return task 3 at the acceptance tail."
+    },
+    {
+      "round": 115,
+      "task": 4,
+      "scheduled_task": 4,
+      "started_from": "90dae039ce0cf4ea61b798d9c9a6cc345059bc05",
+      "code_candidate": "c6dcf0e7ebf214fe69d30b2e66543eb9c757f045",
+      "evidence_commit": "16fe6d043c81154d33e343115874a163ce00810f",
+      "status": "PASS_CODE_CATCH_UP_EVIDENCE_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK04_CATCH_UP_EVIDENCE_DIGEST_BINDING_20261027.json",
+      "attempts": [
+        "Desktop Commander exposed only an unrelated offline PC; HRB705 absent.",
+        "TRIGGERcmd exposed no computers.",
+        "Reproduced arbitrary digest acceptance, added canonical/independent binding, fixed the fixture revealed by the first run, then passed 22/22 tests, 2/2 syntax and 2/2 blobs."
+      ],
+      "dependency": "Authorized HRB705 restart/catch-up receipt with independent digest, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 5; return task 4 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -7068,6 +7100,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T01:08:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T04-R6",
+      "round": 115,
+      "scheduled_task": 4,
+      "reason": "A well-formed but arbitrary catchUp.evidenceDigestSha256 was accepted without binding to exact event bytes or an independent expectation.",
+      "hypothesis": "Canonical hashing plus EXPECTED_CATCH_UP_EVIDENCE_SHA256 prevents arbitrary and coherently rewritten scheduler continuity evidence.",
+      "attempts": [
+        {
+          "layer": "direct authorized device connector",
+          "action": "List Desktop Commander devices.",
+          "result": "Only unrelated offline DESKTOP-BTVLHB5 appeared; HRB705 absent."
+        },
+        {
+          "layer": "approved alternate command connector",
+          "action": "List TRIGGERcmd computers and commands.",
+          "result": "No computers found; no remote command executed."
+        },
+        {
+          "layer": "isolated verifier repair",
+          "action": "Reproduce arbitrary digest acceptance, add canonical/independent digest binding, run exact tests.",
+          "result": "Pre-fix PASS; first post-fix run exposed stale fixture hashing (21/22), corrected rerun passed 22/22, 2/2 syntax and 2/2 exact blobs."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-scheduler-runtime-receipt.mjs",
+          "scripts/verify-scheduler-runtime-receipt.test.mjs"
+        ],
+        "summary": "Bind exact restart/catch-up continuity bytes to a computed and independently supplied SHA-256."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "c6dcf0e7ebf214fe69d30b2e66543eb9c757f045",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix exploit, corrected 22/22 behavior, 2/2 syntax, 2/2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK04_CATCH_UP_EVIDENCE_DIGEST_BINDING_20261027.json",
+        "evidence_commit": "16fe6d043c81154d33e343115874a163ce00810f",
+        "ledger_commit": "46619cf8b479dfca6a462bab05e6313ae32d608c",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "hrb705_connectors": "Desktop Commander: unrelated offline device only; TRIGGERcmd: no computers",
+        "branch_comparison": "diverged; 17 commits behind canonical",
+        "production": "Five public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_hrb705_ci_review"
+      },
+      "status": "PASS_CODE_CATCH_UP_EVIDENCE_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized HRB705 restart/catch-up receipt with independent digest, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 5; return task 4 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T02:22:00+03:00"
     }
   ],
   "task_runs": [
@@ -11740,6 +11826,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T01:08:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T04-R6",
+      "round": 115,
+      "scheduled_task": 4,
+      "reason": "A well-formed but arbitrary catchUp.evidenceDigestSha256 was accepted without binding to exact event bytes or an independent expectation.",
+      "hypothesis": "Canonical hashing plus EXPECTED_CATCH_UP_EVIDENCE_SHA256 prevents arbitrary and coherently rewritten scheduler continuity evidence.",
+      "attempts": [
+        {
+          "layer": "direct authorized device connector",
+          "action": "List Desktop Commander devices.",
+          "result": "Only unrelated offline DESKTOP-BTVLHB5 appeared; HRB705 absent."
+        },
+        {
+          "layer": "approved alternate command connector",
+          "action": "List TRIGGERcmd computers and commands.",
+          "result": "No computers found; no remote command executed."
+        },
+        {
+          "layer": "isolated verifier repair",
+          "action": "Reproduce arbitrary digest acceptance, add canonical/independent digest binding, run exact tests.",
+          "result": "Pre-fix PASS; first post-fix run exposed stale fixture hashing (21/22), corrected rerun passed 22/22, 2/2 syntax and 2/2 exact blobs."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-scheduler-runtime-receipt.mjs",
+          "scripts/verify-scheduler-runtime-receipt.test.mjs"
+        ],
+        "summary": "Bind exact restart/catch-up continuity bytes to a computed and independently supplied SHA-256."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "c6dcf0e7ebf214fe69d30b2e66543eb9c757f045",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix exploit, corrected 22/22 behavior, 2/2 syntax, 2/2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK04_CATCH_UP_EVIDENCE_DIGEST_BINDING_20261027.json",
+        "evidence_commit": "16fe6d043c81154d33e343115874a163ce00810f",
+        "ledger_commit": "46619cf8b479dfca6a462bab05e6313ae32d608c",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "hrb705_connectors": "Desktop Commander: unrelated offline device only; TRIGGERcmd: no computers",
+        "branch_comparison": "diverged; 17 commits behind canonical",
+        "production": "Five public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_hrb705_ci_review"
+      },
+      "status": "PASS_CODE_CATCH_UP_EVIDENCE_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized HRB705 restart/catch-up receipt with independent digest, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 5; return task 4 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T02:22:00+03:00"
     }
   ],
   "workspace_lease_state": {

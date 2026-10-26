@@ -5,7 +5,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { validateSchedulerRuntimeReceipt } from "./verify-scheduler-runtime-receipt.mjs";
+import { schedulerEvidenceSha256, validateSchedulerRuntimeReceipt } from "./verify-scheduler-runtime-receipt.mjs";
 
 const NOW = Date.parse("2026-10-17T21:02:00.000Z");
 const SHA = "a".repeat(40);
@@ -30,7 +30,7 @@ function timer(unit, service, suffix) {
 }
 
 function fixture() {
-  return {
+  const receipt = {
     schemaVersion: 1,
     source: "HRB705_SCHEDULER_RUNTIME_PROBE",
     candidateSha: SHA,
@@ -56,9 +56,11 @@ function fixture() {
       stateContinuity: true,
       preRestartStateFileSha256: "3".repeat(64),
       postRestartStateFileSha256: "3".repeat(64),
-      evidenceDigestSha256: "f".repeat(64),
+      evidenceDigestSha256: "",
     },
   };
+  receipt.catchUp.evidenceDigestSha256 = schedulerEvidenceSha256(receipt);
+  return receipt;
 }
 
 function options(receipt = fixture()) {
@@ -66,6 +68,7 @@ function options(receipt = fixture()) {
     nowMs: NOW,
     expectedCandidateSha: receipt.candidateSha,
     expectedHostIdSha256: receipt.hostIdSha256,
+    expectedCatchUpEvidenceSha256: receipt.catchUp.evidenceDigestSha256,
     expectedUnitDigests: Object.fromEntries(receipt.timers.map(timer => [timer.unit, {
       timerUnitSha256: timer.timerUnitSha256,
       serviceUnitSha256: timer.serviceUnitSha256,
@@ -78,6 +81,7 @@ function cliEnv(receipt = fixture()) {
     ...process.env,
     EXPECTED_CANDIDATE_SHA: receipt.candidateSha,
     EXPECTED_HOST_ID_SHA256: receipt.hostIdSha256,
+    EXPECTED_CATCH_UP_EVIDENCE_SHA256: receipt.catchUp.evidenceDigestSha256,
     EXPECTED_COORDINATOR_TIMER_SHA256: receipt.timers[0].timerUnitSha256,
     EXPECTED_COORDINATOR_SERVICE_SHA256: receipt.timers[0].serviceUnitSha256,
     EXPECTED_MAINTENANCE_TIMER_SHA256: receipt.timers[1].timerUnitSha256,
@@ -105,6 +109,7 @@ function freshCliFixture() {
     timer.nextTriggerAt = new Date(now + 300_000).toISOString();
   }
   receipt.timers[0].lastTriggerAt = receipt.catchUp.startedAt;
+  receipt.catchUp.evidenceDigestSha256 = schedulerEvidenceSha256(receipt);
   return receipt;
 }
 
@@ -141,6 +146,22 @@ test("requires every independent expected binding", () => {
   assert.throws(() => validateSchedulerRuntimeReceipt(fixture(), opts), /EXPECTED_HOST_ID_SHA256_INVALID/);
   const opts2 = options(); delete opts2.expectedUnitDigests["hrb-coordinator.timer"].timerUnitSha256;
   assert.throws(() => validateSchedulerRuntimeReceipt(fixture(), opts2), /EXPECTED_TIMER_UNIT_DIGEST_INVALID/);
+  const opts3 = options(); delete opts3.expectedCatchUpEvidenceSha256;
+  assert.throws(() => validateSchedulerRuntimeReceipt(fixture(), opts3), /EXPECTED_CATCH_UP_EVIDENCE_SHA256_INVALID/);
+});
+
+test("rejects an arbitrary catch-up evidence digest", () => {
+  const receipt = fixture();
+  receipt.catchUp.evidenceDigestSha256 = "f".repeat(64);
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /CATCH_UP_EVIDENCE_DIGEST_MISMATCH/);
+});
+
+test("rejects a coherently rewritten event that differs from the independent evidence digest", () => {
+  const receipt = fixture();
+  const opts = options(receipt);
+  receipt.timers[1].lastTriggerAt = "2026-10-17T20:59:59.000Z";
+  receipt.catchUp.evidenceDigestSha256 = schedulerEvidenceSha256(receipt);
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, opts), /EXPECTED_CATCH_UP_EVIDENCE_MISMATCH/);
 });
 
 test("rejects a different candidate or host", () => {
@@ -238,5 +259,6 @@ test("CLI accepts only the exact candidate, host and reviewed unit digests", () 
   const result = spawnSync(process.execPath, [SCRIPT, receiptFile(receipt)], { encoding: "utf8", env: cliEnv(receipt) });
   assert.equal(result.status, 0); assert.match(result.stdout, /\"status\":\"PASS\"/);
 });
+
 
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +16,7 @@ const GATES = [
   "registeredDeviceAdmitted", "normalizedOutputPublished", "outputMessageIdNamespaced",
   "edgePostIngressPublishCrashRecovered", "postgresqlDuplicateSuppressed",
   "secondNormalizedOutputSuppressed", "localSpoolDelivered",
+  "disposableBrokerEndpointValidated",
 ];
 const SHA_RE = /^[0-9a-f]{40}$/;
 const HASH_RE = /^[0-9a-f]{64}$/;
@@ -27,6 +29,7 @@ export function validateOfflineReplayReceipt(receipt, expectedSha = process.env.
   if (expectedSha && receipt?.candidateSha !== expectedSha) errors.push("candidateSha mismatch");
   if (receipt?.database !== "hrb_test") errors.push("database must be hrb_test");
   if (receipt?.broker !== "DISPOSABLE_NATS_JETSTREAM") errors.push("invalid broker");
+  if (receipt?.brokerEndpointScope !== "NUMERIC_LOOPBACK_ONLY") errors.push("invalid brokerEndpointScope");
   if (JSON.stringify(receipt?.manifestFiles) !== JSON.stringify(FILES)) errors.push("manifestFiles mismatch");
   if (!HASH_RE.test(receipt?.manifestSha256 ?? "")) errors.push("invalid manifestSha256");
   if (receipt?.syntheticOnly !== true) errors.push("syntheticOnly must be true");
@@ -40,10 +43,29 @@ export function validateOfflineReplayReceipt(receipt, expectedSha = process.env.
   return receipt;
 }
 
+export async function calculateOfflineReplayManifestSha256(repositoryRoot) {
+  const digest = createHash("sha256");
+  for (const relative of FILES) {
+    digest.update(relative);
+    digest.update("\0");
+    digest.update(await readFile(resolve(repositoryRoot, relative)));
+    digest.update("\0");
+  }
+  return digest.digest("hex");
+}
+
+export async function verifyOfflineReplayManifest(receipt, repositoryRoot) {
+  const observed = await calculateOfflineReplayManifestSha256(repositoryRoot);
+  if (receipt?.manifestSha256 !== observed) throw new Error("manifestSha256 content mismatch");
+  return receipt;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const receipt = JSON.parse(await readFile(args[0] ?? "artifacts/offline-replay-receipt.json", "utf8"));
   validateOfflineReplayReceipt(receipt);
+  const repositoryRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
+  await verifyOfflineReplayManifest(receipt, repositoryRoot);
   console.log(`OFFLINE_REPLAY_RECEIPT=PASS sha=${receipt.candidateSha}`);
 }
 

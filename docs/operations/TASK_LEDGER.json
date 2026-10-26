@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-26T16:46:00+03:00",
+  "updated_at": "2026-10-26T20:12:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -5361,6 +5361,51 @@
       "risk_recommendation": "hold_for_evidence",
       "dependency": "Exact-head Canonical CI including Vitest/build, independent review, authorized physical sector and mounted persistence receipts, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 24; return task 23 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T24-R5",
+      "idempotency_key": "hrb-24-task-20261026-t24-r5-canonical-head-binding",
+      "objective": "Prevent an unmerged or noncanonical PR candidate from receiving a deployment-allowed decision.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node release evaluator",
+      "status": "PASS_CODE_CANONICAL_HEAD_RELEASE_BINDING_CI_REVIEW_DIVERGENCE_P0_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 112,
+      "base_sha": "dc0332b73c0cee01780508e4ae7794371feb4947",
+      "candidate_sha": "b0a95f03cb9032dc8480d6910d39951deaf34187",
+      "evidence_commit": "6901ce43208a9e22ecc7d1b8db8d7d10ae3cf9d3",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-26T20:12:00+03:00",
+      "attempts": [
+        "Reproduced that the exact pre-fix evaluator returned preDeployAllowed=true and releaseAccepted=true when candidate equaled PR head but differed from canonicalHeadSha.",
+        "Added canonicalHeadSha parsing and a canonicalCandidateHead pre-deploy gate, with mismatch and missing-value tests.",
+        "Refetched exact candidate bytes, passed 15/15 tests and 2/2 syntax/blob checks, then proved the work branch is 949 commits ahead and 17 behind current canonical."
+      ],
+      "completed_steps": [
+        "A release candidate must now equal both PR head and canonical branch head.",
+        "Missing canonicalHeadSha fails closed.",
+        "The decision report exposes canonicalHeadSha and identifies canonicalCandidateHead failure.",
+        "Current divergent branch cannot receive a deployment-allowed decision."
+      ],
+      "blockers": [
+        "The work branch is 17 commits behind current canonical and cannot be treated as a release source.",
+        "Exact candidate has zero workflow runs/statuses and PR #76 has zero independent reviews.",
+        "Backup/restore, tenant/RBAC, P0=0, upstream recovery and controlled live acceptance remain absent."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK24_CANONICAL_HEAD_BINDING_20261026.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/b0a95f03cb9032dc8480d6910d39951deaf34187",
+        "https://github.com/halavhrb-core/hrb-engine/commit/0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "The task-24 evaluator now fails closed unless the reviewed candidate is the current canonical head; production remains unchanged.",
+      "risk_recommendation": "hold_for_evidence",
+      "dependency": "Reconcile the 17 canonical-only commits, exact-head Canonical CI, independent review, all candidate-bound database/tenant/P0 receipts, upstream recovery and guarded deployment.",
+      "next_action": "Resume task 2 backup/restore acceptance tail; keep task 24 last until canonical reconciliation and all release receipts exist.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

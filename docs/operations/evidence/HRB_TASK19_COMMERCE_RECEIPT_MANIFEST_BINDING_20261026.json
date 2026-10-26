@@ -1,0 +1,107 @@
+{
+  "schema_version": "hrb.task19.commerce-receipt-manifest-binding.v1",
+  "task_id": "HRB-24-TASK-20261026-T19-R6",
+  "round": 107,
+  "scheduled_task": 19,
+  "recorded_at": "2026-10-26T09:11:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "source_pr": 76,
+  "start_head": "52dbf21e6fe94f49177660108330d5f40b02ac3d",
+  "lock_acquisition_commit": "806de67ed2be742b850fc4db8db6fbf54051bf99",
+  "code_candidate": "eccf2f2f678cd3c297238a16d5ea1ca3cbdd07b0",
+  "objective": "Bind the synthetic commerce PostgreSQL acceptance receipt to the exact reviewed manifest bytes and require the ordinary-member replay authorization gate.",
+  "root_cause": "The receipt verifier checked only SHA-256 syntax and an exact manifest path list; it never recomputed those digests from the checked-out files. It also omitted ordinaryMemberReplayRejected from REQUIRED_GATES, so a forged receipt with arbitrary 64-hex digests and no member-replay proof was accepted.",
+  "attempts": [
+    {
+      "layer": "pre-fix exploit",
+      "hypothesis": "A syntactically valid receipt can forge every digest and omit the ordinary-member authorization gate.",
+      "action": "Constructed a complete synthetic receipt using arbitrary 64-hex digests and deleted ordinaryMemberReplayRejected, then ran the existing validator.",
+      "result": "PRE_FIX_FORGED_DIGEST_AND_MISSING_GATE_ACCEPTED after the existing 6/6 tests passed."
+    },
+    {
+      "layer": "manifest and authorization repair",
+      "hypothesis": "Recomputing a deterministic manifest hash and named file hashes from disk, plus requiring ordinaryMemberReplayRejected, closes both acceptance gaps.",
+      "action": "Added calculateCommerceInboxManifest and verifyCommerceInboxManifest, required manifestSha256 and ordinaryMemberReplayRejected, and made the PostgreSQL suite emit the same deterministic manifest receipt.",
+      "result": "The validator now fails closed on missing member proof and the CLI verifies receipt hashes against working-tree bytes."
+    },
+    {
+      "layer": "independent tamper and exact-byte verification",
+      "hypothesis": "A receipt made from reviewed bytes must pass once and then fail if any manifested source changes.",
+      "action": "Created all nine manifest files in a temporary root, verified the matching receipt, changed commerceOrderInbox.ts, reran verification, replayed the pre-fix exploit, parsed TypeScript, and matched three immutable GitHub blobs.",
+      "result": "8/8 focused tests pass; tamper rejection reports manifestSha256 and serviceSha256; the old exploit is rejected; TypeScript VM parse passes; 3/3 remote blobs match; compare shows only the three intended files."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/verify-commerce-inbox-receipt.mjs",
+      "scripts/verify-commerce-inbox-receipt.test.mjs",
+      "server/commerce-order-inbox.postgres.integration.test.ts"
+    ],
+    "summary": "Recompute commerce receipt hashes from all nine reviewed files, require the ordinary-member replay gate, and generate the deterministic manifest digest in PostgreSQL acceptance."
+  },
+  "tests": {
+    "pre_fix_exploit": "1/1 CONFIRMED",
+    "focused_node": "8/8 PASS",
+    "post_fix_exploit": "1/1 REJECTED",
+    "javascript_syntax": "2/2 PASS",
+    "typescript_vm_parse": "1/1 PASS",
+    "exact_github_blobs": "3/3 MATCH",
+    "verified_blob_shas": {
+      "scripts/verify-commerce-inbox-receipt.mjs": "254712fa0a6aa55b65139f5ae7281849a1d9b73f",
+      "scripts/verify-commerce-inbox-receipt.test.mjs": "7978fd8317ad01de7631a5bc664178329a563f0e",
+      "server/commerce-order-inbox.postgres.integration.test.ts": "f34be9f501fcf377efcf5d5699db14e33ec18081"
+    },
+    "compare": {
+      "base": "806de67ed2be742b850fc4db8db6fbf54051bf99",
+      "head": "eccf2f2f678cd3c297238a16d5ea1ca3cbdd07b0",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "changed_files": 3
+    }
+  },
+  "acceptance": {
+    "postgresql_executed": false,
+    "blockers": [
+      "DATABASE_URL_UNSET",
+      "psql_UNAVAILABLE",
+      "docker_UNAVAILABLE",
+      "podman_UNAVAILABLE",
+      "vitest_UNAVAILABLE",
+      "tsc_UNAVAILABLE",
+      "drizzle-kit_UNAVAILABLE"
+    ],
+    "provider_api_contacted": false,
+    "accounting_postings": 0,
+    "inventory_movements": 0,
+    "payment_attempts": 0,
+    "customer_records_written": 0,
+    "exact_candidate_runs": 0,
+    "exact_candidate_statuses": 0,
+    "independent_reviews": 0,
+    "pr_draft": true,
+    "pr_mergeable": false
+  },
+  "live_observation": {
+    "observed_at": "2026-10-26T09:10:00+03:00",
+    "urls": [
+      "https://hrb.it.com/",
+      "https://hrb.it.com/ready",
+      "https://hrb.it.com/robots.txt",
+      "https://hrb.it.com/sitemap.xml"
+    ],
+    "result": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+    "deployed": false
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "provider_api_calls": 0,
+    "outbound_messages": 0,
+    "google_maps_changed": false
+  },
+  "status": "PASS_CODE_COMMERCE_RECEIPT_MANIFEST_AND_MEMBER_GATE_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "dependency": "Exact-candidate disposable hrb_test PostgreSQL receipt, authorized synthetic Salla callback, exact-head green CI, independent review, upstream recovery and task-24 guarded release.",
+  "next_action": "Proceed to task 20; return task 19 at the acceptance tail."
+}

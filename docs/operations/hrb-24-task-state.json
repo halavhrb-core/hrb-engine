@@ -1,33 +1,27 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261026-T18-R6",
-  "idempotency_key": "hrb-24-task18-social-credential-durable-commit-gate-20261026-r106",
-  "generated_at": "2026-10-26T08:18:00+03:00",
+  "task_id": "HRB-24-TASK-20261026-T19-R6",
+  "idempotency_key": "hrb-24-task-20261026-t19-r6-commerce-receipt-manifest-binding",
+  "generated_at": "2026-10-26T09:11:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 106,
-  "selected_task": 18,
-  "selected_local_hour": 1,
-  "objective": "Prevent a stale social provider proof from recreating credentials after local disconnect and eliminate a verifier false positive.",
-  "start_head": "e7c647e1ecdc94aa37980b59788c6ebac47c27be",
+  "round": 107,
+  "selected_task": 19,
+  "selected_local_hour": 9,
+  "objective": "Bind the synthetic commerce PostgreSQL acceptance receipt to the exact reviewed manifest bytes and require the ordinary-member replay authorization gate.",
+  "start_head": "52dbf21e6fe94f49177660108330d5f40b02ac3d",
   "live_observation": {
-    "observed_at": "2026-10-26T07:01:00+03:00",
-    "homepage_http": null,
-    "api_version_http": null,
-    "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
-    "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
-    "canonical_aligned": "UNKNOWN_CURRENT_LAST_KNOWN_FALSE",
-    "ready_http": null,
-    "ready": false,
-    "release_identity": "UNKNOWN_CURRENT_LAST_KNOWN_DEGRADED",
-    "database": "UNKNOWN_DURING_UPSTREAM_FAILURE",
-    "robots": "upstream remote connection failure before headers",
-    "sitemap": "upstream remote connection failure before headers",
-    "attempts": [
-      "Generic web opener could not access the four public paths.",
-      "Direct browser /ready returned upstream remote connection failure before headers.",
-      "Direct browser /, /robots.txt and /sitemap.xml returned the same upstream failure; no production acceptance was claimed."
-    ]
+    "checked_at": "2026-10-26T09:10:00+03:00",
+    "urls": [
+      "https://hrb.it.com/",
+      "https://hrb.it.com/ready",
+      "https://hrb.it.com/robots.txt",
+      "https://hrb.it.com/sitemap.xml"
+    ],
+    "result": "UPSTREAM_REMOTE_CONNECTION_FAILURE_BEFORE_HEADERS",
+    "detail": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+    "deployed": false,
+    "production_claimed_changed": false
   },
   "github_inventory": {
     "permissions": [
@@ -124,7 +118,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "6f3ca4a34dcfc219a77bcffa31d65bfe3c0949b9",
+    "pr_76_head_at_gate": "eccf2f2f678cd3c297238a16d5ea1ca3cbdd07b0",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -553,30 +547,36 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK18_SOCIAL_CREDENTIAL_COMMIT_GATE_20261026.json"
+    },
+    "task_19_receipt_manifest_binding": {
+      "head": "eccf2f2f678cd3c297238a16d5ea1ca3cbdd07b0",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "exact_blobs": 3,
+      "compare_changed_files": 3
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261026T0404+03",
-    "acquired_commit": "243c40f17df0316ab10b06284533a7ffaecd11bd",
-    "resumed_commit": "fdf687504bae0c4d0a55b10cbfb419f9d5609f02",
-    "expected_head": "3eda59705c91d9db5dc968e7bd2bc032465958b4",
+    "owner": "codex-hourly-orchestrator-20261026T0903+03",
+    "acquired_commit": "806de67ed2be742b850fc4db8db6fbf54051bf99",
+    "expected_head": "52dbf21e6fe94f49177660108330d5f40b02ac3d",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
     "outbound_messages": 0
   },
   "connector_state": {
-    "contract": "hrb.sector-value-proof.v1",
-    "sectors_proved_synthetic": [
-      "RETAIL",
-      "MANUFACTURING"
-    ],
-    "manufacturing_mount": "UNMOUNTED_CONTRACT_ONLY",
-    "agriculture": "UNACCEPTED",
-    "provider_contacted": false,
-    "persisted": false,
-    "physical_evidence": false,
+    "contract": "CI_POSTGRESQL_COMMERCE_ORDER_INBOX",
+    "receipt_manifest": "BOUND_TO_NINE_REVIEWED_FILES",
+    "ordinary_member_replay_gate": "REQUIRED",
+    "postgresql_executed": false,
+    "salla_provider_contacted": false,
+    "accounting_postings": 0,
+    "inventory_movements": 0,
+    "payment_attempts": 0,
     "google_maps": "DEFERRED"
   },
   "resume": {
@@ -609,12 +609,11 @@
       23,
       24
     ],
-    "next_task": 19,
-    "next_task_title": "التجارة والمحاسبة",
-    "next_expected_local_hour": 2,
-    "oldest_pending_task": 19,
+    "next_task": 20,
+    "next_task_title": "بوابة المحولات",
+    "next_expected_local_hour": 10,
+    "oldest_pending_task": 20,
     "pending_tasks": [
-      19,
       20,
       21,
       22,
@@ -634,10 +633,11 @@
       15,
       16,
       17,
-      18
+      18,
+      19
     ],
-    "pending_reason": "Task 18 now fails closed when a provider proof completes after local disconnect and its verifier no longer passes on a guard from another procedure; disposable PostgreSQL concurrency, authorized provider proof, CI, review, upstream and deployment acceptance remain at the tail.",
-    "current_candidate": "6f3ca4a34dcfc219a77bcffa31d65bfe3c0949b9",
+    "pending_reason": "Task 19 now binds its acceptance receipt to the exact reviewed manifest bytes and requires the ordinary-member replay authorization gate; disposable PostgreSQL, authorized Salla, CI, review, upstream and deployment acceptance remain at the tail. Execution resumes at task 20.",
+    "current_candidate": "eccf2f2f678cd3c297238a16d5ea1ca3cbdd07b0",
     "displaced_rounds": [
       {
         "round": 4,
@@ -842,12 +842,6 @@
         "resume_condition": "Run exact-head PostgreSQL/MinIO crash-after-delete and concurrent-claim acceptance, scheduled purge recovery, one authorized physical recording, independent review and task-24 controlled release gates."
       },
       {
-        "task": 19,
-        "status": "BLOCKED_POSTGRESQL_SALLA_CALLBACK_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Commerce staging now requires current elevated tenant membership at request and transaction boundaries; 5/5 focused tests and 3/3 TypeScript transpiles pass, but disposable PostgreSQL, authorized Salla callback, CI, review and deployment evidence are absent.",
-        "resume_condition": "Run the exact candidate against disposable hrb_test with the membership-downgrade replay case, capture an authorized synthetic Salla callback, obtain exact-head green CI and independent review, then pass task-24 controlled release gates."
-      },
-      {
         "task": 20,
         "status": "BLOCKED_AUTHORIZED_PROVIDER_LIVE_RECEIPT_CI_REVIEW_DEPLOYMENT_AND_CURRENT_UPSTREAM_RECOVERY",
         "reason": "Canonical loopback/internal/mapped/reserved endpoint forms now fail closed and 19 source/mount plus 31 Vitest cases pass. No authorized provider receipt, exact-head CI/review/deployment or recovered production upstream evidence exists.",
@@ -960,6 +954,12 @@
         "status": "BLOCKED_POSTGRESQL_PROVIDER_CALLBACK_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "A stale provider proof can no longer recreate a locally disconnected social credential, and source verification is scoped to saveCredential. Behavioral/source/parse/blob tests pass, but PostgreSQL concurrency, authorized provider proof, CI/review/upstream/deployment remain absent.",
         "resume_condition": "Run exact-candidate disposable PostgreSQL disconnect-versus-proof acceptance, authorized provider callback/account/scope proof, green Canonical CI, independent review, upstream recovery and task-24 controlled release."
+      },
+      {
+        "task": 19,
+        "status": "BLOCKED_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
+        "reason": "The commerce receipt now recomputes a nine-file manifest and requires ordinary-member replay rejection; 8/8 focused tests, exploit replay, TypeScript parse and 3/3 exact blobs pass, but disposable PostgreSQL, authorized Salla, exact-head CI/status, independent review, upstream recovery and deployment are absent.",
+        "resume_condition": "Run the exact candidate against disposable hrb_test, capture an authorized synthetic Salla callback with zero financial/inventory/payment effects, obtain exact-head green CI and independent review, restore the public upstream, then pass task-24 guarded release gates."
       }
     ],
     "counts": {
@@ -1140,10 +1140,10 @@
       "task_number": 19,
       "local_hour": 2,
       "title": "التجارة والمحاسبة",
-      "state": "PASS_CODE_COMMERCE_ACTIVE_ACTOR_REPLAY_GATE_POSTGRESQL_SALLA_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "f87154c4320125782358b23362621ef2f6287942",
-      "finding": "Require the commerce inbox actor to remain active in the same tenant even on an exact webhook replay, without creating inventory, accounting or payment effects.",
-      "evidence": "docs/operations/evidence/HRB_TASK19_ACTOR_REPLAY_RACE_20261023.json"
+      "state": "PASS_CODE_COMMERCE_RECEIPT_MANIFEST_AND_MEMBER_GATE_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "eccf2f2f678cd3c297238a16d5ea1ca3cbdd07b0",
+      "finding": "Require every commerce acceptance digest to match the exact reviewed nine-file working tree and require ordinary-member replay rejection.",
+      "evidence": "docs/operations/evidence/HRB_TASK19_COMMERCE_RECEIPT_MANIFEST_BINDING_20261026.json"
     },
     {
       "task_number": 20,
@@ -1563,11 +1563,17 @@
       "statuses": 0,
       "reviews": 0,
       "artifact": "docs/operations/evidence/HRB_TASK18_SOCIAL_CREDENTIAL_COMMIT_GATE_20261026.json"
+    },
+    "task_19_commerce_receipt_manifest_binding": {
+      "test": "Task 19 commerce receipt manifest and member gate binding",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Pre-fix exploit confirmed; 8/8 focused Node, post-fix exploit rejection, 2/2 JavaScript syntax, 1/1 TypeScript VM parse and 3/3 exact blobs pass; PostgreSQL, Salla, exact-head CI, review, upstream and deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK19_COMMERCE_RECEIPT_MANIFEST_BINDING_20261026.json"
     }
   },
-  "status": "PASS_CODE_SOCIAL_CREDENTIAL_DURABLE_COMMIT_GATE_POSTGRESQL_PROVIDER_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 19; return task 18 at the acceptance tail.",
-  "current_head": "58eac332d593cfd528d7d6a17142b576dd046cd1",
+  "status": "PASS_CODE_COMMERCE_RECEIPT_MANIFEST_AND_MEMBER_GATE_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 20; return task 19 at the acceptance tail.",
+  "current_head": "ccd3a7b82d731537ad7cec1b3cf2dbbeda3d4444",
   "round_history": [
     {
       "round": 2,
@@ -2994,6 +3000,23 @@
       ],
       "dependency": "Exact-candidate disposable PostgreSQL concurrency receipt, authorized provider callback/account/scope proof, exact-head green CI, independent review, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 19; return task 18 at the acceptance tail."
+    },
+    {
+      "round": 107,
+      "task": 19,
+      "scheduled_task": 19,
+      "started_from": "52dbf21e6fe94f49177660108330d5f40b02ac3d",
+      "code_candidate": "eccf2f2f678cd3c297238a16d5ea1ca3cbdd07b0",
+      "evidence_commit": "ccd3a7b82d731537ad7cec1b3cf2dbbeda3d4444",
+      "status": "PASS_CODE_COMMERCE_RECEIPT_MANIFEST_AND_MEMBER_GATE_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK19_COMMERCE_RECEIPT_MANIFEST_BINDING_20261026.json",
+      "attempts": [
+        "Confirmed the existing 6/6 tests passed while a forged receipt with arbitrary 64-hex digests and no ordinary-member replay gate was accepted.",
+        "Added deterministic nine-file manifest hashing, named digest recomputation and the missing ordinaryMemberReplayRejected requirement; the PostgreSQL suite now emits the same binding.",
+        "Passed 8/8 focused tests, post-fix exploit rejection, 2/2 JavaScript syntax, 1/1 TypeScript VM parse and 3/3 exact-blob checks; PostgreSQL/Salla/CI/review/upstream/deployment remain blocked."
+      ],
+      "dependency": "Exact-candidate disposable hrb_test PostgreSQL receipt, authorized synthetic Salla callback, exact-head green CI, independent review, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 20; return task 19 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3105,10 +3128,10 @@
     }
   },
   "evidence": {
-    "task": 18,
-    "candidate_sha": "6f3ca4a34dcfc219a77bcffa31d65bfe3c0949b9",
-    "evidence_commit": "58eac332d593cfd528d7d6a17142b576dd046cd1",
-    "evidence_file": "docs/operations/evidence/HRB_TASK18_SOCIAL_CREDENTIAL_COMMIT_GATE_20261026.json",
+    "task": 19,
+    "candidate_sha": "eccf2f2f678cd3c297238a16d5ea1ca3cbdd07b0",
+    "evidence_commit": "ccd3a7b82d731537ad7cec1b3cf2dbbeda3d4444",
+    "evidence_file": "docs/operations/evidence/HRB_TASK19_COMMERCE_RECEIPT_MANIFEST_BINDING_20261026.json",
     "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
     "production_deployed": false
   },
@@ -6470,6 +6493,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-26T08:18:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T19-R6",
+      "round": 107,
+      "scheduled_task": 19,
+      "reason": "The commerce acceptance verifier trusted arbitrary digest strings and omitted the ordinary-member replay gate.",
+      "hypothesis": "Recomputing a deterministic manifest from the exact reviewed files and requiring the member-replay gate makes the receipt fail closed on byte drift and authorization omissions.",
+      "attempts": [
+        {
+          "layer": "pre-fix exploit",
+          "action": "Submitted arbitrary valid-shaped digests and omitted ordinaryMemberReplayRejected.",
+          "result": "The old validator accepted the forged receipt after its 6/6 suite passed."
+        },
+        {
+          "layer": "receipt repair",
+          "action": "Added manifestSha256 plus file-byte recomputation and made ordinaryMemberReplayRejected mandatory; updated the PostgreSQL receipt generator.",
+          "result": "The receipt is now cryptographically bound to all nine reviewed files and to the missing authorization proof."
+        },
+        {
+          "layer": "tamper/exploit/exact-byte verification",
+          "action": "Tampered a manifested service file, replayed the old exploit, parsed TypeScript and compared immutable GitHub blobs.",
+          "result": "8/8 focused tests pass; tamper and old exploit reject; 2/2 JavaScript syntax, 1/1 TypeScript parse and 3/3 blobs pass; runtime gates remain blocked."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-commerce-inbox-receipt.mjs",
+          "scripts/verify-commerce-inbox-receipt.test.mjs",
+          "server/commerce-order-inbox.postgres.integration.test.ts"
+        ],
+        "summary": "Bind the commerce acceptance receipt to the exact nine-file manifest and require ordinary-member replay rejection."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "eccf2f2f678cd3c297238a16d5ea1ca3cbdd07b0",
+        "focused_tests": "1/1 pre-fix exploit, 8/8 focused Node, 1/1 post-fix exploit, 2/2 JavaScript syntax, 1/1 TypeScript VM parse, 3/3 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK19_COMMERCE_RECEIPT_MANIFEST_BINDING_20261026.json",
+        "evidence_commit": "ccd3a7b82d731537ad7cec1b3cf2dbbeda3d4444",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "postgresql": "NOT_RUN",
+        "salla_provider": "NOT_CONTACTED",
+        "financial_inventory_payment_effects": 0,
+        "production": "All four public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_COMMERCE_RECEIPT_MANIFEST_AND_MEMBER_GATE_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-candidate disposable hrb_test PostgreSQL receipt, authorized synthetic Salla callback, exact-head green CI, independent review, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 20; return task 19 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-26T09:11:00+03:00"
     }
   ],
   "task_runs": [
@@ -10764,6 +10841,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-26T08:18:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T19-R6",
+      "round": 107,
+      "scheduled_task": 19,
+      "reason": "The commerce acceptance verifier trusted arbitrary digest strings and omitted the ordinary-member replay gate.",
+      "hypothesis": "Recomputing a deterministic manifest from the exact reviewed files and requiring the member-replay gate makes the receipt fail closed on byte drift and authorization omissions.",
+      "attempts": [
+        {
+          "layer": "pre-fix exploit",
+          "action": "Submitted arbitrary valid-shaped digests and omitted ordinaryMemberReplayRejected.",
+          "result": "The old validator accepted the forged receipt after its 6/6 suite passed."
+        },
+        {
+          "layer": "receipt repair",
+          "action": "Added manifestSha256 plus file-byte recomputation and made ordinaryMemberReplayRejected mandatory; updated the PostgreSQL receipt generator.",
+          "result": "The receipt is now cryptographically bound to all nine reviewed files and to the missing authorization proof."
+        },
+        {
+          "layer": "tamper/exploit/exact-byte verification",
+          "action": "Tampered a manifested service file, replayed the old exploit, parsed TypeScript and compared immutable GitHub blobs.",
+          "result": "8/8 focused tests pass; tamper and old exploit reject; 2/2 JavaScript syntax, 1/1 TypeScript parse and 3/3 blobs pass; runtime gates remain blocked."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-commerce-inbox-receipt.mjs",
+          "scripts/verify-commerce-inbox-receipt.test.mjs",
+          "server/commerce-order-inbox.postgres.integration.test.ts"
+        ],
+        "summary": "Bind the commerce acceptance receipt to the exact nine-file manifest and require ordinary-member replay rejection."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "eccf2f2f678cd3c297238a16d5ea1ca3cbdd07b0",
+        "focused_tests": "1/1 pre-fix exploit, 8/8 focused Node, 1/1 post-fix exploit, 2/2 JavaScript syntax, 1/1 TypeScript VM parse, 3/3 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK19_COMMERCE_RECEIPT_MANIFEST_BINDING_20261026.json",
+        "evidence_commit": "ccd3a7b82d731537ad7cec1b3cf2dbbeda3d4444",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "postgresql": "NOT_RUN",
+        "salla_provider": "NOT_CONTACTED",
+        "financial_inventory_payment_effects": 0,
+        "production": "All four public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_COMMERCE_RECEIPT_MANIFEST_AND_MEMBER_GATE_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-candidate disposable hrb_test PostgreSQL receipt, authorized synthetic Salla callback, exact-head green CI, independent review, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 20; return task 19 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-26T09:11:00+03:00"
     }
   ],
   "workspace_lease_state": {

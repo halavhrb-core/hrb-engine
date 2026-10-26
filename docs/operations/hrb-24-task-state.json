@@ -1,20 +1,20 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261026-T19-R6",
-  "idempotency_key": "hrb-24-task-20261026-t19-r6-commerce-receipt-manifest-binding",
-  "generated_at": "2026-10-26T09:11:00+03:00",
+  "task_id": "HRB-24-TASK-20261026-T20-R6",
+  "idempotency_key": "hrb-24-task-20261026-t20-r6-connector-secret-reference-scope",
+  "generated_at": "2026-10-26T10:10:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 107,
-  "selected_task": 19,
-  "selected_local_hour": 9,
-  "objective": "Bind the synthetic commerce PostgreSQL acceptance receipt to the exact reviewed manifest bytes and require the ordinary-member replay authorization gate.",
-  "start_head": "52dbf21e6fe94f49177660108330d5f40b02ac3d",
+  "round": 108,
+  "selected_task": 20,
+  "selected_local_hour": 10,
+  "objective": "Prevent connector manifests from resolving credentials or signature keys owned by another connector, and reject ambiguous secret-reference paths.",
+  "start_head": "f799e093acde4ef5d43be990b5a0599cf6186470",
   "live_observation": {
-    "checked_at": "2026-10-26T09:10:00+03:00",
+    "checked_at": "2026-10-26T10:09:00+03:00",
     "urls": [
-      "https://hrb.it.com/",
       "https://hrb.it.com/ready",
+      "https://hrb.it.com/",
       "https://hrb.it.com/robots.txt",
       "https://hrb.it.com/sitemap.xml"
     ],
@@ -118,7 +118,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "eccf2f2f678cd3c297238a16d5ea1ca3cbdd07b0",
+    "pr_76_head_at_gate": "427571383b388daa3b08c2592f3fa7c102383fda",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -556,27 +556,35 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "exact_blobs": 3,
       "compare_changed_files": 3
+    },
+    "task_20_secret_reference_scope": {
+      "head": "427571383b388daa3b08c2592f3fa7c102383fda",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "exact_blobs": 6,
+      "compare_changed_files": 6
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261026T0903+03",
-    "acquired_commit": "806de67ed2be742b850fc4db8db6fbf54051bf99",
-    "expected_head": "52dbf21e6fe94f49177660108330d5f40b02ac3d",
+    "owner": "codex-hourly-orchestrator-20261026T1003+03",
+    "acquired_commit": "050db6feaab95f3efcb4dc40a605a54c32e0d7da",
+    "expected_head": "f799e093acde4ef5d43be990b5a0599cf6186470",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
     "outbound_messages": 0
   },
   "connector_state": {
-    "contract": "CI_POSTGRESQL_COMMERCE_ORDER_INBOX",
-    "receipt_manifest": "BOUND_TO_NINE_REVIEWED_FILES",
-    "ordinary_member_replay_gate": "REQUIRED",
-    "postgresql_executed": false,
-    "salla_provider_contacted": false,
-    "accounting_postings": 0,
-    "inventory_movements": 0,
-    "payment_attempts": 0,
+    "contract": "hrb.connector-gateway.v1",
+    "connector_identifier": "CANONICAL",
+    "credential_reference": "BOUND_TO_CONNECTOR_ID",
+    "signature_reference": "BOUND_TO_CONNECTOR_ID",
+    "provider_contacted": false,
+    "persisted": false,
+    "live_admission_authorized": false,
     "google_maps": "DEFERRED"
   },
   "resume": {
@@ -609,12 +617,11 @@
       23,
       24
     ],
-    "next_task": 20,
-    "next_task_title": "بوابة المحولات",
-    "next_expected_local_hour": 10,
-    "oldest_pending_task": 20,
+    "next_task": 21,
+    "next_task_title": "تنظيم الوكلاء",
+    "next_expected_local_hour": 11,
+    "oldest_pending_task": 21,
     "pending_tasks": [
-      20,
       21,
       22,
       23,
@@ -634,10 +641,11 @@
       16,
       17,
       18,
-      19
+      19,
+      20
     ],
-    "pending_reason": "Task 19 now binds its acceptance receipt to the exact reviewed manifest bytes and requires the ordinary-member replay authorization gate; disposable PostgreSQL, authorized Salla, CI, review, upstream and deployment acceptance remain at the tail. Execution resumes at task 20.",
-    "current_candidate": "eccf2f2f678cd3c297238a16d5ea1ca3cbdd07b0",
+    "pending_reason": "Task 20 now rejects cross-connector and ambiguous credential/signature references at mounted and central boundaries; authorized non-Maps provider, full CI, review, upstream and deployment acceptance remain at the tail. Execution resumes at task 21.",
+    "current_candidate": "427571383b388daa3b08c2592f3fa7c102383fda",
     "displaced_rounds": [
       {
         "round": 4,
@@ -842,12 +850,6 @@
         "resume_condition": "Run exact-head PostgreSQL/MinIO crash-after-delete and concurrent-claim acceptance, scheduled purge recovery, one authorized physical recording, independent review and task-24 controlled release gates."
       },
       {
-        "task": 20,
-        "status": "BLOCKED_AUTHORIZED_PROVIDER_LIVE_RECEIPT_CI_REVIEW_DEPLOYMENT_AND_CURRENT_UPSTREAM_RECOVERY",
-        "reason": "Canonical loopback/internal/mapped/reserved endpoint forms now fail closed and 19 source/mount plus 31 Vitest cases pass. No authorized provider receipt, exact-head CI/review/deployment or recovered production upstream evidence exists.",
-        "resume_condition": "Restore and verify public HRB endpoints; authorize one official non-Maps provider for a bounded synthetic receipt; run exact-head CI, independent review and task-24 release gates."
-      },
-      {
         "task": 21,
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "Case, whitespace, separator and Unicode variants no longer bypass AI denied actions; 30/30 tests and exact-content exploit replay pass, but exact-head CI/status/reviews are zero and the public upstream is unavailable.",
@@ -960,6 +962,12 @@
         "status": "BLOCKED_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "The commerce receipt now recomputes a nine-file manifest and requires ordinary-member replay rejection; 8/8 focused tests, exploit replay, TypeScript parse and 3/3 exact blobs pass, but disposable PostgreSQL, authorized Salla, exact-head CI/status, independent review, upstream recovery and deployment are absent.",
         "resume_condition": "Run the exact candidate against disposable hrb_test, capture an authorized synthetic Salla callback with zero financial/inventory/payment effects, obtain exact-head green CI and independent review, restore the public upstream, then pass task-24 guarded release gates."
+      },
+      {
+        "task": 20,
+        "status": "BLOCKED_AUTHORIZED_PROVIDER_LIVE_RECEIPT_CI_REVIEW_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
+        "reason": "Credential and signature secret references are now canonical and bound to connectorId; 30/30 focused tests, TypeScript parse and 6/6 exact blobs pass, but no authorized provider receipt, full exact-head CI/status, independent review, recovered upstream or deployment exists.",
+        "resume_condition": "Authorize one official non-Maps provider for a bounded synthetic receipt without external writes, run exact-head Vitest/build/Canonical CI, obtain independent review, restore public endpoints and pass task-24 release gates."
       }
     ],
     "counts": {
@@ -1149,10 +1157,10 @@
       "task_number": 20,
       "local_hour": 3,
       "title": "بوابة المحولات",
-      "state": "PASS_CODE_GATEWAY_URL_AND_PROTOCOL_FAIL_CLOSED_PROVIDER_LIVE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "8eeab7b0b2b784dee924b25bdf75e2c5806f0590",
-      "finding": "Fail closed before connector assessment when a base URL carries query or fragment material, and reject unsupported runtime protocols before they can bypass signature policy.",
-      "evidence": "docs/operations/evidence/HRB_TASK20_GATEWAY_URL_PROTOCOL_FAIL_CLOSED_20261023.json"
+      "state": "PASS_CODE_CONNECTOR_SECRET_REFERENCE_SCOPE_FAIL_CLOSED_PROVIDER_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "427571383b388daa3b08c2592f3fa7c102383fda",
+      "finding": "Bind credential and signature secret references to a canonical connectorId and reject ambiguous or cross-connector paths.",
+      "evidence": "docs/operations/evidence/HRB_TASK20_SECRET_REFERENCE_SCOPE_20261026.json"
     },
     {
       "task_number": 21,
@@ -1569,11 +1577,17 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Pre-fix exploit confirmed; 8/8 focused Node, post-fix exploit rejection, 2/2 JavaScript syntax, 1/1 TypeScript VM parse and 3/3 exact blobs pass; PostgreSQL, Salla, exact-head CI, review, upstream and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK19_COMMERCE_RECEIPT_MANIFEST_BINDING_20261026.json"
+    },
+    "task_20_secret_reference_scope": {
+      "test": "Task 20 connector secret-reference scope",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Pre-fix exploit confirmed; 30/30 focused dependency-free tests, 2/2 JavaScript syntax, 4/4 TypeScript VM parse and 6/6 exact blobs pass; provider, full CI, review, upstream and deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK20_SECRET_REFERENCE_SCOPE_20261026.json"
     }
   },
-  "status": "PASS_CODE_COMMERCE_RECEIPT_MANIFEST_AND_MEMBER_GATE_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 20; return task 19 at the acceptance tail.",
-  "current_head": "ccd3a7b82d731537ad7cec1b3cf2dbbeda3d4444",
+  "status": "PASS_CODE_CONNECTOR_SECRET_REFERENCE_SCOPE_FAIL_CLOSED_PROVIDER_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 21; return task 20 at the acceptance tail.",
+  "current_head": "f93869748591b6f281c905ecf3a4ed50c29876e3",
   "round_history": [
     {
       "round": 2,
@@ -3017,6 +3031,23 @@
       ],
       "dependency": "Exact-candidate disposable hrb_test PostgreSQL receipt, authorized synthetic Salla callback, exact-head green CI, independent review, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 20; return task 19 at the acceptance tail."
+    },
+    {
+      "round": 108,
+      "task": 20,
+      "scheduled_task": 20,
+      "started_from": "f799e093acde4ef5d43be990b5a0599cf6186470",
+      "code_candidate": "427571383b388daa3b08c2592f3fa7c102383fda",
+      "evidence_commit": "f93869748591b6f281c905ecf3a4ed50c29876e3",
+      "status": "PASS_CODE_CONNECTOR_SECRET_REFERENCE_SCOPE_FAIL_CLOSED_PROVIDER_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK20_SECRET_REFERENCE_SCOPE_20261026.json",
+      "attempts": [
+        "Confirmed the existing 13/13 source checks passed while fleet-demo could evaluate READY with secret://connector/payroll-admin/oauth.",
+        "Added a canonical mounted connector identifier and central format/owner binding for both credential and signature secret references.",
+        "After one missing-fixture test-environment failure, fetched the exact locked router/workflow bytes and passed 30/30 focused tests, 2/2 JavaScript syntax, 4/4 TypeScript parse and 6/6 exact blobs."
+      ],
+      "dependency": "Authorized non-Maps provider synthetic receipt, exact-head Vitest/build/Canonical CI, independent review, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 21; return task 20 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3128,10 +3159,10 @@
     }
   },
   "evidence": {
-    "task": 19,
-    "candidate_sha": "eccf2f2f678cd3c297238a16d5ea1ca3cbdd07b0",
-    "evidence_commit": "ccd3a7b82d731537ad7cec1b3cf2dbbeda3d4444",
-    "evidence_file": "docs/operations/evidence/HRB_TASK19_COMMERCE_RECEIPT_MANIFEST_BINDING_20261026.json",
+    "task": 20,
+    "candidate_sha": "427571383b388daa3b08c2592f3fa7c102383fda",
+    "evidence_commit": "f93869748591b6f281c905ecf3a4ed50c29876e3",
+    "evidence_file": "docs/operations/evidence/HRB_TASK20_SECRET_REFERENCE_SCOPE_20261026.json",
     "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
     "production_deployed": false
   },
@@ -6547,6 +6578,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-26T09:11:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T20-R6",
+      "round": 108,
+      "scheduled_task": 20,
+      "reason": "The connector gateway accepted any secret://connector/ prefix without binding it to manifest.connectorId.",
+      "hypothesis": "Canonical connector IDs plus central secret-reference path and owner validation prevent cross-connector credential confusion even when types or mounted schemas are bypassed.",
+      "attempts": [
+        {
+          "layer": "pre-fix exploit",
+          "action": "Evaluated fleet-demo with a payroll-admin credential reference after the old source suite.",
+          "result": "The old evaluator returned READY_SYNTHETIC and the existing 13/13 tests passed."
+        },
+        {
+          "layer": "dual-boundary repair",
+          "action": "Canonicalized mounted connectorId and bound credentialRef/signature.keyRef path ownership in the central evaluator.",
+          "result": "Cross-connector and ambiguous references now fail closed; valid same-connector references remain ready."
+        },
+        {
+          "layer": "independent behavior/source/mount/exact-byte verification",
+          "action": "Ran isolated behavior/source/mount tests, syntax/parses, exact blobs and compare; recovered two absent read-only test fixtures from the locked head after the first mount attempt failed.",
+          "result": "30/30 tests, 2/2 JavaScript syntax, 4/4 TypeScript parse and 6/6 blobs pass; provider/CI/review/upstream/deployment remain blocked."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/connector-gateway-contract.ts",
+          "shared/connector-gateway-contract.test.ts",
+          "server/integrations/connectorGatewayAdmission.ts",
+          "server/integrations/connectorGatewayAdmission.test.ts",
+          "scripts/verify-connector-gateway-contract.test.mjs",
+          "scripts/verify-connector-gateway-mount.test.mjs"
+        ],
+        "summary": "Canonicalize connector identifiers and bind credential/signature secret references to the owning connector."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "427571383b388daa3b08c2592f3fa7c102383fda",
+        "focused_tests": "1/1 pre-fix exploit, 30/30 focused dependency-free, 1/1 post-fix exploit, 2/2 JavaScript syntax, 4/4 TypeScript VM parse, 6/6 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK20_SECRET_REFERENCE_SCOPE_20261026.json",
+        "evidence_commit": "f93869748591b6f281c905ecf3a4ed50c29876e3",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "provider_api": "NOT_CONTACTED",
+        "secrets_read": 0,
+        "production": "All four public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_CONNECTOR_SECRET_REFERENCE_SCOPE_FAIL_CLOSED_PROVIDER_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized non-Maps provider synthetic receipt, exact-head Vitest/build/Canonical CI, independent review, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 21; return task 20 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-26T10:10:00+03:00"
     }
   ],
   "task_runs": [
@@ -10895,6 +10982,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-26T09:11:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T20-R6",
+      "round": 108,
+      "scheduled_task": 20,
+      "reason": "The connector gateway accepted any secret://connector/ prefix without binding it to manifest.connectorId.",
+      "hypothesis": "Canonical connector IDs plus central secret-reference path and owner validation prevent cross-connector credential confusion even when types or mounted schemas are bypassed.",
+      "attempts": [
+        {
+          "layer": "pre-fix exploit",
+          "action": "Evaluated fleet-demo with a payroll-admin credential reference after the old source suite.",
+          "result": "The old evaluator returned READY_SYNTHETIC and the existing 13/13 tests passed."
+        },
+        {
+          "layer": "dual-boundary repair",
+          "action": "Canonicalized mounted connectorId and bound credentialRef/signature.keyRef path ownership in the central evaluator.",
+          "result": "Cross-connector and ambiguous references now fail closed; valid same-connector references remain ready."
+        },
+        {
+          "layer": "independent behavior/source/mount/exact-byte verification",
+          "action": "Ran isolated behavior/source/mount tests, syntax/parses, exact blobs and compare; recovered two absent read-only test fixtures from the locked head after the first mount attempt failed.",
+          "result": "30/30 tests, 2/2 JavaScript syntax, 4/4 TypeScript parse and 6/6 blobs pass; provider/CI/review/upstream/deployment remain blocked."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/connector-gateway-contract.ts",
+          "shared/connector-gateway-contract.test.ts",
+          "server/integrations/connectorGatewayAdmission.ts",
+          "server/integrations/connectorGatewayAdmission.test.ts",
+          "scripts/verify-connector-gateway-contract.test.mjs",
+          "scripts/verify-connector-gateway-mount.test.mjs"
+        ],
+        "summary": "Canonicalize connector identifiers and bind credential/signature secret references to the owning connector."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "427571383b388daa3b08c2592f3fa7c102383fda",
+        "focused_tests": "1/1 pre-fix exploit, 30/30 focused dependency-free, 1/1 post-fix exploit, 2/2 JavaScript syntax, 4/4 TypeScript VM parse, 6/6 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK20_SECRET_REFERENCE_SCOPE_20261026.json",
+        "evidence_commit": "f93869748591b6f281c905ecf3a4ed50c29876e3",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "provider_api": "NOT_CONTACTED",
+        "secrets_read": 0,
+        "production": "All four public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_CONNECTOR_SECRET_REFERENCE_SCOPE_FAIL_CLOSED_PROVIDER_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized non-Maps provider synthetic receipt, exact-head Vitest/build/Canonical CI, independent review, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 21; return task 20 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-26T10:10:00+03:00"
     }
   ],
   "workspace_lease_state": {

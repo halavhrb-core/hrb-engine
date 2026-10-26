@@ -1,25 +1,26 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261026-T22-R6",
-  "idempotency_key": "hrb-24-task-20261026-t22-r6-observability-path-privacy",
-  "generated_at": "2026-10-26T15:26:00+03:00",
+  "task_id": "HRB-24-TASK-20261026-T23-R5",
+  "idempotency_key": "hrb-24-task-20261026-t23-r5-runtime-gate-unit-integrity",
+  "generated_at": "2026-10-26T16:50:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 110,
-  "selected_task": 22,
-  "selected_local_hour": 15,
-  "objective": "Prevent opaque credentials and encoded identities from entering observability route logs/metrics and enforce the declared 50-series bound.",
-  "start_head": "0f408731f6c1843247087884506102afe76f8829",
+  "round": 111,
+  "selected_task": 23,
+  "selected_local_hour": 16,
+  "objective": "Reject type-erased proof gates and unsupported quantity units before a retail or manufacturing journey can claim proved synthetic value.",
+  "start_head": "5dbede2dfd37d4c03e57207d3133ad5f0e265011",
   "live_observation": {
-    "observed_at": "2026-10-26T15:20:00+03:00",
-    "urls": [
-      "https://hrb.it.com/ready",
-      "https://hrb.it.com/",
-      "https://hrb.it.com/robots.txt",
-      "https://hrb.it.com/sitemap.xml"
-    ],
-    "result": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
-    "deployed": false
+    "observed_at": "2026-10-26T16:47:00+03:00",
+    "method": "Cloud Browser direct navigation after web-open transport rejected the URLs",
+    "endpoints": {
+      "https://hrb.it.com/api/version": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "https://hrb.it.com/api/health": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "https://hrb.it.com/ready": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "https://hrb.it.com/robots.txt": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "https://hrb.it.com/sitemap.xml": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+    },
+    "conclusion": "No live SHA/readiness or public crawl-asset acceptance can be claimed."
   },
   "github_inventory": {
     "permissions": [
@@ -116,7 +117,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "764daf510c1515a92a4facc6b0ace9c11212c93a",
+    "pr_76_head_at_gate": "8f32637805d9a526408aca708de371391579cef6",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -325,7 +326,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "764daf510c1515a92a4facc6b0ace9c11212c93a",
+    "pr_head": "8f32637805d9a526408aca708de371391579cef6",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -580,6 +581,14 @@
       "statuses": 0,
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
+    },
+    "task_23_runtime_gate_unit_exact_head_ci": {
+      "head": "8f32637805d9a526408aca708de371391579cef6",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK23_RUNTIME_GATE_UNIT_INTEGRITY_20261026.json"
     }
   },
   "non_overlap": {
@@ -632,12 +641,11 @@
       23,
       24
     ],
-    "next_task": 23,
-    "next_task_title": "إثبات القيمة القطاعية",
-    "next_expected_local_hour": 16,
-    "oldest_pending_task": 23,
+    "next_task": 24,
+    "next_task_title": "التجميع والنشر والتدخلات",
+    "next_expected_local_hour": 17,
+    "oldest_pending_task": 24,
     "pending_tasks": [
-      23,
       24,
       2,
       3,
@@ -657,10 +665,11 @@
       19,
       20,
       21,
-      22
+      22,
+      23
     ],
-    "pending_reason": "Task 22 now redacts demonstrated opaque/encoded path identities and enforces the 50-series bound; Canonical CI, review, HRB705 collector/retention/dashboard, upstream and deployment acceptance remain at the tail. Execution resumes at task 23.",
-    "current_candidate": "764daf510c1515a92a4facc6b0ace9c11212c93a",
+    "pending_reason": "Task 23 now rejects type-erased proved-status gates and unsupported units; Canonical CI, review, physical sector/mounted persistence, upstream and deployment acceptance remain at the tail. Execution resumes at task 24.",
+    "current_candidate": "8f32637805d9a526408aca708de371391579cef6",
     "displaced_rounds": [
       {
         "round": 4,
@@ -872,9 +881,9 @@
       },
       {
         "task": 23,
-        "status": "BLOCKED_PHYSICAL_SECTOR_POSTGRESQL_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Padded and ASCII-control-contaminated sector reference identifiers now fail closed; exact GitHub bytes pass 11/11 Node, 10/10 Vitest and 3/3 transpiles. Authorized physical retail/manufacturing/agriculture receipts, exact-head CI/status, independent review and deployment are absent.",
-        "resume_condition": "Run exact-head Canonical CI, obtain independent review, execute approved physical sector receipts including agriculture and mounted persistence, then pass task-24 controlled release gates."
+        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_PHYSICAL_SECTOR_MOUNTED_PERSISTENCE_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "Type-erased boolean proof gates and unsupported units now fail closed; exact GitHub bytes pass 12/12 dependency-free behavior and 3/3 blob checks. Canonical CI/Vitest/build, independent review, authorized physical retail/manufacturing/agriculture and mounted persistence receipts, upstream and deployment are absent.",
+        "resume_condition": "Run exact-head Canonical CI including Vitest/build, obtain independent review, execute approved physical sector and mounted persistence receipts including agriculture, recover the public upstream, then pass task-24 controlled release gates."
       },
       {
         "task": 24,
@@ -1199,10 +1208,10 @@
       "task_number": 23,
       "local_hour": 6,
       "title": "إثبات قيمة القطاعات",
-      "state": "PASS_CODE_CANONICAL_SECTOR_IDENTIFIER_INTEGRITY_CI_REVIEW_PHYSICAL_ACCEPTANCE_DEPLOYMENT_BLOCKED",
-      "resume_from": "8816ac8fc0c3f2e7494e2ce74186b15ae122d5a9",
-      "finding": "Sector-value references now reject leading/trailing whitespace and ASCII control characters before duplicate detection; exact-byte tests pass, while physical sector evidence, CI, review and deployment remain blocked.",
-      "evidence": "docs/operations/evidence/HRB_TASK23_CANONICAL_IDENTIFIER_INTEGRITY_20261024.json"
+      "state": "PASS_CODE_RUNTIME_GATE_AND_UNIT_INTEGRITY_CI_REVIEW_PHYSICAL_SECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "8f32637805d9a526408aca708de371391579cef6",
+      "finding": "Type-erased JSON can no longer forge inventory/quality proof gates, and unsupported units fail closed before reconciliation; 12/12 exact-candidate tests and 3/3 blobs pass while CI/review/physical acceptance/deployment remain blocked.",
+      "evidence": "docs/operations/evidence/HRB_TASK23_RUNTIME_GATE_UNIT_INTEGRITY_20261026.json"
     },
     {
       "task_number": 24,
@@ -1631,11 +1640,24 @@
       "statuses": 0,
       "reviews": 0,
       "artifact": "docs/operations/evidence/HRB_TASK22_PATH_PRIVACY_ROUTE_BOUND_20261026.json"
+    },
+    "task_23_runtime_gate_unit_integrity": {
+      "pre_fix_reproduction": "PASS: forged retail/manufacturing payloads returned PROVED_SYNTHETIC before repair",
+      "exact_candidate_behavior": {
+        "passed": 12,
+        "failed": 0
+      },
+      "exact_blob_matches": {
+        "passed": 3,
+        "failed": 0
+      },
+      "local_vitest": "NOT_RUN_NO_PROJECT_DEPENDENCIES",
+      "typescript_runtime_import": "PASS"
     }
   },
-  "status": "PASS_CODE_OBSERVABILITY_PATH_PRIVACY_AND_ROUTE_BOUND_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 23; return task 22 at the acceptance tail.",
-  "current_head": "5ecb311c9ded0ebd596c8505bd36acccc98088ae",
+  "status": "PASS_CODE_RUNTIME_GATE_AND_UNIT_INTEGRITY_CI_REVIEW_PHYSICAL_SECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 24; return task 23 at the acceptance tail.",
+  "current_head": "2b3182231b1172cf863eb08fc500d428e26cd046",
   "round_history": [
     {
       "round": 2,
@@ -3130,6 +3152,23 @@
       ],
       "dependency": "Exact-head Canonical CI including the named OTLP gate, independent review, authorized HRB705 loopback collector/retention/dashboard receipt, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 23; return task 22 at the acceptance tail."
+    },
+    {
+      "round": 111,
+      "task": 23,
+      "scheduled_task": 23,
+      "started_from": "5dbede2dfd37d4c03e57207d3133ad5f0e265011",
+      "code_candidate": "8f32637805d9a526408aca708de371391579cef6",
+      "evidence_commit": "0edbb5d05d3ced21cf73e8da8672fe7004d6cb12",
+      "status": "PASS_CODE_RUNTIME_GATE_AND_UNIT_INTEGRITY_CI_REVIEW_PHYSICAL_SECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK23_RUNTIME_GATE_UNIT_INTEGRITY_20261026.json",
+      "attempts": [
+        "Reproduced truthy-string gate forgery and unsupported units returning PROVED_SYNTHETIC.",
+        "Added exact boolean and per-sector unit runtime admission checks.",
+        "Refetched candidate bytes and passed 12/12 behavior with 3/3 exact blobs; local Vitest remains for Canonical CI."
+      ],
+      "dependency": "Exact-head Canonical CI including Vitest/build, independent review, authorized physical sector/mounted persistence receipts, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 24; return task 23 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3241,11 +3280,11 @@
     }
   },
   "evidence": {
-    "task": 22,
-    "candidate_sha": "764daf510c1515a92a4facc6b0ace9c11212c93a",
-    "evidence_commit": "7488b6883718bc21bbf5c6393acda370092517f4",
-    "ledger_commit": "5ecb311c9ded0ebd596c8505bd36acccc98088ae",
-    "evidence_file": "docs/operations/evidence/HRB_TASK22_PATH_PRIVACY_ROUTE_BOUND_20261026.json",
+    "task": 23,
+    "candidate_sha": "8f32637805d9a526408aca708de371391579cef6",
+    "evidence_commit": "0edbb5d05d3ced21cf73e8da8672fe7004d6cb12",
+    "ledger_commit": "2b3182231b1172cf863eb08fc500d428e26cd046",
+    "evidence_file": "docs/operations/evidence/HRB_TASK23_RUNTIME_GATE_UNIT_INTEGRITY_20261026.json",
     "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
     "production_deployed": false
   },
@@ -11279,6 +11318,59 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-26T15:26:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T23-R5",
+      "round": 111,
+      "scheduled_task": 23,
+      "reason": "TypeScript boolean and unit unions did not protect runtime JSON, allowing truthy strings and arbitrary COUNTED units to forge a proved journey.",
+      "hypothesis": "Exact boolean validation and explicit per-sector unit allowlists will make proof status and quantity semantics fail closed at runtime.",
+      "attempts": [
+        {
+          "layer": "pre-fix exact-source exploit",
+          "action": "Invoke retail/manufacturing proofs with string gates and crate units.",
+          "result": "Both returned PROVED_SYNTHETIC."
+        },
+        {
+          "layer": "runtime boundary repair",
+          "action": "Require literal booleans and reviewed unit allowlists.",
+          "result": "Six forged cases now throw deterministic codes; prior reconciliation behavior remains passing."
+        },
+        {
+          "layer": "exact-candidate verification",
+          "action": "Refetch three GitHub blobs, run dependency-free suite and compare blob hashes.",
+          "result": "12/12 passed and 3/3 blobs matched; local Vitest unavailable without repository dependencies."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/sector-value-proof.ts",
+          "scripts/verify-sector-value-proof.test.mjs",
+          "shared/sector-value-proof.test.ts"
+        ],
+        "summary": "Fail closed on type-erased proof gates and unsupported retail/manufacturing units."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "8f32637805d9a526408aca708de371391579cef6",
+        "focused_tests": "1/1 pre-fix reproduction, 12/12 exact-candidate behavior, 3/3 exact blobs",
+        "official_vitest_local": "NOT_RUN: isolated directory lacks project dependencies",
+        "evidence_file": "docs/operations/evidence/HRB_TASK23_RUNTIME_GATE_UNIT_INTEGRITY_20261026.json",
+        "evidence_commit": "0edbb5d05d3ced21cf73e8da8672fe7004d6cb12",
+        "ledger_commit": "2b3182231b1172cf863eb08fc500d428e26cd046",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "production": "Five public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_RUNTIME_GATE_AND_UNIT_INTEGRITY_CI_REVIEW_PHYSICAL_SECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI including Vitest/build, independent review, authorized physical sector/mounted persistence receipts, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 24; return task 23 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-26T16:50:00+03:00"
     }
   ],
   "workspace_lease_state": {

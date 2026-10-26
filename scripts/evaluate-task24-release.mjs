@@ -19,6 +19,9 @@ const REQUIRED_PREDEPLOY_RECEIPTS = [
 export function evaluateTask24Release(input) {
   const candidateSha = typeof input?.candidateSha === "string" ? input.candidateSha.toLowerCase() : null;
   const prHeadSha = typeof input?.prHeadSha === "string" ? input.prHeadSha.toLowerCase() : null;
+  const canonicalHeadSha = typeof input?.canonicalHeadSha === "string"
+    ? input.canonicalHeadSha.toLowerCase()
+    : null;
   const liveSha = typeof input?.liveSha === "string" ? input.liveSha.toLowerCase() : null;
   const receiptShas = input?.receiptShas;
   const receiptShaFailures = REQUIRED_PREDEPLOY_RECEIPTS.filter(name => {
@@ -30,6 +33,8 @@ export function evaluateTask24Release(input) {
   const gates = {
     candidateShaValid: Boolean(candidateSha && SHA.test(candidateSha)),
     exactCandidateHead: Boolean(candidateSha && prHeadSha && candidateSha === prHeadSha),
+    canonicalCandidateHead:
+      Boolean(candidateSha && canonicalHeadSha && candidateSha === canonicalHeadSha),
     exactHeadCiPassed: input?.exactHeadCi === "PASS",
     independentReviewApproved:
       Number.isInteger(input?.independentApprovals) && input.independentApprovals >= 1,
@@ -52,6 +57,7 @@ export function evaluateTask24Release(input) {
     schemaVersion: 1,
     candidateSha,
     prHeadSha,
+    canonicalHeadSha,
     liveSha,
     gates,
     preDeployAllowed: preDeployFailures.length === 0,
@@ -60,7 +66,7 @@ export function evaluateTask24Release(input) {
     postDeployFailures,
     receiptShaFailures,
     decision: preDeployFailures.length === 0 ? "DEPLOY_ALLOWED_PENDING_POST_DEPLOY_ACCEPTANCE" : "DEPLOY_BLOCKED",
-    note: "Task 24 is fail closed: a passing code test never substitutes for exact-head CI, independent review, database recovery, tenant/RBAC, P0=0 or live SHA acceptance.",
+    note: "Task 24 is fail closed: a PR candidate is not releasable until it is the canonical head, and a passing code test never substitutes for exact-head CI, independent review, database recovery, tenant/RBAC, P0=0 or live SHA acceptance.",
   };
 }
 
@@ -75,3 +81,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (!report.preDeployAllowed) process.exitCode = 1;
   }
 }
+

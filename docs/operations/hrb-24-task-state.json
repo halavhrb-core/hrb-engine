@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261026-T02-R6",
-  "idempotency_key": "hrb-24-task-20261026-t02-r6-full-data-fingerprint",
-  "generated_at": "2026-10-26T21:17:00+03:00",
+  "task_id": "HRB-24-TASK-20261026-T03-R5",
+  "idempotency_key": "hrb-24-task-20261026-t03-r5-runtime-snapshot-digest",
+  "generated_at": "2026-10-27T01:08:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 113,
-  "selected_task": 2,
-  "selected_local_hour": 21,
-  "objective": "Bind disposable PostgreSQL restore acceptance to a deterministic full-data fingerprint rather than table counts and a single marker.",
-  "start_head": "195d878da1af816edbb26604e7c7af136f82a475",
+  "round": 114,
+  "selected_task": 3,
+  "selected_local_hour": 22,
+  "objective": "Bind the complete authorized HRB705 runtime snapshot to an independently supplied digest before accepting server asset evidence.",
+  "start_head": "44bd9d30dca0e9183be656d2d301a276a13709e6",
   "live_observation": {
-    "observed_at": "2026-10-26T21:12:00+03:00",
+    "observed_at": "2026-10-26T22:10:00+03:00",
     "method": "Cloud Browser direct navigation after web-open transport could not access the URLs",
     "endpoints": {
       "https://hrb.it.com/": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
@@ -20,7 +20,7 @@
       "https://hrb.it.com/robots.txt": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
       "https://hrb.it.com/sitemap.xml": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
     },
-    "conclusion": "No live SHA/readiness or public crawl-asset acceptance can be claimed."
+    "conclusion": "No live SHA, readiness, runtime inventory or crawl-asset acceptance can be claimed."
   },
   "github_inventory": {
     "permissions": [
@@ -117,7 +117,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "6826f09ea3e56f4a4fad60b4ca456f2a450e9d5b",
+    "pr_76_head_at_gate": "a7523633c9b1d2712d1fc803343d93edc7ea6d5c",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -614,13 +614,21 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK02_FULL_DATA_FINGERPRINT_20261026.json"
+    },
+    "task_3_runtime_snapshot_exact_head_ci": {
+      "head": "dc460ebac64c3bd04be00364ec6d210a0d008b61",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK03_RUNTIME_SNAPSHOT_DIGEST_BINDING_20261026.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261026T1503+03",
-    "acquired_commit": "40e2560e45a80a5a986dac0836d0e84438a612cd",
-    "expected_head": "0f408731f6c1843247087884506102afe76f8829",
+    "owner": "codex-hourly-orchestrator-20261026T2155+03",
+    "acquired_commit": "2304f5c0ba94d6d8cb3e33519efc1b7d35f4ebcc",
+    "expected_head": "44bd9d30dca0e9183be656d2d301a276a13709e6",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -666,12 +674,11 @@
       23,
       24
     ],
-    "next_task": 3,
-    "next_task_title": "جرد أصول الخادم",
-    "next_expected_local_hour": 22,
-    "oldest_pending_task": 3,
+    "next_task": 4,
+    "next_task_title": "الجدولة المحلية والاستمرارية",
+    "next_expected_local_hour": 23,
+    "oldest_pending_task": 4,
     "pending_tasks": [
-      3,
       4,
       5,
       6,
@@ -691,10 +698,11 @@
       22,
       23,
       24,
-      2
+      2,
+      3
     ],
-    "pending_reason": "Task 2 now rejects restores without matching full-data fingerprints. Exact code tests pass, but no disposable PostgreSQL artifact, exact-head CI/status/review, canonical reconciliation or recovered public upstream exists; execution resumes at task 3 and task 2 returns to the acceptance tail.",
-    "current_candidate": "9170d571d232b222cb54ddc036ea4b28b24d8f52",
+    "pending_reason": "Task 3 now rejects coherently substituted runtime inventories through an independent full-snapshot digest. Exact code tests pass, but HRB705 was absent from two authorized connectors and no live runtime receipt, CI/status/review, canonical reconciliation or recovered public upstream exists; execution resumes at task 4 and task 3 returns to the acceptance tail.",
+    "current_candidate": "dc460ebac64c3bd04be00364ec6d210a0d008b61",
     "displaced_rounds": [
       {
         "round": 4,
@@ -923,12 +931,6 @@
         "resume_condition": "Run exact-head Canonical CI to produce and retain the schema-v3 PostgreSQL backup/restore artifact, obtain independent review, reconcile the 17 canonical-only commits, recover the public upstream, then pass task-24 guarded release gates."
       },
       {
-        "task": 3,
-        "status": "BLOCKED_LIVE_HRB705_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: co-forged inventory/SBOM exploit, independent expected-lock/singleton repair, and 20-test/syntax/exact-blob verification. Code passes, but no authorized HRB705 receipt, Actions/status or independent review exists.",
-        "resume_condition": "Generate an authorized exact-candidate HRB705 inventory/SBOM receipt with EXPECTED_LOCKFILE_SHA256 from the reviewed lockfile, obtain green Canonical CI, independent review and task-24 guarded release gates."
-      },
-      {
         "task": 4,
         "status": "BLOCKED_LIVE_HRB705_RESTART_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "A fresh observedAt could hide a restart/catch-up event 29 days old. The verifier now rejects restart events older than 15 minutes; 20/20 tests, 2/2 syntax checks and two exact blobs pass, but no authorized HRB705 restart receipt, exact-head CI or independent review exists.",
@@ -1017,6 +1019,12 @@
         "status": "BLOCKED_FULL_CANONICAL_CI_REVIEW_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "Workspace component links are now pinned to exact parsed GitHub/HRB origins; 16/16 selected workspace tests, 9/9 exploit variants, 2/2 compile and 2/2 exact blobs pass, but the full linked-fixture suite, exact-head CI/status, independent review, recovered upstream and deployment remain absent.",
         "resume_condition": "Run the full exact-head workspace and Canonical CI suites including linked-file hashing, obtain independent review, restore public endpoints and pass task-24 guarded release gates."
+      },
+      {
+        "task": 3,
+        "status": "BLOCKED_AUTHORIZED_HRB705_RUNTIME_DIGEST_EXACT_HEAD_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "The verifier now binds the complete runtime payload to EXPECTED_RUNTIME_SHA256; 22/22 tests, 2/2 syntax and 2/2 exact blobs pass. Desktop Commander exposed only an unrelated offline device and TRIGGERcmd exposed no computers, so no HRB705 runtime receipt exists.",
+        "resume_condition": "Reconnect an authorized HRB705 execution path, generate the exact runtime inventory plus independently transmitted runtime digest, reconcile the 17 canonical-only commits, run exact-head Canonical CI, obtain independent review, recover the upstream and pass task-24 controlled release."
       }
     ],
     "counts": {
@@ -1375,6 +1383,14 @@
       "candidate": "9170d571d232b222cb54ddc036ea4b28b24d8f52",
       "evidence": "docs/operations/evidence/HRB_TASK02_FULL_DATA_FINGERPRINT_20261026.json",
       "recorded_at": "2026-10-26T21:17:00+03:00"
+    },
+    {
+      "task": 3,
+      "action": "runtime_snapshot_digest_binding",
+      "result": "PASS_CODE_HOLD_FOR_HRB705_CI_AND_REVIEW",
+      "candidate": "dc460ebac64c3bd04be00364ec6d210a0d008b61",
+      "evidence": "docs/operations/evidence/HRB_TASK03_RUNTIME_SNAPSHOT_DIGEST_BINDING_20261026.json",
+      "recorded_at": "2026-10-27T01:08:00+03:00"
     }
   ],
   "test_results": {
@@ -1718,11 +1734,24 @@
       "workflow_blob": "7215fdc714cdc70b52e13f7e545333928b956f87",
       "actual_postgresql": "NOT_RUN_NO_PSQL_PG_DUMP_DOCKER_OR_PODMAN",
       "candidate": "9170d571d232b222cb54ddc036ea4b28b24d8f52"
+    },
+    "task_3_runtime_snapshot_digest_binding": {
+      "pre_fix_reproduction": "1/1 CONFIRMED: a coherent evil/miner:latest inventory passed",
+      "exact_candidate_behavior": "22/22 PASS",
+      "javascript_syntax": "2/2 PASS",
+      "exact_blobs": "2/2 MATCH",
+      "source_blob": "f1e690fcb2f7b4429590726efe72bb4dd38620e8",
+      "test_blob": "4facd96c4ac7eb0608c4d7a6c1aa9e292ff37978",
+      "hrb705_runtime": "NOT_RUN_NO_AUTHORIZED_CONNECTED_DEVICE",
+      "workflow_runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "candidate": "dc460ebac64c3bd04be00364ec6d210a0d008b61"
     }
   },
-  "status": "PASS_CODE_FULL_DATA_FINGERPRINT_BINDING_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 3; return task 2 at the acceptance tail after schema-v3 PostgreSQL CI artifact, independent review, canonical reconciliation, upstream recovery and task-24 release acceptance.",
-  "current_head": "6826f09ea3e56f4a4fad60b4ca456f2a450e9d5b",
+  "status": "PASS_CODE_RUNTIME_SNAPSHOT_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 4; return task 3 at the acceptance tail after authorized HRB705 runtime/digest evidence, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 release acceptance.",
+  "current_head": "a7523633c9b1d2712d1fc803343d93edc7ea6d5c",
   "round_history": [
     {
       "round": 2,
@@ -3268,6 +3297,23 @@
       ],
       "dependency": "Exact-head Canonical CI schema-v3 PostgreSQL artifact, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 3; return task 2 at the acceptance tail."
+    },
+    {
+      "round": 114,
+      "task": 3,
+      "scheduled_task": 3,
+      "started_from": "44bd9d30dca0e9183be656d2d301a276a13709e6",
+      "code_candidate": "dc460ebac64c3bd04be00364ec6d210a0d008b61",
+      "evidence_commit": "b0a46f9850badd31d15e74ecaecedf839a5ce402",
+      "status": "PASS_CODE_RUNTIME_SNAPSHOT_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK03_RUNTIME_SNAPSHOT_DIGEST_BINDING_20261026.json",
+      "attempts": [
+        "Desktop Commander exposed only an unrelated offline PC; HRB705 was absent.",
+        "TRIGGERcmd exposed no computers.",
+        "Reproduced coherent runtime substitution, added an independent full-runtime digest and passed 22/22 exact-byte tests, 2/2 syntax and 2/2 blobs."
+      ],
+      "dependency": "Authorized HRB705 runtime/digest receipt, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 release.",
+      "next_action": "Proceed to task 4; return task 3 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3386,7 +3432,14 @@
     "ledger_commit": "6826f09ea3e56f4a4fad60b4ca456f2a450e9d5b",
     "evidence_file": "docs/operations/evidence/HRB_TASK02_FULL_DATA_FINGERPRINT_20261026.json",
     "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
-    "production_deployed": false
+    "production_deployed": false,
+    "task_3_runtime_snapshot_digest": {
+      "file": "docs/operations/evidence/HRB_TASK03_RUNTIME_SNAPSHOT_DIGEST_BINDING_20261026.json",
+      "candidate": "dc460ebac64c3bd04be00364ec6d210a0d008b61",
+      "evidence_commit": "b0a46f9850badd31d15e74ecaecedf839a5ce402",
+      "ledger_commit": "a7523633c9b1d2712d1fc803343d93edc7ea6d5c",
+      "result": "PASS_CODE_RUNTIME_SNAPSHOT_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
+    }
   },
   "executionRounds": [
     {
@@ -6961,6 +7014,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-26T15:26:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T03-R5",
+      "round": 114,
+      "scheduled_task": 3,
+      "reason": "Host identity and internally consistent counters did not bind the exact runtime container/resource payload.",
+      "hypothesis": "An independently supplied digest over canonicalized complete runtime data prevents coherent asset-inventory substitution.",
+      "attempts": [
+        {
+          "layer": "direct authorized device connector",
+          "action": "List Desktop Commander devices.",
+          "result": "Only unrelated offline DESKTOP-BTVLHB5 appeared; HRB705 absent."
+        },
+        {
+          "layer": "approved alternate command connector",
+          "action": "List TRIGGERcmd computers and commands.",
+          "result": "No computers found; no remote command executed."
+        },
+        {
+          "layer": "isolated verifier repair",
+          "action": "Reproduce pre-fix exploit, add EXPECTED_RUNTIME_SHA256, refetch exact GitHub bytes and test.",
+          "result": "Exploit previously PASS; post-fix 22/22 tests, 2/2 syntax and 2/2 exact blobs pass."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-server-asset-receipt.mjs",
+          "scripts/verify-server-asset-receipt.test.mjs"
+        ],
+        "summary": "Bind the complete authorized runtime snapshot to an independent SHA-256."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "dc460ebac64c3bd04be00364ec6d210a0d008b61",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix exploit, 22/22 exact-candidate behavior, 2/2 syntax, 2/2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK03_RUNTIME_SNAPSHOT_DIGEST_BINDING_20261026.json",
+        "evidence_commit": "b0a46f9850badd31d15e74ecaecedf839a5ce402",
+        "ledger_commit": "a7523633c9b1d2712d1fc803343d93edc7ea6d5c",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "hrb705_connectors": "Desktop Commander: unrelated offline device only; TRIGGERcmd: no computers",
+        "branch_comparison": "diverged; work branch 17 commits behind canonical",
+        "production": "Five public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_hrb705_ci_review"
+      },
+      "status": "PASS_CODE_RUNTIME_SNAPSHOT_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized HRB705 runtime/digest receipt, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 4; return task 3 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T01:08:00+03:00"
     }
   ],
   "task_runs": [
@@ -11579,6 +11686,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-26T21:17:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261026-T03-R5",
+      "round": 114,
+      "scheduled_task": 3,
+      "reason": "Host identity and internally consistent counters did not bind the exact runtime container/resource payload.",
+      "hypothesis": "An independently supplied digest over canonicalized complete runtime data prevents coherent asset-inventory substitution.",
+      "attempts": [
+        {
+          "layer": "direct authorized device connector",
+          "action": "List Desktop Commander devices.",
+          "result": "Only unrelated offline DESKTOP-BTVLHB5 appeared; HRB705 absent."
+        },
+        {
+          "layer": "approved alternate command connector",
+          "action": "List TRIGGERcmd computers and commands.",
+          "result": "No computers found; no remote command executed."
+        },
+        {
+          "layer": "isolated verifier repair",
+          "action": "Reproduce pre-fix exploit, add EXPECTED_RUNTIME_SHA256, refetch exact GitHub bytes and test.",
+          "result": "Exploit previously PASS; post-fix 22/22 tests, 2/2 syntax and 2/2 exact blobs pass."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-server-asset-receipt.mjs",
+          "scripts/verify-server-asset-receipt.test.mjs"
+        ],
+        "summary": "Bind the complete authorized runtime snapshot to an independent SHA-256."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "dc460ebac64c3bd04be00364ec6d210a0d008b61",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix exploit, 22/22 exact-candidate behavior, 2/2 syntax, 2/2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK03_RUNTIME_SNAPSHOT_DIGEST_BINDING_20261026.json",
+        "evidence_commit": "b0a46f9850badd31d15e74ecaecedf839a5ce402",
+        "ledger_commit": "a7523633c9b1d2712d1fc803343d93edc7ea6d5c",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "hrb705_connectors": "Desktop Commander: unrelated offline device only; TRIGGERcmd: no computers",
+        "branch_comparison": "diverged; work branch 17 commits behind canonical",
+        "production": "Five public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_hrb705_ci_review"
+      },
+      "status": "PASS_CODE_RUNTIME_SNAPSHOT_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized HRB705 runtime/digest receipt, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 4; return task 3 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T01:08:00+03:00"
     }
   ],
   "workspace_lease_state": {

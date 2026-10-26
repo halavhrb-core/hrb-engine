@@ -1,7 +1,12 @@
 import type { Request, Response } from "express";
-import { ACCESS_COOKIE_NAME, COOKIE_NAME, REFRESH_COOKIE_NAME } from "@shared/const";
+import { ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "../_core/cookies";
-import { createSession } from "./sessions";
+import { createSession, revokeSession } from "./sessions";
+import {
+  SESSION_COOKIE_CLEAR_PLAN,
+  terminateSession,
+  type SessionTerminationReceipt,
+} from "./sessionTerminationPolicy";
 
 export const ACCESS_COOKIE_MAX_AGE_MS = 30 * 60 * 1000;
 export const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -34,10 +39,29 @@ export async function issueBrowserSession(req: Request, res: Response, userId: n
   return session;
 }
 
+function clearCookieOptions(req: Request, path: "/" | "/api/auth") {
+  return path === "/api/auth"
+    ? refreshCookieOptions(req)
+    : getSessionCookieOptions(req);
+}
+
 export function clearBrowserSessionCookies(req: Request, res: Response): void {
-  res.clearCookie(ACCESS_COOKIE_NAME, getSessionCookieOptions(req));
-  res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieOptions(req));
-  res.clearCookie(COOKIE_NAME, getSessionCookieOptions(req));
+  for (const cookie of SESSION_COOKIE_CLEAR_PLAN) {
+    res.clearCookie(cookie.name, clearCookieOptions(req, cookie.path));
+  }
+}
+
+export async function terminateBrowserSession(
+  req: Request,
+  res: Response,
+): Promise<SessionTerminationReceipt> {
+  return terminateSession({
+    refreshToken: requestRefreshToken(req),
+    revokeRefreshToken: revokeSession,
+    clearCookie: cookie => {
+      res.clearCookie(cookie.name, clearCookieOptions(req, cookie.path));
+    },
+  });
 }
 
 export function requestAccessToken(req: Request): string | null {

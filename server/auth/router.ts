@@ -12,7 +12,6 @@ import { requestOtp, verifyOtp } from "./otp";
 import {
   refreshSession,
   listActiveUserSessions,
-  revokeSession,
   revokeUserSession,
   revokeAllUserSessions,
   verifyAccessToken,
@@ -23,6 +22,7 @@ import {
   requestAccessToken,
   requestRefreshToken,
   setBrowserSessionCookies,
+  terminateBrowserSession,
 } from "./browserSession";
 import { googleOAuth, microsoftOAuth, appleOAuth } from "./oauth-adapters";
 import { checkRouteAccess, getUserPermissions } from "./rbac";
@@ -149,13 +149,13 @@ authRouter.post("/refresh", async (req: Request, res: Response) => {
 });
 
 authRouter.post("/logout", async (req: Request, res: Response) => {
-  try {
-    const token = requestRefreshToken(req);
-    if (token) await revokeSession(token);
-  } finally {
-    clearBrowserSessionCookies(req, res);
-  }
-  return res.json({ success: true });
+  const termination = await terminateBrowserSession(req, res);
+  return res.status(termination.retryRequired ? 503 : 200).json({
+    success: !termination.retryRequired,
+    localLogout: termination.localCookiesCleared,
+    serverRefreshRevocation: termination.serverRefreshRevocation,
+    retryRequired: termination.retryRequired,
+  });
 });
 
 

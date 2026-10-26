@@ -5,8 +5,7 @@ import { evidenceOperationsRouter } from "./routers/evidenceOperations";
 import { ownerMaintenanceRouter } from "./routers/ownerMaintenance";
 import { serviceDevelopmentRouter } from "./routers/serviceDevelopment";
 import { z } from "zod";
-import { COOKIE_NAME } from "@shared/const";
-import { getSessionCookieOptions } from "./_core/cookies";
+import { terminateBrowserSession } from "./auth/browserSession";
 import { systemRouter } from "./_core/systemRouter";
 import {
   admittedEnterpriseProcedure,
@@ -162,10 +161,14 @@ export const appRouter = router({
         }),
       };
     }),
-    logout: publicProcedure.mutation(({ ctx }) => {
-      const cookieOptions = getSessionCookieOptions(ctx.req);
-      ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
-      return { success: true } as const;
+    logout: publicProcedure.mutation(async ({ ctx }) => {
+      const termination = await terminateBrowserSession(ctx.req, ctx.res);
+      return {
+        success: !termination.retryRequired,
+        localLogout: termination.localCookiesCleared,
+        serverRefreshRevocation: termination.serverRefreshRevocation,
+        retryRequired: termination.retryRequired,
+      } as const;
     }),
   }),
 

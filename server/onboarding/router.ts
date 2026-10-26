@@ -1,8 +1,7 @@
 import { router, publicProcedure } from "../_core/trpc";
 import { businessOnboardingRouter } from "../routers/businessOnboarding";
 import { inventoryRouter } from "../routers/inventory";
-import { COOKIE_NAME } from "../../shared/const";
-import { getSessionCookieOptions } from "../_core/cookies";
+import { terminateBrowserSession } from "../auth/browserSession";
 
 // A separate router, not a filtered mount of the full appRouter. Only the
 // explicit approved-draft inventory consumer is imported; movements, accounting
@@ -14,10 +13,14 @@ export const onboardingRouter = router({
     me: publicProcedure.query(({ ctx }) => ctx.user ? {
       name: ctx.user.name, email: ctx.user.email, tenantId: ctx.user.tenantId,
     } : null),
-    logout: publicProcedure.mutation(({ ctx }) => {
-      ctx.res.clearCookie(COOKIE_NAME, getSessionCookieOptions(ctx.req));
-      ctx.res.clearCookie("hrb_session", getSessionCookieOptions(ctx.req));
-      return { success: true };
+    logout: publicProcedure.mutation(async ({ ctx }) => {
+      const termination = await terminateBrowserSession(ctx.req, ctx.res);
+      return {
+        success: !termination.retryRequired,
+        localLogout: termination.localCookiesCleared,
+        serverRefreshRevocation: termination.serverRefreshRevocation,
+        retryRequired: termination.retryRequired,
+      };
     }),
   }),
   msOAuth: router({

@@ -10,6 +10,7 @@ import {
   ONBOARDING_SESSION_COOKIE_NAME,
   ONBOARDING_SESSION_MAX_AGE_MS,
 } from "../server/onboarding/sessionBoundary.ts";
+import { SESSION_COOKIE_CLEAR_PLAN } from "../server/auth/sessionTerminationPolicy.ts";
 
 test("uses access and refresh cookie names distinct from the platform", () => {
   assert.notEqual(ONBOARDING_SESSION_COOKIE_NAME, COOKIE_NAME);
@@ -138,5 +139,25 @@ test("middleware renames and caps canonical credential writes and clears", () =>
   assert.deepEqual(clears, [
     { name: ONBOARDING_SESSION_COOKIE_NAME, options: { path: "/" } },
     { name: ONBOARDING_REFRESH_COOKIE_NAME, options: { path: "/api/auth" } },
+  ]);
+});
+
+test("maps the complete termination plan into isolated onboarding cookies", () => {
+  const clears = [];
+  const req = { headers: {}, cookies: {} };
+  const res = {
+    cookie() { return this; },
+    clearCookie(name, options) { clears.push({ name, options }); return this; },
+  };
+  onboardingSessionBoundary(COOKIE_NAME)(req, res, () => undefined);
+
+  for (const cookie of SESSION_COOKIE_CLEAR_PLAN) {
+    res.clearCookie(cookie.name, { path: cookie.path });
+  }
+
+  assert.deepEqual(clears, [
+    { name: ONBOARDING_SESSION_COOKIE_NAME, options: { path: "/" } },
+    { name: ONBOARDING_REFRESH_COOKIE_NAME, options: { path: "/api/auth" } },
+    { name: ONBOARDING_SESSION_COOKIE_NAME, options: { path: "/" } },
   ]);
 });

@@ -6,5 +6,6 @@
   "purpose": "Resume task 24 canonical-head release admission binding",
   "expected_head": "dc0332b73c0cee01780508e4ae7794371feb4947",
   "acquired_at": "2026-10-26T17:08:00+03:00",
-  "expires_at": "2026-10-26T20:08:00+03:00"
+  "heartbeat_at": "2026-10-26T20:03:00+03:00",
+  "expires_at": "2026-10-26T23:03:00+03:00"
 }

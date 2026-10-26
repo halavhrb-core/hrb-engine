@@ -6,7 +6,12 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from offline_spool import OfflineEventSpool, SpoolConflictError, replay_once
+from offline_spool import (
+    OfflineEventSpool,
+    SpoolConflictError,
+    replay_once,
+    validate_disposable_nats_url,
+)
 
 NOW = datetime(2026, 10, 16, 11, 0, tzinfo=timezone.utc)
 TENANT = "22222222-2222-4222-8222-222222222222"
@@ -33,6 +38,29 @@ class OfflineSpoolTest(unittest.TestCase):
     def tearDown(self):
         self.spool.close()
         self.tmp.cleanup()
+
+    def test_disposable_nats_url_requires_numeric_loopback(self):
+        self.assertEqual(
+            validate_disposable_nats_url("nats://127.0.0.1:4222"),
+            "nats://127.0.0.1:4222",
+        )
+        self.assertEqual(
+            validate_disposable_nats_url("nats://[::1]:4222"),
+            "nats://[::1]:4222",
+        )
+        rejected = (
+            "nats://localhost:4222",
+            "nats://10.0.0.5:4222",
+            "nats://user:pass@127.0.0.1:4222",
+            "http://127.0.0.1:4222",
+            "nats://127.0.0.1",
+            "nats://127.0.0.1:4222/stream",
+            "nats://127.0.0.1:4222?token=secret",
+        )
+        for value in rejected:
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "DISPOSABLE_NATS_LOOPBACK_REQUIRED"):
+                    validate_disposable_nats_url(value)
 
     def test_restart_preserves_pending_event(self):
         self.assertTrue(self.spool.enqueue(SUBJECT, payload(), now=NOW))

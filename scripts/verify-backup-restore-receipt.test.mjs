@@ -1,16 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assessBackupRestoreReceipt } from "./verify-backup-restore-receipt.mjs";
 
-const NOW = Date.parse("2026-10-20T19:10:00.000Z");
+const NOW = Date.parse("2026-10-26T18:00:00.000Z");
 const SHA = "a".repeat(40);
 const valid = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   candidateSha: SHA,
   backupSha256: "b".repeat(64),
   backupBytes: 4096,
@@ -21,11 +21,13 @@ const valid = {
   restoreDatabase: "hrb_restore_test",
   sourceTableCount: 42,
   restoredTableCount: 42,
+  sourceDataFingerprint: "e".repeat(64),
+  restoredDataFingerprint: "e".repeat(64),
   restoredMarker: "synthetic-backup-restore-evidence",
   restoredIntegrationTests: "PASS",
   migrationsPlan: "UP_VERIFY_DOWN_PASS",
   rollbackPlan: "APPLICATION_ONLY_FORWARD_MIGRATIONS_RETAINED",
-  observedAt: "2026-10-20T19:09:00.000Z",
+  observedAt: "2026-10-26T17:59:00.000Z",
 };
 
 const options = {
@@ -35,7 +37,24 @@ const options = {
 };
 
 describe("backup/restore receipt", () => {
-  it("accepts a recent exact-SHA isolated structured restore proof", () => {
+  it("binds the canonical workflow to source and restored full-data fingerprints", () => {
+    const workflow = readFileSync(
+      new URL("../.github/workflows/hrb-canonical-ci.yml", import.meta.url),
+      "utf8",
+    );
+    for (const marker of [
+      "database_fingerprint()",
+      "source_data_fingerprint=$(database_fingerprint \"$DATABASE_URL\")",
+      "restored_data_fingerprint=$(database_fingerprint \"$RESTORE_DATABASE_URL\")",
+      "test \"$restored_data_fingerprint\" = \"$source_data_fingerprint\"",
+      '\"schemaVersion\": 3',
+      '\"sourceDataFingerprint\": \"$source_data_fingerprint\"',
+      '\"restoredDataFingerprint\": \"$restored_data_fingerprint\"',
+    ]) {
+      assert.ok(workflow.includes(marker), `missing workflow marker: ${marker}`);
+    }
+  });
+  it("accepts a recent exact-SHA isolated restore with matching full-data fingerprints", () => {
     assert.equal(assessBackupRestoreReceipt(valid, options).pass, true);
   });
   it("CLI fails closed without or with mismatched expected SHA", () => {
@@ -60,6 +79,7 @@ describe("backup/restore receipt", () => {
   });
 
   for (const [name, patch, optionPatch, failure] of [
+    ["legacy schema", { schemaVersion: 2 }, {}, "schemaVersion"],
     ["missing expected head", {}, { expectedCandidateSha: undefined }, "expectedCandidateSha"],
     ["candidate mismatch", { candidateSha: "c".repeat(40) }, {}, "exactCandidateSha"],
     ["missing expected source database", {}, {
@@ -79,9 +99,12 @@ describe("backup/restore receipt", () => {
     ["missing restore list", { restoreListSha256: null }, {}, "restoreListDigest"],
     ["empty restore list", { restoreListEntryCount: 0 }, {}, "restoreListEntries"],
     ["table loss", { restoredTableCount: 41 }, {}, "restoredTableCountMatches"],
+    ["missing source data fingerprint", { sourceDataFingerprint: null }, {}, "sourceDataFingerprint"],
+    ["missing restored data fingerprint", { restoredDataFingerprint: null }, {}, "restoredDataFingerprint"],
+    ["restored data mismatch", { restoredDataFingerprint: "f".repeat(64) }, {}, "exactDataFingerprint"],
     ["missing marker", { restoredMarker: null }, {}, "markerRestored"],
     ["invalid candidate", { candidateSha: "HEAD" }, {}, "candidateSha"],
-    ["stale evidence", { observedAt: "2026-10-18T19:09:00.000Z" }, {}, "recentObservation"],
+    ["stale evidence", { observedAt: "2026-10-24T17:59:00.000Z" }, {}, "recentObservation"],
   ]) {
     it(`rejects ${name}`, () => {
       const result = assessBackupRestoreReceipt(
@@ -93,4 +116,3 @@ describe("backup/restore receipt", () => {
     });
   }
 });
-

@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from nats.js.api import StreamConfig
 
-from offline_spool import OfflineEventSpool, replay_once
+from offline_spool import OfflineEventSpool, replay_once, validate_disposable_nats_url
 from sensor_events import OUTPUT_SUBJECT, normalize_sensor_event, sensor_subject_scope
 from sensor_inbox import SensorEventInbox, publish_admitted_event
 
@@ -28,6 +28,7 @@ RECEIPT_GATES = [
     "registeredDeviceAdmitted", "normalizedOutputPublished", "outputMessageIdNamespaced",
     "edgePostIngressPublishCrashRecovered", "postgresqlDuplicateSuppressed",
     "secondNormalizedOutputSuppressed", "localSpoolDelivered",
+    "disposableBrokerEndpointValidated",
 ]
 
 
@@ -49,6 +50,7 @@ def write_pass_receipt(path: str) -> None:
         "candidateSha": candidate_sha,
         "database": "hrb_test",
         "broker": "DISPOSABLE_NATS_JETSTREAM",
+        "brokerEndpointScope": "NUMERIC_LOOPBACK_ONLY",
         "manifestFiles": RECEIPT_FILES,
         "manifestSha256": digest.hexdigest(),
         "testCommand": "HRB_OFFLINE_REPLAY_INTEGRATION_TEST=1 python3 -m unittest -v test_offline_replay_postgres_nats.py",
@@ -66,6 +68,9 @@ def write_pass_receipt(path: str) -> None:
 @unittest.skipUnless(RUN_INTEGRATION, "set HRB_OFFLINE_REPLAY_INTEGRATION_TEST=1 in disposable CI")
 class OfflineReplayPostgresNatsTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
+        self.nats_url = validate_disposable_nats_url(
+            os.environ.get("NATS_TEST_URL", "nats://127.0.0.1:4222")
+        )
         import asyncpg
         import nats
 
@@ -101,7 +106,7 @@ class OfflineReplayPostgresNatsTest(unittest.IsolatedAsyncioTestCase):
         for _ in range(30):
             try:
                 self.nc = await nats.connect(
-                    os.environ.get("NATS_TEST_URL", "nats://127.0.0.1:4222"),
+                    self.nats_url,
                     user=os.environ.get("NATS_TEST_USER", "hrb"),
                     password=os.environ.get("NATS_TEST_PASSWORD", "hrb_ci"),
                     connect_timeout=1,

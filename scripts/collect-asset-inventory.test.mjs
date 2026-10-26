@@ -14,6 +14,7 @@ function fixture() {
     packageManager: "pnpm@10.4.1",
     dependencies: { axios: "1.20.0", zod: "^4.1.0" },
     devDependencies: { vitest: "4.1.11" },
+    scripts: { test: "vitest run" },
   }));
   writeFileSync(path.join(root, "pnpm-lock.yaml"), `lockfileVersion: '9.0'\n\nimporters:\n  .:\n    dependencies:\n      axios:\n        specifier: 1.20.0\n        version: 1.20.0\n\npackages:\n  axios@1.20.0:\n    resolution: {integrity: fixture}\n  zod@4.4.3:\n    resolution: {integrity: fixture}\n\nsnapshots:\n  axios@1.20.0: {}\n  zod@4.4.3: {}\n`);
   writeFileSync(path.join(root, "package-lock.json"), JSON.stringify({
@@ -28,6 +29,9 @@ function fixture() {
   writeFileSync(path.join(root, "requirements-dev.txt"), "-r requirements.txt\npytest==9.0.0\n");
   writeFileSync(path.join(root, "Dockerfile"), "FROM node:24-alpine\n");
   writeFileSync(path.join(root, "docker-compose.prod.yml"), `services:\n  api:\n    image: hrb/api:latest\n    environment:\n      SECRET_KEY: do-not-record-this\n  redis:\n    image: redis@sha256:abc\n    mem_limit: 128m\n    cpus: 0.5\nvolumes:\n  data:\n`);
+  mkdirSync(path.join(root, "src"));
+  writeFileSync(path.join(root, "src", "app.ts"), 'import axios from "axios";\n');
+  writeFileSync(path.join(root, "src", "app.test.ts"), 'import { z } from "zod";\nvoid z;\n');
   mkdirSync(path.join(root, "nested"));
   writeFileSync(path.join(root, "nested", "package.json"), JSON.stringify({ name: "nested", version: "1.0.0" }));
   return root;
@@ -57,6 +61,15 @@ test("inventory and SPDX expose lock drift without claiming live server facts", 
   assert.equal(inventory.runtime.status, "UNVERIFIED");
   assert.equal(inventory.repository.sbomLicenseEvidence.noAssertionCount, 0);
   assert.equal(inventory.conclusions.sbomLicenseEvidenceComplete, true);
+  assert.equal(inventory.repository.componentConsumerIndex.coverage.directComponents, 3);
+  assert.equal(inventory.repository.componentConsumerIndex.coverage.withProvenConsumer, 2);
+  assert.equal(inventory.repository.componentConsumerIndex.coverage.withoutProvenConsumer, 1);
+  assert.equal(inventory.repository.componentConsumerIndex.coverage.withDirectTestEvidence, 1);
+  assert.equal(inventory.repository.componentConsumerIndex.coverage.withoutAssertedLicense, 1);
+  assert.equal(inventory.repository.componentConsumerIndex.coverage.transitiveSbomOnly, 0);
+  assert.equal(inventory.conclusions.directComponentConsumerEvidenceComplete, false);
+  assert.equal(inventory.conclusions.directComponentTestEvidenceComplete, false);
+  assert.equal(inventory.conclusions.directComponentLicenseEvidenceComplete, false);
   assert.equal(inventory.containers.findings.unboundedServices.length, 1);
   assert.equal(spdx.spdxVersion, "SPDX-2.3");
   assert.equal(spdx.packages.length, 3);

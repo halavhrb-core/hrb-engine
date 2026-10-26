@@ -7,6 +7,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { buildSbomLicenseEvidence, normalizeLicenseClaim } from "./sbom-license-evidence.mjs";
+import { buildComponentConsumerIndex } from "./component-consumer-index.mjs";
 
 const EXCLUDED_ROOTS = new Set([".git", "node_modules", "data", "dist", "artifacts"]);
 const ARCHIVED_PREFIXES = ["docs/consolidation/source-variants/", "sources/"];
@@ -274,6 +275,13 @@ export function buildInventory(root, options = {}) {
   const npmLock = npmLockText ? JSON.parse(npmLockText) : null;
   const lockAnalysis = analyzePackageLocks(rootManifest, npmLock, pnpmLockText);
   const sbomLicenseEvidence = buildSbomLicenseEvidence(lockAnalysis.pnpm.packages, lockAnalysis.licensesByPackage);
+  const componentConsumerIndex = buildComponentConsumerIndex({
+    manifest: rootManifest,
+    pnpmPackages: lockAnalysis.pnpm.packages,
+    licensesByPackage: lockAnalysis.licensesByPackage,
+    files,
+    readText: relativePath => readText(root, relativePath),
+  });
   const composeFiles = files.filter(file => {
     if (ARCHIVED_PREFIXES.some(prefix => file.startsWith(prefix)) || file.includes(".bak-")) return false;
     return /(^|\/)(docker-compose(?:\.[^/]+)?\.ya?ml|compose\.ya?ml)$/.test(file);
@@ -296,6 +304,7 @@ export function buildInventory(root, options = {}) {
       canonicalNodeLock: { path: "pnpm-lock.yaml", packageManager: rootManifest.packageManager ?? null, ...lockAnalysis.pnpm },
       alternateNpmLock: lockAnalysis.npm,
       sbomLicenseEvidence,
+      componentConsumerIndex,
       pythonRequirements: {
         production: (readText(root, "requirements.txt") ?? "").split("\n").filter(line => line.trim() && !line.trim().startsWith("#")).length,
         development: (readText(root, "requirements-dev.txt") ?? "").split("\n").filter(line => line.trim() && !line.trim().startsWith("#") && !line.trim().startsWith("-r")).length,
@@ -331,6 +340,10 @@ export function buildInventory(root, options = {}) {
       pnpmComponentCount: lockAnalysis.pnpm.packages.length,
       sbomNoAssertionCount: sbomLicenseEvidence.noAssertionCount,
       sbomLicenseEvidenceComplete: sbomLicenseEvidence.noAssertionCount === 0,
+      directComponentCount: componentConsumerIndex.coverage.directComponents,
+      directComponentConsumerEvidenceComplete: componentConsumerIndex.coverage.withoutProvenConsumer === 0,
+      directComponentTestEvidenceComplete: componentConsumerIndex.coverage.withoutDirectTestEvidence === 0,
+      directComponentLicenseEvidenceComplete: componentConsumerIndex.coverage.withoutAssertedLicense === 0,
       productionResourceLimitsComplete: unbounded.length === 0,
       immutableImagePinsComplete: mutableImages.length === 0,
     },

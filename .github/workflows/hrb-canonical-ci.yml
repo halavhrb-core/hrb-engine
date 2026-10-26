@@ -315,7 +315,7 @@ jobs:
           node-version: "20"
           cache: pnpm
       - name: Test the inventory generator
-        run: node --test scripts/collect-asset-inventory.test.mjs
+        run: pnpm test:asset-inventory
       - name: Generate repository asset inventory and SPDX SBOM
         env:
           SOURCE_DATE_EPOCH: "1791964800"

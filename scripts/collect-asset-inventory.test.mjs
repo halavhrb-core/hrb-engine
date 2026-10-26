@@ -54,13 +54,17 @@ test("compose parser records assets and limits but never environment values", ()
 
 test("inventory and SPDX expose lock drift without claiming live server facts", () => {
   const root = fixture();
-  const { inventory, spdx } = buildInventory(root, { sourceSha: "a".repeat(40), generatedAt: "2026-10-14T08:00:00.000Z" });
+  const { inventory, spdx, componentIndex } = buildInventory(root, { sourceSha: "a".repeat(40), generatedAt: "2026-10-14T08:00:00.000Z" });
   assert.equal(inventory.repository.canonicalNodeLock.lockfileVersion, "9.0");
   assert.equal(inventory.conclusions.pnpmComponentCount, 2);
   assert.equal(inventory.conclusions.packageLockDrift, 2);
   assert.equal(inventory.runtime.status, "UNVERIFIED");
   assert.equal(inventory.repository.sbomLicenseEvidence.noAssertionCount, 0);
   assert.equal(inventory.conclusions.sbomLicenseEvidenceComplete, true);
+  assert.equal(componentIndex.schemaVersion, 1);
+  assert.equal(componentIndex.sourceSha, "a".repeat(40));
+  assert.equal(componentIndex.generatedAt, "2026-10-14T08:00:00.000Z");
+  assert.deepEqual(componentIndex.coverage, inventory.repository.componentConsumerIndex.coverage);
   assert.equal(inventory.repository.componentConsumerIndex.coverage.directComponents, 3);
   assert.equal(inventory.repository.componentConsumerIndex.coverage.withProvenConsumer, 2);
   assert.equal(inventory.repository.componentConsumerIndex.coverage.withoutProvenConsumer, 1);

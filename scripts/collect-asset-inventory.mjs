@@ -293,6 +293,13 @@ export function buildInventory(root, options = {}) {
   const mutableImages = containers.filter(service => service.image?.pinning !== "DIGEST_PINNED").map(service => ({ service: `${service.composeFile}:${service.name}`, ...service.image }));
   const generatedAt = options.generatedAt ?? new Date().toISOString();
   const sourceSha = options.sourceSha ?? process.env.GITHUB_SHA ?? "UNVERIFIED_LOCAL_SOURCE";
+  const componentIndex = {
+    schemaVersion: 1,
+    generatedAt,
+    sourceSha,
+    generator: "scripts/collect-asset-inventory.mjs",
+    ...componentConsumerIndex,
+  };
   const inventory = {
     schemaVersion: 1,
     generatedAt,
@@ -349,7 +356,7 @@ export function buildInventory(root, options = {}) {
     },
   };
   const spdx = spdxDocument(rootManifest, lockAnalysis.pnpm.packages, lockAnalysis.licensesByPackage, sourceSha, generatedAt);
-  return { inventory, spdx };
+  return { inventory, spdx, componentIndex };
 }
 
 function atomicWrite(filePath, value) {
@@ -360,13 +367,14 @@ function atomicWrite(filePath, value) {
 }
 
 function parseArgs(argv) {
-  const options = { root: process.cwd(), output: "artifacts/asset-inventory.json", sbom: "artifacts/sbom.spdx.json", includeRuntime: false };
+  const options = { root: process.cwd(), output: "artifacts/asset-inventory.json", sbom: "artifacts/sbom.spdx.json", componentIndex: "artifacts/component-consumer-index.json", includeRuntime: false };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === "--runtime") options.includeRuntime = true;
     else if (argument === "--root") options.root = path.resolve(argv[++index]);
     else if (argument === "--output") options.output = argv[++index];
     else if (argument === "--sbom") options.sbom = argv[++index];
+    else if (argument === "--component-index") options.componentIndex = argv[++index];
     else throw new Error(`Unknown argument: ${argument}`);
   }
   return options;
@@ -377,8 +385,9 @@ if (isMain) {
   const options = parseArgs(process.argv.slice(2));
   const sourceSha = process.env.GITHUB_SHA ?? "UNVERIFIED_LOCAL_SOURCE";
   const generatedAt = process.env.SOURCE_DATE_EPOCH ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString() : new Date().toISOString();
-  const { inventory, spdx } = buildInventory(options.root, { includeRuntime: options.includeRuntime, sourceSha, generatedAt });
+  const { inventory, spdx, componentIndex } = buildInventory(options.root, { includeRuntime: options.includeRuntime, sourceSha, generatedAt });
   atomicWrite(path.resolve(options.root, options.output), inventory);
   atomicWrite(path.resolve(options.root, options.sbom), spdx);
-  process.stdout.write(`${JSON.stringify({ sourceSha, inventory: options.output, sbom: options.sbom, components: inventory.conclusions.pnpmComponentCount, packageLockDrift: inventory.conclusions.packageLockDrift, unboundedServices: inventory.containers.findings.unboundedServices.length, mutableImages: inventory.containers.findings.mutableOrTagOnlyImages.length, sbomNoAssertionCount: inventory.conclusions.sbomNoAssertionCount })}\n`);
+  atomicWrite(path.resolve(options.root, options.componentIndex), componentIndex);
+  process.stdout.write(`${JSON.stringify({ sourceSha, inventory: options.output, sbom: options.sbom, componentIndex: options.componentIndex, components: inventory.conclusions.pnpmComponentCount, directComponents: componentIndex.coverage.directComponents, packageLockDrift: inventory.conclusions.packageLockDrift, unboundedServices: inventory.containers.findings.unboundedServices.length, mutableImages: inventory.containers.findings.mutableOrTagOnlyImages.length, sbomNoAssertionCount: inventory.conclusions.sbomNoAssertionCount })}\n`);
 }

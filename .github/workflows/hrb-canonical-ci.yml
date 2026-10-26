@@ -316,10 +316,14 @@ jobs:
           cache: pnpm
       - name: Test the inventory generator
         run: pnpm test:asset-inventory
-      - name: Generate repository asset inventory and SPDX SBOM
+      - name: Generate repository asset inventory, SPDX SBOM and direct-component index
         env:
           SOURCE_DATE_EPOCH: "1791964800"
         run: pnpm asset:inventory
+      - name: Verify direct-component index source binding and internal evidence
+        env:
+          SOURCE_DATE_EPOCH: "1791964800"
+        run: pnpm verify:component-index -- "$GITHUB_SHA" artifacts/component-consumer-index-verification.json
       - name: Audit production Node dependencies at high severity
         shell: bash
         run: |
@@ -333,6 +337,8 @@ jobs:
           path: |
             artifacts/asset-inventory.json
             artifacts/sbom.spdx.json
+            artifacts/component-consumer-index.json
+            artifacts/component-consumer-index-verification.json
             artifacts/pnpm-audit.json
           if-no-files-found: warn
           retention-days: 90

@@ -18,7 +18,7 @@ export function assessBackupRestoreReceipt(input, options = {}) {
   const expectedSourceDatabase = typeof options?.expectedSourceDatabase === "string"
     ? options.expectedSourceDatabase.toLowerCase() : null;
   const checks = {
-    schemaVersion: input?.schemaVersion === 2,
+    schemaVersion: input?.schemaVersion === 3,
     candidateSha: Boolean(candidateSha && SHA1.test(candidateSha)),
     expectedCandidateSha: Boolean(expectedCandidateSha && SHA1.test(expectedCandidateSha)),
     exactCandidateSha: Boolean(candidateSha && expectedCandidateSha &&
@@ -43,6 +43,11 @@ export function assessBackupRestoreReceipt(input, options = {}) {
     sourceTablesPresent: Number.isInteger(input?.sourceTableCount) && input.sourceTableCount > 0,
     restoredTableCountMatches: Number.isInteger(input?.restoredTableCount) &&
       input.restoredTableCount === input.sourceTableCount,
+    sourceDataFingerprint: SHA256.test(input?.sourceDataFingerprint ?? ""),
+    restoredDataFingerprint: SHA256.test(input?.restoredDataFingerprint ?? ""),
+    exactDataFingerprint: SHA256.test(input?.sourceDataFingerprint ?? "") &&
+      SHA256.test(input?.restoredDataFingerprint ?? "") &&
+      input.sourceDataFingerprint.toLowerCase() === input.restoredDataFingerprint.toLowerCase(),
     markerRestored: input?.restoredMarker === "synthetic-backup-restore-evidence",
     restoredIntegrationTests: input?.restoredIntegrationTests === "PASS",
     migrationsPlan: input?.migrationsPlan === "UP_VERIFY_DOWN_PASS",
@@ -52,7 +57,7 @@ export function assessBackupRestoreReceipt(input, options = {}) {
   };
   const failures = Object.entries(checks).filter(([, value]) => !value).map(([name]) => name);
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     candidateSha,
     expectedCandidateSha,
     sourceDatabase,
@@ -60,7 +65,7 @@ export function assessBackupRestoreReceipt(input, options = {}) {
     checks,
     pass: failures.length === 0,
     failures,
-    note: "A backup file alone is insufficient; acceptance requires exact expected-head binding, a non-empty structured dump, isolated restore, matching digest/table count, restored marker and tests on the restored database.",
+    note: "A backup file alone is insufficient; acceptance requires exact expected-head binding, a non-empty structured dump, isolated restore, matching backup and full-data fingerprints/table count, restored marker and tests on the restored database.",
   };
 }
 
@@ -78,4 +83,3 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (!result.pass) process.exitCode = 1;
   }
 }
-

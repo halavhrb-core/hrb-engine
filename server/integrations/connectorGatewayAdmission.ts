@@ -10,7 +10,8 @@ import {
 const nullableReference = z.string().trim().min(1).max(256).nullable();
 
 export const connectorGatewaySyntheticInputSchema = z.object({
-  connectorId: z.string().trim().min(2).max(64),
+  connectorId: z.string().trim().min(2).max(64)
+    .regex(/^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])$/, "Connector id must be canonical"),
   providerId: z.string().trim().min(2).max(64),
   domain: z.enum(CONNECTOR_DOMAINS),
   protocol: z.enum(CONNECTOR_PROTOCOLS),
@@ -83,4 +84,5 @@ export function evaluateSyntheticConnectorGateway(
     liveAdmissionAuthorized: false as const,
   };
 }
+
 

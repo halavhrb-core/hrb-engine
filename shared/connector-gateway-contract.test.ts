@@ -117,6 +117,52 @@ describe("connector gateway v1", () => {
     expect(evaluateConnectorGateway(unsigned, NOW).blockers).toContain("SIGNATURE_REQUIRED");
   });
 
+  it("rejects credential and signature references owned by another connector", () => {
+    const result = evaluateConnectorGateway(manifest({
+      security: {
+        ...manifest().security,
+        credentialRef: "secret://connector/payroll-admin/oauth",
+        signature: {
+          required: true,
+          algorithm: "HMAC_SHA256",
+          keyRef: "secret://connector/warehouse-admin/webhook",
+        },
+      },
+    }), NOW);
+
+    expect(result.state).toBe("BLOCKED");
+    expect(result.blockers).toContain("SECRET_REFERENCE_SCOPE_INVALID");
+  });
+
+  it.each([
+    "secret://connector/fleet-demo/../payroll",
+    "secret://connector/fleet-demo/%2e%2e/payroll",
+    "secret://connector/fleet-demo//oauth",
+    "secret://connector/fleet-demo/oauth?version=1",
+  ])("rejects ambiguous secret reference %s", credentialRef => {
+    const result = evaluateConnectorGateway(manifest({
+      security: { ...manifest().security, credentialRef },
+    }), NOW);
+
+    expect(result.state).toBe("BLOCKED");
+    expect(result.blockers).toContain("SECRET_REFERENCE_REQUIRED");
+  });
+
+  it("rejects non-canonical connector identifiers before secret lookup", () => {
+    const result = evaluateConnectorGateway(manifest({
+      connectorId: "fleet-demo/../payroll",
+      security: {
+        ...manifest().security,
+        credentialRef: "secret://connector/fleet-demo/../payroll/oauth",
+      },
+    }), NOW);
+
+    expect(result.blockers).toEqual(expect.arrayContaining([
+      "CONNECTOR_IDENTIFIER_INVALID",
+      "SECRET_REFERENCE_REQUIRED",
+    ]));
+  });
+
   it("rejects wildcard or unapproved scopes and unapproved writes", () => {
     const result = evaluateConnectorGateway(manifest({
       permissions: {
@@ -190,4 +236,5 @@ describe("connector gateway v1", () => {
     expect(nextConnectorRetryDelayMs(999, null)).toBe(60_000);
   });
 });
+
 

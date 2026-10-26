@@ -111,6 +111,20 @@ describe("connector gateway synthetic server admission", () => {
     expect(result.success).toBe(false);
   });
 
+  it.each([
+    "Fleet-Demo",
+    "fleet/demo",
+    "fleet-demo?secret=1",
+    "fleet-demo/../payroll",
+  ])("rejects non-canonical connector id %s at the mounted boundary", connectorId => {
+    const result = connectorGatewaySyntheticInputSchema.safeParse({
+      ...validInput(),
+      connectorId,
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it("keeps Google Maps explicitly deferred", () => {
     const parsed = connectorGatewaySyntheticInputSchema.parse({
       ...validInput(),
@@ -123,4 +137,5 @@ describe("connector gateway synthetic server admission", () => {
     expect(result.liveAdmissionAuthorized).toBe(false);
   });
 });
+
 

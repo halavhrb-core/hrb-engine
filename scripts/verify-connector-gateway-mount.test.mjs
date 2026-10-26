@@ -28,6 +28,11 @@ test("mounted base URL rejects query and fragment material before assessment", (
   assert.match(admission, /Connector base URL must not contain query or fragment material/);
 });
 
+test("mounted connector id is canonical before it can scope a secret reference", () => {
+  assert.match(admission, /Connector id must be canonical/);
+  assert.match(admission, /\^\[a-z0-9\]/);
+});
+
 test("mounted procedure requires admitted enterprise and integration manager", () => {
   assert.match(
     router,
@@ -50,4 +55,5 @@ test("canonical CI runs both connector contract and server mount checks", () => 
   assert.match(workflow, /node --test scripts\/verify-connector-gateway-contract\.test\.mjs/);
   assert.match(workflow, /node --test scripts\/verify-connector-gateway-mount\.test\.mjs/);
 });
+
 

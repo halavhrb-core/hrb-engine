@@ -14,6 +14,7 @@ export type GatewayBlocker =
   | "OFFICIAL_PROTOCOL_REQUIRED"
   | "TENANT_BINDING_INVALID"
   | "TENANT_IDENTIFIER_FORBIDDEN"
+  | "CONNECTOR_IDENTIFIER_INVALID"
   | "INLINE_SECRET_FORBIDDEN"
   | "ENDPOINT_NOT_PUBLIC_HTTPS"
   | "ENDPOINT_QUERY_FRAGMENT_FORBIDDEN"
@@ -24,6 +25,7 @@ export type GatewayBlocker =
   | "SIGNATURE_REQUIRED"
   | "SIGNATURE_ALGORITHM_UNSUPPORTED"
   | "SECRET_REFERENCE_REQUIRED"
+  | "SECRET_REFERENCE_SCOPE_INVALID"
   | "TIMEOUT_OUT_OF_RANGE"
   | "RETRY_POLICY_INVALID"
   | "RETRY_AFTER_REQUIRED"
@@ -91,6 +93,8 @@ export interface ConnectorGatewayEvaluation {
 }
 
 const SECRET_REFERENCE_PREFIX = "secret://connector/";
+const CONNECTOR_ID_RE = /^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])$/;
+const SECRET_REFERENCE_SEGMENT_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const MAX_CONNECTION_TEST_AGE_MS = 24 * 60 * 60 * 1000;
 const ALLOWED_SIGNATURE_ALGORITHMS = new Set(["HMAC_SHA256", "ED25519"]);
 
@@ -183,8 +187,19 @@ function hasEndpointQueryOrFragment(value: string): boolean {
   }
 }
 
-function isSecretReference(value: string | null): boolean {
-  return value !== null && value.startsWith(SECRET_REFERENCE_PREFIX) && value.length > SECRET_REFERENCE_PREFIX.length;
+function secretReferenceStatus(
+  value: string | null,
+  connectorId: string,
+): "ABSENT" | "INVALID" | "CROSS_CONNECTOR" | "VALID" {
+  if (value === null) return "ABSENT";
+  if (!value.startsWith(SECRET_REFERENCE_PREFIX)) return "INVALID";
+  const suffix = value.slice(SECRET_REFERENCE_PREFIX.length);
+  if (!suffix || /[%?#\\]/.test(suffix)) return "INVALID";
+  const segments = suffix.split("/");
+  if (segments.length < 2 || segments.some(segment => !SECRET_REFERENCE_SEGMENT_RE.test(segment))) {
+    return "INVALID";
+  }
+  return segments[0] === connectorId ? "VALID" : "CROSS_CONNECTOR";
 }
 
 function validDate(value: string | null): number | null {
@@ -209,6 +224,7 @@ export function evaluateConnectorGateway(
   if ((DEFERRED_CONNECTOR_IDS as readonly string[]).includes(manifest.providerId)) add("PROVIDER_DEFERRED");
   if (!manifest.officialProtocol) add("OFFICIAL_PROTOCOL_REQUIRED");
   if (manifest.tenantBinding !== "SERVER_CONTEXT_ONLY") add("TENANT_BINDING_INVALID");
+  if (!CONNECTOR_ID_RE.test(manifest.connectorId)) add("CONNECTOR_IDENTIFIER_INVALID");
   if (hasForbiddenKey(raw, new Set(["tenantid", "tenant_id", "organizationid", "organization_id"]))) add("TENANT_IDENTIFIER_FORBIDDEN");
   if (hasForbiddenKey(raw, new Set(["token", "accesstoken", "refreshtoken", "secret", "apikey", "password"]))) add("INLINE_SECRET_FORBIDDEN");
 
@@ -228,8 +244,23 @@ export function evaluateConnectorGateway(
     manifest.security.signature.required &&
     !ALLOWED_SIGNATURE_ALGORITHMS.has(manifest.security.signature.algorithm)
   ) add("SIGNATURE_ALGORITHM_UNSUPPORTED");
-  if (manifest.security.signature.required && !isSecretReference(manifest.security.signature.keyRef)) add("SECRET_REFERENCE_REQUIRED");
-  if (manifest.security.credentialType !== "NONE" && !isSecretReference(manifest.security.credentialRef)) add("SECRET_REFERENCE_REQUIRED");
+  const signatureRef = secretReferenceStatus(
+    manifest.security.signature.keyRef,
+    manifest.connectorId,
+  );
+  const credentialRef = secretReferenceStatus(
+    manifest.security.credentialRef,
+    manifest.connectorId,
+  );
+  if (
+    (manifest.security.signature.required && signatureRef !== "VALID") ||
+    (!manifest.security.signature.required && signatureRef === "INVALID") ||
+    (manifest.security.credentialType !== "NONE" && credentialRef !== "VALID") ||
+    (manifest.security.credentialType === "NONE" && credentialRef === "INVALID")
+  ) add("SECRET_REFERENCE_REQUIRED");
+  if (signatureRef === "CROSS_CONNECTOR" || credentialRef === "CROSS_CONNECTOR") {
+    add("SECRET_REFERENCE_SCOPE_INVALID");
+  }
 
   if (!Number.isInteger(manifest.resilience.timeoutMs) || manifest.resilience.timeoutMs < 1_000 || manifest.resilience.timeoutMs > 30_000) add("TIMEOUT_OUT_OF_RANGE");
   if (!Number.isInteger(manifest.resilience.maxAttempts) || manifest.resilience.maxAttempts < 1 || manifest.resilience.maxAttempts > 5) add("RETRY_POLICY_INVALID");
@@ -289,4 +320,5 @@ export function nextConnectorRetryDelayMs(
     : Math.min(Math.max(Math.trunc(retryAfterSeconds), 0) * 1_000, maximumMs);
   return Math.max(exponentialMs, retryAfterMs);
 }
+
 

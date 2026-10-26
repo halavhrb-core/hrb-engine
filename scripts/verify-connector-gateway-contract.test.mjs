@@ -48,6 +48,15 @@ test("webhook and export signatures use secret references", () => {
   assert.match(source, /secret:\/\/connector\//);
 });
 
+test("secret references are canonical and bound to their connector", () => {
+  assert.match(source, /CONNECTOR_IDENTIFIER_INVALID/);
+  assert.match(source, /SECRET_REFERENCE_SCOPE_INVALID/);
+  assert.match(source, /secretReferenceStatus/);
+  assert.match(source, /segments\[0\] === connectorId/);
+  assert.match(tests, /rejects credential and signature references owned by another connector/);
+  assert.match(tests, /rejects ambiguous secret reference/);
+});
+
 test("timeout, retry and rate limits are bounded", () => {
   assert.match(source, /timeoutMs < 1_000 \|\| manifest\.resilience\.timeoutMs > 30_000/);
   assert.match(source, /maxAttempts < 1 \|\| manifest\.resilience\.maxAttempts > 5/);
@@ -81,4 +90,5 @@ test("unit suite covers separation, signature, timeout, refresh and rate limits"
     "requires OAuth refresh",
   ]) assert.match(tests, new RegExp(marker));
 });
+
 

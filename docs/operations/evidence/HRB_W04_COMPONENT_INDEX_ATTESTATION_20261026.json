@@ -1,0 +1,92 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W04-COMPONENT-INDEX-ATTESTATION",
+  "idempotency_key": "hrb-w04-component-index-attestation-be42ab9d-20261026",
+  "checked_at": "2026-10-26T09:11:10.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "5efbdd0c3946791b5489e4604fd6a02b9081f000",
+    "code_sha": "be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb"
+  },
+  "change": {
+    "scope": "Existing asset-inventory/SBOM CI path only",
+    "files": [
+      "scripts/verify-component-consumer-index.mjs",
+      "scripts/verify-component-consumer-index.test.mjs",
+      "scripts/collect-asset-inventory.mjs",
+      "scripts/collect-asset-inventory.test.mjs",
+      "package.json",
+      ".github/workflows/hrb-canonical-ci.yml"
+    ],
+    "generated_artifacts": [
+      "artifacts/component-consumer-index.json",
+      "artifacts/component-consumer-index-verification.json"
+    ],
+    "verification": [
+      "exact source SHA binding",
+      "artifact SHA-256",
+      "schema and required evidence fields",
+      "deterministic unique component order",
+      "status/evidence invariants",
+      "coverage arithmetic"
+    ],
+    "warning_only": [
+      "UNPROVEN direct consumers",
+      "missing direct test imports",
+      "NOASSERTION licenses"
+    ]
+  },
+  "receipts": {
+    "local": {
+      "command": "node --test scripts/collect-asset-inventory.candidate.test.mjs scripts/component-consumer-index.test.mjs scripts/sbom-license-evidence.test.mjs scripts/verify-component-consumer-index.test.mjs",
+      "passed": 20,
+      "failed": 0,
+      "scope": "Synthetic fixtures; candidate collector exactly matched committed content before save."
+    },
+    "workflow_definition": {
+      "command": "node .workflow-audit/scripts/verify-workflow-startup.mjs .workflow-audit/workflows",
+      "passed": 14,
+      "failed": 0,
+      "scope": "Static startup rules; not a GitHub Actions execution."
+    },
+    "github_readback": {
+      "matched": 6,
+      "total": 6,
+      "ref": "be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb"
+    },
+    "github_actions": {
+      "runs_observed": 0,
+      "statuses_observed": 0,
+      "jobs_observed": null,
+      "classification": "NO_RUN_OBSERVED_PRE_JOB_ACCEPTANCE_BLOCKED"
+    }
+  },
+  "unverified": {
+    "standalone_full_repository_artifacts_generated": false,
+    "exact_component_counts": null,
+    "frozen_install_executed": false,
+    "pnpm_audit_executed": false,
+    "typescript_executed": false,
+    "build_executed": false,
+    "security_compatibility_performance_accepted": false
+  },
+  "blocker": "GitHub Actions did not expose a run or status for the exact code head; canonical full-repository artifact generation and audit remain unexecuted.",
+  "next_action": "Restore GitHub Actions job creation; on exact SHA be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb run the canonical asset-inventory job and accept its component index only when component-consumer-index-verification.json is PASS and source-bound; review all warnings before any dependency decision.",
+  "customer_value": "Binds the component review report to exact source and detects promoted evidence or altered counts before a dependency decision.",
+  "delivery": {
+    "github": "SAVED_EXACT_READBACK",
+    "n8n": "NOT_RECORDED_TRANSIENT_-32603",
+    "cursor_slack": "READY_NOT_DELIVERED"
+  },
+  "boundaries": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "dependencies_changed": false,
+    "database_changed": false,
+    "published": false,
+    "deployed": false,
+    "merged": false,
+    "accepted": false
+  }
+}

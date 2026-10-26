@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-26T08:16:51.000Z",
+  "updated_at": "2026-10-26T09:11:10.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3783,8 +3783,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "W04_COMPONENT_CONSUMER_INDEX_LOCAL_PASS_CI_AUDIT_BLOCKED",
-      "updated_at": "2026-10-26T08:16:51.000Z",
+      "status": "W04_COMPONENT_INDEX_ATTESTATION_LOCAL_PASS_CI_AUDIT_BLOCKED",
+      "updated_at": "2026-10-26T09:11:10.000Z",
       "base_sha": "1342a4fe1398c6804452ac99542c4b34bf56f6b7",
       "branch": "audit/phase1-prefill-idempotency-20261018",
       "completed_steps": [
@@ -3810,7 +3810,8 @@
         "Added synchronized Arabic WebVTT, a local-review-only hashed rights manifest, narration-permission symmetry and execution-mode-bound owner review to the existing W05 product-video package.",
         "Added a repeatable fail-closed GitHub Actions startup-truth classifier and wired its tests into canonical CI; it separates zero-job control-plane evidence from application/PostgreSQL test truth.",
         "Unified REST, full-app tRPC and onboarding tRPC logout on one truthful session-termination policy that revokes the refresh token when present and clears access, refresh and legacy cookies with their actual paths.",
-        "Extended the existing asset inventory and SPDX evidence with a deterministic direct-component consumer, test, license, purpose, customer-impact and alternative-disposition index without adding or updating dependencies."
+        "Extended the existing asset inventory and SPDX evidence with a deterministic direct-component consumer, test, license, purpose, customer-impact and alternative-disposition index without adding or updating dependencies.",
+        "Added a standalone source-bound direct-component index plus a fail-closed verification receipt with artifact SHA-256, coverage arithmetic and evidence-status invariants to the existing asset-inventory CI path."
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3827,7 +3828,8 @@
         "Exact W05 captions/rights head 2e178e69b7c30af0dd74346565066432e03d6600 has 0 Actions runs/statuses; CP-03 PostgreSQL remains 0/11 and TypeScript, build, server-authenticated owner review and browser acceptance are unexecuted.",
         "Exact code head 4ef659c02efe72164b81593268f2cbdf78c95537 produced run 40278259032 as BuildFailed/startup_failure with 0 jobs and 0 statuses; PostgreSQL, TypeScript, build and browser gates remain unexecuted until GitHub Actions creates real jobs.",
         "Exact W03 session-termination head cbb544fbaa7c750358934baa63a8a030d83bf60f produced run 40283755834 as BuildFailed/startup_failure with 0 jobs and 0 statuses; TypeScript, build, PostgreSQL-backed revocation and browser login/logout/refresh remain unexecuted.",
-        "Exact W04 component-index head a2418fea4ef60c6cc016643218fc327a93a4b4bc exposed 0 Actions runs/statuses at inspection; full-repository inventory generation, frozen installation, pnpm audit, TypeScript and build remain unexecuted."
+        "Exact W04 component-index head a2418fea4ef60c6cc016643218fc327a93a4b4bc exposed 0 Actions runs/statuses at inspection; full-repository inventory generation, frozen installation, pnpm audit, TypeScript and build remain unexecuted.",
+        "Exact W04 attestation head be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb exposed 0 Actions runs/statuses at inspection; standalone full-repository artifacts, actual counts, frozen install, pnpm audit, TypeScript and build remain unexecuted."
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-18-phase1-isolation-candidate.md",
@@ -3858,7 +3860,8 @@
         "docs/operations/evidence/HRB_W05_CAPTIONS_RIGHTS_PACKAGE_20261026.json",
         "docs/operations/evidence/HRB_W02_ACTIONS_STARTUP_TRUTH_GATE_20261026.json",
         "docs/operations/evidence/HRB_W03_SESSION_TERMINATION_20261026.json",
-        "docs/operations/evidence/HRB_W04_COMPONENT_CONSUMER_INDEX_20261026.json"
+        "docs/operations/evidence/HRB_W04_COMPONENT_CONSUMER_INDEX_20261026.json",
+        "docs/operations/evidence/HRB_W04_COMPONENT_INDEX_ATTESTATION_20261026.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -6151,10 +6154,54 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false
+        },
+        {
+          "checked_at": "2026-10-26T09:11:10.000Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W04-COMPONENT-INDEX-ATTESTATION",
+          "idempotency_key": "hrb-w04-component-index-attestation-be42ab9d-20261026",
+          "work_order": "W04",
+          "attempt_id": "W04-COMPONENT-INDEX-ATTESTATION-BE42AB9D",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "5efbdd0c3946791b5489e4604fd6a02b9081f000",
+          "code_head": "be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb",
+          "evidence": "docs/operations/evidence/HRB_W04_COMPONENT_INDEX_ATTESTATION_20261026.json",
+          "status": "COMPONENT_INDEX_ATTESTATION_LOCAL_PASS_CI_AUDIT_BLOCKED",
+          "result": {
+            "local_synthetic_tests": "20/20 PASS",
+            "verifier_cli_tests": "7/7 PASS",
+            "workflow_startup_validator": "14/14 PASS",
+            "github_exact_readback": "6/6 PASS",
+            "exact_actions_runs_observed": 0,
+            "commit_statuses_observed": 0,
+            "standalone_full_repository_artifacts_generated": false,
+            "exact_component_counts": null,
+            "frozen_install_executed": false,
+            "pnpm_audit_executed": false,
+            "typescript_executed": false,
+            "build_executed": false,
+            "cursor_delivery_status": "READY_NOT_DELIVERED"
+          },
+          "blockers": [
+            "GitHub Actions exposed no run or status for the exact code head at inspection, so no real CI job executed.",
+            "Standalone full-repository component index and verification receipt were not generated on the exact repository head.",
+            "Actual component counts, frozen install, pnpm audit, TypeScript and build remain unexecuted.",
+            "n8n preference/table access returned transient -32603; duplicate-safe insertion was not possible.",
+            "Cursor/Slack identity and credentials remain unbound; the command package is saved but not delivered."
+          ],
+          "next_action": "Restore GitHub Actions job creation; on exact SHA be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb run the canonical asset-inventory job and accept its component index only when component-consumer-index-verification.json is PASS and source-bound; review all warnings before any dependency decision.",
+          "customer_value": "A dependency report can no longer be accepted from the wrong source head or with promoted evidence/counts; its SHA-bound receipt makes review decisions reproducible without claiming runtime or production proof.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "external_provider_calls_executed": false,
+          "dependencies_changed": false,
+          "published": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Restore GitHub Actions job creation; on exact SHA a2418fea4ef60c6cc016643218fc327a93a4b4bc run pnpm test:asset-inventory, pnpm asset:inventory and pnpm audit --prod --audit-level=high; review UNPROVEN and NOASSERTION rows before any retention, removal or replacement decision.",
-      "code_head": "a2418fea4ef60c6cc016643218fc327a93a4b4bc"
+      "next_action": "Restore GitHub Actions job creation; on exact SHA be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb run the canonical asset-inventory job and accept its component index only when component-consumer-index-verification.json is PASS and source-bound; review all warnings before any dependency decision.",
+      "code_head": "be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb"
     }
   ]
 }

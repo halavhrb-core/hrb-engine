@@ -1,3 +1,15 @@
+## W04 source-bound component-index artifact and verification receipt — 2026-10-26
+
+PR79 code head `be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb` completes the evidence path added by the preceding W04 package. The existing `asset:inventory` command now writes a standalone `artifacts/component-consumer-index.json` bound to the exact source SHA and generation time. A standard-library verifier checks the schema, source binding, deterministic uniqueness/order, evidence/status invariants and every coverage total, then writes `artifacts/component-consumer-index-verification.json` with the artifact SHA-256.
+
+The verifier fails closed on an expected-source mismatch, invalid evidence promotion, duplicate/unsorted components or inconsistent coverage. `NOASSERTION`, missing direct test imports and unproven consumers remain explicit warnings; they are not rewritten as zero, success or adoption approval. A PASS receipt proves only structure, source binding and internal consistency—not installation, runtime execution, vulnerability status, performance, production use or customer acceptance.
+
+Local synthetic validation is **20/20 PASS**: 7 verifier/CLI cases, 6 consumer-index cases, 4 SBOM-license cases and 3 integrated generator cases. The workflow startup validator is **14/14 PASS**, including the modified canonical workflow. Exact GitHub readback is **6/6 PASS**. At inspection both code and prior evidence heads exposed **0 Actions runs / 0 statuses**; therefore the full-repository artifacts, actual counts, frozen install, `pnpm audit`, TypeScript and build remain unexecuted.
+
+No dependency, lockfile, database, customer data, provider, production setting, merge, deployment or publication changed. n8n remained unavailable with transient `-32603`; Cursor/Slack remains `READY_NOT_DELIVERED`.
+
+Next: restore GitHub Actions job creation and run the canonical asset-inventory job on exact head `be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb`; accept the generated report only when the source-bound verification receipt is PASS, then review all warning rows before any dependency decision.
+
 ## W04 direct-component consumer and evidence index — 2026-10-26
 
 PR79 code head `a2418fea4ef60c6cc016643218fc327a93a4b4bc` extends the existing asset-inventory/SBOM path; it does not add a second inventory engine or dependency. Every direct runtime and development declaration is now indexed with its manifest location, declared specifier, exact versions available from the pnpm lock, lock-derived license claims, active source/script consumers, direct test imports, purpose, customer impact and an explicit alternative disposition.

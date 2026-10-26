@@ -1,25 +1,12 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261026T0157+03",
-  "task_id": "HRB-24-TASK-20261026-T15-R6",
-  "purpose": "Resume task 15 active tenant/site sensor scope closure",
-  "expected_head": "8e8623fc58742761300ee6984ead28e87240dd28",
-  "acquired_at": "2026-10-26T01:58:00+03:00",
-  "released_at": "2026-10-26T02:17:00+03:00",
-  "expires_at": null,
-  "result": {
-    "status": "PASS_CODE_HOLD_FOR_EVIDENCE",
-    "code_candidate": "8e8623fc58742761300ee6984ead28e87240dd28",
-    "evidence_commit": "8566243bc5fad9fc13b64a65113dab523f632e91",
-    "state_commit": "b472ae9d44004be09b71631df8c6222d009951ee",
-    "next_task": 16,
-    "production_deployed": false
-  },
-  "recovery": {
-    "previous_owner": "codex-hourly-orchestrator-20261025T2201+03",
-    "previous_task_id": "HRB-24-TASK-20261025-T15-R6",
-    "previous_expired_at": "2026-10-25T23:02:00+03:00",
-    "reason": "Same task and exact uninterrupted branch head recovered after expired lease."
-  }
+  "status": "ACQUIRED",
+  "owner": "codex-hourly-orchestrator-20261026T0305+03",
+  "task_id": "HRB-24-TASK-20261026-T16-R6",
+  "purpose": "Resume task 16 offline device outage and replay closure",
+  "expected_head": "d6c9b2131b19868059bce7a634c047cfc6d82dfb",
+  "acquired_at": "2026-10-26T03:06:00+03:00",
+  "released_at": null,
+  "expires_at": "2026-10-26T04:06:00+03:00",
+  "result": null
 }

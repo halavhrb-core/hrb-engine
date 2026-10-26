@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-26T09:11:10.000Z",
+  "updated_at": "2026-10-26T10:12:04.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3783,8 +3783,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "W04_COMPONENT_INDEX_ATTESTATION_LOCAL_PASS_CI_AUDIT_BLOCKED",
-      "updated_at": "2026-10-26T09:11:10.000Z",
+      "status": "W05_SERVER_LOCAL_EXPORT_REVIEW_LOCAL_PASS_POSTGRESQL_CI_BLOCKED",
+      "updated_at": "2026-10-26T10:12:04.000Z",
       "base_sha": "1342a4fe1398c6804452ac99542c4b34bf56f6b7",
       "branch": "audit/phase1-prefill-idempotency-20261018",
       "completed_steps": [
@@ -3811,7 +3811,8 @@
         "Added a repeatable fail-closed GitHub Actions startup-truth classifier and wired its tests into canonical CI; it separates zero-job control-plane evidence from application/PostgreSQL test truth.",
         "Unified REST, full-app tRPC and onboarding tRPC logout on one truthful session-termination policy that revokes the refresh token when present and clears access, refresh and legacy cookies with their actual paths.",
         "Extended the existing asset inventory and SPDX evidence with a deterministic direct-component consumer, test, license, purpose, customer-impact and alternative-disposition index without adding or updating dependencies.",
-        "Added a standalone source-bound direct-component index plus a fail-closed verification receipt with artifact SHA-256, coverage arithmetic and evidence-status invariants to the existing asset-inventory CI path."
+        "Added a standalone source-bound direct-component index plus a fail-closed verification receipt with artifact SHA-256, coverage arithmetic and evidence-status invariants to the existing asset-inventory CI path.",
+        "Added a platform-owner-authenticated, tenant-scoped and replay-safe local-export review event that binds the exact package/video/local-review hashes while leaving publication approval and PUBLISH_DRAFT closed."
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3829,7 +3830,8 @@
         "Exact code head 4ef659c02efe72164b81593268f2cbdf78c95537 produced run 40278259032 as BuildFailed/startup_failure with 0 jobs and 0 statuses; PostgreSQL, TypeScript, build and browser gates remain unexecuted until GitHub Actions creates real jobs.",
         "Exact W03 session-termination head cbb544fbaa7c750358934baa63a8a030d83bf60f produced run 40283755834 as BuildFailed/startup_failure with 0 jobs and 0 statuses; TypeScript, build, PostgreSQL-backed revocation and browser login/logout/refresh remain unexecuted.",
         "Exact W04 component-index head a2418fea4ef60c6cc016643218fc327a93a4b4bc exposed 0 Actions runs/statuses at inspection; full-repository inventory generation, frozen installation, pnpm audit, TypeScript and build remain unexecuted.",
-        "Exact W04 attestation head be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb exposed 0 Actions runs/statuses at inspection; standalone full-repository artifacts, actual counts, frozen install, pnpm audit, TypeScript and build remain unexecuted."
+        "Exact W04 attestation head be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb exposed 0 Actions runs/statuses at inspection; standalone full-repository artifacts, actual counts, frozen install, pnpm audit, TypeScript and build remain unexecuted.",
+        "Exact W05 server-review head 02574e7e8cb397525008939ff160db4198e341bc exposed 0 Actions runs/statuses; four PostgreSQL cases, TypeScript, build and authenticated HTTP/browser review remain unexecuted."
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-18-phase1-isolation-candidate.md",
@@ -3861,7 +3863,8 @@
         "docs/operations/evidence/HRB_W02_ACTIONS_STARTUP_TRUTH_GATE_20261026.json",
         "docs/operations/evidence/HRB_W03_SESSION_TERMINATION_20261026.json",
         "docs/operations/evidence/HRB_W04_COMPONENT_CONSUMER_INDEX_20261026.json",
-        "docs/operations/evidence/HRB_W04_COMPONENT_INDEX_ATTESTATION_20261026.json"
+        "docs/operations/evidence/HRB_W04_COMPONENT_INDEX_ATTESTATION_20261026.json",
+        "docs/operations/evidence/HRB_W05_SERVER_LOCAL_EXPORT_REVIEW_20261026.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -6198,10 +6201,54 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false
+        },
+        {
+          "checked_at": "2026-10-26T10:12:04.000Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W05-SERVER-LOCAL-EXPORT-REVIEW",
+          "idempotency_key": "hrb-w05-server-local-export-review-02574e7e-20261026",
+          "work_order": "W05",
+          "attempt_id": "W05-SERVER-LOCAL-EXPORT-REVIEW-4DF1299E",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "4df1299eed9103ed49ec659072132221b4b5a533",
+          "code_head": "02574e7e8cb397525008939ff160db4198e341bc",
+          "evidence": "docs/operations/evidence/HRB_W05_SERVER_LOCAL_EXPORT_REVIEW_20261026.json",
+          "status": "SERVER_LOCAL_EXPORT_REVIEW_LOCAL_PASS_POSTGRESQL_TYPESCRIPT_BUILD_HTTP_BLOCKED",
+          "result": {
+            "authenticated_actor_server_derived": true,
+            "tenant_scoped_event": true,
+            "identical_replay_only": true,
+            "publication_fields_mutated": false,
+            "owner_approved_event_written": false,
+            "publish_draft_stage_opened": false,
+            "local_tests": "22/22 PASS",
+            "github_exact_readback": "8/8 PASS",
+            "postgresql_cases_declared": 4,
+            "postgresql_cases_executed": 0,
+            "actions_runs_observed": 0,
+            "commit_statuses_observed": 0,
+            "cursor_delivery_status": "READY_NOT_DELIVERED"
+          },
+          "blockers": [
+            "The exact code head has no visible GitHub Actions run or status, so no real CI job executed.",
+            "Four disposable PostgreSQL cases, TypeScript, build and authenticated HTTP/browser acceptance remain unexecuted.",
+            "n8n preference/table access returned transient -32603; duplicate-safe insertion was not possible.",
+            "Cursor/Slack identity and credentials remain unbound; the command package is saved but not delivered."
+          ],
+          "next_action": "Restore GitHub Actions job creation; on exact SHA 02574e7e8cb397525008939ff160db4198e341bc run pnpm test:content-video-renderer, pnpm test:content-jobs:postgresql, pnpm check and pnpm build; then verify a platform-owner-authenticated decision and tenant-isolated readback before any customer export or PUBLISH_DRAFT stage.",
+          "customer_value": "Replaces unauthenticated free-form reviewer identity with a replay-safe server-authenticated owner receipt while keeping publication closed.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "external_provider_calls_executed": false,
+          "dependencies_changed": false,
+          "exported_customer_media": false,
+          "published": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Restore GitHub Actions job creation; on exact SHA be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb run the canonical asset-inventory job and accept its component index only when component-consumer-index-verification.json is PASS and source-bound; review all warnings before any dependency decision.",
-      "code_head": "be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb"
+      "next_action": "Restore GitHub Actions job creation; on exact SHA 02574e7e8cb397525008939ff160db4198e341bc run pnpm test:content-video-renderer, pnpm test:content-jobs:postgresql, pnpm check and pnpm build; then verify a platform-owner-authenticated decision and tenant-isolated readback before any customer export or PUBLISH_DRAFT stage.",
+      "code_head": "02574e7e8cb397525008939ff160db4198e341bc"
     }
   ]
 }

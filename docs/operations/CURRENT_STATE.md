@@ -1,3 +1,15 @@
+## W05 server-authenticated local-export review boundary — 2026-10-26
+
+PR79 code head `02574e7e8cb397525008939ff160db4198e341bc` adds a platform-owner-only server route and immutable, tenant-scoped event for the existing local product-video review decisions. The route derives the actor from the authenticated server context; callers cannot supply an actor identity. It binds the exact package request, video and prior local-review receipt hashes, serializes concurrent retries on the tenant/job row, replays only an identical decision, and fails closed on a changed decision, corrupt event or foreign tenant.
+
+This boundary intentionally does **not** mutate `approved_by`, `approval_reference` or `approved_at`, does not move the content job out of `REVIEW_REQUIRED/REVIEW`, and never creates an `OWNER_APPROVED` or `PUBLISH_DRAFT` stage. Approval means only `READY_FOR_MANUAL_LOCAL_EXPORT`; every receipt remains `NOT_PUBLISHED`. The existing local package and renderer stay intact.
+
+Local synthetic validation is **22/22 PASS**: the previous fourteen product-package cases plus eight new policy/router/store cases. Exact GitHub readback is **8/8 PASS**. Four disposable PostgreSQL cases are declared for two-tenant isolation, six-way concurrency, identical replay, changed-decision conflict and publication-field readback, but **0/4 executed**. Exact head exposed **0 Actions runs / 0 statuses**; TypeScript, build, database and authenticated HTTP/browser acceptance therefore remain unexecuted.
+
+No dependency, migration, customer record, provider connection, external export, production setting, merge, deployment or publication changed. n8n remained unavailable with transient `-32603`; Cursor/Slack remains `READY_NOT_DELIVERED`.
+
+Next: restore GitHub Actions job creation and run `pnpm test:content-video-renderer`, `pnpm test:content-jobs:postgresql`, `pnpm check` and `pnpm build` on exact SHA `02574e7e8cb397525008939ff160db4198e341bc`; then prove the authenticated owner decision and tenant-isolated readback over HTTP/browser before any customer export or CP-03 publication stage.
+
 ## W04 source-bound component-index artifact and verification receipt — 2026-10-26
 
 PR79 code head `be42ab9d19904c3b6f6d3b4fe5a9a6034a3532eb` completes the evidence path added by the preceding W04 package. The existing `asset:inventory` command now writes a standalone `artifacts/component-consumer-index.json` bound to the exact source SHA and generation time. A standard-library verifier checks the schema, source binding, deterministic uniqueness/order, evidence/status invariants and every coverage total, then writes `artifacts/component-consumer-index-verification.json` with the artifact SHA-256.

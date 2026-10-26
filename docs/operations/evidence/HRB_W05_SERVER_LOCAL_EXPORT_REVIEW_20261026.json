@@ -1,0 +1,76 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W05-SERVER-LOCAL-EXPORT-REVIEW",
+  "idempotency_key": "hrb-w05-server-local-export-review-02574e7e-20261026",
+  "work_order": "W05",
+  "attempt_id": "W05-SERVER-LOCAL-EXPORT-REVIEW-4DF1299E",
+  "checked_at": "2026-10-26T10:12:04.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "pull_request": 79,
+    "base_sha": "4df1299eed9103ed49ec659072132221b4b5a533",
+    "code_head": "02574e7e8cb397525008939ff160db4198e341bc"
+  },
+  "change": {
+    "scope": "SERVER_AUTHENTICATED_LOCAL_EXPORT_REVIEW_ONLY",
+    "actor_identity": "DERIVED_FROM_PLATFORM_OWNER_SERVER_CONTEXT",
+    "decision_event": "LOCAL_EXPORT_REVIEW_DECIDED",
+    "tenant_scoped": true,
+    "replay_policy": "IDENTICAL_ONLY",
+    "package_video_and_local_receipt_hash_bound": true,
+    "publication_fields_mutated": false,
+    "owner_approved_event_written": false,
+    "publish_draft_stage_opened": false,
+    "publish_state": "NOT_PUBLISHED"
+  },
+  "receipts": {
+    "local_command": "node --test scripts/content-product-video-package.candidate.test.mjs scripts/content-local-export-review.test.mjs",
+    "local_tests": {
+      "executed": 22,
+      "passed": 22,
+      "failed": 0,
+      "scope": "synthetic local product package plus policy/router/store static contracts"
+    },
+    "github_exact_readback": {
+      "expected": 8,
+      "matched": 8
+    },
+    "postgresql_cases": {
+      "declared": 4,
+      "executed": 0,
+      "passed": null
+    },
+    "actions_runs_observed": 0,
+    "commit_statuses_observed": 0,
+    "typescript_executed": false,
+    "build_executed": false,
+    "authenticated_http_browser_executed": false
+  },
+  "isolation": {
+    "declared": "two disposable synthetic tenants",
+    "concurrent_attempts": 6,
+    "expected_events": 1,
+    "database_execution": "NOT_EXECUTED"
+  },
+  "blockers": [
+    "The exact code head has no visible GitHub Actions run or status, so no real CI job executed.",
+    "Four disposable PostgreSQL cases, TypeScript, build and authenticated HTTP/browser acceptance remain unexecuted.",
+    "n8n preference/table access returned transient -32603; duplicate-safe insertion was not possible.",
+    "Cursor/Slack identity and credentials remain unbound; the command package is saved but not delivered."
+  ],
+  "next_action": "Restore GitHub Actions job creation; on exact SHA 02574e7e8cb397525008939ff160db4198e341bc run pnpm test:content-video-renderer, pnpm test:content-jobs:postgresql, pnpm check and pnpm build; then verify a platform-owner-authenticated decision and tenant-isolated readback before any customer export or PUBLISH_DRAFT stage.",
+  "customer_value": "Replaces unauthenticated free-form reviewer identity with a replay-safe server-authenticated owner receipt while keeping publication closed.",
+  "production_changed": false,
+  "customer_data_used": false,
+  "external_provider_calls_executed": false,
+  "dependencies_changed": false,
+  "migrations_changed": false,
+  "exported_customer_media": false,
+  "published": false,
+  "deployed": false,
+  "merged": false,
+  "accepted": false,
+  "n8n_recorded": false,
+  "cursor_delivery_status": "READY_NOT_DELIVERED"
+}

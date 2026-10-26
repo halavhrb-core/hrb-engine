@@ -566,3 +566,20 @@ pnpm asset:inventory
 **Execution truth:** PostgreSQL remains **0/10 executed**; TypeScript, build and authenticated HTTP/browser behavior are unexecuted. The exact code SHA has zero Actions runs/statuses. n8n reads returned transient `-32603`, so no duplicate-unsafe row was inserted. No table, dependency, customer data, production write, transaction, workflow dispatch, merge or deployment occurred.
 
 **Next:** restore Actions job creation; run W07 PostgreSQL/source/TypeScript/build gates on the exact SHA and require an authenticated recovery-inbox receipt before client wiring.
+
+
+## W01 command — fixed execution-truth vocabulary across existing W05/W06/W07 receipts (2026-10-26)
+
+**Command:** add one fixed fail-closed vocabulary to the existing video, payment-simulation and sector-guidance result paths so a command, configuration, simulation or local test can never silently become a connection, acceptance or publication claim.
+
+**Inputs:** PR79 head `84f04222dad5edbeab57565f1db3ee696b7b15cb`; owner terms أمر/محاولة/إيصال/محاكاة/مفعل/متصل/مختبر/منشور; existing W05 local renderer, W06 operational readback and W07 recovery inbox; no new database, connector, library or workflow.
+
+**Acceptance:** exact eight-term Arabic dictionary; evidence reference required for receipts; authenticated round trip plus receipt required for connected; executed=passed plus receipt required for tested; target receipt plus exact deployed/observed SHA parity required for published; explicit synthetic vs authorized-local video mode; W06/W07 remain simulation; no null-to-zero or source-reference-to-runtime promotion.
+
+**Result:** code head `2ce1892e8c6f3327bce0e1d1c90be85386e530df`; local source contracts **69/69 PASS**; real disposable FFmpeg/ffprobe renderer acceptance **4/4 PASS**; exact GitHub source readback **9/9 PASS**. The actual synthetic and authorized-local MP4 hashes are `82b827e2156c34c672c9d60f74fcbb31b63658094b018bbfb595ff3b8c9a78e7` and `4dabaf1cfcfb92625c7adc78a7282f1a2bf8b755a0428e370f533b4dfffafb86`. Temporary media was deleted after verification.
+
+**Execution truth:** GitHub Actions runs/statuses are **0/0**. Existing PostgreSQL gates executed W05 **0/11**, W06 **0/16**, W07 **0/10**. TypeScript, build, authenticated HTTP/browser, customer data, connector round trip, publication, deployment and merge are unexecuted. n8n preference/table reads returned transient `-32603`; no row was inserted without duplicate verification.
+
+**Cursor-ready command package (not delivered):** checkout exact SHA `2ce1892e8c6f3327bce0e1d1c90be85386e530df`; run `pnpm test:execution-truth`, `pnpm test:content-video-renderer`, `pnpm test:content-jobs:postgresql`, `pnpm test:payment-simulation`, `pnpm test:payment-simulation:postgresql`, `pnpm test:sector-guidance`, `pnpm test:sector-guidance:postgresql`, `pnpm check`, and `pnpm build`. Reject any report that lacks the exact SHA, executed/passed counts and receipts. Delivery status is `READY_NOT_DELIVERED` because Cursor/Slack identity and credentials are not bound.
+
+**Next:** owner restores Actions job creation; execute the package on the exact code SHA; require all 37 PostgreSQL cases plus authenticated W06/W07 readback before client wiring. Do not deploy or merge.

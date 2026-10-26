@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-25T23:59:44.000Z",
+  "updated_at": "2026-10-26T01:08:47.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3771,10 +3771,10 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "W07_RECOVERY_INBOX_SOURCE_PASS_POSTGRESQL_AND_CI_BLOCKED",
-      "updated_at": "2026-10-25T23:59:44.000Z",
-      "base_sha": "787524e039a4944599b41067aa4f59716dfac432",
-      "branch": "work/phase1-onboarding-20261018",
+      "status": "W01_EXECUTION_TRUTH_VOCABULARY_SOURCE_AND_LOCAL_MEDIA_PASS_CI_BLOCKED",
+      "updated_at": "2026-10-26T01:08:47.000Z",
+      "base_sha": "84f04222dad5edbeab57565f1db3ee696b7b15cb",
+      "branch": "audit/phase1-prefill-idempotency-20261018",
       "completed_steps": [
         "Independent client/server entry points and route allowlist",
         "Reduced runtime dependencies and SHA256 inventory",
@@ -3792,7 +3792,8 @@
         "Added an exact observed onboarding component inventory gate with client bundle versions/licenses/module counts, server runtime-lock joins, purpose/impact/test/alternative fields and fail-closed missing/forbidden component handling",
         "Added bounded stable-cursor cashier simulation readback with tenant/terminal isolation, redacted rows and per-currency summaries.",
         "Added fixed-code, idempotent terminal abandonment and actor-scoped stable-cursor recent readback to the existing three-track sector guidance store.",
-        "Stabilized the W07 owner recovery inbox with fixed operational error codes, database-snapshot pagination, explicit stop reason, next action and allow-listed state filters."
+        "Stabilized the W07 owner recovery inbox with fixed operational error codes, database-snapshot pagination, explicit stop reason, next action and allow-listed state filters.",
+        "Added one fixed fail-closed execution-truth dictionary to W05 video receipts, W06 payment-simulation readback and W07 guidance readback, with explicit synthetic/authorized-local mode and no connection/publication promotion."
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3803,7 +3804,8 @@
         "Exact-head W06 Actions run 40124029010 ended startup_failure before job creation (0 jobs/check runs); 11 PostgreSQL cases, TypeScript and build remain unexecuted.",
         "Exact-head W06 operational-readback SHA e9e66477b6ac77e4e6d702707fdd93915cbdc1b6 has 0 Actions runs/statuses; 16 PostgreSQL cases, TypeScript, build and authenticated HTTP readback remain unexecuted.",
         "Exact-head W07 SHA fb41874fd70f57e44cc5e657fe709fa754085ee7 has 0 Actions runs/statuses; 10 PostgreSQL cases, TypeScript, build and authenticated HTTP/browser readback remain unexecuted.",
-        "Exact-head W07 recovery-inbox SHA 5db0e5df8f59991eb039e6ed0764972962acd9d7 has 0 Actions runs/statuses; 10 PostgreSQL cases, TypeScript, build and authenticated HTTP/browser readback remain unexecuted."
+        "Exact-head W07 recovery-inbox SHA 5db0e5df8f59991eb039e6ed0764972962acd9d7 has 0 Actions runs/statuses; 10 PostgreSQL cases, TypeScript, build and authenticated HTTP/browser readback remain unexecuted.",
+        "Exact execution-truth code head 2ce1892e8c6f3327bce0e1d1c90be85386e530df has 0 Actions runs/statuses; 37 existing W05/W06/W07 PostgreSQL cases, TypeScript, build and authenticated HTTP/browser readback remain unexecuted."
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-18-phase1-isolation-candidate.md",
@@ -3828,7 +3830,8 @@
         "docs/operations/evidence/HRB_W04_ONBOARDING_COMPONENT_INVENTORY_20261025.json",
         "docs/operations/evidence/HRB_W06_OPERATIONAL_READBACK_20261026.json",
         "docs/operations/evidence/HRB_W07_RESUMABLE_GUIDANCE_STOP_20261026.json",
-        "docs/operations/evidence/HRB_W07_RECOVERY_INBOX_20261026.json"
+        "docs/operations/evidence/HRB_W07_RECOVERY_INBOX_20261026.json",
+        "docs/operations/evidence/HRB_W01_EXECUTION_TRUTH_VOCABULARY_20261026.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -5717,10 +5720,67 @@
           "customer_data_used": false,
           "dependencies_changed": false,
           "accepted": false
+        },
+        {
+          "checked_at": "2026-10-26T01:08:47.000Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W01-EXECUTION-TRUTH",
+          "idempotency_key": "hrb-w01-execution-truth-2ce1892e-20261026",
+          "work_order": "W01",
+          "attempt_id": "W01-EXECUTION-TRUTH-84F04222",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "84f04222dad5edbeab57565f1db3ee696b7b15cb",
+          "code_head": "2ce1892e8c6f3327bce0e1d1c90be85386e530df",
+          "evidence": "docs/operations/evidence/HRB_W01_EXECUTION_TRUTH_VOCABULARY_20261026.json",
+          "status": "SOURCE_AND_LOCAL_MEDIA_PASS_POSTGRESQL_TYPESCRIPT_BUILD_HTTP_BLOCKED",
+          "result": {
+            "fixed_terms": 8,
+            "dictionary_version": 1,
+            "consumers": [
+              "W05_LOCAL_VIDEO_RECEIPT",
+              "W06_PAYMENT_SIMULATION_READBACK",
+              "W07_GUIDANCE_READBACK"
+            ],
+            "content_receipt_version": 3,
+            "explicit_video_modes": [
+              "SYNTHETIC",
+              "AUTHORIZED_LOCAL"
+            ],
+            "local_source_contracts": "69/69 PASS",
+            "local_ffmpeg_acceptance": "4/4 PASS",
+            "github_exact_readback": "9/9 PASS",
+            "postgresql_cases_declared": {
+              "W05": 11,
+              "W06": 16,
+              "W07": 10
+            },
+            "postgresql_cases_executed": {
+              "W05": 0,
+              "W06": 0,
+              "W07": 0
+            },
+            "actions_runs_observed": 0,
+            "commit_statuses_observed": 0,
+            "cursor_delivery_status": "READY_NOT_DELIVERED"
+          },
+          "blockers": [
+            "Exact code head has no visible GitHub Actions run or status.",
+            "Disposable PostgreSQL, TypeScript, build and authenticated HTTP/browser acceptance did not execute.",
+            "n8n project preference and HRB_Research_Artifacts reads returned transient -32603; duplicate-safe insertion was not possible.",
+            "Cursor/Slack identity and credentials remain unbound; the command package is saved but not delivered."
+          ],
+          "next_action": "Restore GitHub Actions job creation; run execution-truth, W05 renderer, all 37 W05/W06/W07 PostgreSQL cases, TypeScript and build on 2ce1892e8c6f3327bce0e1d1c90be85386e530df; require authenticated W06/W07 readback before client wiring; do not deploy or merge.",
+          "customer_value": "Prevents owners and operators from mistaking a queued command, configuration, simulation or local artifact for a connected, tested or published service while preserving actionable receipts across video, cashier simulation and daily guidance.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "connector_round_trip_verified": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Restore GitHub Actions job creation; run all 10 W07 PostgreSQL cases, source contracts, TypeScript and build on 5db0e5df8f59991eb039e6ed0764972962acd9d7; require authenticated recovery-inbox readback before client wiring.",
-      "code_head": "5db0e5df8f59991eb039e6ed0764972962acd9d7"
+      "next_action": "Restore GitHub Actions job creation; run execution-truth, W05 renderer, all 37 W05/W06/W07 PostgreSQL cases, TypeScript and build on 2ce1892e8c6f3327bce0e1d1c90be85386e530df; require authenticated W06/W07 readback before client wiring; do not deploy or merge.",
+      "code_head": "2ce1892e8c6f3327bce0e1d1c90be85386e530df"
     }
   ]
 }

@@ -1,0 +1,174 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W01-EXECUTION-TRUTH",
+  "idempotency_key": "hrb-w01-execution-truth-2ce1892e-20261026",
+  "checked_at": "2026-10-26T01:08:47.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "84f04222dad5edbeab57565f1db3ee696b7b15cb",
+    "code_sha": "2ce1892e8c6f3327bce0e1d1c90be85386e530df",
+    "inspected_at": "2026-10-26T01:08:47.000Z"
+  },
+  "change": {
+    "dictionary_version": 1,
+    "terms": [
+      {
+        "code": "COMMAND",
+        "label_ar": "أمر",
+        "does_not_prove": "execution started"
+      },
+      {
+        "code": "ATTEMPT",
+        "label_ar": "محاولة",
+        "does_not_prove": "successful or persisted result"
+      },
+      {
+        "code": "RECEIPT",
+        "label_ar": "إيصال",
+        "does_not_prove": "connection or publication"
+      },
+      {
+        "code": "SIMULATION",
+        "label_ar": "محاكاة",
+        "does_not_prove": "commercial, financial or customer-data effect"
+      },
+      {
+        "code": "ENABLED",
+        "label_ar": "مفعل",
+        "does_not_prove": "authentication or successful round trip"
+      },
+      {
+        "code": "CONNECTED",
+        "label_ar": "متصل",
+        "does_not_prove": "tests or publication"
+      },
+      {
+        "code": "TESTED",
+        "label_ar": "مختبر",
+        "does_not_prove": "production"
+      },
+      {
+        "code": "PUBLISHED",
+        "label_ar": "منشور",
+        "does_not_prove": "production safety without target receipt and identity parity"
+      }
+    ],
+    "consumers": {
+      "W05": "local video receipt V3 with required SYNTHETIC or AUTHORIZED_LOCAL mode",
+      "W06": "tenant/terminal payment-simulation readback and recent list",
+      "W07": "tenant/actor guidance readback and recovery inbox"
+    },
+    "dependencies_added": [],
+    "tables_added": [],
+    "migrations_added": [],
+    "connectors_added": [],
+    "workflows_added": []
+  },
+  "receipts": {
+    "local_source_contracts": {
+      "command": "node --experimental-strip-types --test scripts/execution-truth.test.ts scripts/retail-payment-simulation.test.ts scripts/retail-payment-simulation-persistence.test.mjs scripts/sector-guidance.test.ts scripts/sector-guidance-persistence.test.mjs",
+      "declared": 69,
+      "executed": 69,
+      "passed": 69,
+      "status": "PASS"
+    },
+    "local_video_acceptance": {
+      "command": "node --experimental-strip-types --test scripts/content-video-renderer.test.mjs",
+      "declared": 4,
+      "executed": 4,
+      "passed": 4,
+      "status": "PASS",
+      "scope": "disposable local FFmpeg/ffprobe only"
+    },
+    "synthetic_video": {
+      "duration_seconds": 4,
+      "bytes": 35785,
+      "sha256": "82b827e2156c34c672c9d60f74fcbb31b63658094b018bbfb595ff3b8c9a78e7",
+      "published": false,
+      "temporary_artifact_removed": true
+    },
+    "authorized_local_narrated_video": {
+      "duration_seconds": 3,
+      "bytes": 53921,
+      "sha256": "4dabaf1cfcfb92625c7adc78a7282f1a2bf8b755a0428e370f533b4dfffafb86",
+      "review_state": "AWAITING_OWNER_REVIEW",
+      "published": false,
+      "temporary_artifact_removed": true
+    },
+    "github_source_readback": {
+      "declared": 9,
+      "executed": 9,
+      "passed": 9,
+      "status": "PASS"
+    },
+    "github_actions": {
+      "runs": 0,
+      "statuses": 0,
+      "status": "NOT_EXECUTED"
+    },
+    "postgresql": {
+      "W05": {
+        "declared": 11,
+        "executed": 0,
+        "passed": null
+      },
+      "W06": {
+        "declared": 16,
+        "executed": 0,
+        "passed": null
+      },
+      "W07": {
+        "declared": 10,
+        "executed": 0,
+        "passed": null
+      }
+    },
+    "typescript": {
+      "executed": false
+    },
+    "build": {
+      "executed": false
+    },
+    "authenticated_http_browser": {
+      "executed": false
+    }
+  },
+  "cursor_command_package": {
+    "status": "READY_NOT_DELIVERED",
+    "reason": "Slack/Cursor identity, credentials and delivery receipt are not bound.",
+    "exact_sha": "2ce1892e8c6f3327bce0e1d1c90be85386e530df",
+    "commands": [
+      "pnpm test:execution-truth",
+      "pnpm test:content-video-renderer",
+      "pnpm test:content-jobs:postgresql",
+      "pnpm test:payment-simulation",
+      "pnpm test:payment-simulation:postgresql",
+      "pnpm test:sector-guidance",
+      "pnpm test:sector-guidance:postgresql",
+      "pnpm check",
+      "pnpm build"
+    ]
+  },
+  "n8n": {
+    "project_id": "Bu6E5yYlrn00VAR5",
+    "data_table_id": "MZKrvIZi8xxurMhC",
+    "read_status": "TRANSIENT_ERROR_-32603",
+    "duplicate_verified": false,
+    "row_inserted": false
+  },
+  "boundaries": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "customer_database_used": false,
+    "provider_or_financial_connection_executed": false,
+    "external_message_sent": false,
+    "merged": false,
+    "deployed": false,
+    "accepted": false
+  },
+  "blocker": "GitHub Actions created no run/status for the exact code SHA; PostgreSQL, TypeScript, build and authenticated HTTP/browser acceptance are unexecuted.",
+  "next_action": "Restore GitHub Actions job creation; run execution-truth, W05 renderer, all 37 W05/W06/W07 PostgreSQL cases, TypeScript and build on 2ce1892e8c6f3327bce0e1d1c90be85386e530df; require authenticated W06/W07 readback before client wiring; do not deploy or merge.",
+  "customer_value": "A shared, machine-readable truth boundary prevents configuration, simulation and local receipts from being presented as connected, tested or published behavior."
+}

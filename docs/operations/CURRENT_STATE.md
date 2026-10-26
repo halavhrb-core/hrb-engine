@@ -1467,3 +1467,15 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - Evidence: `docs/operations/evidence/HRB_W07_SECTOR_GUIDANCE_METRICS_20261025.json`. n8n preference/table reads remain blocked by transient MCP `-32603`; no row was inserted.
 - Next: restore Actions job creation and rerun exact SHA `086afd90e61694e37f46d395a1d68136baa68b4e`; require W07 PostgreSQL, TypeScript and build receipts before exposing the measured guidance in customer UI.
 
+
+
+## W01 fixed execution-truth vocabulary across W05/W06/W07 — 2026-10-26
+
+- Code head `2ce1892e8c6f3327bce0e1d1c90be85386e530df` adds one shared fail-closed dictionary for **أمر / محاولة / إيصال / محاكاة / مفعل / متصل / مختبر / منشور**. Every term carries an explicit Arabic non-proof boundary; missing evidence stays false rather than becoming a promoted status.
+- W05 local video receipts are now contract V3 and require an explicit `SYNTHETIC` or `AUTHORIZED_LOCAL` mode. A local render receipt proves an attempt and file result only; it does not prove a connector, publication or deployment. W06 payment-simulation readback and W07 guidance readback return the same dictionary with `simulation=true` and no publication claim.
+- Local dependency-free source contracts: **69/69 PASS**. Actual disposable FFmpeg/ffprobe render/replay/path/tamper acceptance: **4/4 PASS**. The synthetic video was 4 seconds / 35,785 bytes / SHA-256 `82b827e2156c34c672c9d60f74fcbb31b63658094b018bbfb595ff3b8c9a78e7`; the authorized-local narrated video was 3 seconds / 53,921 bytes / SHA-256 `4dabaf1cfcfb92625c7adc78a7282f1a2bf8b755a0428e370f533b4dfffafb86`. Temporary artifacts were removed after verification.
+- Exact GitHub source readback: **9/9 PASS**. The canonical W05 command now runs the dictionary test before renderer acceptance; no dependency, table, migration, connector, workflow, customer record or production path was added.
+- Acceptance remains blocked: exact code head has **0 Actions runs and 0 commit statuses**. W05/W06/W07 disposable PostgreSQL gates executed **0/11, 0/16 and 0/10**; TypeScript, build and authenticated HTTP/browser readback did not execute. The n8n project/table connector returned transient `-32603`, so no duplicate-unsafe evidence row was inserted.
+- Cursor delivery remains **READY_NOT_DELIVERED**: the exact commands and acceptance boundaries are saved in the evidence/checkpoint, but Slack/Cursor identity, credentials and delivery receipt remain unbound.
+- Evidence: `docs/operations/evidence/HRB_W01_EXECUTION_TRUTH_VOCABULARY_20261026.json`.
+- Next: restore GitHub Actions job creation and run the dictionary, W05 renderer, all 37 existing PostgreSQL cases, TypeScript and build on exact SHA `2ce1892e8c6f3327bce0e1d1c90be85386e530df`; then require authenticated W06/W07 readback before client wiring. No deployment or merge.

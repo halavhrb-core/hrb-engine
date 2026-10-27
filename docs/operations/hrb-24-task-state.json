@@ -1,19 +1,20 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261027-T04-R6",
-  "idempotency_key": "hrb-24-task-20261027-t04-r6-catch-up-evidence-digest",
-  "generated_at": "2026-10-27T02:22:00+03:00",
+  "task_id": "HRB-24-TASK-20261027-T05-R7",
+  "idempotency_key": "hrb-24-task-20261027-t05-r7-microsoft-object-id-email-link-hardening",
+  "generated_at": "2026-10-27T03:04:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 115,
-  "selected_task": 4,
-  "selected_local_hour": 2,
-  "objective": "Bind the complete scheduler restart/catch-up receipt to canonical and independently expected SHA-256 evidence.",
-  "start_head": "90dae039ce0cf4ea61b798d9c9a6cc345059bc05",
+  "round": 116,
+  "selected_task": 5,
+  "selected_local_hour": 3,
+  "objective": "Reject malformed Microsoft Entra object identifiers and unstable guest-routing aliases before OAuth account linking.",
+  "start_head": "ed85d00301486df6f9fa5b287d7c4d0ef9ac7235",
   "live_observation": {
-    "observed_at": "2026-10-27T02:15:00+03:00",
-    "method": "Cloud Browser direct navigation after web-open transport could not access the URLs",
+    "observed_at": "2026-10-27T03:01:00+03:00",
+    "method": "Cloud Browser direct navigation",
     "endpoints": {
+      "https://hrb.it.com/api/auth/providers": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
       "https://hrb.it.com/": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
       "https://hrb.it.com/api/version": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
       "https://hrb.it.com/ready": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
@@ -117,8 +118,8 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "a7523633c9b1d2712d1fc803343d93edc7ea6d5c",
-    "pr_76_exact_head_runs": 0,
+    "pr_76_head_at_gate": "b10c38d823be79b9edff37070389ca1265a3e439",
+    "pr_76_exact_head_runs": 1,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
     "pr_76_mergeable": false,
@@ -326,9 +327,9 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "6826f09ea3e56f4a4fad60b4ca456f2a450e9d5b",
+    "pr_head": "b10c38d823be79b9edff37070389ca1265a3e439",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
-    "candidate_actions": 0,
+    "candidate_actions": 1,
     "candidate_statuses": 0,
     "independent_reviews": 0,
     "task_14_delete_lease_exact_head_ci": {
@@ -622,22 +623,44 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK03_RUNTIME_SNAPSHOT_DIGEST_BINDING_20261026.json"
+    },
+    "task_5_microsoft_object_id_email_exact_head_ci": {
+      "head": "b10c38d823be79b9edff37070389ca1265a3e439",
+      "runs": [
+        {
+          "id": 40423522412,
+          "status": "completed",
+          "conclusion": "startup_failure"
+        }
+      ],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "STARTUP_FAILURE_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_OBJECT_ID_EMAIL_LINK_HARDENING_20261027.json",
+      "compare": {
+        "status": "diverged",
+        "ahead_by": 980,
+        "behind_by": 17
+      }
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261026T2155+03",
-    "acquired_commit": "2304f5c0ba94d6d8cb3e33519efc1b7d35f4ebcc",
-    "expected_head": "44bd9d30dca0e9183be656d2d301a276a13709e6",
+    "owner": "codex-hourly-orchestrator-20261027T0256+03",
+    "acquired_commit": "ab3c1b88dc96ee531bec97f585ca41a9c368c1b1",
+    "expected_head": "ed85d00301486df6f9fa5b287d7c4d0ef9ac7235",
     "production_writes": 0,
+    "account_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
     "outbound_messages": 0
   },
   "connector_state": {
-    "desktop_commander": "Only unrelated offline DESKTOP-BTVLHB5; HRB705 absent.",
-    "triggercmd": "No computers found.",
-    "remote_commands_executed": 0
+    "public_hrb_https": "Six endpoints, including /api/auth/providers, failed upstream before application headers.",
+    "microsoft_callback": "NOT_EXECUTED_NO_AUTHORIZED_LIVE_PATH",
+    "remote_commands_executed": 0,
+    "credentials_read": 0,
+    "account_writes": 0
   },
   "resume": {
     "completed_tasks": [
@@ -669,12 +692,11 @@
       23,
       24
     ],
-    "next_task": 5,
-    "next_task_title": "Microsoft والهوية",
-    "next_expected_local_hour": 3,
-    "oldest_pending_task": 5,
+    "next_task": 6,
+    "next_task_title": "العزل والصلاحيات",
+    "next_expected_local_hour": 4,
+    "oldest_pending_task": 6,
     "pending_tasks": [
-      5,
       6,
       9,
       10,
@@ -694,10 +716,11 @@
       24,
       2,
       3,
-      4
+      4,
+      5
     ],
-    "pending_reason": "Task 4 now binds the complete restart/catch-up payload to a computed and independently expected digest. Exact code tests pass, but HRB705 is absent from both authorized connectors and live receipt, CI/status/review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 5 and return task 4 to the acceptance tail.",
-    "current_candidate": "c6dcf0e7ebf214fe69d30b2e66543eb9c757f045",
+    "pending_reason": "Task 5 now rejects malformed Entra object ids, Graph/token id mismatches, malformed email and #EXT# guest aliases. Exact code tests pass, but authorized Microsoft callback, PostgreSQL race, green exact-head CI, independent review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 6 and return task 5 to the acceptance tail.",
+    "current_candidate": "b10c38d823be79b9edff37070389ca1265a3e439",
     "displaced_rounds": [
       {
         "round": 4,
@@ -926,12 +949,6 @@
         "resume_condition": "Run exact-head Canonical CI to produce and retain the schema-v3 PostgreSQL backup/restore artifact, obtain independent review, reconcile the 17 canonical-only commits, recover the public upstream, then pass task-24 guarded release gates."
       },
       {
-        "task": 5,
-        "status": "BLOCKED_AUTHORIZED_MICROSOFT_CALLBACK_POSTGRESQL_CONCURRENCY_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
-        "reason": "Verified-email fallback can no longer replace another provider binding or mutate inactive accounts; the account claim is conditional and atomic. Focused/exact-byte tests pass, but no authorized Microsoft callback, PostgreSQL concurrency receipt, CI, review or recovered production exists.",
-        "resume_condition": "Run an authorized configured-tenant Microsoft first-link and returning-link callback plus a disposable PostgreSQL double-callback race, obtain exact-head green CI and independent approval, recover public upstream, then pass task-24 controlled release."
-      },
-      {
         "task": 6,
         "status": "BLOCKED_POSTGRESQL_TENANT_AB_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: direct global-admin/ordinary-membership bypass reproduction, centralized current-membership repair across Express guards and auth presentation, and independent source/behavior/parse/exact-blob challenge. PostgreSQL Tenant A/B, exact-head CI/status, independent review, recovered upstream and deployment acceptance remain absent.",
@@ -1020,6 +1037,12 @@
         "status": "BLOCKED_LIVE_HRB705_INDEPENDENT_DIGEST_EXACT_HEAD_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
         "reason": "The verifier now computes and independently binds the complete continuity payload; 22/22 tests, 2/2 syntax and 2/2 exact blobs pass. HRB705 was absent from two authorized connectors, and no live receipt, CI/status/review, canonical reconciliation or recovered upstream exists.",
         "resume_condition": "Reconnect an authorized HRB705 execution path, produce a fresh restart/catch-up receipt plus independently transmitted digest, reconcile the 17 canonical-only commits, run exact-head Canonical CI, obtain independent review, recover upstream and pass task-24 controlled release."
+      },
+      {
+        "task": 5,
+        "status": "BLOCKED_AUTHORIZED_MICROSOFT_CALLBACK_POSTGRESQL_CONCURRENCY_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "Malformed Entra object ids, Graph/token mismatches, malformed email and #EXT# aliases now fail closed; 17/17 tests, 4/4 parser checks and 4/4 exact blobs pass. The exact head has only a startup-failure run, no statuses/reviews, the branch is 17 canonical commits behind, and no authorized callback or PostgreSQL race receipt exists.",
+        "resume_condition": "Reconcile canonical, run exact-head green CI and independent review, authorize a configured-tenant Microsoft first-link/returning-link callback plus disposable PostgreSQL double-callback race, recover the upstream, then pass task-24 controlled release."
       }
     ],
     "counts": {
@@ -1034,7 +1057,7 @@
       "completed": 1,
       "in_progress": 0,
       "blocked_acceptance": 21,
-      "evidence": "completed_tasks length=1; pending_tasks length=21; task lock released after state update"
+      "evidence": "completed_tasks length=1; pending_tasks length=21; task 5 moved to queue tail; lock released after state update"
     }
   },
   "schedule": [
@@ -1076,10 +1099,10 @@
       "task_number": 5,
       "local_hour": 12,
       "title": "Microsoft والهوية",
-      "state": "PASS_CODE_OAUTH_ACCOUNT_LINK_ATOMICITY_CI_REVIEW_POSTGRESQL_CALLBACK_DEPLOYMENT_BLOCKED",
-      "resume_from": "18345729e7e528a50333318e8d794613f5467740",
-      "evidence": "docs/operations/evidence/HRB_TASK05_OAUTH_ACCOUNT_LINK_ATOMICITY_20261025.json",
-      "finding": "OAuth email fallback now claims only one active unlinked account atomically and cannot replace a provider identity; live callback/PostgreSQL/CI/review/deployment remain blocked."
+      "state": "PASS_CODE_MICROSOFT_OBJECT_ID_AND_GUEST_ALIAS_HARDENING_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "b10c38d823be79b9edff37070389ca1265a3e439",
+      "evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_OBJECT_ID_EMAIL_LINK_HARDENING_20261027.json",
+      "finding": "Malformed Entra object ids, Graph/token mismatches, malformed email and #EXT# aliases now fail closed; callback/PostgreSQL/green CI/review/canonical reconciliation/upstream/deployment acceptance remain open."
     },
     {
       "task_number": 6,
@@ -1394,6 +1417,14 @@
       "candidate": "c6dcf0e7ebf214fe69d30b2e66543eb9c757f045",
       "evidence": "docs/operations/evidence/HRB_TASK04_CATCH_UP_EVIDENCE_DIGEST_BINDING_20261027.json",
       "recorded_at": "2026-10-27T02:22:00+03:00"
+    },
+    {
+      "task": 5,
+      "action": "microsoft_object_id_email_link_hardening",
+      "result": "PASS_CODE_HOLD_FOR_MICROSOFT_POSTGRESQL_CI_AND_REVIEW",
+      "candidate": "b10c38d823be79b9edff37070389ca1265a3e439",
+      "evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_OBJECT_ID_EMAIL_LINK_HARDENING_20261027.json",
+      "recorded_at": "2026-10-27T03:04:00+03:00"
     }
   ],
   "test_results": {
@@ -1762,11 +1793,24 @@
         "statuses": 0,
         "reviews": 0
       }
+    },
+    "task_5_microsoft_object_id_email_link_hardening": {
+      "pre_fix_malformed_oid": "1/1 CONFIRMED: not-a-directory-object-guid accepted",
+      "focused_tests": "17/17 PASS",
+      "parser_checks": "4/4 PASS",
+      "exact_blobs": "4/4 MATCH",
+      "workflow_runs": 1,
+      "workflow_conclusion": "startup_failure",
+      "statuses": 0,
+      "reviews": 0,
+      "authorized_callback": "NOT_RUN",
+      "postgresql_race": "NOT_RUN",
+      "artifact": "docs/operations/evidence/HRB_TASK05_MICROSOFT_OBJECT_ID_EMAIL_LINK_HARDENING_20261027.json"
     }
   },
-  "status": "PASS_CODE_CATCH_UP_EVIDENCE_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 5; return task 4 at the acceptance tail.",
-  "current_head": "c6dcf0e7ebf214fe69d30b2e66543eb9c757f045",
+  "status": "PASS_CODE_MICROSOFT_OBJECT_ID_AND_GUEST_ALIAS_HARDENING_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 6; return task 5 at the acceptance tail after authorized Microsoft/PostgreSQL/CI/review/canonical/upstream gates.",
+  "current_head": "b10c38d823be79b9edff37070389ca1265a3e439",
   "round_history": [
     {
       "round": 2,
@@ -3346,6 +3390,23 @@
       ],
       "dependency": "Authorized HRB705 restart/catch-up receipt with independent digest, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 5; return task 4 at the acceptance tail."
+    },
+    {
+      "round": 116,
+      "task": 5,
+      "scheduled_task": 5,
+      "started_from": "ed85d00301486df6f9fa5b287d7c4d0ef9ac7235",
+      "code_candidate": "b10c38d823be79b9edff37070389ca1265a3e439",
+      "evidence_commit": "c14e65012e31687ce4d632f093905a682e7e47f6",
+      "status": "PASS_CODE_MICROSOFT_OBJECT_ID_AND_GUEST_ALIAS_HARDENING_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_OBJECT_ID_EMAIL_LINK_HARDENING_20261027.json",
+      "attempts": [
+        "Direct exact-code reproduction accepted oid=not-a-directory-object-guid.",
+        "Read-only live /api/auth/providers probe failed before application headers with upstream remote connection failure; no callback, credential read or account write occurred.",
+        "Added canonical oid/email checks and Graph/token identity binding; 17/17 focused tests, 4/4 parser checks and 4/4 exact blob matches pass."
+      ],
+      "dependency": "Authorized configured-tenant Microsoft first-link/returning-link callback and disposable PostgreSQL double-callback race, exact-head green CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 6; return task 5 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3471,6 +3532,14 @@
       "evidence_commit": "b0a46f9850badd31d15e74ecaecedf839a5ce402",
       "ledger_commit": "a7523633c9b1d2712d1fc803343d93edc7ea6d5c",
       "result": "PASS_CODE_RUNTIME_SNAPSHOT_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
+    },
+    "task_5_microsoft_object_id_email_link_hardening": {
+      "file": "docs/operations/evidence/HRB_TASK05_MICROSOFT_OBJECT_ID_EMAIL_LINK_HARDENING_20261027.json",
+      "candidate": "b10c38d823be79b9edff37070389ca1265a3e439",
+      "evidence_commit": "c14e65012e31687ce4d632f093905a682e7e47f6",
+      "ledger_commit": "73cdfb7e97749e21b36e443cbec933dfadfee840",
+      "tests": "1/1 exploit, 17/17 focused, 4/4 parser, 4/4 exact blobs",
+      "result": "PASS_CODE_MICROSOFT_OBJECT_ID_AND_GUEST_ALIAS_HARDENING_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
     }
   },
   "executionRounds": [
@@ -7154,6 +7223,65 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T02:22:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T05-R7",
+      "round": 116,
+      "scheduled_task": 5,
+      "reason": "Microsoft claims accepted any nonempty oid and the Graph fallback accepted #EXT# guest-routing aliases as linkable email identities.",
+      "hypothesis": "Canonical UUID validation, strict email normalization and Graph/token object-id equality prevent malformed or unstable Microsoft identities from entering account linking.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Invoke the exact prior claim-validation model with oid=not-a-directory-object-guid.",
+          "result": "preFixAccepted=true; malformed object id returned unchanged."
+        },
+        {
+          "layer": "independent live public path",
+          "action": "Navigate to /api/auth/providers with no credentials or callback execution.",
+          "result": "Upstream remote connection failure before headers; application/provider configuration could not be reached."
+        },
+        {
+          "layer": "isolated repair and exact-byte verification",
+          "action": "Add canonical oid/email helpers, Graph/token equality and regressions; refetch exact GitHub blobs.",
+          "result": "17/17 tests, 4/4 parser checks and 4/4 exact blobs pass."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/auth/microsoftIdentity.ts",
+          "server/auth/microsoftIdentity.test.ts",
+          "server/auth/oauth-adapters.ts",
+          "scripts/verify-microsoft-tenant-binding.test.mjs"
+        ],
+        "summary": "Fail closed on malformed Entra object ids, Graph/token identity mismatches, malformed email and #EXT# guest-routing aliases."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "b10c38d823be79b9edff37070389ca1265a3e439",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix exploit, 17/17 exact-candidate tests, 4/4 parser checks, 4/4 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK05_MICROSOFT_OBJECT_ID_EMAIL_LINK_HARDENING_20261027.json",
+        "evidence_commit": "c14e65012e31687ce4d632f093905a682e7e47f6",
+        "ledger_commit": "73cdfb7e97749e21b36e443cbec933dfadfee840",
+        "exact_head_ci": "1 startup_failure run / 0 statuses / 0 reviews",
+        "workflow_run": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40423522412",
+        "branch_comparison": "diverged; 17 commits behind canonical",
+        "authorized_callback": "NOT_RUN",
+        "postgresql_race": "NOT_RUN",
+        "production": "Six public paths including /api/auth/providers returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_microsoft_postgresql_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_MICROSOFT_OBJECT_ID_AND_GUEST_ALIAS_HARDENING_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized configured-tenant Microsoft first-link/returning-link callback and disposable PostgreSQL double-callback race, exact-head green CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 6; return task 5 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "account_writes": 0,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T03:04:00+03:00"
     }
   ],
   "task_runs": [
@@ -11880,6 +12008,65 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T02:22:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T05-R7",
+      "round": 116,
+      "scheduled_task": 5,
+      "reason": "Microsoft claims accepted any nonempty oid and the Graph fallback accepted #EXT# guest-routing aliases as linkable email identities.",
+      "hypothesis": "Canonical UUID validation, strict email normalization and Graph/token object-id equality prevent malformed or unstable Microsoft identities from entering account linking.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Invoke the exact prior claim-validation model with oid=not-a-directory-object-guid.",
+          "result": "preFixAccepted=true; malformed object id returned unchanged."
+        },
+        {
+          "layer": "independent live public path",
+          "action": "Navigate to /api/auth/providers with no credentials or callback execution.",
+          "result": "Upstream remote connection failure before headers; application/provider configuration could not be reached."
+        },
+        {
+          "layer": "isolated repair and exact-byte verification",
+          "action": "Add canonical oid/email helpers, Graph/token equality and regressions; refetch exact GitHub blobs.",
+          "result": "17/17 tests, 4/4 parser checks and 4/4 exact blobs pass."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/auth/microsoftIdentity.ts",
+          "server/auth/microsoftIdentity.test.ts",
+          "server/auth/oauth-adapters.ts",
+          "scripts/verify-microsoft-tenant-binding.test.mjs"
+        ],
+        "summary": "Fail closed on malformed Entra object ids, Graph/token identity mismatches, malformed email and #EXT# guest-routing aliases."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "b10c38d823be79b9edff37070389ca1265a3e439",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix exploit, 17/17 exact-candidate tests, 4/4 parser checks, 4/4 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK05_MICROSOFT_OBJECT_ID_EMAIL_LINK_HARDENING_20261027.json",
+        "evidence_commit": "c14e65012e31687ce4d632f093905a682e7e47f6",
+        "ledger_commit": "73cdfb7e97749e21b36e443cbec933dfadfee840",
+        "exact_head_ci": "1 startup_failure run / 0 statuses / 0 reviews",
+        "workflow_run": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40423522412",
+        "branch_comparison": "diverged; 17 commits behind canonical",
+        "authorized_callback": "NOT_RUN",
+        "postgresql_race": "NOT_RUN",
+        "production": "Six public paths including /api/auth/providers returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_microsoft_postgresql_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_MICROSOFT_OBJECT_ID_AND_GUEST_ALIAS_HARDENING_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized configured-tenant Microsoft first-link/returning-link callback and disposable PostgreSQL double-callback race, exact-head green CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 6; return task 5 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "account_writes": 0,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T03:04:00+03:00"
     }
   ],
   "workspace_lease_state": {

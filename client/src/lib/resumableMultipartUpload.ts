@@ -1,4 +1,5 @@
 import { uploadWithRetry } from "./resilientUpload";
+import { fingerprintUploadFile } from "./uploadFileFingerprint";
 
 export type ResumableUploadedPart = {
   partNumber: number;
@@ -60,14 +61,10 @@ export type ResumableMultipartUploadOptions = {
 };
 
 type UploadCheckpoint = {
-  version: 1;
+  version: 2;
   fingerprint: string;
   uploadSessionId: string;
 };
-
-function fingerprint(file: ResumableUploadFile): string {
-  return [file.name, file.type, file.size, file.lastModified].join(":");
-}
 
 function parseCheckpoint(
   raw: string | null,
@@ -77,7 +74,7 @@ function parseCheckpoint(
   try {
     const parsed = JSON.parse(raw) as UploadCheckpoint;
     if (
-      parsed.version !== 1 ||
+      parsed.version !== 2 ||
       parsed.fingerprint !== expectedFingerprint ||
       typeof parsed.uploadSessionId !== "string" ||
       parsed.uploadSessionId.length < 1
@@ -105,11 +102,12 @@ export async function uploadResumableMultipart(
   const fetchPart = options.fetchPart ?? fetch;
   const checkpointStore =
     options.checkpointStore ?? window.localStorage;
-  const fileFingerprint = fingerprint(options.file);
-  const checkpoint = parseCheckpoint(
-    checkpointStore.getItem(options.checkpointKey),
-    fileFingerprint,
-  );
+  const fileFingerprint = await fingerprintUploadFile(options.file);
+  const rawCheckpoint = checkpointStore.getItem(options.checkpointKey);
+  const checkpoint = parseCheckpoint(rawCheckpoint, fileFingerprint);
+  if (rawCheckpoint && !checkpoint) {
+    checkpointStore.removeItem(options.checkpointKey);
+  }
 
   let state: ResumableUploadState;
   if (checkpoint) {
@@ -135,7 +133,7 @@ export async function uploadResumableMultipart(
   }
 
   const saved: UploadCheckpoint = {
-    version: 1,
+    version: 2,
     fingerprint: fileFingerprint,
     uploadSessionId: state.uploadSessionId,
   };

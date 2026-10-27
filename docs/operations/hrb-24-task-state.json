@@ -1,21 +1,28 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261027-T13-R8",
-  "idempotency_key": "hrb-24-task-20261027-t13-r8-verification-timestamp-truth",
-  "generated_at": "2026-10-27T14:09:00+03:00",
+  "task_id": "HRB-24-TASK-20261027-T14-R8",
+  "idempotency_key": "hrb-24-task-20261027-t14-r8-playback-retention-capability-bound",
+  "generated_at": "2026-10-27T17:04:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 122,
-  "selected_task": 13,
-  "selected_local_hour": 14,
-  "objective": "Prevent invalid or future device probe timestamps from being presented as verified.",
-  "start_head": "d2afb46a96d64a708de623ab328649ec3cba76d7",
+  "round": 123,
+  "selected_task": 14,
+  "selected_local_hour": 17,
+  "objective": "Ensure recording playback capabilities cannot outlive the retained archive row.",
+  "start_head": "fccf6a7eedaac514f1963c591727a03411d6a090",
   "live_observation": {
-    "observed_at": "2026-10-27T14:08:00+03:00",
-    "method": "curl direct GET",
+    "observed_at": "2026-10-27T17:03:00+03:00",
+    "method": "web connector then terminal command then direct browser",
+    "attempts": {
+      "web_connector": "URL inaccessible via connector",
+      "terminal_https": "not executed because automated approval review was out of credits",
+      "direct_browser": "reached all URLs"
+    },
     "endpoints": {
-      "https://hrb.it.com/monitoring/cameras": "HTTP 503 upstream remote connection failure",
-      "https://hrb.it.com/ready": "HTTP 503 upstream remote connection failure"
+      "https://hrb.it.com/monitoring/cameras": "upstream remote connection failure before headers",
+      "https://hrb.it.com/ready": "upstream remote connection failure before headers",
+      "https://hrb.it.com/robots.txt": "upstream remote connection failure before headers",
+      "https://hrb.it.com/sitemap.xml": "upstream remote connection failure before headers"
     },
     "production_changed": false
   },
@@ -114,7 +121,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
+    "pr_76_head_at_gate": "deca80295b5445de1067c959cd0938015051befe",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -683,7 +690,11 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK13_VERIFICATION_TIMESTAMP_TRUTH_20261027.json"
-    }
+    },
+    "task_14_playback_candidate": "deca80295b5445de1067c959cd0938015051befe",
+    "task_14_playback_exact_head_runs": 0,
+    "task_14_playback_exact_head_statuses": 0,
+    "task_14_playback_reviews": 0
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
@@ -733,12 +744,11 @@
       23,
       24
     ],
-    "next_task": 14,
-    "next_task_title": "البث والتسجيل",
-    "next_expected_local_hour": 20,
-    "oldest_pending_task": 14,
+    "next_task": 15,
+    "next_task_title": "الحساسات والأحداث",
+    "next_expected_local_hour": 22,
+    "oldest_pending_task": 15,
     "pending_tasks": [
-      14,
       15,
       16,
       17,
@@ -758,10 +768,11 @@
       10,
       11,
       12,
-      13
+      13,
+      14
     ],
-    "pending_reason": "Task 13 now rejects invalid/future verification timestamps at the domain and mounted SQL/UI boundaries. Tests pass, but PostgreSQL/physical device, typecheck/CI/review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 14 and return task 13 at the acceptance tail.",
-    "current_candidate": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
+    "pending_reason": "Task 14 now bounds each playback capability by remaining retention and the storage maximum. Tests pass, but PostgreSQL/MinIO/physical/typecheck/CI/review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 15 and return task 14 at the acceptance tail.",
+    "current_candidate": "deca80295b5445de1067c959cd0938015051befe",
     "displaced_rounds": [
       {
         "round": 4,
@@ -960,12 +971,6 @@
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
       {
-        "task": 14,
-        "status": "BLOCKED_POSTGRESQL_MINIO_SCHEDULED_PURGE_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Stale DELETING recovery and exact-token ownership pass 21 focused tests and seven exact-blob checks, but no PostgreSQL/MinIO crash receipt, scheduled purge execution, physical device, exact-head CI/status or independent review exists.",
-        "resume_condition": "Run exact-head PostgreSQL/MinIO crash-after-delete and concurrent-claim acceptance, scheduled purge recovery, one authorized physical recording, independent review and task-24 controlled release gates."
-      },
-      {
         "task": 22,
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "Opaque credentials and encoded identities are now redacted before route logging/aggregation and overflow stays within 50 series; exact candidate behavior passes 12/12 with 2/2 blobs, but no Canonical CI/status/review, HRB705 collector/retention/dashboard receipt or recovered public upstream exists.",
@@ -1084,6 +1089,12 @@
         "status": "BLOCKED_EXACT_HEAD_TYPECHECK_CI_REVIEW_POSTGRESQL_PHYSICAL_DEVICE_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "Invalid and materially future probe timestamps now fail closed in domain and mounted SQL/UI boundaries. 5/5 domain, 8/8 mounted source, 3/3 parse and 7/7 exact blobs pass; runtime gates remain absent.",
         "resume_condition": "Run exact-head TypeScript/build/Canonical CI and disposable PostgreSQL future-timestamp fixtures, obtain independent review, verify one authorized physical device, reconcile canonical, restore upstream and pass task-24 controlled release."
+      },
+      {
+        "task": 14,
+        "status": "BLOCKED_POSTGRESQL_MINIO_PHYSICAL_TYPECHECK_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "A near-expiry archive can no longer receive a fixed five-minute playback capability. Pre-fix exploit failed as expected; 27/27 focused/existing tests, workflow YAML and 5/5 exact blobs pass. Runtime and release gates remain absent.",
+        "resume_condition": "Run exact-head Canonical CI/typecheck/build, disposable PostgreSQL and MinIO playback-expiry acceptance, one authorized physical recording, independent review, canonical reconciliation, upstream recovery and task-24 guarded release."
       }
     ],
     "counts": {
@@ -1098,7 +1109,7 @@
       "completed": 1,
       "in_progress": 0,
       "blocked_acceptance": 21,
-      "evidence": "completed_tasks length=1; pending_tasks length=21; task 5 moved to queue tail; lock released after state update"
+      "evidence": "completed_tasks length=1; pending_tasks length=21; task 14 moved to queue tail; lock release follows state update"
     }
   },
   "schedule": [
@@ -1219,10 +1230,10 @@
       "task_number": 14,
       "local_hour": 21,
       "title": "البث والتسجيل",
-      "state": "PASS_CODE_ARCHIVE_CURRENT_TENANT_ADMIN_AUTHORITY_POSTGRESQL_MINIO_TYPECHECK_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
-      "finding": "Recording archive writes now require both the global admin role and a current active elevated tenant membership revalidated under lock inside each mutation transaction; PostgreSQL, MinIO, typecheck, CI, review, physical and deployment acceptance remain open.",
-      "evidence": "docs/operations/evidence/HRB_TASK14_TENANT_ADMIN_ARCHIVE_AUTHORITY_20261025.json"
+      "state": "PASS_CODE_PLAYBACK_CAPABILITY_RETENTION_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "deca80295b5445de1067c959cd0938015051befe",
+      "finding": "A near-expiry archive can no longer receive a fixed five-minute playback capability; TTL is bounded by remaining retention with a signing margin and storage rejects TTL expansion.",
+      "evidence": "docs/operations/evidence/HRB_TASK14_PLAYBACK_RETENTION_CAPABILITY_BOUND_20261027.json"
     },
     {
       "task_number": 15,
@@ -1490,6 +1501,14 @@
       "candidate": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
       "evidence": "docs/operations/evidence/HRB_TASK13_VERIFICATION_TIMESTAMP_TRUTH_20261027.json",
       "recorded_at": "2026-10-27T14:09:00+03:00"
+    },
+    {
+      "task": 14,
+      "action": "recording_playback_retention_capability_bound",
+      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_MINIO_PHYSICAL_CI_AND_REVIEW",
+      "candidate": "deca80295b5445de1067c959cd0938015051befe",
+      "evidence": "docs/operations/evidence/HRB_TASK14_PLAYBACK_RETENTION_CAPABILITY_BOUND_20261027.json",
+      "recorded_at": "2026-10-27T17:04:00+03:00"
     }
   ],
   "test_results": {
@@ -1936,11 +1955,23 @@
       "typescript_parse": "3/3 PASS after two parser-path corrections",
       "exact_blobs": "7/7 PASS",
       "postgresql": "NOT_RUN_NO_DATABASE_URL_RUNTIME"
+    },
+    "task_14_playback_retention_capability": {
+      "pre_fix_exploit": "EXPECTED_FAIL 0/1: 300-second capability exceeded 12-second remaining retention",
+      "focused_tests": "27/27 PASS",
+      "helper_execution": "PASS",
+      "workflow_yaml": "PASS",
+      "exact_blobs": "5/5 MATCH",
+      "exact_candidate": {
+        "runs": 0,
+        "statuses": 0,
+        "reviews": 0
+      }
     }
   },
-  "status": "PASS_CODE_DEVICE_VERIFICATION_TIMESTAMP_TRUTH_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 14; return task 13 at the acceptance tail after PostgreSQL/physical/typecheck/CI/review/canonical/upstream gates.",
-  "current_head": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
+  "status": "PASS_CODE_PLAYBACK_CAPABILITY_RETENTION_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 15; return task 14 at the acceptance tail after PostgreSQL/MinIO/physical/typecheck/CI/review/canonical/upstream gates.",
+  "current_head": "deca80295b5445de1067c959cd0938015051befe",
   "round_history": [
     {
       "round": 2,
@@ -3639,6 +3670,23 @@
       ],
       "dependency": "Exact-head TypeScript/build/Canonical CI, disposable PostgreSQL future-timestamp fixtures, independent review, canonical reconciliation, authorized physical device probe, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 14; return task 13 at the acceptance tail."
+    },
+    {
+      "round": 123,
+      "task": 14,
+      "scheduled_task": 14,
+      "started_from": "fccf6a7eedaac514f1963c591727a03411d6a090",
+      "code_candidate": "deca80295b5445de1067c959cd0938015051befe",
+      "evidence_commit": "be808fe17c5b15ffebe54e546aae38f3d3c37226",
+      "status": "PASS_CODE_PLAYBACK_CAPABILITY_RETENTION_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK14_PLAYBACK_RETENTION_CAPABILITY_BOUND_20261027.json",
+      "attempts": [
+        "Pre-fix 300-second capability exceeded 12-second remaining retention.",
+        "Retention lease, signing margin, storage TTL bound and CI wiring implemented; 27/27 PASS.",
+        "5/5 exact blobs matched; three live paths attempted and direct browser confirmed upstream failure."
+      ],
+      "dependency": "Exact-head Canonical CI/typecheck/build, disposable PostgreSQL and MinIO playback-expiry receipt, independent review, canonical reconciliation, authorized physical recording, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 15; return task 14 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3820,6 +3868,14 @@
       "ledger_commit": "a979826ca69e5751d2d047bc2dbd3cdf7adb8ebc",
       "tests": "2/2 exploit; 5/5 domain; 8/8 mounted; 3/3 parse; 7/7 exact blobs",
       "result": "PASS_CODE_DEVICE_VERIFICATION_TIMESTAMP_TRUTH_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
+    },
+    "task_14_playback_retention_capability": {
+      "file": "docs/operations/evidence/HRB_TASK14_PLAYBACK_RETENTION_CAPABILITY_BOUND_20261027.json",
+      "candidate": "deca80295b5445de1067c959cd0938015051befe",
+      "evidence_commit": "be808fe17c5b15ffebe54e546aae38f3d3c37226",
+      "ledger_commit": "708dfe89b0fbc7f9fe66d241591b27b571b7d9a9",
+      "tests": "1/1 expected pre-fix failure; 27/27 post-fix; YAML/helper PASS; 5/5 exact blobs",
+      "result": "PASS_CODE_PLAYBACK_CAPABILITY_RETENTION_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
     }
   },
   "executionRounds": [
@@ -7902,6 +7958,64 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T14:09:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T14-R8",
+      "round": 123,
+      "scheduled_task": 14,
+      "reason": "Fixed five-minute download capabilities could outlive a near-expiry recording row.",
+      "hypothesis": "A pure retention lease and storage maximum bind the signed capability to the retained row.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Derive fixed storage TTL and challenge a 12-second remaining-retention case.",
+          "result": "EXPECTED FAIL: 300 seconds exceeded 12 seconds."
+        },
+        {
+          "layer": "isolated repair",
+          "action": "Add retention TTL helper, signing margin, storage validation, router binding and Canonical CI test.",
+          "result": "27/27 focused and existing archive tests PASS."
+        },
+        {
+          "layer": "exact bytes and live checks",
+          "action": "Match five Git blobs and try connector, terminal and browser production paths.",
+          "result": "5/5 blobs PASS; direct browser showed upstream failure; no deployment."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/siteRecordingPlaybackLease.ts",
+          "server/storage.ts",
+          "server/routers/siteRecordingArchive.ts",
+          "scripts/site-recording-playback-retention.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Bound each recording playback capability to remaining retention and rejected TTL expansion at storage."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "deca80295b5445de1067c959cd0938015051befe",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 expected pre-fix failure; 27/27 post-fix; YAML/helper PASS; 5/5 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK14_PLAYBACK_RETENTION_CAPABILITY_BOUND_20261027.json",
+        "evidence_commit": "be808fe17c5b15ffebe54e546aae38f3d3c37226",
+        "ledger_commit": "708dfe89b0fbc7f9fe66d241591b27b571b7d9a9",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1044 ahead and 17 behind canonical",
+        "postgresql_minio": "NOT_RUN",
+        "physical_device": "NOT_RUN",
+        "production": "cameras, ready, robots and sitemap showed upstream remote connection failure in direct browser; branch-only and not deployed",
+        "risk_recommendation": "hold_for_postgresql_minio_physical_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_PLAYBACK_CAPABILITY_RETENTION_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI/typecheck/build, disposable PostgreSQL and MinIO playback-expiry receipt, independent review, canonical reconciliation, authorized physical recording, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 15; return task 14 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T17:04:00+03:00"
     }
   ],
   "task_runs": [
@@ -13027,6 +13141,64 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T14:09:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T14-R8",
+      "round": 123,
+      "scheduled_task": 14,
+      "reason": "Fixed five-minute download capabilities could outlive a near-expiry recording row.",
+      "hypothesis": "A pure retention lease and storage maximum bind the signed capability to the retained row.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Derive fixed storage TTL and challenge a 12-second remaining-retention case.",
+          "result": "EXPECTED FAIL: 300 seconds exceeded 12 seconds."
+        },
+        {
+          "layer": "isolated repair",
+          "action": "Add retention TTL helper, signing margin, storage validation, router binding and Canonical CI test.",
+          "result": "27/27 focused and existing archive tests PASS."
+        },
+        {
+          "layer": "exact bytes and live checks",
+          "action": "Match five Git blobs and try connector, terminal and browser production paths.",
+          "result": "5/5 blobs PASS; direct browser showed upstream failure; no deployment."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/siteRecordingPlaybackLease.ts",
+          "server/storage.ts",
+          "server/routers/siteRecordingArchive.ts",
+          "scripts/site-recording-playback-retention.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Bound each recording playback capability to remaining retention and rejected TTL expansion at storage."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "deca80295b5445de1067c959cd0938015051befe",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 expected pre-fix failure; 27/27 post-fix; YAML/helper PASS; 5/5 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK14_PLAYBACK_RETENTION_CAPABILITY_BOUND_20261027.json",
+        "evidence_commit": "be808fe17c5b15ffebe54e546aae38f3d3c37226",
+        "ledger_commit": "708dfe89b0fbc7f9fe66d241591b27b571b7d9a9",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1044 ahead and 17 behind canonical",
+        "postgresql_minio": "NOT_RUN",
+        "physical_device": "NOT_RUN",
+        "production": "cameras, ready, robots and sitemap showed upstream remote connection failure in direct browser; branch-only and not deployed",
+        "risk_recommendation": "hold_for_postgresql_minio_physical_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_PLAYBACK_CAPABILITY_RETENTION_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI/typecheck/build, disposable PostgreSQL and MinIO playback-expiry receipt, independent review, canonical reconciliation, authorized physical recording, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 15; return task 14 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T17:04:00+03:00"
     }
   ],
   "workspace_lease_state": {

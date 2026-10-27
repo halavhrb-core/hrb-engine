@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-27T02:20:00+03:00",
+  "updated_at": "2026-10-27T03:03:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -5554,6 +5554,58 @@
       "next_action": "Proceed to task 5; return task 4 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T05-R7",
+      "idempotency_key": "hrb-24-task-20261027-t05-r7-microsoft-object-id-email-link-hardening",
+      "objective": "Reject malformed Microsoft Entra object identifiers and unstable guest-routing aliases before OAuth account linking.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; public HRB HTTPS",
+      "status": "PASS_CODE_MICROSOFT_OBJECT_ID_AND_GUEST_ALIAS_HARDENING_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 116,
+      "scheduled_task": 5,
+      "base_sha": "ed85d00301486df6f9fa5b287d7c4d0ef9ac7235",
+      "lock_sha": "ab3c1b88dc96ee531bec97f585ca41a9c368c1b1",
+      "candidate_sha": "b10c38d823be79b9edff37070389ca1265a3e439",
+      "evidence_commit": "c14e65012e31687ce4d632f093905a682e7e47f6",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-27T03:03:00+03:00",
+      "hypothesis": "Canonical UUID validation, strict email normalization and #EXT# rejection close malformed Microsoft identity entry paths without weakening tenant or provider ownership.",
+      "attempts": [
+        "Direct exact-code reproduction accepted oid=not-a-directory-object-guid.",
+        "Read-only live /api/auth/providers probe failed before application headers with upstream remote connection failure; no callback or credential use occurred.",
+        "Isolated repair added canonical oid/email checks and passed 17/17 focused tests, 4/4 parser checks and 4/4 exact blob matches."
+      ],
+      "completed_steps": [
+        "Required UUID-shaped Entra object identifiers and canonical lowercase form.",
+        "Rejected empty/overlong subjects and #EXT# guest-routing aliases.",
+        "Required canonical Graph profile id to equal the token-bound oid.",
+        "Added behavioral and source-contract regression coverage.",
+        "Verified exact candidate blobs and six live public paths."
+      ],
+      "blockers": [
+        "No authorized configured-tenant Microsoft first-link and returning-link callback.",
+        "No disposable PostgreSQL double-callback concurrency receipt.",
+        "Exact head has one startup-failure workflow run, zero statuses and zero independent reviews.",
+        "Work branch is 17 canonical commits behind and PR #76 is dirty/non-mergeable.",
+        "Public HRB endpoints fail upstream before headers."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK05_MICROSOFT_OBJECT_ID_EMAIL_LINK_HARDENING_20261027.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/b10c38d823be79b9edff37070389ca1265a3e439",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/40423522412",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Microsoft account linking now fails closed on malformed Entra oid values, mismatched Graph identities, malformed emails and #EXT# guest-routing aliases.",
+      "risk_recommendation": "hold_for_microsoft_postgresql_ci_review_and_canonical_reconciliation",
+      "dependency": "Authorized Microsoft callback and disposable PostgreSQL race receipt, exact-head green CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 6; return task 5 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "account_writes": 0,
       "customer_data_writes": 0,
       "financial_operations": 0,
       "outbound_messages": 0

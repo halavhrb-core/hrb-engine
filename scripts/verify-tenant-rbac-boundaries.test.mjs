@@ -79,6 +79,11 @@ test("request context never accepts tenant authority from client headers or toke
   assert.match(membership, /FROM tenant_memberships/);
   assert.match(membership, /status = 'active'/);
   assert.match(membership, /result\.rows\.length !== 1/);
+  assert.match(membership, /stripUnverifiedTenantAuthorization/);
+  assert.match(membership, /if \(!db\) return unscopedUser/);
+  assert.match(membership, /result\.rows\.length !== 1\) return unscopedUser/);
+  assert.match(membership, /if \(!tenantId\) return unscopedUser/);
+  assert.doesNotMatch(membership, /return user;/);
 });
 
 test("core operational data paths remain tenant-predicated", () => {

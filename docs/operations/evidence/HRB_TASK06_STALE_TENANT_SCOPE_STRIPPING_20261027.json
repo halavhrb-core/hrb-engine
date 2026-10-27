@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261027-T06-R7",
+  "round": 117,
+  "recorded_at": "2026-10-27T06:13:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "base_sha": "cdce6df674de93b2ebaddcc961659421b0db02b8",
+  "lock_sha": "6e85645189ddaf74986660d45ceea5debef682dc",
+  "code_candidate": "4b17bb94f16581a69808da8079f41f89e5c929cd",
+  "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "objective": "Strip legacy tenantId and tenantRole from an authenticated identity unless exactly one current active server-side membership is resolved.",
+  "finding": {
+    "legacy_scope": "attachTenantMembership returned the original users row when the database was unavailable, membership count was zero or ambiguous, or tenant_id was empty.",
+    "propagation": "The original row contains a legacy required tenantId and can therefore survive into resolveTenantId as unverified tenant authority.",
+    "risk": "A revoked, missing or ambiguous membership could retain stale tenant scope instead of failing closed."
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "layer": "direct pre-fix exploit model",
+      "hypothesis": "A users row with a historical tenantId survives a zero-membership lookup.",
+      "action": "Executed the prior return-user branch with tenantId=tenant-victim and zero active membership rows.",
+      "result": {
+        "preFixTenantScopePreserved": true,
+        "tenantId": "tenant-victim"
+      },
+      "conclusion": "Stale tenant scope reproduced."
+    },
+    {
+      "number": 2,
+      "layer": "independent runtime paths",
+      "hypothesis": "Disposable PostgreSQL or the live public application can provide an independent authorization-path challenge.",
+      "action": "Checked DATABASE_URL, psql, pg_dump, Docker and Podman; then navigated read-only to /ready, /api/auth/providers, /robots.txt and /.",
+      "result": "PostgreSQL/container inputs were absent; all four live URLs failed before application headers with upstream remote connection failure.",
+      "conclusion": "No database or live tenant acceptance can be claimed; no credentials, callbacks or writes occurred."
+    },
+    {
+      "number": 3,
+      "layer": "isolated fail-closed repair and exact-byte verification",
+      "hypothesis": "Removing tenantId/tenantRole before lookup and restoring them only from exactly one active membership closes every fallback path.",
+      "action": "Added a pure sanitizer, used its unscoped identity for database-unavailable/zero/ambiguous/empty-tenant fallbacks, added behavioral/source contracts, fixed the first ESM test import failure, and refetched exact GitHub bytes.",
+      "result": "15/15 tests PASS; 2/2 JavaScript syntax checks PASS; 3/3 TypeScript strip/parser checks PASS; 4/4 exact GitHub byte comparisons MATCH.",
+      "conclusion": "Candidate code fails closed; PostgreSQL Tenant A/B and deployment remain intentionally unclaimed."
+    }
+  ],
+  "change": {
+    "files": [
+      {
+        "path": "server/_core/tenantAuthorizationSanitizer.ts",
+        "blob": "317fa53174f946c4104e2457c14fabba63567d52"
+      },
+      {
+        "path": "server/_core/tenantAuthorizationSanitizer.test.ts",
+        "blob": "abec60ea2f626c31879c82954e12092a2ec6e939"
+      },
+      {
+        "path": "server/_core/tenantMembership.ts",
+        "blob": "1bc1cdbdfab3937a7b4298b86f13c3161a3988ab"
+      },
+      {
+        "path": "scripts/verify-tenant-rbac-boundaries.test.mjs",
+        "blob": "962d3ec50599bf6b29f1dc4064a9553d4337bdcb"
+      }
+    ],
+    "behavior": [
+      "Legacy tenantId and tenantRole are removed before membership lookup.",
+      "Database-unavailable, zero, duplicate and empty-tenant lookup outcomes return an unscoped identity.",
+      "Exactly one active current membership is the only source that can restore tenant authorization.",
+      "The original authenticated identity object is not mutated."
+    ]
+  },
+  "verification": {
+    "node_version": "v24.22.1",
+    "pre_fix_exploit": "1/1 reproduced",
+    "first_post_fix": "13/14 passed; sanitizer test failed only because direct Node ESM required an explicit .ts extension",
+    "corrected_focused_tests": {
+      "command": "node --test server/_core/tenantAuthorizationSanitizer.test.ts scripts/verify-tenant-rbac-membership-resolution.test.mjs scripts/verify-tenant-rbac-boundaries.test.mjs",
+      "passed": 15,
+      "failed": 0
+    },
+    "parser_checks": {
+      "typescript": 3,
+      "javascript": 2,
+      "failed": 0
+    },
+    "exact_blobs": {
+      "matched": 4,
+      "mismatched": 0
+    },
+    "actual_postgresql": "NOT_RUN: DATABASE_URL, psql, pg_dump, Docker and Podman absent",
+    "exact_head_gates": {
+      "workflow_runs": 0,
+      "commit_statuses": 0,
+      "independent_reviews": 0,
+      "pull_request_state": "open draft",
+      "mergeable": false
+    },
+    "branch_compare": {
+      "status": "diverged",
+      "ahead_by": 990,
+      "behind_by": 17,
+      "merge_base": "0267dd263af43f75e1b3daf3aa3513a920a30ce1"
+    }
+  },
+  "live_observation": {
+    "observed_at": "2026-10-27T06:12:00+03:00",
+    "method": "Cloud Browser direct navigation",
+    "endpoints": {
+      "https://hrb.it.com/ready": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "https://hrb.it.com/api/auth/providers": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "https://hrb.it.com/robots.txt": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "https://hrb.it.com/": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+    }
+  },
+  "status": "PASS_CODE_STALE_TENANT_SCOPE_STRIPPED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "deferred_reason": "Disposable PostgreSQL Tenant A/B, revoked/duplicate membership races, exact-head CI, independent review, canonical reconciliation, upstream recovery and controlled deployment are absent.",
+  "human_action": {
+    "location": "https://github.com/halavhrb-core/hrb-engine/pull/76/files",
+    "required": "Reconcile the 17 canonical-only commits, run exact-head Canonical CI with the disposable PostgreSQL tenant suite, then Review changes → Approve before controlled deployment."
+  },
+  "next_action": "Proceed to task 9; return task 6 at the acceptance tail.",
+  "production_changed": false,
+  "deployed": false,
+  "customer_data_writes": 0,
+  "financial_operations": 0,
+  "outbound_messages": 0
+}

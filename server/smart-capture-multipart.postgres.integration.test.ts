@@ -175,6 +175,38 @@ describeDb("SMART_CAPTURE_MULTIPART — live PostgreSQL", () => {
     expect(String((row.rows[0] as any).provider_upload_id)).not.toBe("");
   });
 
+  it("requires the opaque checkpoint id instead of implicitly resuming by mutable metadata", async () => {
+    const opened = await service.begin({
+      tenantId: tenantA,
+      userId: 105,
+      captureSessionId,
+      zoneId,
+      taskId,
+      contentType: "image/png",
+      contentLength: 2048,
+    });
+
+    await expect(
+      service.begin({
+        tenantId: tenantA,
+        userId: 105,
+        captureSessionId,
+        zoneId,
+        taskId,
+        contentType: "image/png",
+        contentLength: 2048,
+      }),
+    ).rejects.toThrow("SMART_CAPTURE_UPLOAD_ACTIVE_REQUIRES_CHECKPOINT_RESUME");
+
+    await expect(
+      service.resume({
+        tenantId: tenantA,
+        userId: 105,
+        uploadSessionId: opened.uploadSessionId,
+      }),
+    ).resolves.toMatchObject({ uploadSessionId: opened.uploadSessionId });
+  });
+
   it("resumes by listing provider parts and never reissues a completed part", async () => {
     const row = await database().execute(sql`
       SELECT upload_session_id, provider_upload_id
@@ -288,14 +320,10 @@ describeDb("SMART_CAPTURE_MULTIPART — live PostgreSQL", () => {
     `);
 
     await expect(
-      service.begin({
+      service.resume({
         tenantId: tenantA,
         userId: 104,
-        captureSessionId,
-        zoneId,
-        taskId,
-        contentType: "image/jpeg",
-        contentLength: SMART_CAPTURE_MULTIPART_PART_SIZE + 11,
+        uploadSessionId: opened.uploadSessionId,
       }),
     ).resolves.toMatchObject({ status: "COMPLETED" });
     expect(completeCalls.filter(id => id === providerUploadId)).toHaveLength(1);

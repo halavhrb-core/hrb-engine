@@ -1,23 +1,21 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261027-T12-R8",
-  "idempotency_key": "hrb-24-task-20261027-t12-r8-acceptance-suite-digest-binding",
-  "generated_at": "2026-10-27T13:00:00+03:00",
+  "task_id": "HRB-24-TASK-20261027-T13-R8",
+  "idempotency_key": "hrb-24-task-20261027-t13-r8-verification-timestamp-truth",
+  "generated_at": "2026-10-27T14:09:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 121,
-  "selected_task": 12,
-  "selected_local_hour": 13,
-  "objective": "Bind the tenant site-map acceptance receipt to exact checked-out PostgreSQL suite bytes.",
-  "start_head": "df79c34299e93cb394fc33dbbfd5aa18a50ac925",
+  "round": 122,
+  "selected_task": 13,
+  "selected_local_hour": 14,
+  "objective": "Prevent invalid or future device probe timestamps from being presented as verified.",
+  "start_head": "d2afb46a96d64a708de623ab328649ec3cba76d7",
   "live_observation": {
-    "observed_at": "2026-10-27T12:59:00+03:00",
-    "method": "curl GET, HEAD and HTTP/1.1 fallback",
+    "observed_at": "2026-10-27T14:08:00+03:00",
+    "method": "curl direct GET",
     "endpoints": {
-      "https://hrb.it.com/locations": "HTTP 503 upstream remote connection failure",
-      "https://hrb.it.com/ready": "HTTP 503 upstream remote connection failure",
-      "https://hrb.it.com/robots.txt": "HTTP 503 text/plain upstream remote connection failure",
-      "https://hrb.it.com/sitemap.xml": "initial timeout; HEAD and HTTP/1.1 GET returned HTTP 503 text/plain upstream remote connection failure"
+      "https://hrb.it.com/monitoring/cameras": "HTTP 503 upstream remote connection failure",
+      "https://hrb.it.com/ready": "HTTP 503 upstream remote connection failure"
     },
     "production_changed": false
   },
@@ -116,7 +114,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "58bcd46b5b0e6004a0ea42a57e1e9845e9e571eb",
+    "pr_76_head_at_gate": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -325,7 +323,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "58bcd46b5b0e6004a0ea42a57e1e9845e9e571eb",
+    "pr_head": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -591,7 +589,7 @@
     },
     "branch_comparison": {
       "status": "diverged",
-      "ahead_by": 1024,
+      "ahead_by": 1034,
       "behind_by": 17,
       "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
     },
@@ -677,13 +675,21 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK12_ACCEPTANCE_SUITE_DIGEST_BINDING_20261027.json"
+    },
+    "task_13_verification_timestamp_truth_exact_head_ci": {
+      "head": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK13_VERIFICATION_TIMESTAMP_TRUTH_20261027.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261027T1256+03",
-    "acquired_commit": "77f8dd2c2c078d9ce5b00a0951a497fb4e6cf847",
-    "expected_head": "df79c34299e93cb394fc33dbbfd5aa18a50ac925",
+    "owner": "codex-hourly-orchestrator-20261027T1404+03",
+    "acquired_commit": "c1dc86c566409543879746654b7e420b1a1672c6",
+    "expected_head": "d2afb46a96d64a708de623ab328649ec3cba76d7",
     "production_writes": 0,
     "account_writes": 0,
     "customer_data_writes": 0,
@@ -727,12 +733,11 @@
       23,
       24
     ],
-    "next_task": 13,
-    "next_task_title": "الأجهزة والحساسات",
-    "next_expected_local_hour": 19,
-    "oldest_pending_task": 13,
+    "next_task": 14,
+    "next_task_title": "البث والتسجيل",
+    "next_expected_local_hour": 20,
+    "oldest_pending_task": 14,
     "pending_tasks": [
-      13,
       14,
       15,
       16,
@@ -752,10 +757,11 @@
       9,
       10,
       11,
-      12
+      12,
+      13
     ],
-    "pending_reason": "Task 12 now binds its acceptance receipt to exact checked-out PostgreSQL suite bytes. Tests pass, but PostgreSQL/physical site, CI/review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 13 and return task 12 at the acceptance tail.",
-    "current_candidate": "58bcd46b5b0e6004a0ea42a57e1e9845e9e571eb",
+    "pending_reason": "Task 13 now rejects invalid/future verification timestamps at the domain and mounted SQL/UI boundaries. Tests pass, but PostgreSQL/physical device, typecheck/CI/review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 14 and return task 13 at the acceptance tail.",
+    "current_candidate": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
     "displaced_rounds": [
       {
         "round": 4,
@@ -984,12 +990,6 @@
         "resume_condition": "Run exact-head Canonical CI to produce and retain the schema-v3 PostgreSQL backup/restore artifact, obtain independent review, reconcile the 17 canonical-only commits, recover the public upstream, then pass task-24 guarded release gates."
       },
       {
-        "task": 13,
-        "status": "BLOCKED_EXACT_HEAD_TYPECHECK_CI_REVIEW_POSTGRESQL_PHYSICAL_DEVICE_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
-        "reason": "Historical device-zone names can no longer be presented as current placement. Exact GitHub bytes pass 7/7 source/UI contracts, JavaScript syntax, YAML and 4/4 blob checks; PostgreSQL, TypeScript compiler, physical device, exact-head CI/status/review, upstream and deployment evidence remain absent.",
-        "resume_condition": "Run exact-head Canonical CI including TypeScript/build and the disposable PostgreSQL historical/current placement fixture, obtain independent review, capture one authorized physical device placement comparison, restore the upstream and pass task-24 controlled release gates."
-      },
-      {
         "task": 15,
         "status": "BLOCKED_POSTGRESQL_NATS_CONTAINER_RETENTION_PHYSICAL_DEVICE_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Inactive tenant or site can no longer admit sensor events in application code or the database trigger. 22 tests pass, 4 PostgreSQL tests skip, 0 fail, and 6/6 exact blobs match; PostgreSQL/NATS/container/retention/physical/CI/review/upstream/deployment evidence remains absent.",
@@ -1078,6 +1078,12 @@
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_PHYSICAL_SITE_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "The site-map receipt now requires the exact checked-out PostgreSQL suite digest. 7/7 tests, syntax, exact CLI verification and byte-drift rejection pass; runtime gates remain absent.",
         "resume_condition": "Run exact-head Canonical CI with disposable PostgreSQL and the bound receipt, compare an authorized physical site/device map, obtain independent review, reconcile canonical, restore upstream and pass task-24 controlled release."
+      },
+      {
+        "task": 13,
+        "status": "BLOCKED_EXACT_HEAD_TYPECHECK_CI_REVIEW_POSTGRESQL_PHYSICAL_DEVICE_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
+        "reason": "Invalid and materially future probe timestamps now fail closed in domain and mounted SQL/UI boundaries. 5/5 domain, 8/8 mounted source, 3/3 parse and 7/7 exact blobs pass; runtime gates remain absent.",
+        "resume_condition": "Run exact-head TypeScript/build/Canonical CI and disposable PostgreSQL future-timestamp fixtures, obtain independent review, verify one authorized physical device, reconcile canonical, restore upstream and pass task-24 controlled release."
       }
     ],
     "counts": {
@@ -1204,10 +1210,10 @@
       "task_number": 13,
       "local_hour": 20,
       "title": "جرد وربط الأجهزة",
-      "state": "PASS_CODE_STALE_ZONE_BINDING_TRUTH_POSTGRESQL_TYPECHECK_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "48cd75c25e6884e2e228cb3200ed872093077b45",
-      "finding": "Historical device-zone bindings are no longer presented as current placement; zoneId remains for audit while zoneName is suppressed and CURRENT/STALE/UNMAPPED is explicit.",
-      "evidence": "docs/operations/evidence/HRB_TASK13_STALE_ZONE_BINDING_TRUTH_20261025.json"
+      "state": "PASS_CODE_DEVICE_VERIFICATION_TIMESTAMP_TRUTH_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
+      "finding": "Invalid or materially future probe timestamps can no longer appear as verified protocol/capability evidence.",
+      "evidence": "docs/operations/evidence/HRB_TASK13_VERIFICATION_TIMESTAMP_TRUTH_20261027.json"
     },
     {
       "task_number": 14,
@@ -1476,6 +1482,14 @@
       "candidate": "58bcd46b5b0e6004a0ea42a57e1e9845e9e571eb",
       "evidence": "docs/operations/evidence/HRB_TASK12_ACCEPTANCE_SUITE_DIGEST_BINDING_20261027.json",
       "recorded_at": "2026-10-27T13:00:00+03:00"
+    },
+    {
+      "task": 13,
+      "action": "device_verification_timestamp_truth",
+      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_PHYSICAL_TYPECHECK_CI_AND_REVIEW",
+      "candidate": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
+      "evidence": "docs/operations/evidence/HRB_TASK13_VERIFICATION_TIMESTAMP_TRUTH_20261027.json",
+      "recorded_at": "2026-10-27T14:09:00+03:00"
     }
   ],
   "test_results": {
@@ -1914,11 +1928,19 @@
       "syntax": "PASS",
       "exact_blobs": "3/3 PASS",
       "postgresql": "NOT_RUN_NO_DATABASE_URL_RUNTIME"
+    },
+    "task_13_verification_timestamp_truth": {
+      "pre_fix": "2/2 invalid/future timestamps accepted",
+      "domain_tests": "5/5 PASS",
+      "mounted_source_tests": "8/8 PASS",
+      "typescript_parse": "3/3 PASS after two parser-path corrections",
+      "exact_blobs": "7/7 PASS",
+      "postgresql": "NOT_RUN_NO_DATABASE_URL_RUNTIME"
     }
   },
-  "status": "PASS_CODE_SITE_MAP_RECEIPT_SUITE_DIGEST_BOUND_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 13; return task 12 at the acceptance tail after PostgreSQL/physical/CI/review/canonical/upstream gates.",
-  "current_head": "58bcd46b5b0e6004a0ea42a57e1e9845e9e571eb",
+  "status": "PASS_CODE_DEVICE_VERIFICATION_TIMESTAMP_TRUTH_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 14; return task 13 at the acceptance tail after PostgreSQL/physical/typecheck/CI/review/canonical/upstream gates.",
+  "current_head": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
   "round_history": [
     {
       "round": 2,
@@ -3600,6 +3622,23 @@
       ],
       "dependency": "Exact-head Canonical CI with disposable PostgreSQL and bound receipt, independent review, canonical reconciliation, authorized physical site/device comparison, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 13; return task 12 at the acceptance tail."
+    },
+    {
+      "round": 122,
+      "task": 13,
+      "scheduled_task": 13,
+      "started_from": "d2afb46a96d64a708de623ab328649ec3cba76d7",
+      "code_candidate": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
+      "evidence_commit": "6282bc98aea627946d011c89961f6ea860082942",
+      "status": "PASS_CODE_DEVICE_VERIFICATION_TIMESTAMP_TRUTH_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK13_VERIFICATION_TIMESTAMP_TRUTH_20261027.json",
+      "attempts": [
+        "Both falsely verified.",
+        "Raw VERIFIED/timestamp/PROBED values reached the operator UI.",
+        "5/5 domain, 8/8 mounted, 3/3 parse and 7/7 blobs PASS."
+      ],
+      "dependency": "Exact-head TypeScript/build/Canonical CI, disposable PostgreSQL future-timestamp fixtures, independent review, canonical reconciliation, authorized physical device probe, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 14; return task 13 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3773,6 +3812,14 @@
       "ledger_commit": "2b83bed15d1f4a418cb6a1c5d7e096d8aadb65e8",
       "tests": "1/1 exploit; 7/7 focused; exact CLI PASS; drift EXPECTED_FAIL; syntax PASS; 3/3 exact blobs",
       "result": "PASS_CODE_SITE_MAP_RECEIPT_SUITE_DIGEST_BOUND_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
+    },
+    "task_13_verification_timestamp_truth": {
+      "file": "docs/operations/evidence/HRB_TASK13_VERIFICATION_TIMESTAMP_TRUTH_20261027.json",
+      "candidate": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
+      "evidence_commit": "6282bc98aea627946d011c89961f6ea860082942",
+      "ledger_commit": "a979826ca69e5751d2d047bc2dbd3cdf7adb8ebc",
+      "tests": "2/2 exploit; 5/5 domain; 8/8 mounted; 3/3 parse; 7/7 exact blobs",
+      "result": "PASS_CODE_DEVICE_VERIFICATION_TIMESTAMP_TRUTH_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
     }
   },
   "executionRounds": [
@@ -7797,6 +7844,64 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T13:00:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T13-R8",
+      "round": 122,
+      "scheduled_task": 13,
+      "reason": "Any truthy verification timestamp and raw mounted database status could appear as verified.",
+      "hypothesis": "Timestamp parsing plus a bounded-future rule at domain and mounted projection boundaries prevents false verification.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Replay prior Boolean(timestamp) with invalid and year-9999 values.",
+          "result": "Both falsely verified."
+        },
+        {
+          "layer": "mounted boundary inspection",
+          "action": "Inspect exact listDevices SQL and Cameras UI.",
+          "result": "Raw VERIFIED/timestamp/PROBED values reached the operator UI."
+        },
+        {
+          "layer": "isolated repair",
+          "action": "Harden domain and SQL projections, add capabilitiesVerified and truthful labels, test exact GitHub bytes.",
+          "result": "5/5 domain, 8/8 mounted, 3/3 parse and 7/7 blobs PASS."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/deviceInventoryModel.ts",
+          "shared/deviceInventoryModel.test.ts",
+          "server/routers/siteOperations.ts",
+          "client/src/pages/monitoring/Cameras.tsx",
+          "scripts/verify-device-current-zone-registration.test.mjs"
+        ],
+        "summary": "Reject invalid/future device verification timestamps and present capability verification truthfully."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "2/2 exploit; 5/5 domain; 8/8 mounted; 3/3 parse; 7/7 blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK13_VERIFICATION_TIMESTAMP_TRUTH_20261027.json",
+        "evidence_commit": "6282bc98aea627946d011c89961f6ea860082942",
+        "ledger_commit": "a979826ca69e5751d2d047bc2dbd3cdf7adb8ebc",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1034 ahead and 17 behind canonical",
+        "postgresql": "NOT_RUN",
+        "physical_device": "NOT_RUN",
+        "production": "cameras and ready returned HTTP 503 upstream failure; branch-only and not deployed",
+        "risk_recommendation": "hold_for_postgresql_physical_typecheck_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_DEVICE_VERIFICATION_TIMESTAMP_TRUTH_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head TypeScript/build/Canonical CI, disposable PostgreSQL future-timestamp fixtures, independent review, canonical reconciliation, authorized physical device probe, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 14; return task 13 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T14:09:00+03:00"
     }
   ],
   "task_runs": [
@@ -12864,6 +12969,64 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T13:00:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T13-R8",
+      "round": 122,
+      "scheduled_task": 13,
+      "reason": "Any truthy verification timestamp and raw mounted database status could appear as verified.",
+      "hypothesis": "Timestamp parsing plus a bounded-future rule at domain and mounted projection boundaries prevents false verification.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Replay prior Boolean(timestamp) with invalid and year-9999 values.",
+          "result": "Both falsely verified."
+        },
+        {
+          "layer": "mounted boundary inspection",
+          "action": "Inspect exact listDevices SQL and Cameras UI.",
+          "result": "Raw VERIFIED/timestamp/PROBED values reached the operator UI."
+        },
+        {
+          "layer": "isolated repair",
+          "action": "Harden domain and SQL projections, add capabilitiesVerified and truthful labels, test exact GitHub bytes.",
+          "result": "5/5 domain, 8/8 mounted, 3/3 parse and 7/7 blobs PASS."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/deviceInventoryModel.ts",
+          "shared/deviceInventoryModel.test.ts",
+          "server/routers/siteOperations.ts",
+          "client/src/pages/monitoring/Cameras.tsx",
+          "scripts/verify-device-current-zone-registration.test.mjs"
+        ],
+        "summary": "Reject invalid/future device verification timestamps and present capability verification truthfully."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "2/2 exploit; 5/5 domain; 8/8 mounted; 3/3 parse; 7/7 blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK13_VERIFICATION_TIMESTAMP_TRUTH_20261027.json",
+        "evidence_commit": "6282bc98aea627946d011c89961f6ea860082942",
+        "ledger_commit": "a979826ca69e5751d2d047bc2dbd3cdf7adb8ebc",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1034 ahead and 17 behind canonical",
+        "postgresql": "NOT_RUN",
+        "physical_device": "NOT_RUN",
+        "production": "cameras and ready returned HTTP 503 upstream failure; branch-only and not deployed",
+        "risk_recommendation": "hold_for_postgresql_physical_typecheck_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_DEVICE_VERIFICATION_TIMESTAMP_TRUTH_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head TypeScript/build/Canonical CI, disposable PostgreSQL future-timestamp fixtures, independent review, canonical reconciliation, authorized physical device probe, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 14; return task 13 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T14:09:00+03:00"
     }
   ],
   "workspace_lease_state": {

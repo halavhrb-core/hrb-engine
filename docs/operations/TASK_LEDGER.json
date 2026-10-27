@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-27T06:15:00+03:00",
+  "updated_at": "2026-10-27T07:18:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -5655,6 +5655,55 @@
       "next_action": "Proceed to task 9; return task 6 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T09-R8",
+      "idempotency_key": "hrb-24-task-20261027-t09-r8-qr-scrub-same-origin",
+      "objective": "Keep QR bearer scrubbing on the HRB origin for double-slash and backslash-normalized paths.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node; public HRB HTTPS",
+      "status": "PASS_CODE_QR_SCRUB_SAME_ORIGIN_BOUNDARY_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 118,
+      "scheduled_task": 9,
+      "base_sha": "90306f63e00d647b43279d9ff44e701432dfff90",
+      "lock_sha": "0cf04216ee829c76a61c837e0bc42509f4f9a1fa",
+      "candidate_sha": "a6003ca519d3b68745e272ec976ca752f4ee740e",
+      "evidence_commit": "633da7858470c22261226599343691d71efb92e3",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-27T07:18:00+03:00",
+      "hypothesis": "Collapsing leading pathname slashes before History API replacement prevents a local scrub path from becoming a scheme-relative cross-origin target.",
+      "attempts": [
+        "Reproduced cleanPath=//evil.example from the exact prior helper; URL resolution selected https://evil.example and the new test failed 5/6.",
+        "Read-only /smart-capture, /ready and /robots.txt probes failed before application headers with upstream remote connection failure.",
+        "Normalized the pathname, passed 6/6 focused tests, parser/syntax checks and matched 2/2 exact GitHub bytes."
+      ],
+      "completed_steps": [
+        "Collapse multiple leading pathname slashes to one same-origin root slash.",
+        "Keep fragment/query bearer extraction and early scrubbing intact.",
+        "Assert the replacement target resolves to https://hrb.it.com.",
+        "Verify exact uploaded helper and regression bytes."
+      ],
+      "blockers": [
+        "No authorized physical-device QR redemption, replay and revocation receipt.",
+        "Candidate has zero Actions runs, zero statuses and PR #76 has zero independent reviews.",
+        "Work branch remains 17 canonical commits behind and PR #76 is draft/non-mergeable.",
+        "Public Smart Capture, readiness and crawl paths fail upstream before application headers."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK09_QR_SCRUB_SAME_ORIGIN_20261027.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/a6003ca519d3b68745e272ec976ca752f4ee740e",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "QR bearer scrubbing can no longer emit a scheme-relative cross-origin History API target; physical QR and production acceptance remain blocked.",
+      "risk_recommendation": "hold_for_ci_review_physical_qr_and_canonical_reconciliation",
+      "dependency": "Exact-head TypeScript/build CI, independent review, canonical reconciliation, authorized physical QR redemption/replay/revocation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 10; return task 9 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "bearer_tokens_sent": 0,
       "customer_data_writes": 0,
       "financial_operations": 0,
       "outbound_messages": 0

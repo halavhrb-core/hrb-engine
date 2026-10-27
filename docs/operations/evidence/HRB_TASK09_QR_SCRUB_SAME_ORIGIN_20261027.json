@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261027-T09-R8",
+  "round": 118,
+  "recorded_at": "2026-10-27T07:16:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "base_sha": "90306f63e00d647b43279d9ff44e701432dfff90",
+  "lock_sha": "0cf04216ee829c76a61c837e0bc42509f4f9a1fa",
+  "code_candidate": "a6003ca519d3b68745e272ec976ca752f4ee740e",
+  "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "objective": "Ensure QR bearer scrubbing always produces a same-origin History API target, including double-slash and backslash-normalized paths.",
+  "finding": {
+    "path_confusion": "A same-origin URL whose pathname began with two slashes produced cleanPath=//evil.example.",
+    "resolution": "Resolving that cleanPath against https://hrb.it.com produced https://evil.example/, a scheme-relative cross-origin target.",
+    "risk": "history.replaceState cannot apply a cross-origin URL, so address-bar bearer scrubbing can fail before QR redemption on the crafted path."
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "layer": "direct pre-fix exploit against exact prior helper",
+      "hypothesis": "A double-slash pathname is returned unchanged and becomes a network-path reference.",
+      "action": "Added a regression using https://hrb.it.com//evil.example#invite=<synthetic-token> and resolved cleanPath against the HRB origin.",
+      "result": "Pre-fix suite 5/6: actual cleanPath=//evil.example and the resolved origin was https://evil.example.",
+      "conclusion": "Same-origin scrub-target invariant was violated."
+    },
+    {
+      "number": 2,
+      "layer": "independent live public path",
+      "hypothesis": "The deployed Smart Capture route can provide browser-level validation.",
+      "action": "Navigated read-only to /smart-capture, /ready and /robots.txt without a bearer token or sign-in.",
+      "result": "All three returned upstream connect error or disconnect/reset before headers; no application HTML or deployed helper executed.",
+      "conclusion": "Live QR, readiness and crawl acceptance remain blocked; no account, customer or provider action occurred."
+    },
+    {
+      "number": 3,
+      "layer": "isolated repair and exact-byte verification",
+      "hypothesis": "Collapsing every leading pathname slash to one preserves the local path while preventing scheme-relative resolution.",
+      "action": "Normalized the scrub pathname, added same-origin origin assertion, ran focused parser/syntax tests, uploaded both files and refetched exact GitHub bytes.",
+      "result": "6/6 focused tests PASS; 1/1 TypeScript strip/parser PASS; 1/1 JavaScript syntax PASS; 2/2 exact GitHub byte comparisons MATCH.",
+      "conclusion": "Candidate cleanPath stays on https://hrb.it.com for the reproduced path; physical QR and production remain unclaimed."
+    }
+  ],
+  "change": {
+    "files": [
+      {
+        "path": "client/src/lib/smartCaptureInviteUrl.ts",
+        "blob": "74ed7007d2b33a05dda519e9be6247c2934076c2"
+      },
+      {
+        "path": "scripts/verify-smart-capture-invite-url.test.mjs",
+        "blob": "cf84fc1120c5a88b1c0e934df33fa6720026b75d"
+      }
+    ],
+    "behavior": [
+      "Collapse multiple leading pathname slashes to one before constructing cleanPath.",
+      "Preserve query parameters and ordinary fragments after invite removal.",
+      "Assert that the History API replacement target resolves to the HRB origin.",
+      "Continue extracting and removing both fragment and legacy query invite tokens."
+    ]
+  },
+  "verification": {
+    "node_version": "v24.22.1",
+    "pre_fix_exploit": "5/6 PASS; new same-origin invariant FAILED as expected",
+    "corrected_focused_tests": {
+      "command": "node --test scripts/verify-smart-capture-invite-url.test.mjs",
+      "passed": 6,
+      "failed": 0
+    },
+    "parser_checks": {
+      "typescript": 1,
+      "javascript": 1,
+      "failed": 0
+    },
+    "exact_blobs": {
+      "matched": 2,
+      "mismatched": 0
+    },
+    "physical_qr": "NOT_RUN",
+    "actual_postgresql": "NOT_REQUIRED_FOR_PATH_HELPER; end-to-end redemption not run",
+    "exact_head_gates": {
+      "workflow_runs": 0,
+      "commit_statuses": 0,
+      "independent_reviews": 0,
+      "pull_request_state": "open draft",
+      "mergeable": false
+    },
+    "branch_compare": {
+      "status": "diverged",
+      "ahead_by": 997,
+      "behind_by": 17,
+      "merge_base": "0267dd263af43f75e1b3daf3aa3513a920a30ce1"
+    }
+  },
+  "live_observation": {
+    "observed_at": "2026-10-27T07:12:00+03:00",
+    "method": "Cloud Browser direct navigation",
+    "endpoints": {
+      "https://hrb.it.com/smart-capture": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "https://hrb.it.com/ready": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "https://hrb.it.com/robots.txt": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+    }
+  },
+  "status": "PASS_CODE_QR_SCRUB_SAME_ORIGIN_BOUNDARY_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "deferred_reason": "Physical-device QR redemption/replay/revocation, exact-head CI, independent review, canonical reconciliation, upstream recovery and controlled deployment are absent.",
+  "human_action": {
+    "location": "https://github.com/halavhrb-core/hrb-engine/pull/76/files",
+    "required": "Reconcile the 17 canonical-only commits, run exact-head Canonical CI including TypeScript/build, approve PR #76, then capture one authorized physical QR redemption/replay/revocation receipt before controlled deployment."
+  },
+  "next_action": "Proceed to task 10; return task 9 at the acceptance tail.",
+  "production_changed": false,
+  "deployed": false,
+  "bearer_tokens_sent": 0,
+  "customer_data_writes": 0,
+  "financial_operations": 0,
+  "outbound_messages": 0
+}

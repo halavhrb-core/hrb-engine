@@ -1,23 +1,22 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261027-T06-R7",
-  "idempotency_key": "hrb-24-task-20261027-t06-r7-stale-tenant-scope-stripping",
-  "generated_at": "2026-10-27T06:18:00+03:00",
+  "task_id": "HRB-24-TASK-20261027-T09-R8",
+  "idempotency_key": "hrb-24-task-20261027-t09-r8-qr-scrub-same-origin",
+  "generated_at": "2026-10-27T07:20:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 117,
-  "selected_task": 6,
-  "selected_local_hour": 6,
-  "objective": "Strip legacy tenantId and tenantRole unless exactly one current active server-side membership is resolved.",
-  "start_head": "cdce6df674de93b2ebaddcc961659421b0db02b8",
+  "round": 118,
+  "selected_task": 9,
+  "selected_local_hour": 7,
+  "objective": "Ensure QR bearer scrubbing always supplies a same-origin History API target.",
+  "start_head": "90306f63e00d647b43279d9ff44e701432dfff90",
   "live_observation": {
-    "observed_at": "2026-10-27T06:12:00+03:00",
+    "observed_at": "2026-10-27T07:12:00+03:00",
     "method": "Cloud Browser direct navigation",
     "endpoints": {
+      "https://hrb.it.com/smart-capture": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
       "https://hrb.it.com/ready": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
-      "https://hrb.it.com/api/auth/providers": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
-      "https://hrb.it.com/robots.txt": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
-      "https://hrb.it.com/": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      "https://hrb.it.com/robots.txt": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
     },
     "production_changed": false
   },
@@ -116,7 +115,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "4b17bb94f16581a69808da8079f41f89e5c929cd",
+    "pr_76_head_at_gate": "a6003ca519d3b68745e272ec976ca752f4ee740e",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -325,7 +324,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "4b17bb94f16581a69808da8079f41f89e5c929cd",
+    "pr_head": "a6003ca519d3b68745e272ec976ca752f4ee740e",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -648,13 +647,21 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK06_STALE_TENANT_SCOPE_STRIPPING_20261027.json"
+    },
+    "task_9_same_origin_scrub_exact_head_ci": {
+      "head": "a6003ca519d3b68745e272ec976ca752f4ee740e",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK09_QR_SCRUB_SAME_ORIGIN_20261027.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261027T0357+03",
-    "acquired_commit": "6e85645189ddaf74986660d45ceea5debef682dc",
-    "expected_head": "cdce6df674de93b2ebaddcc961659421b0db02b8",
+    "owner": "codex-hourly-orchestrator-20261027T0658+03",
+    "acquired_commit": "0cf04216ee829c76a61c837e0bc42509f4f9a1fa",
+    "expected_head": "90306f63e00d647b43279d9ff44e701432dfff90",
     "production_writes": 0,
     "account_writes": 0,
     "customer_data_writes": 0,
@@ -698,12 +705,11 @@
       23,
       24
     ],
-    "next_task": 9,
-    "next_task_title": "الرمز والمسح الذكي",
-    "next_expected_local_hour": 16,
-    "oldest_pending_task": 9,
+    "next_task": 10,
+    "next_task_title": "رفع الوسائط",
+    "next_expected_local_hour": 17,
+    "oldest_pending_task": 10,
     "pending_tasks": [
-      9,
       10,
       11,
       12,
@@ -723,10 +729,11 @@
       3,
       4,
       5,
-      6
+      6,
+      9
     ],
-    "pending_reason": "Task 6 now strips legacy tenantId/tenantRole before membership lookup and restores authority only from exactly one active current row. Focused and exact-byte checks pass, but PostgreSQL Tenant A/B, exact-head CI/review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 9 and return task 6 at the acceptance tail.",
-    "current_candidate": "4b17bb94f16581a69808da8079f41f89e5c929cd",
+    "pending_reason": "Task 9 now collapses leading pathname slashes so early QR bearer scrubbing cannot become a scheme-relative cross-origin History API target. Exact tests pass, but physical QR, CI/review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 10 and return task 9 at the acceptance tail.",
+    "current_candidate": "a6003ca519d3b68745e272ec976ca752f4ee740e",
     "displaced_rounds": [
       {
         "round": 4,
@@ -955,12 +962,6 @@
         "resume_condition": "Run exact-head Canonical CI to produce and retain the schema-v3 PostgreSQL backup/restore artifact, obtain independent review, reconcile the 17 canonical-only commits, recover the public upstream, then pass task-24 guarded release gates."
       },
       {
-        "task": 9,
-        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_PHYSICAL_QR_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
-        "reason": "New QR bearers use fragments and both fragment and legacy query forms are scrubbed before redemption. Exact GitHub bytes pass 5/5 behavior, 12/12 source, 4/4 syntax and 6/6 blob checks; exact-head CI/build, independent review, authorized physical QR acceptance, recovered upstream and deployment remain absent.",
-        "resume_condition": "Run exact-head Canonical CI including TypeScript/build, obtain independent approval, capture an authorized signed-in physical QR redeem/replay/revocation receipt, restore the upstream and pass task-24 guarded release gates."
-      },
-      {
         "task": 10,
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_MINIO_PHYSICAL_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "A prior same-size object can no longer satisfy a later multipart session because each session owns a unique object key. Exact GitHub bytes pass 4/4 behavior, 10/10 source, 5/5 syntax, YAML and 6/6 blob checks; PostgreSQL, MinIO, physical mobile, exact-head CI/review, upstream and deployment remain absent.",
@@ -1049,6 +1050,12 @@
         "status": "BLOCKED_POSTGRESQL_TENANT_AB_REVOKED_DUPLICATE_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Legacy tenant scope is stripped before lookup and every unresolved fallback is unscoped; 15/15 focused tests, parser/syntax checks and 4/4 exact bytes pass. PostgreSQL Tenant A/B, revoked/duplicate races, exact-head CI/review, canonical reconciliation, upstream and deployment remain absent.",
         "resume_condition": "Run exact candidate against disposable PostgreSQL for Tenant A/B, revoked, duplicate and concurrent membership cases; obtain green exact-head CI and independent approval; reconcile canonical, restore upstream, then pass task-24 guarded release."
+      },
+      {
+        "task": 9,
+        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_PHYSICAL_QR_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
+        "reason": "QR scrub paths are now same-origin even for double-slash/backslash-normalized paths; 6/6 focused tests, parser/syntax checks and 2/2 exact bytes pass. Exact-head CI/review, authorized physical QR acceptance, canonical reconciliation, upstream and deployment remain absent.",
+        "resume_condition": "Run exact-head Canonical CI including TypeScript/build, obtain independent approval, capture authorized physical QR redemption/replay/revocation, reconcile canonical, restore upstream, then pass task-24 guarded release."
       }
     ],
     "counts": {
@@ -1139,10 +1146,10 @@
       "task_number": 9,
       "local_hour": 16,
       "title": "الرمز والمسح الذكي",
-      "state": "PASS_CODE_QR_BEARER_FRAGMENT_AND_EARLY_SCRUB_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "6324c57b179501c53d0ff54003ce18c52e81a035",
-      "evidence": "docs/operations/evidence/HRB_TASK09_QR_BEARER_URL_HYGIENE_20261025.json",
-      "finding": "New QR invite links keep bearer tokens in the fragment; fragment and legacy query tokens are scrubbed before redemption. CI/build, review, physical QR, upstream and deployment acceptance remain open."
+      "state": "PASS_CODE_QR_SCRUB_SAME_ORIGIN_BOUNDARY_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "a6003ca519d3b68745e272ec976ca752f4ee740e",
+      "evidence": "docs/operations/evidence/HRB_TASK09_QR_SCRUB_SAME_ORIGIN_20261027.json",
+      "finding": "QR bearer scrubbing now collapses leading pathname slashes so History API replacement cannot resolve to another origin; CI/review, physical QR, canonical reconciliation, upstream and deployment acceptance remain open."
     },
     {
       "task_number": 10,
@@ -1825,11 +1832,23 @@
       "statuses": 0,
       "reviews": 0,
       "artifact": "docs/operations/evidence/HRB_TASK06_STALE_TENANT_SCOPE_STRIPPING_20261027.json"
+    },
+    "task_9_qr_scrub_same_origin": {
+      "pre_fix_reproduction": "5/6 PASS: cleanPath=//evil.example resolved to https://evil.example",
+      "corrected_focused_tests": "6/6 PASS",
+      "typescript_parse": "1/1 PASS",
+      "javascript_syntax": "1/1 PASS",
+      "exact_blobs": "2/2 MATCH",
+      "physical_qr": "NOT_RUN",
+      "workflow_runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "artifact": "docs/operations/evidence/HRB_TASK09_QR_SCRUB_SAME_ORIGIN_20261027.json"
     }
   },
-  "status": "PASS_CODE_STALE_TENANT_SCOPE_STRIPPED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 9; return task 6 at the acceptance tail after PostgreSQL/CI/review/canonical/upstream gates.",
-  "current_head": "4b17bb94f16581a69808da8079f41f89e5c929cd",
+  "status": "PASS_CODE_QR_SCRUB_SAME_ORIGIN_BOUNDARY_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 10; return task 9 at the acceptance tail after CI/review/physical/canonical/upstream gates.",
+  "current_head": "a6003ca519d3b68745e272ec976ca752f4ee740e",
   "round_history": [
     {
       "round": 2,
@@ -3443,6 +3462,23 @@
       ],
       "dependency": "Disposable PostgreSQL Tenant A/B and revoked/duplicate membership acceptance, exact-head green CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 9; return task 6 at the acceptance tail."
+    },
+    {
+      "round": 118,
+      "task": 9,
+      "scheduled_task": 9,
+      "started_from": "90306f63e00d647b43279d9ff44e701432dfff90",
+      "code_candidate": "a6003ca519d3b68745e272ec976ca752f4ee740e",
+      "evidence_commit": "633da7858470c22261226599343691d71efb92e3",
+      "status": "PASS_CODE_QR_SCRUB_SAME_ORIGIN_BOUNDARY_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK09_QR_SCRUB_SAME_ORIGIN_20261027.json",
+      "attempts": [
+        "Exact prior helper emitted cleanPath=//evil.example; resolving it against the HRB origin selected https://evil.example and the new regression failed 5/6.",
+        "Read-only /smart-capture, /ready and /robots.txt probes failed before application headers with upstream remote connection failure.",
+        "Normalized leading pathname slashes, passed 6/6 focused tests, TypeScript/JavaScript checks and 2/2 exact GitHub byte matches."
+      ],
+      "dependency": "Exact-head TypeScript/build CI, independent review, canonical reconciliation, authorized physical QR redemption/replay/revocation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 10; return task 9 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3584,6 +3620,14 @@
       "ledger_commit": "fc14d5e3e0816521561d32765a19a1c1d8df1e8e",
       "tests": "1/1 exploit, 15/15 focused, 3/3 TypeScript parser, 2/2 JavaScript syntax, 4/4 exact bytes",
       "result": "PASS_CODE_STALE_TENANT_SCOPE_STRIPPED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
+    },
+    "task_9_qr_scrub_same_origin": {
+      "file": "docs/operations/evidence/HRB_TASK09_QR_SCRUB_SAME_ORIGIN_20261027.json",
+      "candidate": "a6003ca519d3b68745e272ec976ca752f4ee740e",
+      "evidence_commit": "633da7858470c22261226599343691d71efb92e3",
+      "ledger_commit": "b4cbd155334b0c3d5663105d193483218b3de224",
+      "tests": "5/6 pre-fix, 6/6 post-fix, 1/1 TS parser, 1/1 JS syntax, 2/2 exact bytes",
+      "result": "PASS_CODE_QR_SCRUB_SAME_ORIGIN_BOUNDARY_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED"
     }
   },
   "executionRounds": [
@@ -7383,6 +7427,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T06:18:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T09-R8",
+      "round": 118,
+      "scheduled_task": 9,
+      "reason": "The scrub helper returned a double-slash pathname unchanged, allowing the History API target to resolve as a scheme-relative external origin.",
+      "hypothesis": "Collapsing all leading slashes to one keeps bearer cleanup on the HRB origin.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Extract a synthetic invite from https://hrb.it.com//evil.example#invite=... and resolve cleanPath.",
+          "result": "cleanPath=//evil.example; resolved origin=https://evil.example; regression failed."
+        },
+        {
+          "layer": "independent live public path",
+          "action": "Navigate to /smart-capture, /ready and /robots.txt without token or authentication.",
+          "result": "Upstream remote connection failure before application headers."
+        },
+        {
+          "layer": "isolated repair and exact-byte verification",
+          "action": "Normalize pathname, assert origin, upload and refetch both files.",
+          "result": "6/6 tests, parser/syntax and 2/2 exact byte checks pass."
+        }
+      ],
+      "change": {
+        "files": [
+          "client/src/lib/smartCaptureInviteUrl.ts",
+          "scripts/verify-smart-capture-invite-url.test.mjs"
+        ],
+        "summary": "Prevent QR bearer scrub targets from becoming scheme-relative cross-origin URLs."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "a6003ca519d3b68745e272ec976ca752f4ee740e",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "5/6 pre-fix; 6/6 post-fix; parser/syntax; 2/2 exact bytes",
+        "evidence_file": "docs/operations/evidence/HRB_TASK09_QR_SCRUB_SAME_ORIGIN_20261027.json",
+        "evidence_commit": "633da7858470c22261226599343691d71efb92e3",
+        "ledger_commit": "b4cbd155334b0c3d5663105d193483218b3de224",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 997 ahead and 17 behind canonical",
+        "physical_qr": "NOT_RUN",
+        "production": "Three public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_ci_review_physical_qr_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_QR_SCRUB_SAME_ORIGIN_BOUNDARY_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head TypeScript/build CI, independent review, canonical reconciliation, authorized physical QR redemption/replay/revocation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 10; return task 9 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "bearer_tokens_sent": 0,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T07:20:00+03:00"
     }
   ],
   "task_runs": [
@@ -12225,6 +12324,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T06:18:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T09-R8",
+      "round": 118,
+      "scheduled_task": 9,
+      "reason": "The scrub helper returned a double-slash pathname unchanged, allowing the History API target to resolve as a scheme-relative external origin.",
+      "hypothesis": "Collapsing all leading slashes to one keeps bearer cleanup on the HRB origin.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Extract a synthetic invite from https://hrb.it.com//evil.example#invite=... and resolve cleanPath.",
+          "result": "cleanPath=//evil.example; resolved origin=https://evil.example; regression failed."
+        },
+        {
+          "layer": "independent live public path",
+          "action": "Navigate to /smart-capture, /ready and /robots.txt without token or authentication.",
+          "result": "Upstream remote connection failure before application headers."
+        },
+        {
+          "layer": "isolated repair and exact-byte verification",
+          "action": "Normalize pathname, assert origin, upload and refetch both files.",
+          "result": "6/6 tests, parser/syntax and 2/2 exact byte checks pass."
+        }
+      ],
+      "change": {
+        "files": [
+          "client/src/lib/smartCaptureInviteUrl.ts",
+          "scripts/verify-smart-capture-invite-url.test.mjs"
+        ],
+        "summary": "Prevent QR bearer scrub targets from becoming scheme-relative cross-origin URLs."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "a6003ca519d3b68745e272ec976ca752f4ee740e",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "5/6 pre-fix; 6/6 post-fix; parser/syntax; 2/2 exact bytes",
+        "evidence_file": "docs/operations/evidence/HRB_TASK09_QR_SCRUB_SAME_ORIGIN_20261027.json",
+        "evidence_commit": "633da7858470c22261226599343691d71efb92e3",
+        "ledger_commit": "b4cbd155334b0c3d5663105d193483218b3de224",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 997 ahead and 17 behind canonical",
+        "physical_qr": "NOT_RUN",
+        "production": "Three public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_ci_review_physical_qr_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_QR_SCRUB_SAME_ORIGIN_BOUNDARY_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head TypeScript/build CI, independent review, canonical reconciliation, authorized physical QR redemption/replay/revocation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 10; return task 9 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "bearer_tokens_sent": 0,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T07:20:00+03:00"
     }
   ],
   "workspace_lease_state": {

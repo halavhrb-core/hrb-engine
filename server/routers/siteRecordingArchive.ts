@@ -11,6 +11,7 @@ import {
 } from "../storage";
 import { requireDb } from "./_helpers";
 import { siteRecordingDeleteLeaseCutoff } from "../siteRecordingDeletionLease";
+import { siteRecordingPlaybackTtlSeconds } from "../siteRecordingPlaybackLease";
 import { isTenantAdminRole } from "../auth/tenantAdminRole";
 
 const access = admittedEnterpriseProcedure("monitoring", "monitoring");
@@ -254,7 +255,7 @@ export const siteRecordingArchiveRouter = router({
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
       const result = await db.execute(sql`
-        SELECT r.storage_key
+        SELECT r.storage_key,r.retention_expires_at
         FROM site_live_recordings r
         JOIN site_live_links l
           ON l.tenant_id=r.tenant_id AND l.id=r.link_id
@@ -265,11 +266,16 @@ export const siteRecordingArchiveRouter = router({
           AND r.status='AVAILABLE'
           AND r.retention_expires_at>now()
       `);
-      const key = String(result.rows[0]?.storage_key ?? "");
-      if (!key) notFound();
+      const row = result.rows[0];
+      const key = String(row?.storage_key ?? "");
+      const expiresInSeconds = siteRecordingPlaybackTtlSeconds(
+        row?.retention_expires_at as Date | string | null | undefined,
+        new Date(),
+      );
+      if (!key || expiresInSeconds < 1) notFound();
       return {
-        playbackUrl: await createPresignedDownload(key),
-        expiresInSeconds: 300,
+        playbackUrl: await createPresignedDownload(key, expiresInSeconds),
+        expiresInSeconds,
       };
     }),
 
@@ -392,4 +398,5 @@ export const siteRecordingArchiveRouter = router({
       return { claimed: claimed.length, deleted, failed };
     }),
 });
+
 

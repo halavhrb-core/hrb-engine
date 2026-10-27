@@ -391,26 +391,13 @@ export function createSmartCaptureMultipartUploadService(
       LIMIT 1
     `);
     if (existing.rows[0]) {
-      const active = existing.rows[0] as {
-        upload_session_id: string;
-        created_by_user_id: number;
-        content_type: string;
-        declared_size_bytes: number;
-      };
-      if (
-        Number(active.created_by_user_id) === input.userId &&
-        active.content_type === input.contentType &&
-        Number(active.declared_size_bytes) === input.contentLength
-      ) {
-        return resume({
-          tenantId: input.tenantId,
-          userId: input.userId,
-          uploadSessionId: String(active.upload_session_id),
-        });
-      }
+      // A begin request carries only mutable file metadata and cannot prove
+      // possession of the prior upload session. Silently resuming here can mix
+      // already-uploaded parts from one file with a different same-size file.
+      // Only the actor-bound resume route with the opaque session id may resume.
       uploadError(
         "CONFLICT",
-        "SMART_CAPTURE_UPLOAD_ACTIVE_FOR_DIFFERENT_FILE_OR_ACTOR",
+        "SMART_CAPTURE_UPLOAD_ACTIVE_REQUIRES_CHECKPOINT_RESUME",
       );
     }
 

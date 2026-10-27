@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-27T03:03:00+03:00",
+  "updated_at": "2026-10-27T06:15:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -5606,6 +5606,55 @@
       "production_changed": false,
       "deployed": false,
       "account_writes": 0,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T06-R7",
+      "idempotency_key": "hrb-24-task-20261027-t06-r7-stale-tenant-scope-stripping",
+      "objective": "Strip legacy tenant authority unless exactly one current active server-side membership is resolved.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node; public HRB HTTPS",
+      "status": "PASS_CODE_STALE_TENANT_SCOPE_STRIPPED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 117,
+      "scheduled_task": 6,
+      "base_sha": "cdce6df674de93b2ebaddcc961659421b0db02b8",
+      "lock_sha": "6e85645189ddaf74986660d45ceea5debef682dc",
+      "candidate_sha": "4b17bb94f16581a69808da8079f41f89e5c929cd",
+      "evidence_commit": "2c9d6163e7513cd4a284460da7c9000590754a75",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-27T06:15:00+03:00",
+      "hypothesis": "Removing legacy tenantId and tenantRole before lookup ensures every unresolved, revoked or ambiguous membership path fails closed.",
+      "attempts": [
+        "Reproduced the exact fallback model preserving tenant-victim when zero active membership rows were returned.",
+        "Checked the disposable PostgreSQL path and four live public endpoints; local database tooling was absent and the public upstream failed before application headers.",
+        "Added the unverified-authorization sanitizer and fallback contracts, corrected the first ESM import failure, passed 15/15 tests and matched 4/4 exact GitHub bytes."
+      ],
+      "completed_steps": [
+        "Strip tenantId and tenantRole before current-membership lookup.",
+        "Return the unscoped identity when the database is unavailable, membership count is not exactly one, or tenant_id is empty.",
+        "Restore tenant scope only from one active server-side membership.",
+        "Preserve the authenticated identity without mutating its source object.",
+        "Added behavior and source-contract regression coverage."
+      ],
+      "blockers": [
+        "No disposable PostgreSQL Tenant A/B, revoked, duplicate or concurrent membership receipt.",
+        "Candidate has zero Actions runs, zero statuses and PR #76 has zero independent reviews.",
+        "Work branch remains 17 canonical commits behind and PR #76 is draft/non-mergeable.",
+        "Public HRB endpoints fail upstream before application headers."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK06_STALE_TENANT_SCOPE_STRIPPING_20261027.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/4b17bb94f16581a69808da8079f41f89e5c929cd",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Unverified legacy tenant fields can no longer survive a failed current-membership lookup; live database and deployment acceptance remain blocked.",
+      "risk_recommendation": "hold_for_postgresql_ci_review_and_canonical_reconciliation",
+      "dependency": "Disposable PostgreSQL Tenant A/B and revoked/duplicate membership acceptance, exact-head green CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 9; return task 6 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
       "customer_data_writes": 0,
       "financial_operations": 0,
       "outbound_messages": 0

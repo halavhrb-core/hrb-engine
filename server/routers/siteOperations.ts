@@ -343,8 +343,29 @@ export const siteOperationsRouter = router({
    )
    SELECT d.id,d.branch_id AS "siteId",d.zone_id AS "zoneId",d.name,d.device_type AS "deviceType",d.manufacturer,d.model,d.channel,
     d.supplier_name AS "supplierName",d.capabilities,d.capability_source AS "capabilitySource",
-    d.connection_method AS "connectionMethod",d.protocol_status AS "protocolStatus",
-    d.protocol_verified_at AS "protocolVerifiedAt",d.last_seen_at AS "lastSeenAt",
+    d.connection_method AS "connectionMethod",
+    CASE
+      WHEN d.protocol_status='VERIFIED'
+       AND d.protocol_verified_at IS NOT NULL
+       AND d.protocol_verified_at <= now()+interval '5 minutes'
+      THEN 'VERIFIED'
+      WHEN d.protocol_status='FAILED' THEN 'FAILED'
+      ELSE 'UNVERIFIED'
+    END AS "protocolStatus",
+    CASE
+      WHEN d.protocol_status='VERIFIED'
+       AND d.protocol_verified_at IS NOT NULL
+       AND d.protocol_verified_at <= now()+interval '5 minutes'
+      THEN d.protocol_verified_at
+      ELSE NULL
+    END AS "protocolVerifiedAt",
+    (
+      d.capability_source='PROBED'
+      AND d.protocol_status='VERIFIED'
+      AND d.protocol_verified_at IS NOT NULL
+      AND d.protocol_verified_at <= now()+interval '5 minutes'
+    ) AS "capabilitiesVerified",
+    d.last_seen_at AS "lastSeenAt",
     CASE WHEN d.last_seen_at IS NULL THEN 'UNKNOWN' WHEN d.last_seen_at < now()-interval '5 minutes' THEN 'STALE' ELSE d.verified_status END AS status,
     b.name AS "siteName",z.name_ar AS "zoneName",
     CASE
@@ -373,6 +394,7 @@ export const siteOperationsRouter = router({
         supplierName: string | null;
         capabilities: string[];
         capabilitySource: "DECLARED" | "PROBED";
+        capabilitiesVerified: boolean;
         connectionMethod: string;
         protocolStatus: "UNVERIFIED" | "VERIFIED" | "FAILED";
         protocolVerifiedAt: string | null;

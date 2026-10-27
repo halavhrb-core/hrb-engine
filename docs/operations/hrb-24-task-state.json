@@ -1,22 +1,21 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261027-T09-R8",
-  "idempotency_key": "hrb-24-task-20261027-t09-r8-qr-scrub-same-origin",
-  "generated_at": "2026-10-27T07:20:00+03:00",
+  "task_id": "HRB-24-TASK-20261027-T10-R8",
+  "idempotency_key": "hrb-24-task-20261027-t10-r8-content-bound-resume",
+  "generated_at": "2026-10-27T08:31:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 118,
-  "selected_task": 9,
-  "selected_local_hour": 7,
-  "objective": "Ensure QR bearer scrubbing always supplies a same-origin History API target.",
-  "start_head": "90306f63e00d647b43279d9ff44e701432dfff90",
+  "round": 119,
+  "selected_task": 10,
+  "selected_local_hour": 8,
+  "objective": "Prevent mixed-file multipart completion by binding checkpoints to bytes and resume to the opaque session id.",
+  "start_head": "1028eea3af782ecb88f906fd97d61569f0728869",
   "live_observation": {
-    "observed_at": "2026-10-27T07:12:00+03:00",
+    "observed_at": "2026-10-27T08:24:00+03:00",
     "method": "Cloud Browser direct navigation",
     "endpoints": {
       "https://hrb.it.com/smart-capture": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
-      "https://hrb.it.com/ready": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
-      "https://hrb.it.com/robots.txt": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      "https://hrb.it.com/ready": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
     },
     "production_changed": false
   },
@@ -115,7 +114,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "a6003ca519d3b68745e272ec976ca752f4ee740e",
+    "pr_76_head_at_gate": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -324,7 +323,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "a6003ca519d3b68745e272ec976ca752f4ee740e",
+    "pr_head": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -655,6 +654,14 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK09_QR_SCRUB_SAME_ORIGIN_20261027.json"
+    },
+    "task_10_content_bound_resume_exact_head_ci": {
+      "head": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_CONTENT_BOUND_RESUME_20261027.json"
     }
   },
   "non_overlap": {
@@ -705,12 +712,11 @@
       23,
       24
     ],
-    "next_task": 10,
-    "next_task_title": "رفع الوسائط",
+    "next_task": 11,
+    "next_task_title": "المقاسات والمساحة",
     "next_expected_local_hour": 17,
-    "oldest_pending_task": 10,
+    "oldest_pending_task": 11,
     "pending_tasks": [
-      10,
       11,
       12,
       13,
@@ -730,10 +736,11 @@
       4,
       5,
       6,
-      9
+      9,
+      10
     ],
-    "pending_reason": "Task 9 now collapses leading pathname slashes so early QR bearer scrubbing cannot become a scheme-relative cross-origin History API target. Exact tests pass, but physical QR, CI/review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 10 and return task 9 at the acceptance tail.",
-    "current_candidate": "a6003ca519d3b68745e272ec976ca752f4ee740e",
+    "pending_reason": "Task 10 now hashes file bytes for checkpoint v2 and refuses metadata-only implicit resume. Exact tests pass, but PostgreSQL/MinIO/physical mobile, CI/review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 11 and return task 10 at the acceptance tail.",
+    "current_candidate": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
     "displaced_rounds": [
       {
         "round": 4,
@@ -962,12 +969,6 @@
         "resume_condition": "Run exact-head Canonical CI to produce and retain the schema-v3 PostgreSQL backup/restore artifact, obtain independent review, reconcile the 17 canonical-only commits, recover the public upstream, then pass task-24 guarded release gates."
       },
       {
-        "task": 10,
-        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_MINIO_PHYSICAL_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
-        "reason": "A prior same-size object can no longer satisfy a later multipart session because each session owns a unique object key. Exact GitHub bytes pass 4/4 behavior, 10/10 source, 5/5 syntax, YAML and 6/6 blob checks; PostgreSQL, MinIO, physical mobile, exact-head CI/review, upstream and deployment remain absent.",
-        "resume_condition": "Run exact-head Canonical CI including TypeScript/build and PostgreSQL suite, capture an approved disposable MinIO interruption/resume/download receipt and physical-device upload, obtain independent approval, restore the upstream and pass task-24 release gates."
-      },
-      {
         "task": 11,
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_PHYSICAL_DEVICE_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "A valid sensor calibration can no longer be replayed across sessions or zones. Exact GitHub bytes pass 8/8 source, 4/4 behavior, TypeScript import, JavaScript syntax and 5/5 blob checks; PostgreSQL, physical device, CI/review, upstream and deployment evidence remain absent.",
@@ -1056,6 +1057,12 @@
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_PHYSICAL_QR_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "QR scrub paths are now same-origin even for double-slash/backslash-normalized paths; 6/6 focused tests, parser/syntax checks and 2/2 exact bytes pass. Exact-head CI/review, authorized physical QR acceptance, canonical reconciliation, upstream and deployment remain absent.",
         "resume_condition": "Run exact-head Canonical CI including TypeScript/build, obtain independent approval, capture authorized physical QR redemption/replay/revocation, reconcile canonical, restore upstream, then pass task-24 guarded release."
+      },
+      {
+        "task": 10,
+        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_MINIO_PHYSICAL_UPSTREAM_RECOVERY_CANONICAL_RECONCILIATION_AND_DEPLOYMENT",
+        "reason": "Different files with identical mutable metadata no longer share a checkpoint, and begin cannot attach to prior parts without the actor-bound opaque session id. Exact GitHub bytes pass 15/15 source, 3/3 digest behavior, 5/5 parse and 6/6 blob checks; PostgreSQL, MinIO, physical mobile, exact-head CI/review, upstream and deployment remain absent.",
+        "resume_condition": "Run exact-head Canonical CI including Vitest/build and disposable PostgreSQL, capture an approved MinIO interruption/resume/download and authorized physical mobile receipt, obtain independent review, reconcile 17 canonical commits, restore upstream and pass task-24 release gates."
       }
     ],
     "counts": {
@@ -1155,10 +1162,10 @@
       "task_number": 10,
       "local_hour": 17,
       "title": "رفع الوسائط",
-      "state": "PASS_CODE_MULTIPART_OBJECT_KEY_SESSION_ISOLATION_CI_REVIEW_POSTGRESQL_MINIO_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "111435d663719ff03f553b6d576e6f0f0c2747b8",
-      "evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_OBJECT_KEY_ISOLATION_20261025.json",
-      "finding": "Every multipart upload session now owns a unique object key, preventing stale same-size media from satisfying a later session. CI/build, PostgreSQL, MinIO, physical device, review and deployment acceptance remain open."
+      "state": "PASS_CODE_MULTIPART_CONTENT_BOUND_EXPLICIT_RESUME_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
+      "evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_CONTENT_BOUND_RESUME_20261027.json",
+      "finding": "Multipart checkpoints now include a full-file SHA-256 digest, legacy weak entries are invalidated, and begin cannot implicitly reuse prior parts without the opaque session id; runtime and release acceptance remain open."
     },
     {
       "task_number": 11,
@@ -1844,11 +1851,25 @@
       "statuses": 0,
       "reviews": 0,
       "artifact": "docs/operations/evidence/HRB_TASK09_QR_SCRUB_SAME_ORIGIN_20261027.json"
+    },
+    "task_10_content_bound_explicit_resume": {
+      "pre_fix_collision": "CONFIRMED: different bytes with equal name/type/size/lastModified shared one checkpoint fingerprint",
+      "source_contract": "15/15 PASS",
+      "fingerprint_behavior": "3/3 PASS",
+      "typescript_parse": "5/5 PASS",
+      "exact_blobs": "6/6 MATCH",
+      "postgresql": "NOT_RUN_NO_DATABASE_URL_PSQL_PG_DUMP_DOCKER_OR_PODMAN",
+      "minio": "NOT_RUN",
+      "physical_mobile": "NOT_RUN",
+      "workflow_runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "artifact": "docs/operations/evidence/HRB_TASK10_MULTIPART_CONTENT_BOUND_RESUME_20261027.json"
     }
   },
-  "status": "PASS_CODE_QR_SCRUB_SAME_ORIGIN_BOUNDARY_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 10; return task 9 at the acceptance tail after CI/review/physical/canonical/upstream gates.",
-  "current_head": "a6003ca519d3b68745e272ec976ca752f4ee740e",
+  "status": "PASS_CODE_MULTIPART_CONTENT_BOUND_EXPLICIT_RESUME_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 11; return task 10 at the acceptance tail after PostgreSQL/MinIO/physical/CI/review/canonical/upstream gates.",
+  "current_head": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
   "round_history": [
     {
       "round": 2,
@@ -3479,6 +3500,23 @@
       ],
       "dependency": "Exact-head TypeScript/build CI, independent review, canonical reconciliation, authorized physical QR redemption/replay/revocation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 10; return task 9 at the acceptance tail."
+    },
+    {
+      "round": 119,
+      "task": 10,
+      "scheduled_task": 10,
+      "started_from": "1028eea3af782ecb88f906fd97d61569f0728869",
+      "code_candidate": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
+      "evidence_commit": "d7e44093fefec12edcdc01313f369defc1df60b4",
+      "status": "PASS_CODE_MULTIPART_CONTENT_BOUND_EXPLICIT_RESUME_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_CONTENT_BOUND_RESUME_20261027.json",
+      "attempts": [
+        "Reproduced a pre-fix collision for distinct bytes with equal mutable file metadata.",
+        "Confirmed metadata-only server begin resume; live /smart-capture and /ready failed upstream before headers.",
+        "Added byte-bound checkpoint v2 and opaque-session-only resume; 15/15 source, 3/3 behavior, 5/5 parse and 6/6 exact blobs passed."
+      ],
+      "dependency": "Exact-head Vitest/build/PostgreSQL CI, approved disposable MinIO and physical mobile interruption/resume/download acceptance, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 11; return task 10 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3628,6 +3666,14 @@
       "ledger_commit": "b4cbd155334b0c3d5663105d193483218b3de224",
       "tests": "5/6 pre-fix, 6/6 post-fix, 1/1 TS parser, 1/1 JS syntax, 2/2 exact bytes",
       "result": "PASS_CODE_QR_SCRUB_SAME_ORIGIN_BOUNDARY_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED"
+    },
+    "task_10_content_bound_explicit_resume": {
+      "file": "docs/operations/evidence/HRB_TASK10_MULTIPART_CONTENT_BOUND_RESUME_20261027.json",
+      "candidate": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
+      "evidence_commit": "d7e44093fefec12edcdc01313f369defc1df60b4",
+      "ledger_commit": "892a859f3c5eedb5132f9b779df5c8634cab155d",
+      "tests": "1/1 exploit, 15/15 source, 3/3 behavior, 5/5 parse, 6/6 exact blobs",
+      "result": "PASS_CODE_MULTIPART_CONTENT_BOUND_EXPLICIT_RESUME_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
     }
   },
   "executionRounds": [
@@ -7482,6 +7528,66 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T07:20:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T10-R8",
+      "round": 119,
+      "scheduled_task": 10,
+      "reason": "Checkpoint identity used only mutable metadata and server begin silently resumed same-actor/type/size active sessions, permitting parts from different same-size files to be combined.",
+      "hypothesis": "Full-file SHA-256 checkpoint identity plus opaque-session-only resume prevents mixed-file completion while retaining explicit crash recovery.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Compare prior fingerprints for two different six-byte images with equal name/type/size/lastModified.",
+          "result": "PRE_FIX_COLLISION=PASS; fingerprints were equal."
+        },
+        {
+          "layer": "exact server and live boundary",
+          "action": "Inspect active-session begin behavior and navigate to /smart-capture and /ready.",
+          "result": "Metadata-only implicit resume confirmed; both public paths failed upstream before application headers."
+        },
+        {
+          "layer": "isolated repair and exact-byte verification",
+          "action": "Add checkpoint v2 SHA-256, invalidate weak entries, require opaque session id for resume, update recovery tests, refetch GitHub bytes.",
+          "result": "15/15 source gates, 3/3 digest behavior, 5/5 TypeScript parse and 6/6 exact blobs pass."
+        }
+      ],
+      "change": {
+        "files": [
+          "client/src/lib/uploadFileFingerprint.ts",
+          "client/src/lib/resumableMultipartUpload.ts",
+          "client/src/lib/resumableMultipartUpload.test.ts",
+          "server/smartCaptureMultipartUpload.ts",
+          "server/smart-capture-multipart.postgres.integration.test.ts",
+          "scripts/verify-resumable-multipart.test.mjs"
+        ],
+        "summary": "Bind resumable checkpoints to file bytes and forbid metadata-only implicit multipart resume."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix collision; 15/15 source; 3/3 digest behavior; 5/5 TypeScript parse; 6/6 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK10_MULTIPART_CONTENT_BOUND_RESUME_20261027.json",
+        "evidence_commit": "d7e44093fefec12edcdc01313f369defc1df60b4",
+        "ledger_commit": "892a859f3c5eedb5132f9b779df5c8634cab155d",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1010 ahead and 17 behind canonical",
+        "postgresql": "NOT_RUN",
+        "minio": "NOT_RUN",
+        "physical_mobile": "NOT_RUN",
+        "production": "/smart-capture and /ready returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_postgresql_minio_physical_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_MULTIPART_CONTENT_BOUND_EXPLICIT_RESUME_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Vitest/build/PostgreSQL CI, approved disposable MinIO and physical mobile interruption/resume/download acceptance, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 11; return task 10 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T08:31:00+03:00"
     }
   ],
   "task_runs": [
@@ -12379,6 +12485,66 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T07:20:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T10-R8",
+      "round": 119,
+      "scheduled_task": 10,
+      "reason": "Checkpoint identity used only mutable metadata and server begin silently resumed same-actor/type/size active sessions, permitting parts from different same-size files to be combined.",
+      "hypothesis": "Full-file SHA-256 checkpoint identity plus opaque-session-only resume prevents mixed-file completion while retaining explicit crash recovery.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Compare prior fingerprints for two different six-byte images with equal name/type/size/lastModified.",
+          "result": "PRE_FIX_COLLISION=PASS; fingerprints were equal."
+        },
+        {
+          "layer": "exact server and live boundary",
+          "action": "Inspect active-session begin behavior and navigate to /smart-capture and /ready.",
+          "result": "Metadata-only implicit resume confirmed; both public paths failed upstream before application headers."
+        },
+        {
+          "layer": "isolated repair and exact-byte verification",
+          "action": "Add checkpoint v2 SHA-256, invalidate weak entries, require opaque session id for resume, update recovery tests, refetch GitHub bytes.",
+          "result": "15/15 source gates, 3/3 digest behavior, 5/5 TypeScript parse and 6/6 exact blobs pass."
+        }
+      ],
+      "change": {
+        "files": [
+          "client/src/lib/uploadFileFingerprint.ts",
+          "client/src/lib/resumableMultipartUpload.ts",
+          "client/src/lib/resumableMultipartUpload.test.ts",
+          "server/smartCaptureMultipartUpload.ts",
+          "server/smart-capture-multipart.postgres.integration.test.ts",
+          "scripts/verify-resumable-multipart.test.mjs"
+        ],
+        "summary": "Bind resumable checkpoints to file bytes and forbid metadata-only implicit multipart resume."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix collision; 15/15 source; 3/3 digest behavior; 5/5 TypeScript parse; 6/6 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK10_MULTIPART_CONTENT_BOUND_RESUME_20261027.json",
+        "evidence_commit": "d7e44093fefec12edcdc01313f369defc1df60b4",
+        "ledger_commit": "892a859f3c5eedb5132f9b779df5c8634cab155d",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1010 ahead and 17 behind canonical",
+        "postgresql": "NOT_RUN",
+        "minio": "NOT_RUN",
+        "physical_mobile": "NOT_RUN",
+        "production": "/smart-capture and /ready returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_postgresql_minio_physical_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_MULTIPART_CONTENT_BOUND_EXPLICIT_RESUME_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Vitest/build/PostgreSQL CI, approved disposable MinIO and physical mobile interruption/resume/download acceptance, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 11; return task 10 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T08:31:00+03:00"
     }
   ],
   "workspace_lease_state": {

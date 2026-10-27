@@ -1,25 +1,23 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261027-T05-R7",
-  "idempotency_key": "hrb-24-task-20261027-t05-r7-microsoft-object-id-email-link-hardening",
-  "generated_at": "2026-10-27T03:04:00+03:00",
+  "task_id": "HRB-24-TASK-20261027-T06-R7",
+  "idempotency_key": "hrb-24-task-20261027-t06-r7-stale-tenant-scope-stripping",
+  "generated_at": "2026-10-27T06:18:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 116,
-  "selected_task": 5,
-  "selected_local_hour": 3,
-  "objective": "Reject malformed Microsoft Entra object identifiers and unstable guest-routing aliases before OAuth account linking.",
-  "start_head": "ed85d00301486df6f9fa5b287d7c4d0ef9ac7235",
+  "round": 117,
+  "selected_task": 6,
+  "selected_local_hour": 6,
+  "objective": "Strip legacy tenantId and tenantRole unless exactly one current active server-side membership is resolved.",
+  "start_head": "cdce6df674de93b2ebaddcc961659421b0db02b8",
   "live_observation": {
-    "observed_at": "2026-10-27T03:01:00+03:00",
+    "observed_at": "2026-10-27T06:12:00+03:00",
     "method": "Cloud Browser direct navigation",
     "endpoints": {
-      "https://hrb.it.com/api/auth/providers": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
-      "https://hrb.it.com/": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
-      "https://hrb.it.com/api/version": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
       "https://hrb.it.com/ready": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "https://hrb.it.com/api/auth/providers": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
       "https://hrb.it.com/robots.txt": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
-      "https://hrb.it.com/sitemap.xml": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      "https://hrb.it.com/": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
     },
     "production_changed": false
   },
@@ -118,8 +116,8 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "b10c38d823be79b9edff37070389ca1265a3e439",
-    "pr_76_exact_head_runs": 1,
+    "pr_76_head_at_gate": "4b17bb94f16581a69808da8079f41f89e5c929cd",
+    "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
     "pr_76_mergeable": false,
@@ -327,9 +325,9 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "b10c38d823be79b9edff37070389ca1265a3e439",
+    "pr_head": "4b17bb94f16581a69808da8079f41f89e5c929cd",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
-    "candidate_actions": 1,
+    "candidate_actions": 0,
     "candidate_statuses": 0,
     "independent_reviews": 0,
     "task_14_delete_lease_exact_head_ci": {
@@ -642,13 +640,21 @@
         "ahead_by": 980,
         "behind_by": 17
       }
+    },
+    "task_6_stale_scope_exact_head_ci": {
+      "head": "4b17bb94f16581a69808da8079f41f89e5c929cd",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK06_STALE_TENANT_SCOPE_STRIPPING_20261027.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261027T0256+03",
-    "acquired_commit": "ab3c1b88dc96ee531bec97f585ca41a9c368c1b1",
-    "expected_head": "ed85d00301486df6f9fa5b287d7c4d0ef9ac7235",
+    "owner": "codex-hourly-orchestrator-20261027T0357+03",
+    "acquired_commit": "6e85645189ddaf74986660d45ceea5debef682dc",
+    "expected_head": "cdce6df674de93b2ebaddcc961659421b0db02b8",
     "production_writes": 0,
     "account_writes": 0,
     "customer_data_writes": 0,
@@ -692,12 +698,11 @@
       23,
       24
     ],
-    "next_task": 6,
-    "next_task_title": "العزل والصلاحيات",
-    "next_expected_local_hour": 4,
-    "oldest_pending_task": 6,
+    "next_task": 9,
+    "next_task_title": "الرمز والمسح الذكي",
+    "next_expected_local_hour": 16,
+    "oldest_pending_task": 9,
     "pending_tasks": [
-      6,
       9,
       10,
       11,
@@ -717,10 +722,11 @@
       2,
       3,
       4,
-      5
+      5,
+      6
     ],
-    "pending_reason": "Task 5 now rejects malformed Entra object ids, Graph/token id mismatches, malformed email and #EXT# guest aliases. Exact code tests pass, but authorized Microsoft callback, PostgreSQL race, green exact-head CI, independent review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 6 and return task 5 to the acceptance tail.",
-    "current_candidate": "b10c38d823be79b9edff37070389ca1265a3e439",
+    "pending_reason": "Task 6 now strips legacy tenantId/tenantRole before membership lookup and restores authority only from exactly one active current row. Focused and exact-byte checks pass, but PostgreSQL Tenant A/B, exact-head CI/review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 9 and return task 6 at the acceptance tail.",
+    "current_candidate": "4b17bb94f16581a69808da8079f41f89e5c929cd",
     "displaced_rounds": [
       {
         "round": 4,
@@ -949,12 +955,6 @@
         "resume_condition": "Run exact-head Canonical CI to produce and retain the schema-v3 PostgreSQL backup/restore artifact, obtain independent review, reconcile the 17 canonical-only commits, recover the public upstream, then pass task-24 guarded release gates."
       },
       {
-        "task": 6,
-        "status": "BLOCKED_POSTGRESQL_TENANT_AB_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: direct global-admin/ordinary-membership bypass reproduction, centralized current-membership repair across Express guards and auth presentation, and independent source/behavior/parse/exact-blob challenge. PostgreSQL Tenant A/B, exact-head CI/status, independent review, recovered upstream and deployment acceptance remain absent.",
-        "resume_condition": "Run the exact candidate against disposable PostgreSQL for Tenant A/B, duplicate membership and downgrade/revocation cases; obtain exact-head green CI and independent approval; restore the upstream; then pass task-24 guarded release gates."
-      },
-      {
         "task": 9,
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_PHYSICAL_QR_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "New QR bearers use fragments and both fragment and legacy query forms are scrubbed before redemption. Exact GitHub bytes pass 5/5 behavior, 12/12 source, 4/4 syntax and 6/6 blob checks; exact-head CI/build, independent review, authorized physical QR acceptance, recovered upstream and deployment remain absent.",
@@ -1043,6 +1043,12 @@
         "status": "BLOCKED_AUTHORIZED_MICROSOFT_CALLBACK_POSTGRESQL_CONCURRENCY_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Malformed Entra object ids, Graph/token mismatches, malformed email and #EXT# aliases now fail closed; 17/17 tests, 4/4 parser checks and 4/4 exact blobs pass. The exact head has only a startup-failure run, no statuses/reviews, the branch is 17 canonical commits behind, and no authorized callback or PostgreSQL race receipt exists.",
         "resume_condition": "Reconcile canonical, run exact-head green CI and independent review, authorize a configured-tenant Microsoft first-link/returning-link callback plus disposable PostgreSQL double-callback race, recover the upstream, then pass task-24 controlled release."
+      },
+      {
+        "task": 6,
+        "status": "BLOCKED_POSTGRESQL_TENANT_AB_REVOKED_DUPLICATE_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "Legacy tenant scope is stripped before lookup and every unresolved fallback is unscoped; 15/15 focused tests, parser/syntax checks and 4/4 exact bytes pass. PostgreSQL Tenant A/B, revoked/duplicate races, exact-head CI/review, canonical reconciliation, upstream and deployment remain absent.",
+        "resume_condition": "Run exact candidate against disposable PostgreSQL for Tenant A/B, revoked, duplicate and concurrent membership cases; obtain green exact-head CI and independent approval; reconcile canonical, restore upstream, then pass task-24 guarded release."
       }
     ],
     "counts": {
@@ -1108,10 +1114,10 @@
       "task_number": 6,
       "local_hour": 13,
       "title": "العزل والصلاحيات",
-      "state": "PASS_CODE_EXPRESS_CURRENT_MEMBERSHIP_AUTHORIZATION_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "967f53d04495a38a3cc41633856f9526ec21a53e",
-      "evidence": "docs/operations/evidence/HRB_TASK06_EXPRESS_MEMBERSHIP_AUTHORIZATION_20261025.json",
-      "finding": "Express RBAC and permission presentation now require exactly one active current tenant membership and derive authority from its role; PostgreSQL Tenant A/B, CI, review, recovered upstream and deployment remain blocked."
+      "state": "PASS_CODE_STALE_TENANT_SCOPE_STRIPPED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "4b17bb94f16581a69808da8079f41f89e5c929cd",
+      "evidence": "docs/operations/evidence/HRB_TASK06_STALE_TENANT_SCOPE_STRIPPING_20261027.json",
+      "finding": "Legacy tenantId and tenantRole no longer survive an unavailable, missing, ambiguous or empty current-membership lookup; PostgreSQL Tenant A/B, CI, review, canonical reconciliation, upstream and deployment acceptance remain open."
     },
     {
       "task_number": 7,
@@ -1806,11 +1812,24 @@
       "authorized_callback": "NOT_RUN",
       "postgresql_race": "NOT_RUN",
       "artifact": "docs/operations/evidence/HRB_TASK05_MICROSOFT_OBJECT_ID_EMAIL_LINK_HARDENING_20261027.json"
+    },
+    "task_6_stale_tenant_scope_stripping": {
+      "pre_fix_reproduction": "1/1 CONFIRMED: zero membership preserved tenant-victim",
+      "first_post_fix": "13/14 PASS; direct Node ESM required explicit .ts extension",
+      "corrected_focused_tests": "15/15 PASS",
+      "typescript_parse": "3/3 PASS",
+      "javascript_syntax": "2/2 PASS",
+      "exact_blobs": "4/4 MATCH",
+      "postgresql": "NOT_RUN_NO_DATABASE_URL_PSQL_PG_DUMP_DOCKER_OR_PODMAN",
+      "workflow_runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "artifact": "docs/operations/evidence/HRB_TASK06_STALE_TENANT_SCOPE_STRIPPING_20261027.json"
     }
   },
-  "status": "PASS_CODE_MICROSOFT_OBJECT_ID_AND_GUEST_ALIAS_HARDENING_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 6; return task 5 at the acceptance tail after authorized Microsoft/PostgreSQL/CI/review/canonical/upstream gates.",
-  "current_head": "b10c38d823be79b9edff37070389ca1265a3e439",
+  "status": "PASS_CODE_STALE_TENANT_SCOPE_STRIPPED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 9; return task 6 at the acceptance tail after PostgreSQL/CI/review/canonical/upstream gates.",
+  "current_head": "4b17bb94f16581a69808da8079f41f89e5c929cd",
   "round_history": [
     {
       "round": 2,
@@ -3407,6 +3426,23 @@
       ],
       "dependency": "Authorized configured-tenant Microsoft first-link/returning-link callback and disposable PostgreSQL double-callback race, exact-head green CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 6; return task 5 at the acceptance tail."
+    },
+    {
+      "round": 117,
+      "task": 6,
+      "scheduled_task": 6,
+      "started_from": "cdce6df674de93b2ebaddcc961659421b0db02b8",
+      "code_candidate": "4b17bb94f16581a69808da8079f41f89e5c929cd",
+      "evidence_commit": "2c9d6163e7513cd4a284460da7c9000590754a75",
+      "status": "PASS_CODE_STALE_TENANT_SCOPE_STRIPPED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK06_STALE_TENANT_SCOPE_STRIPPING_20261027.json",
+      "attempts": [
+        "Direct pre-fix fallback reproduction preserved tenant-victim with zero active membership rows.",
+        "Disposable PostgreSQL tooling was absent and read-only /ready, /api/auth/providers, /robots.txt and / all failed before application headers with upstream remote connection failure.",
+        "Added fail-closed stripping before membership lookup, corrected the first ESM test import failure, passed 15/15 focused tests, 3/3 TypeScript parser checks, 2/2 JavaScript syntax and 4/4 exact byte matches."
+      ],
+      "dependency": "Disposable PostgreSQL Tenant A/B and revoked/duplicate membership acceptance, exact-head green CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 9; return task 6 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3540,6 +3576,14 @@
       "ledger_commit": "73cdfb7e97749e21b36e443cbec933dfadfee840",
       "tests": "1/1 exploit, 17/17 focused, 4/4 parser, 4/4 exact blobs",
       "result": "PASS_CODE_MICROSOFT_OBJECT_ID_AND_GUEST_ALIAS_HARDENING_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
+    },
+    "task_6_stale_tenant_scope_stripping": {
+      "file": "docs/operations/evidence/HRB_TASK06_STALE_TENANT_SCOPE_STRIPPING_20261027.json",
+      "candidate": "4b17bb94f16581a69808da8079f41f89e5c929cd",
+      "evidence_commit": "2c9d6163e7513cd4a284460da7c9000590754a75",
+      "ledger_commit": "fc14d5e3e0816521561d32765a19a1c1d8df1e8e",
+      "tests": "1/1 exploit, 15/15 focused, 3/3 TypeScript parser, 2/2 JavaScript syntax, 4/4 exact bytes",
+      "result": "PASS_CODE_STALE_TENANT_SCOPE_STRIPPED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
     }
   },
   "executionRounds": [
@@ -7282,6 +7326,63 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T03:04:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T06-R7",
+      "round": 117,
+      "scheduled_task": 6,
+      "reason": "attachTenantMembership returned the original users row on unresolved membership paths, preserving the legacy tenantId and tenantRole fields.",
+      "hypothesis": "Removing legacy tenant authority before lookup and restoring it only from exactly one active membership makes every fallback fail closed.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Run the prior zero-membership fallback with tenantId=tenant-victim.",
+          "result": "preFixTenantScopePreserved=true."
+        },
+        {
+          "layer": "independent runtime paths",
+          "action": "Check disposable PostgreSQL prerequisites and navigate to four public HRB endpoints.",
+          "result": "Database tooling absent; public upstream failed before application headers."
+        },
+        {
+          "layer": "isolated repair and exact-byte verification",
+          "action": "Add sanitizer, fail-closed fallbacks and regressions; refetch exact GitHub bytes.",
+          "result": "15/15 tests, parser/syntax checks and 4/4 exact byte matches pass."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/tenantAuthorizationSanitizer.ts",
+          "server/_core/tenantAuthorizationSanitizer.test.ts",
+          "server/_core/tenantMembership.ts",
+          "scripts/verify-tenant-rbac-boundaries.test.mjs"
+        ],
+        "summary": "Strip unverified legacy tenant scope before current-membership resolution and restore it only from one active row."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "4b17bb94f16581a69808da8079f41f89e5c929cd",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix exploit, 15/15 focused, 3/3 TypeScript parser, 2/2 JavaScript syntax, 4/4 exact bytes",
+        "evidence_file": "docs/operations/evidence/HRB_TASK06_STALE_TENANT_SCOPE_STRIPPING_20261027.json",
+        "evidence_commit": "2c9d6163e7513cd4a284460da7c9000590754a75",
+        "ledger_commit": "fc14d5e3e0816521561d32765a19a1c1d8df1e8e",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 990 ahead and 17 behind canonical",
+        "postgresql": "NOT_RUN",
+        "production": "Four public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_postgresql_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_STALE_TENANT_SCOPE_STRIPPED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Disposable PostgreSQL Tenant A/B and revoked/duplicate membership acceptance, exact-head green CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 9; return task 6 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "account_writes": 0,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T06:18:00+03:00"
     }
   ],
   "task_runs": [
@@ -12067,6 +12168,63 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T03:04:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T06-R7",
+      "round": 117,
+      "scheduled_task": 6,
+      "reason": "attachTenantMembership returned the original users row on unresolved membership paths, preserving the legacy tenantId and tenantRole fields.",
+      "hypothesis": "Removing legacy tenant authority before lookup and restoring it only from exactly one active membership makes every fallback fail closed.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Run the prior zero-membership fallback with tenantId=tenant-victim.",
+          "result": "preFixTenantScopePreserved=true."
+        },
+        {
+          "layer": "independent runtime paths",
+          "action": "Check disposable PostgreSQL prerequisites and navigate to four public HRB endpoints.",
+          "result": "Database tooling absent; public upstream failed before application headers."
+        },
+        {
+          "layer": "isolated repair and exact-byte verification",
+          "action": "Add sanitizer, fail-closed fallbacks and regressions; refetch exact GitHub bytes.",
+          "result": "15/15 tests, parser/syntax checks and 4/4 exact byte matches pass."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/tenantAuthorizationSanitizer.ts",
+          "server/_core/tenantAuthorizationSanitizer.test.ts",
+          "server/_core/tenantMembership.ts",
+          "scripts/verify-tenant-rbac-boundaries.test.mjs"
+        ],
+        "summary": "Strip unverified legacy tenant scope before current-membership resolution and restore it only from one active row."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "4b17bb94f16581a69808da8079f41f89e5c929cd",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix exploit, 15/15 focused, 3/3 TypeScript parser, 2/2 JavaScript syntax, 4/4 exact bytes",
+        "evidence_file": "docs/operations/evidence/HRB_TASK06_STALE_TENANT_SCOPE_STRIPPING_20261027.json",
+        "evidence_commit": "2c9d6163e7513cd4a284460da7c9000590754a75",
+        "ledger_commit": "fc14d5e3e0816521561d32765a19a1c1d8df1e8e",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 990 ahead and 17 behind canonical",
+        "postgresql": "NOT_RUN",
+        "production": "Four public paths returned upstream remote connection failure before headers; branch-only and not deployed",
+        "risk_recommendation": "hold_for_postgresql_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_STALE_TENANT_SCOPE_STRIPPED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Disposable PostgreSQL Tenant A/B and revoked/duplicate membership acceptance, exact-head green CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 9; return task 6 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "account_writes": 0,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T06:18:00+03:00"
     }
   ],
   "workspace_lease_state": {

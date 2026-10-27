@@ -26,8 +26,14 @@ export function extractAndScrubSmartCaptureInviteUrl(
     url.hash = cleanFragment ? `#${cleanFragment}` : "";
   }
 
+  // History URLs beginning with "//" are scheme-relative. Browsers resolve
+  // them against a different host and reject replaceState for crossing origin,
+  // which would leave the bearer token in the address. Preserve the local path
+  // while collapsing all leading slashes to one same-origin root slash.
+  const cleanPathname = url.pathname.replace(/^\/+/, "/");
+
   return {
     token,
-    cleanPath: `${url.pathname}${url.search}${url.hash}`,
+    cleanPath: `${cleanPathname}${url.search}${url.hash}`,
   };
 }

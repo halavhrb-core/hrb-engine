@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { uploadResumableMultipart } from "./resumableMultipartUpload";
+import { fingerprintUploadFile } from "./uploadFileFingerprint";
 
 class MemoryStore {
   private values = new Map<string, string>();
@@ -15,8 +16,8 @@ class MemoryStore {
   }
 }
 
-function file(size: number) {
-  const bytes = new Uint8Array(size);
+function file(size: number, fill = 0) {
+  const bytes = new Uint8Array(size).fill(fill);
   return {
     name: "capture.jpg",
     type: "image/jpeg",
@@ -80,8 +81,8 @@ describe("uploadResumableMultipart", () => {
     store.setItem(
       "k",
       JSON.stringify({
-        version: 1,
-        fingerprint: "capture.jpg:image/jpeg:6:1234",
+        version: 2,
+        fingerprint: await fingerprintUploadFile(file(6)),
         uploadSessionId: "upload-1",
       }),
     );
@@ -112,6 +113,43 @@ describe("uploadResumableMultipart", () => {
     expect(fetchPart).toHaveBeenCalledTimes(1);
   });
 
+  it("does not resume a checkpoint for different bytes with identical metadata", async () => {
+    const store = new MemoryStore();
+    store.setItem(
+      "k",
+      JSON.stringify({
+        version: 2,
+        fingerprint: await fingerprintUploadFile(file(6, 0)),
+        uploadSessionId: "upload-1",
+      }),
+    );
+    const begin = vi.fn(async () => state());
+    const resume = vi.fn(async () => state([{ partNumber: 1, size: 5 }]));
+
+    await uploadResumableMultipart({
+      file: file(6, 1),
+      checkpointKey: "k",
+      begin,
+      resume,
+      presignPart: async (_id, partNumber) => ({
+        uploadUrl: `https://storage.invalid/${partNumber}`,
+        requiredHeaders: {},
+        expectedSizeBytes: partNumber === 1 ? 5 : 1,
+      }),
+      complete: async () => ({
+        uploadSessionId: "upload-1",
+        storageKey: "tenants/t/smart-capture/s/z/task.jpg",
+        storedSizeBytes: 6,
+        status: "COMPLETED",
+      }),
+      fetchPart: vi.fn(async () => ({ ok: true, status: 200 })) as any,
+      checkpointStore: store,
+    });
+
+    expect(resume).not.toHaveBeenCalled();
+    expect(begin).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the checkpoint when a permanent part rejection occurs", async () => {
     const store = new MemoryStore();
     await expect(
@@ -138,8 +176,8 @@ describe("uploadResumableMultipart", () => {
     store.setItem(
       "k",
       JSON.stringify({
-        version: 1,
-        fingerprint: "capture.jpg:image/jpeg:6:1234",
+        version: 2,
+        fingerprint: await fingerprintUploadFile(file(6)),
         uploadSessionId: "expired",
       }),
     );
@@ -173,8 +211,8 @@ describe("uploadResumableMultipart", () => {
     store.setItem(
       "k",
       JSON.stringify({
-        version: 1,
-        fingerprint: "capture.jpg:image/jpeg:6:1234",
+        version: 2,
+        fingerprint: await fingerprintUploadFile(file(6)),
         uploadSessionId: "upload-1",
       }),
     );
@@ -201,8 +239,8 @@ describe("uploadResumableMultipart", () => {
     store.setItem(
       "k",
       JSON.stringify({
-        version: 1,
-        fingerprint: "capture.jpg:image/jpeg:6:1234",
+        version: 2,
+        fingerprint: await fingerprintUploadFile(file(6)),
         uploadSessionId: "upload-1",
       }),
     );

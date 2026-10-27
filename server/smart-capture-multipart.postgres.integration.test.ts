@@ -176,35 +176,29 @@ describeDb("SMART_CAPTURE_MULTIPART — live PostgreSQL", () => {
   });
 
   it("requires the opaque checkpoint id instead of implicitly resuming by mutable metadata", async () => {
-    const opened = await service.begin({
-      tenantId: tenantA,
-      userId: 105,
-      captureSessionId,
-      zoneId,
-      taskId,
-      contentType: "image/png",
-      contentLength: 2048,
-    });
+    const row = await database().execute(sql`
+      SELECT upload_session_id
+      FROM smart_capture_upload_sessions
+      WHERE tenant_id = ${tenantA} AND created_by_user_id = 101
+      LIMIT 1
+    `);
+    const uploadSessionId = String((row.rows[0] as any).upload_session_id);
 
     await expect(
       service.begin({
         tenantId: tenantA,
-        userId: 105,
+        userId: 101,
         captureSessionId,
         zoneId,
         taskId,
-        contentType: "image/png",
-        contentLength: 2048,
+        contentType: "image/jpeg",
+        contentLength: SMART_CAPTURE_MULTIPART_PART_SIZE + 7,
       }),
     ).rejects.toThrow("SMART_CAPTURE_UPLOAD_ACTIVE_REQUIRES_CHECKPOINT_RESUME");
 
     await expect(
-      service.resume({
-        tenantId: tenantA,
-        userId: 105,
-        uploadSessionId: opened.uploadSessionId,
-      }),
-    ).resolves.toMatchObject({ uploadSessionId: opened.uploadSessionId });
+      service.resume({ tenantId: tenantA, userId: 101, uploadSessionId }),
+    ).resolves.toMatchObject({ uploadSessionId });
   });
 
   it("resumes by listing provider parts and never reissues a completed part", async () => {

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  normalizeMicrosoftAccountEmail,
+  normalizeMicrosoftObjectId,
   normalizeMicrosoftTenantId,
   validateMicrosoftIdentityClaims,
 } from "./microsoftIdentity.ts";
@@ -14,7 +16,7 @@ const claims = {
   aud: clientId,
   nonce,
   sub: "pairwise-subject",
-  oid: "directory-object-id",
+  oid: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
 };
 
 test("requires a concrete Entra tenant UUID", () => {
@@ -26,7 +28,7 @@ test("requires a concrete Entra tenant UUID", () => {
 test("accepts claims bound to tenant, issuer, audience, nonce and object id", () => {
   assert.deepEqual(
     validateMicrosoftIdentityClaims(claims, tenantId, clientId, nonce),
-    { tenantId, subject: "pairwise-subject", objectId: "directory-object-id" },
+    { tenantId, subject: "pairwise-subject", objectId: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" },
   );
 });
 
@@ -37,6 +39,7 @@ for (const [name, replacement] of [
   ["nonce", { nonce: "other-browser" }],
   ["subject", { sub: "" }],
   ["object id", { oid: "" }],
+  ["malformed object id", { oid: "not-a-directory-object-guid" }],
 ] as const) {
   test(`rejects a mismatched ${name}`, () => {
     assert.equal(
@@ -45,3 +48,24 @@ for (const [name, replacement] of [
     );
   });
 }
+
+test("requires and canonicalizes a directory object UUID", () => {
+  assert.equal(normalizeMicrosoftObjectId("not-a-guid"), null);
+  assert.equal(
+    normalizeMicrosoftObjectId(" AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE "),
+    "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+  );
+});
+
+test("accepts a strict account email and rejects guest routing aliases", () => {
+  assert.equal(
+    normalizeMicrosoftAccountEmail(" Owner@HRB.IT.COM ", "ignored@tenant.onmicrosoft.com"),
+    "owner@hrb.it.com",
+  );
+  assert.equal(
+    normalizeMicrosoftAccountEmail(null, "owner_hrb.it.com#EXT#@tenant.onmicrosoft.com"),
+    null,
+  );
+  assert.equal(normalizeMicrosoftAccountEmail(null, "missing-domain@"), null);
+});
+

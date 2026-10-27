@@ -1,12 +1,12 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACTIVE",
-  "owner": "codex-hourly-orchestrator-20261027T0758+03",
+  "status": "RELEASED",
+  "owner": null,
   "task_id": "HRB-24-TASK-20261027-T10-R8",
-  "purpose": "Resume task 10 multipart media upload acceptance hardening",
-  "expected_head": "1028eea3af782ecb88f906fd97d61569f0728869",
+  "purpose": "Task 10 content-bound multipart checkpoint and explicit resume repair completed; runtime acceptance remains pending.",
+  "expected_head": "2adc25b5a17b5fe03221347c9db84fdc15613cb8",
   "acquired_at": "2026-10-27T07:58:00+03:00",
-  "heartbeat_at": "2026-10-27T07:58:00+03:00",
-  "expires_at": "2026-10-27T10:58:00+03:00",
-  "released_at": null
+  "heartbeat_at": "2026-10-27T08:34:00+03:00",
+  "expires_at": null,
+  "released_at": "2026-10-27T08:34:00+03:00"
 }

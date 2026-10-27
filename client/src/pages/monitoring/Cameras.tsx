@@ -388,7 +388,11 @@ export default function Cameras() {
           </p>
           <p>
             القدرات: {d.capabilities.length ? d.capabilities.join("، ") : "غير مسجلة"} · المصدر:{" "}
-            {d.capabilitySource === "PROBED" ? "فحص موصل" : "إقرار فقط"}
+            {d.capabilitiesVerified
+              ? "فحص موصل متحقق"
+              : d.capabilitySource === "PROBED"
+                ? "فحص غير موثق"
+                : "إقرار فقط"}
           </p>
           <p>
             الحالة:{" "}

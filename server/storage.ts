@@ -215,13 +215,23 @@ export async function storageGet(
 }
 
 /** Time-limited read URL for an object. */
-export async function storageGetSignedUrl(relKey: string): Promise<string> {
+export async function storageGetSignedUrl(
+  relKey: string,
+  expiresInSeconds = PRESIGNED_DOWNLOAD_TTL_SECONDS,
+): Promise<string> {
   const { client, bucket } = getStorageConfig();
   const key = normalizeKey(relKey);
+  if (
+    !Number.isInteger(expiresInSeconds) ||
+    expiresInSeconds < 1 ||
+    expiresInSeconds > PRESIGNED_DOWNLOAD_TTL_SECONDS
+  ) {
+    throw new Error("STORAGE_PRESIGNED_DOWNLOAD_TTL_INVALID");
+  }
   return getSignedUrl(
     client,
     new GetObjectCommand({ Bucket: bucket, Key: key }),
-    { expiresIn: PRESIGNED_DOWNLOAD_TTL_SECONDS },
+    { expiresIn: expiresInSeconds },
   );
 }
 
@@ -469,8 +479,11 @@ export async function abortMultipartUpload(input: {
 
 
 /** Issues a presigned GET URL for a direct download. */
-export async function createPresignedDownload(relKey: string): Promise<string> {
-  return storageGetSignedUrl(relKey);
+export async function createPresignedDownload(
+  relKey: string,
+  expiresInSeconds = PRESIGNED_DOWNLOAD_TTL_SECONDS,
+): Promise<string> {
+  return storageGetSignedUrl(relKey, expiresInSeconds);
 }
 
 /** Deletes one tenant-scoped object selected by an already-authorized caller. */
@@ -566,3 +579,4 @@ export async function verifyStoredObject(
 
   return { contentType, size };
 }
+

@@ -7,6 +7,8 @@
 import crypto from "crypto";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import {
+  normalizeMicrosoftAccountEmail,
+  normalizeMicrosoftObjectId,
   normalizeMicrosoftTenantId,
   validateMicrosoftIdentityClaims,
 } from "./microsoftIdentity";
@@ -230,8 +232,12 @@ export class MicrosoftOAuth {
 
     if (!profileRes.ok) throw new Error("Failed to get Microsoft profile");
     const profile = await profileRes.json() as { id: string; mail: string; displayName: string; userPrincipalName: string };
-    const email = (profile.mail || profile.userPrincipalName || "").trim().toLowerCase();
-    if (profile.id !== identity.objectId || !email.includes("@")) {
+    const profileObjectId = normalizeMicrosoftObjectId(profile.id);
+    const email = normalizeMicrosoftAccountEmail(
+      profile.mail,
+      profile.userPrincipalName,
+    );
+    if (profileObjectId !== identity.objectId || !email) {
       throw new Error("Microsoft identity is missing an email or provider id");
     }
 
@@ -332,4 +338,5 @@ export class AppleOAuth {
 export const googleOAuth = new GoogleOAuth();
 export const microsoftOAuth = new MicrosoftOAuth();
 export const appleOAuth = new AppleOAuth();
+
 

@@ -11,6 +11,7 @@ const storageKey = read("server/smartCaptureMultipartStorageKey.ts");
 const storageKeyTest = read("scripts/verify-smart-capture-multipart-storage-key.test.mjs");
 const router = read("server/routers/smartCaptureSpatial.ts");
 const client = read("client/src/lib/resumableMultipartUpload.ts");
+const fingerprint = read("client/src/lib/uploadFileFingerprint.ts");
 const page = read("client/src/pages/SmartCapturePage.tsx");
 const workflow = read(".github/workflows/hrb-canonical-ci.yml");
 const postgresSuite = read("server/smart-capture-multipart.postgres.integration.test.ts");
@@ -105,8 +106,30 @@ test("expired finalization is reconciled instead of blindly expired", () => {
   assert.match(postgresSuite, /expires_at = now\(\) - interval '1 second'/);
 });
 
+test("checkpoint identity includes a SHA-256 digest of the selected file bytes", () => {
+  assert.match(fingerprint, /crypto\.subtle\.digest\("SHA-256", bytes\)/);
+  assert.match(fingerprint, /file\.slice\(0, file\.size, file\.type\)\.arrayBuffer\(\)/);
+  assert.match(fingerprint, /digestHex/);
+  assert.match(client, /await fingerprintUploadFile\(options\.file\)/);
+  assert.match(client, /version: 2/);
+  assert.doesNotMatch(client, /\[file\.name, file\.type, file\.size, file\.lastModified\]\.join/);
+});
+
+test("begin cannot silently resume an upload by mutable metadata alone", () => {
+  assert.match(service, /SMART_CAPTURE_UPLOAD_ACTIVE_REQUIRES_CHECKPOINT_RESUME/);
+  assert.match(service, /Only the actor-bound resume route with the opaque session id may resume/);
+  assert.doesNotMatch(
+    service,
+    /Number\(active\.created_by_user_id\) === input\.userId[\s\S]{0,500}return resume/,
+  );
+  assert.match(
+    postgresSuite,
+    /requires the opaque checkpoint id instead of implicitly resuming by mutable metadata/,
+  );
+});
+
 test("client persists a fingerprinted checkpoint and skips completed parts", () => {
-  assert.match(client, /fingerprint/);
+  assert.match(client, /fingerprintUploadFile/);
   assert.match(client, /checkpointStore\.setItem/);
   assert.match(client, /completedParts\.has\(partNumber\)/);
   assert.match(client, /checkpointStore\.removeItem/);

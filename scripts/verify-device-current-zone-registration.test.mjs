@@ -72,3 +72,15 @@ test("Canonical CI runs the current-zone registration contract", () => {
     /node --test scripts\/verify-device-current-zone-registration\.test\.mjs/,
   );
 });
+
+test("mounted inventory fails closed for invalid or future verification timestamps", () => {
+  assert.match(
+    router,
+    /d\.protocol_verified_at <= now\(\)\+interval '5 minutes'/,
+  );
+  assert.match(router, /AS "capabilitiesVerified"/);
+  assert.match(router, /capabilitiesVerified: boolean/);
+  assert.match(ui, /d\.capabilitiesVerified/);
+  assert.match(ui, /فحص موصل متحقق/);
+  assert.match(ui, /فحص غير موثق/);
+});

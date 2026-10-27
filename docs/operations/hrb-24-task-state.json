@@ -1,21 +1,20 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261027-T10-R8",
-  "idempotency_key": "hrb-24-task-20261027-t10-r8-content-bound-resume",
-  "generated_at": "2026-10-27T08:31:00+03:00",
+  "task_id": "HRB-24-TASK-20261027-T11-R8",
+  "idempotency_key": "hrb-24-task-20261027-t11-r8-acceptance-suite-digest-binding",
+  "generated_at": "2026-10-27T12:06:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 119,
-  "selected_task": 10,
-  "selected_local_hour": 8,
-  "objective": "Prevent mixed-file multipart completion by binding checkpoints to bytes and resume to the opaque session id.",
-  "start_head": "1028eea3af782ecb88f906fd97d61569f0728869",
+  "round": 120,
+  "selected_task": 11,
+  "selected_local_hour": 12,
+  "objective": "Bind the Smart Capture measurement acceptance receipt to the exact checked-out PostgreSQL suite bytes.",
+  "start_head": "ec2ff87ce898304b3d917afcaca0f9e16af8a59d",
   "live_observation": {
-    "observed_at": "2026-10-27T08:24:00+03:00",
-    "method": "Cloud Browser direct navigation",
+    "observed_at": "2026-10-27T12:04:00+03:00",
+    "method": "Web connector direct open, curl headers, curl body",
     "endpoints": {
-      "https://hrb.it.com/smart-capture": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
-      "https://hrb.it.com/ready": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      "https://hrb.it.com/ready": "HTTP 503; upstream remote connection failure before application headers"
     },
     "production_changed": false
   },
@@ -114,7 +113,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
+    "pr_76_head_at_gate": "3b81b2b7cbc3481017cc558cbc002243aea2a975",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -323,7 +322,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
+    "pr_head": "3b81b2b7cbc3481017cc558cbc002243aea2a975",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -588,13 +587,10 @@
       "source_evidence": "docs/operations/evidence/HRB_TASK23_RUNTIME_GATE_UNIT_INTEGRITY_20261026.json"
     },
     "branch_comparison": {
-      "base": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
-      "head": "9170d571d232b222cb54ddc036ea4b28b24d8f52",
       "status": "diverged",
-      "ahead_by": 959,
+      "ahead_by": 1017,
       "behind_by": 17,
-      "merge_base": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
-      "observed_at": "2026-10-26T21:16:00+03:00"
+      "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
     },
     "task_24_canonical_head_binding_exact_head_ci": {
       "head": "b0a95f03cb9032dc8480d6910d39951deaf34187",
@@ -662,13 +658,21 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_CONTENT_BOUND_RESUME_20261027.json"
+    },
+    "task_11_suite_digest_exact_head_ci": {
+      "head": "3b81b2b7cbc3481017cc558cbc002243aea2a975",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK11_ACCEPTANCE_SUITE_DIGEST_BINDING_20261027.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261027T0658+03",
-    "acquired_commit": "0cf04216ee829c76a61c837e0bc42509f4f9a1fa",
-    "expected_head": "90306f63e00d647b43279d9ff44e701432dfff90",
+    "owner": "codex-hourly-orchestrator-20261027T1202+03",
+    "acquired_commit": "dd726f48dd2a2619ecae9499f657286ca90a44c3",
+    "expected_head": "ec2ff87ce898304b3d917afcaca0f9e16af8a59d",
     "production_writes": 0,
     "account_writes": 0,
     "customer_data_writes": 0,
@@ -676,7 +680,7 @@
     "outbound_messages": 0
   },
   "connector_state": {
-    "public_hrb_https": "Six endpoints, including /api/auth/providers, failed upstream before application headers.",
+    "public_hrb_https": "HTTP_503_UPSTREAM_REMOTE_CONNECTION_FAILURE",
     "microsoft_callback": "NOT_EXECUTED_NO_AUTHORIZED_LIVE_PATH",
     "remote_commands_executed": 0,
     "credentials_read": 0,
@@ -712,12 +716,11 @@
       23,
       24
     ],
-    "next_task": 11,
-    "next_task_title": "المقاسات والمساحة",
-    "next_expected_local_hour": 17,
-    "oldest_pending_task": 11,
+    "next_task": 12,
+    "next_task_title": "خريطة الموقع",
+    "next_expected_local_hour": 18,
+    "oldest_pending_task": 12,
     "pending_tasks": [
-      11,
       12,
       13,
       14,
@@ -737,10 +740,11 @@
       5,
       6,
       9,
-      10
+      10,
+      11
     ],
-    "pending_reason": "Task 10 now hashes file bytes for checkpoint v2 and refuses metadata-only implicit resume. Exact tests pass, but PostgreSQL/MinIO/physical mobile, CI/review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 11 and return task 10 at the acceptance tail.",
-    "current_candidate": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
+    "pending_reason": "Task 11 now binds its acceptance receipt to the exact checked-out PostgreSQL suite digest. Exact tests pass, but PostgreSQL/physical device, CI/review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 12 and return task 11 at the acceptance tail.",
+    "current_candidate": "3b81b2b7cbc3481017cc558cbc002243aea2a975",
     "displaced_rounds": [
       {
         "round": 4,
@@ -969,12 +973,6 @@
         "resume_condition": "Run exact-head Canonical CI to produce and retain the schema-v3 PostgreSQL backup/restore artifact, obtain independent review, reconcile the 17 canonical-only commits, recover the public upstream, then pass task-24 guarded release gates."
       },
       {
-        "task": 11,
-        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_PHYSICAL_DEVICE_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
-        "reason": "A valid sensor calibration can no longer be replayed across sessions or zones. Exact GitHub bytes pass 8/8 source, 4/4 behavior, TypeScript import, JavaScript syntax and 5/5 blob checks; PostgreSQL, physical device, CI/review, upstream and deployment evidence remain absent.",
-        "resume_condition": "Run exact-head Canonical CI and disposable PostgreSQL save/reopen with two sessions/zones, capture an authorized AR/LiDAR reference comparison, obtain independent approval, restore the upstream and pass task-24 controlled release gates."
-      },
-      {
         "task": 12,
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_PHYSICAL_SITE_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "The local map no longer labels missing or cross-scope AR/LiDAR calibration as measured. Exact GitHub bytes pass 9/9 source, 4/4 behavior, 4/4 TypeScript parse, JavaScript syntax and 4/4 blob checks; PostgreSQL, physical site/device, CI/review, upstream and deployment evidence remain absent.",
@@ -1063,6 +1061,12 @@
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_MINIO_PHYSICAL_UPSTREAM_RECOVERY_CANONICAL_RECONCILIATION_AND_DEPLOYMENT",
         "reason": "Different files with identical mutable metadata no longer share a checkpoint, and begin cannot attach to prior parts without the actor-bound opaque session id. Exact GitHub bytes pass 15/15 source, 3/3 digest behavior, 5/5 parse and 6/6 blob checks; PostgreSQL, MinIO, physical mobile, exact-head CI/review, upstream and deployment remain absent.",
         "resume_condition": "Run exact-head Canonical CI including Vitest/build and disposable PostgreSQL, capture an approved MinIO interruption/resume/download and authorized physical mobile receipt, obtain independent review, reconcile 17 canonical commits, restore upstream and pass task-24 release gates."
+      },
+      {
+        "task": 11,
+        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_PHYSICAL_DEVICE_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
+        "reason": "The measurement acceptance receipt now requires the exact checked-out PostgreSQL suite digest. 7/7 focused tests, syntax, CLI exact-suite verification and byte-drift rejection pass; PostgreSQL, physical device, CI/review, upstream and deployment evidence remain absent.",
+        "resume_condition": "Run exact-head Canonical CI with the disposable PostgreSQL suite and bound receipt, capture an authorized AR/LiDAR reference comparison, obtain independent approval, reconcile canonical, restore upstream and pass task-24 controlled release gates."
       }
     ],
     "counts": {
@@ -1171,10 +1175,10 @@
       "task_number": 11,
       "local_hour": 18,
       "title": "المقاسات والمساحة",
-      "state": "PASS_CODE_SENSOR_CALIBRATION_SCOPE_BINDING_CI_REVIEW_POSTGRESQL_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "c549c221b93d14da4719e22b1ebbed78047f7950",
-      "evidence": "docs/operations/evidence/HRB_TASK11_CALIBRATION_SCOPE_BINDING_20261025.json",
-      "finding": "Persisted AR/LiDAR calibration now includes canonical sessionId and zoneId and readiness rejects receipts copied to another capture scope; database/device/CI/review/deploy acceptance remains open."
+      "state": "PASS_CODE_MEASUREMENT_RECEIPT_SUITE_DIGEST_BOUND_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "3b81b2b7cbc3481017cc558cbc002243aea2a975",
+      "evidence": "docs/operations/evidence/HRB_TASK11_ACCEPTANCE_SUITE_DIGEST_BINDING_20261027.json",
+      "finding": "A stale or substituted well-formed suite digest can no longer certify the current measurement acceptance suite; runtime gates remain blocked."
     },
     {
       "task_number": 12,
@@ -1445,6 +1449,14 @@
       "candidate": "b10c38d823be79b9edff37070389ca1265a3e439",
       "evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_OBJECT_ID_EMAIL_LINK_HARDENING_20261027.json",
       "recorded_at": "2026-10-27T03:04:00+03:00"
+    },
+    {
+      "task": 11,
+      "action": "measurement_acceptance_suite_digest_binding",
+      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_PHYSICAL_CI_AND_REVIEW",
+      "candidate": "3b81b2b7cbc3481017cc558cbc002243aea2a975",
+      "evidence": "docs/operations/evidence/HRB_TASK11_ACCEPTANCE_SUITE_DIGEST_BINDING_20261027.json",
+      "recorded_at": "2026-10-27T12:06:00+03:00"
     }
   ],
   "test_results": {
@@ -1865,11 +1877,20 @@
       "statuses": 0,
       "reviews": 0,
       "artifact": "docs/operations/evidence/HRB_TASK10_MULTIPART_CONTENT_BOUND_RESUME_20261027.json"
+    },
+    "task_11_acceptance_suite_digest_binding": {
+      "pre_fix": "1/1 shape-only wrong-digest replay accepted",
+      "node_tests": "7/7 PASS",
+      "cli_exact_suite": "PASS",
+      "cli_byte_drift": "EXPECTED_FAIL",
+      "syntax": "PASS",
+      "exact_blobs": "3/3 PASS",
+      "postgresql": "NOT_RUN_NO_DATABASE_URL_RUNTIME"
     }
   },
-  "status": "PASS_CODE_MULTIPART_CONTENT_BOUND_EXPLICIT_RESUME_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 11; return task 10 at the acceptance tail after PostgreSQL/MinIO/physical/CI/review/canonical/upstream gates.",
-  "current_head": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
+  "status": "PASS_CODE_MEASUREMENT_RECEIPT_SUITE_DIGEST_BOUND_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 12; return task 11 at the acceptance tail after PostgreSQL/physical/CI/review/canonical/upstream gates.",
+  "current_head": "3b81b2b7cbc3481017cc558cbc002243aea2a975",
   "round_history": [
     {
       "round": 2,
@@ -3517,6 +3538,23 @@
       ],
       "dependency": "Exact-head Vitest/build/PostgreSQL CI, approved disposable MinIO and physical mobile interruption/resume/download acceptance, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 11; return task 10 at the acceptance tail."
+    },
+    {
+      "round": 120,
+      "task": 11,
+      "scheduled_task": 11,
+      "started_from": "ec2ff87ce898304b3d917afcaca0f9e16af8a59d",
+      "code_candidate": "3b81b2b7cbc3481017cc558cbc002243aea2a975",
+      "evidence_commit": "2d41f513a3be803136759422bbe5d94b2e8dbae0",
+      "status": "PASS_CODE_MEASUREMENT_RECEIPT_SUITE_DIGEST_BOUND_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK11_ACCEPTANCE_SUITE_DIGEST_BINDING_20261027.json",
+      "attempts": [
+        "PRE_FIX_SHAPE_ONLY_WRONG_SUITE_DIGEST=PASS.",
+        "7/7 tests and syntax PASS.",
+        "Exact suite PASS; modified suite EXPECTED_FAIL; 3/3 Git blobs match."
+      ],
+      "dependency": "Exact-head Canonical CI with disposable PostgreSQL and bound receipt, independent review, canonical reconciliation, authorized physical AR/LiDAR comparison, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 12; return task 11 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3674,6 +3712,14 @@
       "ledger_commit": "892a859f3c5eedb5132f9b779df5c8634cab155d",
       "tests": "1/1 exploit, 15/15 source, 3/3 behavior, 5/5 parse, 6/6 exact blobs",
       "result": "PASS_CODE_MULTIPART_CONTENT_BOUND_EXPLICIT_RESUME_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
+    },
+    "task_11_acceptance_suite_digest_binding": {
+      "file": "docs/operations/evidence/HRB_TASK11_ACCEPTANCE_SUITE_DIGEST_BINDING_20261027.json",
+      "candidate": "3b81b2b7cbc3481017cc558cbc002243aea2a975",
+      "evidence_commit": "2d41f513a3be803136759422bbe5d94b2e8dbae0",
+      "ledger_commit": "f27ecbcbdc0954968247b74c1ea18757357e4049",
+      "tests": "1/1 exploit; 7/7 focused; exact CLI PASS; drift EXPECTED_FAIL; syntax PASS; 3/3 exact blobs",
+      "result": "PASS_CODE_MEASUREMENT_RECEIPT_SUITE_DIGEST_BOUND_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
     }
   },
   "executionRounds": [
@@ -7588,6 +7634,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T08:31:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T11-R8",
+      "round": 120,
+      "scheduled_task": 11,
+      "reason": "The receipt validator checked only SHA-256 shape and could accept evidence from different acceptance-suite bytes.",
+      "hypothesis": "Exact checked-out suite digest comparison prevents stale or substituted measurement receipts.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix replay",
+          "action": "Evaluate the prior shape-only predicate with distinct well-formed expected and forged digests.",
+          "result": "PRE_FIX_SHAPE_ONLY_WRONG_SUITE_DIGEST=PASS."
+        },
+        {
+          "layer": "fail-closed repair",
+          "action": "Require the expected digest and compare it in write and verify paths; add negative tests.",
+          "result": "7/7 tests and syntax PASS."
+        },
+        {
+          "layer": "byte-drift CLI probe",
+          "action": "Write and verify an exact receipt, mutate suite bytes, verify again, restore exact bytes.",
+          "result": "Exact suite PASS; modified suite EXPECTED_FAIL; 3/3 Git blobs match."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-smart-capture-measurement-receipt.mjs",
+          "scripts/verify-smart-capture-measurement-receipt.test.mjs"
+        ],
+        "summary": "Bind the measurement receipt to the checked-out PostgreSQL acceptance suite SHA-256."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "3b81b2b7cbc3481017cc558cbc002243aea2a975",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix replay; 7/7 Node; exact CLI PASS; drift EXPECTED_FAIL; syntax PASS; 3/3 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK11_ACCEPTANCE_SUITE_DIGEST_BINDING_20261027.json",
+        "evidence_commit": "2d41f513a3be803136759422bbe5d94b2e8dbae0",
+        "ledger_commit": "f27ecbcbdc0954968247b74c1ea18757357e4049",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1017 ahead and 17 behind canonical",
+        "postgresql": "NOT_RUN",
+        "physical_device": "NOT_RUN",
+        "production": "/ready returned HTTP 503 from upstream remote connection failure; branch-only and not deployed",
+        "risk_recommendation": "hold_for_postgresql_physical_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_MEASUREMENT_RECEIPT_SUITE_DIGEST_BOUND_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI with disposable PostgreSQL and bound receipt, independent review, canonical reconciliation, authorized physical AR/LiDAR comparison, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 12; return task 11 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T12:06:00+03:00"
     }
   ],
   "task_runs": [
@@ -12545,6 +12646,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T08:31:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T11-R8",
+      "round": 120,
+      "scheduled_task": 11,
+      "reason": "The receipt validator checked only SHA-256 shape and could accept evidence from different acceptance-suite bytes.",
+      "hypothesis": "Exact checked-out suite digest comparison prevents stale or substituted measurement receipts.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix replay",
+          "action": "Evaluate the prior shape-only predicate with distinct well-formed expected and forged digests.",
+          "result": "PRE_FIX_SHAPE_ONLY_WRONG_SUITE_DIGEST=PASS."
+        },
+        {
+          "layer": "fail-closed repair",
+          "action": "Require the expected digest and compare it in write and verify paths; add negative tests.",
+          "result": "7/7 tests and syntax PASS."
+        },
+        {
+          "layer": "byte-drift CLI probe",
+          "action": "Write and verify an exact receipt, mutate suite bytes, verify again, restore exact bytes.",
+          "result": "Exact suite PASS; modified suite EXPECTED_FAIL; 3/3 Git blobs match."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-smart-capture-measurement-receipt.mjs",
+          "scripts/verify-smart-capture-measurement-receipt.test.mjs"
+        ],
+        "summary": "Bind the measurement receipt to the checked-out PostgreSQL acceptance suite SHA-256."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "3b81b2b7cbc3481017cc558cbc002243aea2a975",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix replay; 7/7 Node; exact CLI PASS; drift EXPECTED_FAIL; syntax PASS; 3/3 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK11_ACCEPTANCE_SUITE_DIGEST_BINDING_20261027.json",
+        "evidence_commit": "2d41f513a3be803136759422bbe5d94b2e8dbae0",
+        "ledger_commit": "f27ecbcbdc0954968247b74c1ea18757357e4049",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1017 ahead and 17 behind canonical",
+        "postgresql": "NOT_RUN",
+        "physical_device": "NOT_RUN",
+        "production": "/ready returned HTTP 503 from upstream remote connection failure; branch-only and not deployed",
+        "risk_recommendation": "hold_for_postgresql_physical_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_MEASUREMENT_RECEIPT_SUITE_DIGEST_BOUND_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI with disposable PostgreSQL and bound receipt, independent review, canonical reconciliation, authorized physical AR/LiDAR comparison, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 12; return task 11 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-27T12:06:00+03:00"
     }
   ],
   "workspace_lease_state": {

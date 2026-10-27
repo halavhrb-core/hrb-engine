@@ -41,3 +41,34 @@ test("only a timestamped probe verifies protocol and probed capabilities", () =>
     { protocolStatus: "VERIFIED", capabilitiesVerified: true },
   );
 });
+
+test("invalid or materially future probe timestamps cannot verify a device", () => {
+  const nowMs = Date.parse("2026-10-27T11:00:00Z");
+  for (const protocolVerifiedAt of ["not-a-timestamp", "2026-10-27T11:06:00Z"]) {
+    assert.deepEqual(
+      truthfulDeviceVerification(
+        {
+          protocolStatus: "VERIFIED",
+          protocolVerifiedAt,
+          capabilitySource: "PROBED",
+        },
+        nowMs,
+      ),
+      { protocolStatus: "UNVERIFIED", capabilitiesVerified: false },
+    );
+  }
+});
+
+test("bounded clock skew still permits an otherwise valid probe", () => {
+  assert.deepEqual(
+    truthfulDeviceVerification(
+      {
+        protocolStatus: "VERIFIED",
+        protocolVerifiedAt: "2026-10-27T11:04:59Z",
+        capabilitySource: "PROBED",
+      },
+      Date.parse("2026-10-27T11:00:00Z"),
+    ),
+    { protocolStatus: "VERIFIED", capabilitiesVerified: true },
+  );
+});

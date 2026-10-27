@@ -1,12 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACTIVE",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261027T1404+03",
   "task_id": "HRB-24-TASK-20261027-T13-R8",
   "purpose": "Resume task 13 device and sensor registration acceptance hardening",
   "expected_head": "d2afb46a96d64a708de623ab328649ec3cba76d7",
   "acquired_at": "2026-10-27T14:04:30+03:00",
-  "heartbeat_at": "2026-10-27T14:04:30+03:00",
-  "expires_at": "2026-10-27T17:04:30+03:00",
-  "released_at": null
+  "heartbeat_at": "2026-10-27T14:11:00+03:00",
+  "expires_at": "2026-10-27T14:11:00+03:00",
+  "released_at": "2026-10-27T14:11:00+03:00",
+  "result_head": "13512e057d60c91e52889692fd51c399cf037280",
+  "result": "Task 13 verification timestamp truth recorded; queue advanced to task 14."
 }

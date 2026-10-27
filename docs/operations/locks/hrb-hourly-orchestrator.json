@@ -1,14 +1,11 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261027T0256+03",
-  "task_id": "HRB-24-TASK-20261027-T05-R7",
-  "purpose": "Resume task 5 Microsoft OAuth identity acceptance hardening",
-  "expected_head": "ed85d00301486df6f9fa5b287d7c4d0ef9ac7235",
-  "acquired_at": "2026-10-27T02:56:00+03:00",
-  "heartbeat_at": "2026-10-27T03:05:00+03:00",
-  "expires_at": "2026-10-27T05:56:00+03:00",
-  "released_at": "2026-10-27T03:05:00+03:00",
-  "result": "PASS_CODE_MICROSOFT_OBJECT_ID_AND_GUEST_ALIAS_HARDENING_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "final_head": "7e9aadce1a2c62d7a1af185ea855a17a3e1c18bd"
+  "status": "ACQUIRED",
+  "owner": "codex-hourly-orchestrator-20261027T0357+03",
+  "task_id": "HRB-24-TASK-20261027-T06-R7",
+  "purpose": "Resume task 6 tenant/RBAC isolation acceptance hardening",
+  "expected_head": "cdce6df674de93b2ebaddcc961659421b0db02b8",
+  "acquired_at": "2026-10-27T03:57:00+03:00",
+  "heartbeat_at": "2026-10-27T03:57:00+03:00",
+  "expires_at": "2026-10-27T06:57:00+03:00"
 }

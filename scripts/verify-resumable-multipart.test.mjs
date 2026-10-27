@@ -64,7 +64,7 @@ test("server enforces tenant, actor, task, expiry and bounded image size", () =>
   assert.match(service, /SMART_CAPTURE_TASK_NOT_FOUND/);
   assert.match(service, /FOR UPDATE SKIP LOCKED/);
   assert.match(service, /cleanupExpired/);
-  assert.match(service, /SMART_CAPTURE_UPLOAD_ACTIVE_FOR_DIFFERENT_FILE_OR_ACTOR/);
+  assert.match(service, /SMART_CAPTURE_UPLOAD_ACTIVE_REQUIRES_CHECKPOINT_RESUME/);
 });
 
 test("resume trusts storage part inventory and validates every observed part", () => {

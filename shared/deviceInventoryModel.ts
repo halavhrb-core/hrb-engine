@@ -16,13 +16,19 @@ export function normalizeCapabilities(values: readonly DeviceCapability[]) {
   return [...new Set(values)].sort() as DeviceCapability[];
 }
 
-export function truthfulDeviceVerification(input: {
-  protocolStatus: ProtocolStatus;
-  protocolVerifiedAt: string | null;
-  capabilitySource: "DECLARED" | "PROBED";
-}) {
+export function truthfulDeviceVerification(
+  input: {
+    protocolStatus: ProtocolStatus;
+    protocolVerifiedAt: string | null;
+    capabilitySource: "DECLARED" | "PROBED";
+  },
+  nowMs = Date.now(),
+) {
+  const verifiedAtMs = Date.parse(input.protocolVerifiedAt ?? "");
   const protocolVerified =
-    input.protocolStatus === "VERIFIED" && Boolean(input.protocolVerifiedAt);
+    input.protocolStatus === "VERIFIED" &&
+    Number.isFinite(verifiedAtMs) &&
+    verifiedAtMs <= nowMs + 5 * 60_000;
   return {
     protocolStatus: protocolVerified ? ("VERIFIED" as const) : input.protocolStatus === "FAILED" ? ("FAILED" as const) : ("UNVERIFIED" as const),
     capabilitiesVerified:

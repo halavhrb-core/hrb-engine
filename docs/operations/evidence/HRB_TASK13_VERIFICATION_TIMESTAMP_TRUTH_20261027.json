@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261027-T13-R8",
+  "round": 122,
+  "title": "Mounted device verification timestamp truth",
+  "generated_at": "2026-10-27T14:09:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_head": "d2afb46a96d64a708de623ab328649ec3cba76d7",
+  "lock_commit": "c1dc86c566409543879746654b7e420b1a1672c6",
+  "code_candidate": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
+  "issue": {
+    "pre_fix": "truthfulDeviceVerification treated any non-empty protocolVerifiedAt string as proof, while the mounted listDevices query returned raw VERIFIED state and the UI displayed it as verified.",
+    "impact": "An invalid or materially future probe timestamp could be presented to operators as a verified protocol and probed capability source.",
+    "reproduction": {
+      "command": "node --input-type=module -e <prior Boolean(timestamp) predicate>",
+      "result": "PRE_FIX_INVALID_AND_FUTURE_DEVICE_VERIFICATION=PASS",
+      "invalid_timestamp_accepted": true,
+      "future_timestamp_accepted": true
+    }
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "hypothesis": "The domain predicate accepts invalid and future timestamps.",
+      "action": "Replayed the prior Boolean(timestamp) logic with not-a-time and year-9999 values.",
+      "result": "REPRODUCED: both returned verified."
+    },
+    {
+      "number": 2,
+      "hypothesis": "The mounted API and UI can preserve that false verification.",
+      "action": "Inspected exact PR-head listDevices SQL and Cameras.tsx.",
+      "result": "CONFIRMED: raw protocol_status/protocol_verified_at and PROBED label reached the mounted UI."
+    },
+    {
+      "number": 3,
+      "hypothesis": "Timestamp parsing plus a five-minute skew bound at domain and mounted SQL boundaries fails closed without rejecting bounded clock skew.",
+      "action": "Hardened the domain helper, projected truthful protocol status/timestamp/capability verification in SQL, changed UI labels, added behavioral and mounted-source tests, and refetched exact GitHub bytes.",
+      "result": "PASS: 5/5 domain, 8/8 mounted source, 3/3 TypeScript parse and 7/7 exact blobs."
+    }
+  ],
+  "changes": [
+    {
+      "path": "shared/deviceInventoryModel.ts",
+      "blob": "b39b84bfeabc79a63bb06c2f0d3edbf866d9a66d",
+      "purpose": "Parse verification time and reject invalid or over-skew future values."
+    },
+    {
+      "path": "shared/deviceInventoryModel.test.ts",
+      "blob": "80770c9b899431343e8f91ba23d68da8bacd8309",
+      "purpose": "Cover invalid, future and bounded-skew timestamps."
+    },
+    {
+      "path": "server/routers/siteOperations.ts",
+      "blob": "bb95ae2f61282163185c234d5340d3b201d31cc1",
+      "purpose": "Fail closed mounted device status and expose capabilitiesVerified."
+    },
+    {
+      "path": "client/src/pages/monitoring/Cameras.tsx",
+      "blob": "aa8338d19a588254852e54f43162b73fc0248c7f",
+      "purpose": "Distinguish verified probes from unverified probe claims."
+    },
+    {
+      "path": "scripts/verify-device-current-zone-registration.test.mjs",
+      "blob": "a2d4578d13d264f1c7f3b5a00f6f34bfaec88c4a",
+      "purpose": "Bind mounted server/UI truth contract."
+    }
+  ],
+  "verification": {
+    "domain_tests": {
+      "command": "node --experimental-strip-types --test shared/deviceInventoryModel.test.ts",
+      "passed": 5,
+      "failed": 0
+    },
+    "mounted_source_tests": {
+      "command": "node --test scripts/verify-device-current-zone-registration.test.mjs",
+      "passed": 8,
+      "failed": 0
+    },
+    "typescript_parse": {
+      "result": "PASS",
+      "passed": 3,
+      "failed": 0,
+      "method": "node:module stripTypeScriptTypes plus vm.SourceTextModule",
+      "notes": [
+        "node --experimental-strip-types --check did not strip types in check mode",
+        "new Function rejected ESM export syntax",
+        "SourceTextModule parsed all three modules"
+      ]
+    },
+    "exact_blobs": {
+      "passed": 7,
+      "failed": 0,
+      "values": {
+        "shared/deviceInventoryModel.ts": "b39b84bfeabc79a63bb06c2f0d3edbf866d9a66d",
+        "shared/deviceInventoryModel.test.ts": "80770c9b899431343e8f91ba23d68da8bacd8309",
+        "server/routers/siteOperations.ts": "bb95ae2f61282163185c234d5340d3b201d31cc1",
+        "client/src/pages/monitoring/Cameras.tsx": "aa8338d19a588254852e54f43162b73fc0248c7f",
+        "scripts/verify-device-current-zone-registration.test.mjs": "a2d4578d13d264f1c7f3b5a00f6f34bfaec88c4a",
+        "server/device-inventory.postgres.integration.test.ts": "f6bf280157549b4c6bd5baa5af4e580b44c1ed3d",
+        ".github/workflows/hrb-canonical-ci.yml": "7215fdc714cdc70b52e13f7e545333928b956f87"
+      }
+    },
+    "postgresql": {
+      "result": "NOT_RUN",
+      "reason": "DATABASE_URL, psql, Docker and Podman are absent in the isolated runner."
+    },
+    "physical_device": {
+      "result": "NOT_RUN",
+      "reason": "No authorized ONVIF/RTSP/ISAPI/EDGE device was available."
+    }
+  },
+  "github_gate": {
+    "candidate_runs": 0,
+    "candidate_statuses": 0,
+    "independent_reviews": 0,
+    "pr": 76,
+    "pr_state": "OPEN_DRAFT_NOT_MERGEABLE",
+    "comparison": {
+      "status": "diverged",
+      "ahead_by": 1034,
+      "behind_by": 17,
+      "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
+    }
+  },
+  "live_observation": {
+    "observed_at": "2026-10-27T14:08:00+03:00",
+    "endpoints": {
+      "https://hrb.it.com/monitoring/cameras": "HTTP 503 upstream remote connection failure",
+      "https://hrb.it.com/ready": "HTTP 503 upstream remote connection failure"
+    },
+    "production_changed": false
+  },
+  "safety": {
+    "deployed": false,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "maps_touched": false
+  },
+  "disposition": {
+    "status": "PASS_CODE_DEVICE_VERIFICATION_TIMESTAMP_TRUTH_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+    "deferred_to_acceptance_tail": true,
+    "resume_condition": "Run exact-head TypeScript/build/Canonical CI and disposable PostgreSQL future-timestamp fixtures, obtain independent review, verify one authorized physical device, reconcile 17 canonical-only commits, restore upstream, then pass task-24 guarded release.",
+    "next_task": 14
+  }
+}

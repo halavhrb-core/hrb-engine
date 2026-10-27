@@ -23,6 +23,7 @@ const SUITE = "server/site-map.postgres.integration.test.ts";
 export function validateSiteMapReceipt(
   receipt,
   expectedSha = process.env.EXPECTED_CANDIDATE_SHA,
+  expectedSuiteSha256 = process.env.EXPECTED_TEST_SUITE_SHA256,
 ) {
   const errors = [];
   if (receipt?.schemaVersion !== 1) errors.push("schemaVersion must be 1");
@@ -41,6 +42,11 @@ export function validateSiteMapReceipt(
   if (receipt?.testSuite !== SUITE) errors.push(`testSuite must be ${SUITE}`);
   if (!HASH_RE.test(receipt?.testSuiteSha256 ?? "")) {
     errors.push("testSuiteSha256 must be a lowercase SHA-256 digest");
+  }
+  if (!HASH_RE.test(expectedSuiteSha256 ?? "")) {
+    errors.push("expected test suite SHA-256 digest is required");
+  } else if (receipt?.testSuiteSha256 !== expectedSuiteSha256) {
+    errors.push("testSuiteSha256 does not match the checked-out test suite");
   }
   if (receipt?.syntheticOnly !== true) errors.push("syntheticOnly must be true");
   if (receipt?.productionDataTouched !== false) {
@@ -74,13 +80,14 @@ async function writeReceipt(path) {
   const suite = await readFile(suitePath);
   const databaseUrl = new URL(process.env.DATABASE_URL ?? "");
   const database = databaseUrl.pathname.replace(/^\//, "");
+  const testSuiteSha256 = createHash("sha256").update(suite).digest("hex");
   const receipt = {
     schemaVersion: 1,
     receiptType: "CI_POSTGRESQL_TENANT_SITE_MAP",
     candidateSha,
     database,
     testSuite: SUITE,
-    testSuiteSha256: createHash("sha256").update(suite).digest("hex"),
+    testSuiteSha256,
     testCommand: `pnpm exec vitest run ${SUITE}`,
     syntheticOnly: true,
     productionDataTouched: false,
@@ -90,7 +97,7 @@ async function writeReceipt(path) {
     gates: Object.fromEntries(REQUIRED_GATES.map(gate => [gate, "PASS"])),
     observedAt: new Date().toISOString(),
   };
-  validateSiteMapReceipt(receipt, candidateSha);
+  validateSiteMapReceipt(receipt, candidateSha, testSuiteSha256);
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, `${JSON.stringify(receipt, null, 2)}\n`, "utf8");
   return receipt;
@@ -106,7 +113,9 @@ async function main() {
   }
   const path = args[0] ?? "artifacts/tenant-site-map-receipt.json";
   const receipt = JSON.parse(await readFile(path, "utf8"));
-  validateSiteMapReceipt(receipt);
+  const suite = await readFile(resolve(SUITE));
+  const expectedSuiteSha256 = createHash("sha256").update(suite).digest("hex");
+  validateSiteMapReceipt(receipt, undefined, expectedSuiteSha256);
   console.log(`TENANT_SITE_MAP_RECEIPT=PASS sha=${receipt.candidateSha}`);
 }
 

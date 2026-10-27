@@ -46,7 +46,18 @@ test("the ID token and Graph object are cryptographically and structurally joine
   assert.match(adapters, /jwtVerify\(tokens\.id_token, microsoftJwks/);
   assert.match(adapters, /audience: this\.config\.clientId/);
   assert.match(adapters, /issuer,/);
-  assert.match(adapters, /profile\.id !== identity\.objectId/);
+  assert.match(adapters, /normalizeMicrosoftObjectId\(profile\.id\)/);
+  assert.match(adapters, /profileObjectId !== identity\.objectId/);
+  assert.match(adapters, /normalizeMicrosoftAccountEmail\(/);
+  assert.doesNotMatch(adapters, /!email\.includes\("@"\)/);
   assert.match(adapters, /providerId: identity\.objectId/);
+  assert.match(accountLinking, /account\.oauthProvider === null/);
 });
+
+test("Microsoft identity anchors and email fallback fail closed structurally", () => {
+  assert.match(accountLinking, /account\.oauthProviderId === null/);
+  assert.match(adapters, /!email/);
+  assert.match(adapters, /profileObjectId !== identity\.objectId/);
+});
+
 

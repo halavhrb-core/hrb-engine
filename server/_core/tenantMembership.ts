@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
 import type { User } from "../../drizzle/schema";
 import { getDb } from "../db";
+import { stripUnverifiedTenantAuthorization } from "./tenantAuthorizationSanitizer";
 
-export type AuthenticatedTenantUser = User & {
+export type AuthenticatedTenantUser = Omit<User, "tenantId"> & {
   tenantId?: string | null;
   tenantRole?: string | null;
 };
@@ -53,6 +54,9 @@ export async function resolveActiveTenantAuthorization(
  * user. No tenant value is accepted from headers, query strings, or the client.
  */
 export async function attachTenantMembership<T extends User>(user: T): Promise<AuthenticatedTenantUser> {
+  const unscopedUser = stripUnverifiedTenantAuthorization(
+    user,
+  ) as AuthenticatedTenantUser;
   // Admins are NOT skipped. The early return here used to hand admins back with
   // no tenantId at all, which resolveTenantId then rejected with
   // "لا توجد مؤسسة مفعلة وآمنة مرتبطة بهذا الحساب" — so the more privileged the
@@ -65,7 +69,7 @@ export async function attachTenantMembership<T extends User>(user: T): Promise<A
   // isolation. Admins resolve their tenant exactly like everyone else, through a
   // server-side membership row.
   const db = await getDb();
-  if (!db) return user;
+  if (!db) return unscopedUser;
 
   const result = await db.execute(sql`
     SELECT tenant_id, tenant_role
@@ -76,12 +80,12 @@ export async function attachTenantMembership<T extends User>(user: T): Promise<A
     LIMIT 2
   `);
 
-  if (result.rows.length !== 1) return user;
+  if (result.rows.length !== 1) return unscopedUser;
   const row = result.rows[0] as { tenant_id?: unknown; tenant_role?: unknown };
   const tenantId = typeof row.tenant_id === "string" ? row.tenant_id.trim() : "";
   const tenantRole = typeof row.tenant_role === "string" ? row.tenant_role.trim() : "member";
 
-  if (!tenantId) return user;
-  return Object.assign({}, user, { tenantId, tenantRole });
+  if (!tenantId) return unscopedUser;
+  return Object.assign({}, unscopedUser, { tenantId, tenantRole });
 }
 

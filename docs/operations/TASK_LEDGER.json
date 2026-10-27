@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-27T14:09:00+03:00",
+  "updated_at": "2026-10-27T17:04:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -5903,6 +5903,57 @@
       "risk_recommendation": "hold_for_postgresql_physical_typecheck_ci_review_and_canonical_reconciliation",
       "dependency": "Exact-head TypeScript/build/Canonical CI, disposable PostgreSQL future-timestamp fixtures, independent review, canonical reconciliation, authorized physical device probe, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 14; return task 13 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261027-T14-R8",
+      "idempotency_key": "hrb-24-task-20261027-t14-r8-playback-retention-capability-bound",
+      "objective": "Ensure recording playback capabilities cannot outlive the retained archive row.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node; public HRB browser",
+      "status": "PASS_CODE_PLAYBACK_CAPABILITY_RETENTION_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 123,
+      "scheduled_task": 14,
+      "base_sha": "fccf6a7eedaac514f1963c591727a03411d6a090",
+      "lock_sha": "17690366c445ce677b477f279b7702bd73d4a5e3",
+      "candidate_sha": "deca80295b5445de1067c959cd0938015051befe",
+      "evidence_commit": "be808fe17c5b15ffebe54e546aae38f3d3c37226",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-27T17:04:00+03:00",
+      "hypothesis": "Binding the signed download TTL to remaining retention and enforcing the five-minute maximum in storage prevents post-retention playback capabilities.",
+      "attempts": [
+        "Reproduced a 300-second playback capability for a recording with only 12 seconds of retention remaining.",
+        "Added a pure retention lease, five-second signing margin, storage TTL validation, mounted router binding and Canonical CI wiring; 27/27 tests passed.",
+        "Matched 5/5 exact Git blobs, observed zero CI/status/reviews, and used three distinct live paths; only direct browser reached HRB and showed upstream failure."
+      ],
+      "completed_steps": [
+        "Reject invalid, expired and near-expiry retention timestamps.",
+        "Shorten playback TTL to remaining retention minus a signing margin.",
+        "Reject storage download TTLs outside 1-300 seconds.",
+        "Return the actual bounded TTL to the client.",
+        "Run the new regression in Canonical CI.",
+        "Verify exact uploaded bytes."
+      ],
+      "blockers": [
+        "No disposable PostgreSQL/MinIO runtime receipt.",
+        "No authorized physical recording/device acceptance.",
+        "Zero exact-head Actions, statuses and independent reviews.",
+        "Branch remains 17 canonical commits behind; PR #76 is draft/non-mergeable.",
+        "Public cameras/readiness/crawl paths fail upstream in the direct browser."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK14_PLAYBACK_RETENTION_CAPABILITY_BOUND_20261027.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/deca80295b5445de1067c959cd0938015051befe",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "A near-expiry archive can no longer receive a fixed five-minute playback capability; runtime acceptance remains blocked.",
+      "risk_recommendation": "hold_for_postgresql_minio_physical_ci_review_and_canonical_reconciliation",
+      "dependency": "Exact-head Canonical CI/typecheck/build, disposable PostgreSQL and MinIO playback-expiry receipt, independent review, canonical reconciliation, authorized physical recording, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 15; return task 14 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

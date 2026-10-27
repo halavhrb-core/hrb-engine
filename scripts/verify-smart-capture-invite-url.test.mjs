@@ -52,3 +52,15 @@ test("malformed invite material is still scrubbed for server-side rejection", ()
   assert.equal(result.token, "not-a-valid-token");
   assert.equal(result.cleanPath, "/smart-capture");
 });
+
+test("scrub target cannot become a scheme-relative cross-origin URL", () => {
+  const result = extractAndScrubSmartCaptureInviteUrl(
+    `https://hrb.it.com//evil.example#invite=${TOKEN}`,
+  );
+  assert.equal(result.token, TOKEN);
+  assert.equal(result.cleanPath, "/evil.example");
+  assert.equal(
+    new URL(result.cleanPath, "https://hrb.it.com/smart-capture").origin,
+    "https://hrb.it.com",
+  );
+});

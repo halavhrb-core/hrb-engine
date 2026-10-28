@@ -23,6 +23,10 @@ suite("commerce order inbox PostgreSQL acceptance", () => {
     if (!/^[0-9a-f]{40}$/.test(candidateSha)) {
       throw new Error("GITHUB_SHA must bind the exact candidate");
     }
+    const runId = process.env.GITHUB_RUN_ID ?? "";
+    if (!/^[1-9][0-9]{0,19}$/.test(runId)) {
+      throw new Error("GITHUB_RUN_ID must bind the exact CI run");
+    }
     const receiptPath = process.env.HRB_COMMERCE_INBOX_RECEIPT;
     if (!receiptPath) throw new Error("HRB_COMMERCE_INBOX_RECEIPT is required");
 
@@ -247,6 +251,7 @@ suite("commerce order inbox PostgreSQL acceptance", () => {
         schemaVersion: 1,
         receiptType: "CI_POSTGRESQL_COMMERCE_ORDER_INBOX",
         candidateSha,
+        runId,
         database,
         syntheticOnly: true,
         productionDataTouched: false,

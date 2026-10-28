@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-28T18:20:00+03:00",
+  "updated_at": "2026-10-28T21:06:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -6305,6 +6305,55 @@
       "risk_recommendation": "hold_for_live_coordinator_restart_receipt_ci_review_and_canonical_reconciliation",
       "dependency": "Exact-head Canonical CI, full repository-linked workspace fixture run, independent review, authorized live coordinator restart/recovery receipt, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 22; return task 21 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T22-R9",
+      "idempotency_key": "hrb-24-task22-otlp-exporter-generation-isolation-20261028-r131",
+      "objective": "Prevent stale OTLP exporter instances from overwriting active exporter health.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node TypeScript runtime tests; public HRB HTTPS",
+      "status": "PASS_CODE_OTLP_EXPORTER_GENERATION_ISOLATION_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 131,
+      "scheduled_task": 22,
+      "base_sha": "821708a5aaef717c622995169c2a43898d8a875a",
+      "lock_sha": "89135f0239849b32c56d2ec93c496a8341b2d79f",
+      "candidate_sha": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
+      "evidence_commit": "77800fb27e6c1b9a42c58931d03dc71672c5800d",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-28T21:06:00+03:00",
+      "hypothesis": "Generation-bound status ownership prevents delayed prior OTLP requests from corrupting the active exporter state.",
+      "attempts": [
+        "Reproduced a delayed old exporter changing the active OK status to ERROR/failures=1.",
+        "Added monotonic exporter generations and guarded tick, settlement, stop, disabled-config and reset boundaries.",
+        "Passed 10/10 runtime tests, 1/1 isolated post-fix race and 2/2 exact byte comparisons; runtime/release gates remain blocked."
+      ],
+      "completed_steps": [
+        "Bind each exporter lifecycle to a monotonic generation.",
+        "Ignore stale success and failure settlements.",
+        "Report DISABLED when the active exporter stops.",
+        "Invalidate old exporters during disabled configuration and test reset.",
+        "Verify exact uploaded GitHub bytes."
+      ],
+      "blockers": [
+        "No authorized loopback OTLP collector lifecycle/retention/dashboard receipt.",
+        "Zero exact-head Actions, statuses and independent reviews.",
+        "Branch remains 17 canonical commits behind; PR #76 is draft/non-mergeable.",
+        "Public readiness returns 503; other public paths timed out or were inaccessible in this observation window."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK22_OTLP_EXPORTER_GENERATION_ISOLATION_20261028.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/bc463b3248db3ff59c8c7691257f408f8f8e4787",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "A stopped or replaced exporter can no longer overwrite the active exporter health state; no external collector or production data was touched.",
+      "risk_recommendation": "hold_for_authorized_collector_lifecycle_receipt_ci_review_and_canonical_reconciliation",
+      "dependency": "Exact-head Canonical CI, independent review, authorized loopback OTLP collector lifecycle receipt, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 23; return task 22 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

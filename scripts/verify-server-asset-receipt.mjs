@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const SHA40 = /^[0-9a-f]{40}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
+const PROBE_CHALLENGE = /^[0-9a-f]{64}$/;
 
 export class ServerAssetReceiptError extends Error {
   constructor(code) {
@@ -67,11 +68,15 @@ export function validateServerAssetReceipt(inventory, sbom, options = {}) {
   const expectedRuntimeSha256 = typeof options.expectedRuntimeSha256 === "string"
     ? options.expectedRuntimeSha256.toLowerCase()
     : null;
+  const expectedProbeChallenge = typeof options.expectedProbeChallenge === "string"
+    ? options.expectedProbeChallenge.toLowerCase()
+    : null;
 
   requireCondition(SHA40.test(expectedCandidateSha ?? ""), "EXPECTED_CANDIDATE_SHA_INVALID");
   requireCondition(SHA256.test(expectedHostIdSha256 ?? ""), "EXPECTED_HOST_ID_INVALID");
   requireCondition(SHA256.test(expectedLockfileSha256 ?? ""), "EXPECTED_LOCKFILE_SHA256_INVALID");
   requireCondition(SHA256.test(expectedRuntimeSha256 ?? ""), "EXPECTED_RUNTIME_SHA256_INVALID");
+  requireCondition(PROBE_CHALLENGE.test(expectedProbeChallenge ?? ""), "EXPECTED_PROBE_CHALLENGE_INVALID");
   requireCondition(inventory?.schemaVersion === 1, "SCHEMA_VERSION_UNSUPPORTED");
   requireCondition(inventory?.generator === "scripts/collect-asset-inventory.mjs", "GENERATOR_UNTRUSTED");
   requireCondition(SHA40.test(inventory?.sourceSha ?? ""), "CANDIDATE_SHA_INVALID");
@@ -80,6 +85,8 @@ export function validateServerAssetReceipt(inventory, sbom, options = {}) {
 
   const runtime = inventory?.runtime;
   requireCondition(runtime?.source === "AUTHORIZED_HOST_RUNTIME_PROBE", "RUNTIME_SOURCE_UNVERIFIED");
+  requireCondition(PROBE_CHALLENGE.test(runtime?.probeChallenge ?? ""), "PROBE_CHALLENGE_INVALID");
+  requireCondition(runtime.probeChallenge === expectedProbeChallenge, "PROBE_CHALLENGE_MISMATCH");
   requireCondition(SHA256.test(runtime?.hostIdSha256 ?? ""), "HOST_ID_INVALID");
   requireCondition(runtime.hostIdSha256.toLowerCase() === expectedHostIdSha256, "HOST_ID_MISMATCH");
   const observedAt = requireRecent(runtime.observedAt, nowMs, maxAgeMs, "OBSERVED_AT");
@@ -188,6 +195,7 @@ export function validateServerAssetReceipt(inventory, sbom, options = {}) {
     hostIdSha256: runtime.hostIdSha256,
     lockfileSha256,
     runtimeSha256,
+    probeChallenge: runtime.probeChallenge,
     logicalCpu: runtime.cpu.logicalCount,
     memoryBytes: runtime.memory.totalBytes,
     diskCount: runtime.disks.length,
@@ -203,7 +211,7 @@ if (isMain) {
   const inventoryPath = process.argv[2];
   const sbomPath = process.argv[3];
   if (!inventoryPath || !sbomPath) {
-    process.stderr.write("Usage: EXPECTED_CANDIDATE_SHA=<40-hex> EXPECTED_HOST_ID_SHA256=<64-hex> EXPECTED_LOCKFILE_SHA256=<64-hex> EXPECTED_RUNTIME_SHA256=<64-hex> verify-server-asset-receipt.mjs <asset-inventory.json> <sbom.spdx.json>\n");
+    process.stderr.write("Usage: EXPECTED_CANDIDATE_SHA=<40-hex> EXPECTED_HOST_ID_SHA256=<64-hex> EXPECTED_LOCKFILE_SHA256=<64-hex> EXPECTED_RUNTIME_SHA256=<64-hex> EXPECTED_PROBE_CHALLENGE=<64-lower-hex> verify-server-asset-receipt.mjs <asset-inventory.json> <sbom.spdx.json>\n");
     process.exitCode = 2;
   } else {
     try {
@@ -214,6 +222,7 @@ if (isMain) {
         expectedHostIdSha256: process.env.EXPECTED_HOST_ID_SHA256,
         expectedLockfileSha256: process.env.EXPECTED_LOCKFILE_SHA256,
         expectedRuntimeSha256: process.env.EXPECTED_RUNTIME_SHA256,
+        expectedProbeChallenge: process.env.EXPECTED_PROBE_CHALLENGE,
       });
       process.stdout.write(`${JSON.stringify(result)}\n`);
     } catch (error) {

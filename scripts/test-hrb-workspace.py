@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import math
 import pathlib
 import unittest
 
@@ -202,6 +203,33 @@ class WorkspaceTests(unittest.TestCase):
         }]
         with self.assertRaisesRegex(ValueError, "INVALID_LEASE"):
             m.heartbeat_work(active, "a", "owner-1", 1000, 3601)
+
+    def test_nonfinite_times_and_unbounded_owners_cannot_poison_leases(self):
+        queue = [{"idempotency_key": "a", "priority": 1, "status": "PENDING"}]
+        for owner in [" ", "owner/escape", "x" * 129]:
+            with self.subTest(owner=owner), self.assertRaisesRegex(ValueError, "OWNER_REQUIRED"):
+                m.claim_work(queue, owner, 1000, 60)
+        for now_epoch in [math.nan, math.inf, -math.inf, -1]:
+            with self.subTest(now_epoch=now_epoch), self.assertRaisesRegex(
+                ValueError, "INVALID_LEASE"
+            ):
+                m.claim_work(queue, "owner-1", now_epoch, 60)
+
+        for expires_at in [math.nan, math.inf, -math.inf, -1]:
+            poisoned = [{
+                "idempotency_key": "a",
+                "status": "LEASED",
+                "lease_owner": "owner-1",
+                "lease_expires_at": expires_at,
+            }]
+            with self.subTest(expires_at=expires_at), self.assertRaisesRegex(
+                ValueError, "INVALID_LEASE"
+            ):
+                m.claim_work(poisoned, "owner-2", 1000, 60)
+            with self.subTest(heartbeat=expires_at), self.assertRaisesRegex(
+                ValueError, "INVALID_LEASE"
+            ):
+                m.heartbeat_work(poisoned, "a", "owner-1", 1000, 60)
 
     def test_evidence_is_hash_chained_and_high_risk_needs_independent_review(self):
         history = m.append_evidence([], {"task_id": "T21", "risk": "LOW", "status": "PASS"})

@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261029-T02-R7",
-  "idempotency_key": "hrb-24-task02-ci-run-attempt-binding-20261029-r134",
-  "generated_at": "2026-10-29T00:18:00+03:00",
+  "task_id": "HRB-24-TASK-20261029-T03-R6",
+  "idempotency_key": "hrb-24-task03-one-time-probe-challenge-20261029-r135",
+  "generated_at": "2026-10-29T02:14:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 134,
-  "selected_task": 2,
-  "selected_local_hour": 0,
-  "objective": "Bind disposable PostgreSQL backup/restore evidence to the exact CI run and attempt.",
-  "start_head": "096328e4ea62f7a9a325b47cf1b78e2d0333cd8d",
+  "round": 135,
+  "selected_task": 3,
+  "selected_local_hour": 2,
+  "objective": "Bind each HRB705 runtime inventory receipt to a fresh independently supplied one-time probe challenge.",
+  "start_head": "d95e542aa38bbf3cc6e6d8f5612cbe44665e6645",
   "live_observation": {
-    "observed_at": "2026-10-29T00:13:00+03:00",
-    "method": "managed-environment readiness check + alternate web fetch + direct curl GET",
+    "observed_at": "2026-10-29T02:10:00+03:00",
+    "method": "managed-environment readiness check + local/runtime/connector inspection + direct curl GET",
     "endpoints": {
       "https://hrb.it.com/": "503 text/plain",
       "https://hrb.it.com/ready": "503 text/plain",
@@ -118,7 +118,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "807063b7bcf01fb8f177cf8403affe7abe647c74",
+    "pr_76_head_at_gate": "db06976fdcbb2795a5109d2674a25db8339c6a59",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -327,7 +327,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "807063b7bcf01fb8f177cf8403affe7abe647c74",
+    "pr_head": "db06976fdcbb2795a5109d2674a25db8339c6a59",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -593,7 +593,7 @@
     },
     "branch_comparison": {
       "status": "diverged",
-      "ahead_by": 1133,
+      "ahead_by": 1143,
       "behind_by": 17,
       "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
     },
@@ -783,13 +783,23 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK02_CI_RUN_ATTEMPT_BINDING_20261029.json"
+    },
+    "task_3_probe_challenge_exact_head_ci": {
+      "head": "db06976fdcbb2795a5109d2674a25db8339c6a59",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "exact_blobs": 4,
+      "source_evidence": "docs/operations/evidence/HRB_TASK03_ONE_TIME_PROBE_CHALLENGE_20261029.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261029T0005+03",
-    "acquired_commit": "8be77a4f7b9e4838206cda9a7c0948183d177c7a",
-    "expected_head": "096328e4ea62f7a9a325b47cf1b78e2d0333cd8d",
+    "owner": "codex-hourly-orchestrator-20261029T0056+03",
+    "acquired_commit": "249d1f1afca4cfda134ec2f6c4460b320eef393c",
+    "renewed_commit": "5993918b8dbc6686d192f2ae89f60756c627a47c",
+    "expected_head": "d95e542aa38bbf3cc6e6d8f5612cbe44665e6645",
     "production_writes": 0,
     "account_writes": 0,
     "customer_data_writes": 0,
@@ -798,7 +808,10 @@
   },
   "connector_state": {
     "public_hrb_https": "HTTP_503_UPSTREAM_REMOTE_CONNECTION_FAILURE",
-    "microsoft_callback": "NOT_EXECUTED_NO_AUTHORIZED_LIVE_PATH",
+    "managed_environment": "NOT_ESTABLISHED",
+    "current_host": "NOT_HRB705",
+    "desktop_commander": "ONLINE_DEVICE_OBSERVED_COMMAND_PAUSED_MONTHLY_USAGE",
+    "desktop_commander_action": "https://mcp.desktopcommander.app/",
     "remote_commands_executed": 0,
     "credentials_read": 0,
     "account_writes": 0
@@ -833,12 +846,11 @@
       23,
       24
     ],
-    "next_task": 3,
-    "next_task_title": "جرد أصول الخادم",
-    "next_expected_local_hour": 1,
-    "oldest_pending_task": 3,
+    "next_task": 4,
+    "next_task_title": "المجدول المستقل",
+    "next_expected_local_hour": 3,
+    "oldest_pending_task": 4,
     "pending_tasks": [
-      3,
       4,
       5,
       6,
@@ -858,10 +870,11 @@
       22,
       23,
       24,
-      2
+      2,
+      3
     ],
-    "pending_reason": "Task 2 backup/restore receipts now require the exact GitHub run and attempt in addition to SHA, source database and full-data fingerprints. Tests pass, but disposable PostgreSQL, exact-head CI/status/review, canonical reconciliation, HRB705 readiness, upstream and deployment remain blocked; resume task 3 and return task 2 at the acceptance tail.",
-    "current_candidate": "807063b7bcf01fb8f177cf8403affe7abe647c74",
+    "pending_reason": "Task 3 runtime receipts now require an independently supplied one-time challenge. Code tests and exact bytes pass, but authorized HRB705 collection, exact-head CI/status/review, canonical reconciliation, upstream and deployment remain blocked; resume task 4 and return task 3 at the acceptance tail.",
+    "current_candidate": "db06976fdcbb2795a5109d2674a25db8339c6a59",
     "displaced_rounds": [
       {
         "round": 4,
@@ -1072,12 +1085,6 @@
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
       {
-        "task": 3,
-        "status": "BLOCKED_AUTHORIZED_HRB705_RUNTIME_DIGEST_EXACT_HEAD_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
-        "reason": "The verifier now binds the complete runtime payload to EXPECTED_RUNTIME_SHA256; 22/22 tests, 2/2 syntax and 2/2 exact blobs pass. Desktop Commander exposed only an unrelated offline device and TRIGGERcmd exposed no computers, so no HRB705 runtime receipt exists.",
-        "resume_condition": "Reconnect an authorized HRB705 execution path, generate the exact runtime inventory plus independently transmitted runtime digest, reconcile the 17 canonical-only commits, run exact-head Canonical CI, obtain independent review, recover the upstream and pass task-24 controlled release."
-      },
-      {
         "task": 4,
         "status": "BLOCKED_LIVE_HRB705_INDEPENDENT_DIGEST_EXACT_HEAD_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
         "reason": "The verifier now computes and independently binds the complete continuity payload; 22/22 tests, 2/2 syntax and 2/2 exact blobs pass. HRB705 was absent from two authorized connectors, and no live receipt, CI/status/review, canonical reconciliation or recovered upstream exists.",
@@ -1196,6 +1203,12 @@
         "status": "BLOCKED_EXACT_RUN_ATTEMPT_POSTGRESQL_ARTIFACT_REVIEW_CANONICAL_RECONCILIATION_AND_DEPLOYMENT",
         "reason": "Schema-v4 now rejects backup/restore receipts from another GitHub Actions run or prior attempt. 1/1 replay reproduced; 28/28 tests, 2/2 syntax, YAML/shell and 3/3 exact blobs pass. No disposable PostgreSQL run, exact-head CI/status/review, canonical reconciliation, recovered upstream or deployment acceptance exists.",
         "resume_condition": "Run exact-head Canonical CI to produce and retain the schema-v4 run-attempt-bound PostgreSQL backup/restore artifact, obtain independent review, reconcile the 17 canonical-only commits, recover the public upstream, then pass task-24 guarded release gates."
+      },
+      {
+        "task": 3,
+        "status": "BLOCKED_AUTHORIZED_HRB705_ONE_TIME_CHALLENGE_RECEIPT_EXACT_HEAD_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "A fresh challenge-free receipt could be replayed within its freshness window. The collector/verifier now require an exact independently supplied one-time challenge; pre-fix bypass reproduced, 28/28 combined tests, isolated replay rejection, 4/4 syntax and 4/4 exact blobs pass. No live HRB705 challenge receipt, CI/status/review or recovered upstream exists.",
+        "resume_condition": "Restore authorized HRB705 execution (connector action: https://mcp.desktopcommander.app/), generate a fresh challenge-bound inventory receipt, reconcile 17 canonical commits, run exact-head Canonical CI, obtain independent review, recover upstream and pass task-24 controlled release."
       }
     ],
     "counts": {
@@ -1210,8 +1223,8 @@
       "completed": 1,
       "in_progress": 0,
       "blocked_acceptance": 21,
-      "evidence": "completed_tasks length=1; pending_tasks length=21; task 2 moved to queue tail; lock release follows state update",
-      "blocked": 21
+      "blocked": 21,
+      "evidence": "completed_tasks length=1; pending_tasks length=21; task 3 moved to queue tail; lock release follows state update"
     }
   },
   "schedule": [
@@ -1235,10 +1248,10 @@
       "task_number": 3,
       "local_hour": 10,
       "title": "جرد أصول الخادم",
-      "state": "PASS_CODE_EXPECTED_LOCK_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "50729985fb27a6521003e4126b82a940720e8afa",
-      "evidence": "docs/operations/evidence/HRB_TASK03_EXPECTED_LOCK_DIGEST_BINDING_20261024.json",
-      "finding": "A co-forged inventory and SBOM passed before the fix; the verifier now requires an independently expected pnpm lock digest and exactly one active lock. HRB705 runtime, CI and review remain blocked."
+      "state": "PASS_CODE_ONE_TIME_RUNTIME_PROBE_CHALLENGE_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "db06976fdcbb2795a5109d2674a25db8339c6a59",
+      "evidence": "docs/operations/evidence/HRB_TASK03_ONE_TIME_PROBE_CHALLENGE_20261029.json",
+      "finding": "A fresh challenge-free runtime receipt passed before repair. Collector and verifier now require the same independently supplied one-time 64-hex challenge; 28/28 tests, 4/4 syntax and 4/4 exact blobs pass. Authorized HRB705 receipt, CI/review and release gates remain blocked."
     },
     {
       "task_number": 4,
@@ -1667,6 +1680,14 @@
       "candidate": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
       "evidence": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json",
       "recorded_at": "2026-10-28T18:22:00+03:00"
+    },
+    {
+      "task": 3,
+      "action": "runtime_probe_one_time_challenge_binding",
+      "result": "PASS_CODE_HOLD_FOR_AUTHORIZED_HRB705_CHALLENGE_RECEIPT_CI_AND_REVIEW",
+      "candidate": "db06976fdcbb2795a5109d2674a25db8339c6a59",
+      "evidence": "docs/operations/evidence/HRB_TASK03_ONE_TIME_PROBE_CHALLENGE_20261029.json",
+      "recorded_at": "2026-10-29T02:14:00+03:00"
     }
   ],
   "test_results": {
@@ -2246,11 +2267,26 @@
         "statuses": 0,
         "reviews": 0
       }
+    },
+    "task_3_one_time_probe_challenge": {
+      "pre_fix_challenge_free_replay": "CONFIRMED: fresh challenge-free receipt accepted",
+      "local_behavior": "28/28 PASS",
+      "isolated_replay_rejection": "1/1 PASS",
+      "javascript_syntax": "4/4 PASS",
+      "exact_blobs": "4/4 MATCH",
+      "post_fix_missing_challenge": "PROBE_CHALLENGE_INVALID",
+      "post_fix_mismatched_replay": "PROBE_CHALLENGE_MISMATCH",
+      "actual_hrb705_probe": "NOT_RUN",
+      "exact_candidate_gates": {
+        "workflow_runs": 0,
+        "statuses": 0,
+        "reviews": 0
+      }
     }
   },
-  "status": "PASS_CODE_BACKUP_RESTORE_CI_RUN_ATTEMPT_BINDING_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 3; return task 2 at the acceptance tail.",
-  "current_head": "807063b7bcf01fb8f177cf8403affe7abe647c74",
+  "status": "PASS_CODE_ONE_TIME_RUNTIME_PROBE_CHALLENGE_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 4; return task 3 at the acceptance tail.",
+  "current_head": "09036bada471fbc34d4baf215818766e28b3fe82",
   "round_history": [
     {
       "round": 2,
@@ -4152,6 +4188,22 @@
         "28/28 tests plus exact syntax/YAML/shell/blob gates pass; runtime/release gates remain blocked."
       ],
       "production_deployed": false
+    },
+    {
+      "round": 135,
+      "task": 3,
+      "scheduled_task": 3,
+      "started_from": "d95e542aa38bbf3cc6e6d8f5612cbe44665e6645",
+      "code_candidate": "db06976fdcbb2795a5109d2674a25db8339c6a59",
+      "evidence_commit": "c8ab24fa9200385e67378ff7f71023947505b174",
+      "status": "PASS_CODE_ONE_TIME_RUNTIME_PROBE_CHALLENGE_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK03_ONE_TIME_PROBE_CHALLENGE_20261029.json",
+      "attempts": [
+        "Challenge-free fresh receipt passed before repair.",
+        "Collector/verifier now bind a one-time independent challenge.",
+        "28/28 tests, isolated replay rejection, 4/4 syntax and 4/4 exact blobs pass; live HRB705/CI/release gates remain blocked."
+      ],
+      "production_deployed": false
     }
   ],
   "content_workstream": {
@@ -4418,6 +4470,13 @@
       "ledger_commit": "fe71d782f4eb68454e401a4dae915de4e7b43286",
       "evidence_file": "docs/operations/evidence/HRB_TASK02_CI_RUN_ATTEMPT_BINDING_20261029.json",
       "exact_blobs": 3
+    },
+    "task_3_one_time_probe_challenge": {
+      "candidate_sha": "db06976fdcbb2795a5109d2674a25db8339c6a59",
+      "evidence_commit": "c8ab24fa9200385e67378ff7f71023947505b174",
+      "ledger_commit": "09036bada471fbc34d4baf215818766e28b3fe82",
+      "evidence_file": "docs/operations/evidence/HRB_TASK03_ONE_TIME_PROBE_CHALLENGE_20261029.json",
+      "exact_blobs": 4
     }
   },
   "executionRounds": [
@@ -9171,6 +9230,65 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-29T00:18:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T03-R6",
+      "round": 135,
+      "scheduled_task": 3,
+      "reason": "Runtime snapshot freshness did not prove that the current acceptance run initiated a new HRB705 probe.",
+      "hypothesis": "An independently expected one-time challenge prevents replay of a recent signed snapshot.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix replay",
+          "action": "Verify a fresh receipt without probeChallenge while independently supplying another expected challenge.",
+          "result": "PASS returned; expected challenge was ignored."
+        },
+        {
+          "layer": "fail-closed collector/verifier repair",
+          "action": "Require normalized HRB_ASSET_PROBE_CHALLENGE at collection and EXPECTED_PROBE_CHALLENGE exact equality at verification.",
+          "result": "Missing, malformed and mismatched challenges reject; exact challenge passes."
+        },
+        {
+          "layer": "exact candidate and infrastructure gates",
+          "action": "Run combined/isolated tests, syntax/blob checks, CI/review/compare, environment/local/connector inspection and public probes.",
+          "result": "Code gates pass; zero CI/review, no authorized HRB705 receipt, connector quota paused and public endpoints 503."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/collect-asset-inventory.mjs",
+          "scripts/collect-asset-inventory.test.mjs",
+          "scripts/verify-server-asset-receipt.mjs",
+          "scripts/verify-server-asset-receipt.test.mjs"
+        ],
+        "summary": "Require an independent one-time challenge for every runtime inventory receipt."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "db06976fdcbb2795a5109d2674a25db8339c6a59",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix replay; 28/28 behavior; 1/1 isolated replay rejection; 4/4 syntax; 4/4 blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK03_ONE_TIME_PROBE_CHALLENGE_20261029.json",
+        "evidence_commit": "c8ab24fa9200385e67378ff7f71023947505b174",
+        "ledger_commit": "09036bada471fbc34d4baf215818766e28b3fe82",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1143 ahead and 17 behind canonical at candidate",
+        "managed_environment": "NOT_ESTABLISHED",
+        "hrb705_probe": "NOT_RUN",
+        "deployment": "NOT_ATTEMPTED",
+        "production": "home, ready, robots and sitemap returned 503; not deployed",
+        "human_action": "https://mcp.desktopcommander.app/ — restore connector usage or pair authorized HRB705",
+        "risk_recommendation": "hold_for_authorized_hrb705_challenge_receipt_exact_head_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_ONE_TIME_RUNTIME_PROBE_CHALLENGE_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized HRB705 challenge-bound collection, exact-head Canonical CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 4; return task 3 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-29T02:14:00+03:00"
     }
   ],
   "task_runs": [
@@ -14967,6 +15085,65 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-29T00:18:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T03-R6",
+      "round": 135,
+      "scheduled_task": 3,
+      "reason": "Runtime snapshot freshness did not prove that the current acceptance run initiated a new HRB705 probe.",
+      "hypothesis": "An independently expected one-time challenge prevents replay of a recent signed snapshot.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix replay",
+          "action": "Verify a fresh receipt without probeChallenge while independently supplying another expected challenge.",
+          "result": "PASS returned; expected challenge was ignored."
+        },
+        {
+          "layer": "fail-closed collector/verifier repair",
+          "action": "Require normalized HRB_ASSET_PROBE_CHALLENGE at collection and EXPECTED_PROBE_CHALLENGE exact equality at verification.",
+          "result": "Missing, malformed and mismatched challenges reject; exact challenge passes."
+        },
+        {
+          "layer": "exact candidate and infrastructure gates",
+          "action": "Run combined/isolated tests, syntax/blob checks, CI/review/compare, environment/local/connector inspection and public probes.",
+          "result": "Code gates pass; zero CI/review, no authorized HRB705 receipt, connector quota paused and public endpoints 503."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/collect-asset-inventory.mjs",
+          "scripts/collect-asset-inventory.test.mjs",
+          "scripts/verify-server-asset-receipt.mjs",
+          "scripts/verify-server-asset-receipt.test.mjs"
+        ],
+        "summary": "Require an independent one-time challenge for every runtime inventory receipt."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "db06976fdcbb2795a5109d2674a25db8339c6a59",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix replay; 28/28 behavior; 1/1 isolated replay rejection; 4/4 syntax; 4/4 blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK03_ONE_TIME_PROBE_CHALLENGE_20261029.json",
+        "evidence_commit": "c8ab24fa9200385e67378ff7f71023947505b174",
+        "ledger_commit": "09036bada471fbc34d4baf215818766e28b3fe82",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1143 ahead and 17 behind canonical at candidate",
+        "managed_environment": "NOT_ESTABLISHED",
+        "hrb705_probe": "NOT_RUN",
+        "deployment": "NOT_ATTEMPTED",
+        "production": "home, ready, robots and sitemap returned 503; not deployed",
+        "human_action": "https://mcp.desktopcommander.app/ — restore connector usage or pair authorized HRB705",
+        "risk_recommendation": "hold_for_authorized_hrb705_challenge_receipt_exact_head_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_ONE_TIME_RUNTIME_PROBE_CHALLENGE_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized HRB705 challenge-bound collection, exact-head Canonical CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 4; return task 3 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-29T02:14:00+03:00"
     }
   ],
   "workspace_lease_state": {

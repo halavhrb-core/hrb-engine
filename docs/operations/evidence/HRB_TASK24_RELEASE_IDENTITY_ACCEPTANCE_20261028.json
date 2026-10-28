@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261028-T24-R9",
+  "round": 133,
+  "scheduled_task": 24,
+  "recorded_at": "2026-10-28T23:08:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "source_pr": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "064517145aeb8c65f263ca1ad0931e8958b4e923",
+  "lock_acquisition_commit": "5796f39080843283db797af182670207bbe08a71",
+  "code_candidate": "be26f427babe84672ee35846e95243ae2ac6b729",
+  "objective": "Require explicit healthy release identity before accepting a post-deploy HRB release.",
+  "root_cause": "The task-24 evaluator checked live readiness and SHA but ignored releaseIdentity. A caller could present liveReady=true and a matching live SHA while release identity was DEGRADED and still receive releaseAccepted=true.",
+  "attempts": [
+    {
+      "layer": "direct pre-fix P0 reproduction",
+      "hypothesis": "A degraded release identity is ignored when all other gates pass.",
+      "action": "Evaluate a fully passing candidate with releaseIdentity=DEGRADED.",
+      "result": "REPRODUCED: releaseAccepted=true and postDeployFailures was empty."
+    },
+    {
+      "layer": "post-deploy fail-closed repair",
+      "hypothesis": "An explicit releaseIdentityPassed post-deploy gate prevents readiness from masking identity degradation.",
+      "action": "Require releaseIdentity=PASS, exclude it from pre-deploy gates, include it in post-deploy acceptance, and test DEGRADED and missing values.",
+      "result": "DEGRADED and missing identity now preserve pre-deploy eligibility but set releaseAccepted=false with releaseIdentityPassed failure."
+    },
+    {
+      "layer": "exact candidate, environment and public gates",
+      "hypothesis": "The new gate preserves all existing pre/post-deploy decisions and current infrastructure remains correctly blocked.",
+      "action": "Run exact GitHub candidate tests and syntax, compare exact bytes, inspect CI/status/review/canonical topology, inspect managed-environment policy availability, and probe public URLs via GET, HEAD and alternate fetch.",
+      "result": "17/17 tests, 3/3 isolated identity cases, 2/2 syntax and 2/2 byte matches PASS; 0 CI/status/review; managed environment readiness not established; public endpoints 503 or alternate-fetch inaccessible."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/evaluate-task24-release.mjs",
+      "scripts/evaluate-task24-release.test.mjs"
+    ],
+    "summary": "Add releaseIdentityPassed as a mandatory post-deploy acceptance gate and reject degraded or missing release identity."
+  },
+  "tests": {
+    "pre_fix_degraded_identity": "1/1 REPRODUCED",
+    "exact_candidate_behavior": "17/17 PASS",
+    "isolated_release_identity": "3/3 PASS",
+    "syntax": "2/2 PASS",
+    "exact_byte_matches": "2/2 MATCH",
+    "verified_content_shas": {
+      "scripts/evaluate-task24-release.mjs": "18b23af24b7ca353b164821adecf81a274bdfc1c",
+      "scripts/evaluate-task24-release.test.mjs": "398cad224b1f73f32b63d771b56b19d99f9d84d4"
+    }
+  },
+  "acceptance": {
+    "exact_head_ci": {
+      "runs": 0,
+      "statuses": 0,
+      "independent_reviews": 0
+    },
+    "branch_comparison": {
+      "status": "diverged",
+      "ahead_by": 1125,
+      "behind_by": 17,
+      "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
+    },
+    "managed_environment": {
+      "environment_status_tool": "UNAVAILABLE",
+      "network_policy_snapshot": "MISSING_NOT_READY_EVIDENCE",
+      "hrb705_access": "NOT_ESTABLISHED"
+    },
+    "deployment_attempted": false,
+    "production_deployed": false
+  },
+  "live_observation": {
+    "observed_at": "2026-10-28T23:05:00+03:00",
+    "attempts": [
+      {
+        "method": "direct HTTP/1.1 GET",
+        "result": "home, ready, robots and sitemap all 503 text/plain upstream failure"
+      },
+      {
+        "method": "HTTP/1.1 HEAD",
+        "result": "ready 503 text/plain"
+      },
+      {
+        "method": "independent web fetch",
+        "result": "ready, robots and sitemap inaccessible to alternate fetch tool"
+      }
+    ],
+    "endpoints": {
+      "https://hrb.it.com/": "503 text/plain",
+      "https://hrb.it.com/ready": "503 text/plain",
+      "https://hrb.it.com/robots.txt": "503 text/plain",
+      "https://hrb.it.com/sitemap.xml": "503 text/plain"
+    },
+    "release_identity": "NOT_OBSERVABLE_UPSTREAM_UNAVAILABLE",
+    "html_seo_proven": false
+  },
+  "safety": {
+    "deployment_attempted": false,
+    "database_migrations_applied": false,
+    "rollback_triggered": false,
+    "production_data_touched": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps_used": false
+  },
+  "status": "PASS_CODE_RELEASE_IDENTITY_POSTDEPLOY_GATE_CI_REVIEW_DIVERGENCE_P0_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "dependency": "Reconcile the 17 canonical-only commits in an isolated reviewed branch, run exact-head Canonical CI and independent review, produce candidate-bound tenant/RBAC/backup/restore/migration/rollback receipts, establish authorized HRB705 access, recover upstream, then perform controlled deployment with live SHA, readiness and release-identity PASS.",
+  "next_action": "Proceed to task 2; return task 24 at the acceptance tail."
+}

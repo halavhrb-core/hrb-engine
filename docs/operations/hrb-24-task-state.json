@@ -1,28 +1,27 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261027-T14-R8",
-  "idempotency_key": "hrb-24-task-20261027-t14-r8-playback-retention-capability-bound",
-  "generated_at": "2026-10-27T17:04:00+03:00",
+  "task_id": "HRB-24-TASK-20261028-T15-R8",
+  "idempotency_key": "hrb-24-task-20261028-t15-r8-active-scope-receipt-manifest-binding",
+  "generated_at": "2026-10-28T10:10:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 123,
-  "selected_task": 14,
-  "selected_local_hour": 17,
-  "objective": "Ensure recording playback capabilities cannot outlive the retained archive row.",
-  "start_head": "fccf6a7eedaac514f1963c591727a03411d6a090",
+  "round": 124,
+  "selected_task": 15,
+  "selected_local_hour": 10,
+  "objective": "Bind the sensor inbox PostgreSQL receipt to the exact active-scope migration/runtime/test manifest.",
+  "start_head": "a2777be2d90b29bc91fdbf81c444b7add6736aa2",
   "live_observation": {
-    "observed_at": "2026-10-27T17:03:00+03:00",
-    "method": "web connector then terminal command then direct browser",
+    "observed_at": "2026-10-28T10:04:00+03:00",
+    "method": "web connector then direct HTTPS curl",
     "attempts": {
-      "web_connector": "URL inaccessible via connector",
-      "terminal_https": "not executed because automated approval review was out of credits",
-      "direct_browser": "reached all URLs"
+      "web_connector": "all four URLs inaccessible",
+      "direct_https": "all four returned HTTP 503 text/plain with upstream remote connection failure"
     },
     "endpoints": {
-      "https://hrb.it.com/monitoring/cameras": "upstream remote connection failure before headers",
-      "https://hrb.it.com/ready": "upstream remote connection failure before headers",
-      "https://hrb.it.com/robots.txt": "upstream remote connection failure before headers",
-      "https://hrb.it.com/sitemap.xml": "upstream remote connection failure before headers"
+      "https://hrb.it.com/": "503 text/plain upstream remote connection failure",
+      "https://hrb.it.com/ready": "503 text/plain upstream remote connection failure",
+      "https://hrb.it.com/robots.txt": "503 text/plain; not a live crawl asset",
+      "https://hrb.it.com/sitemap.xml": "503 text/plain; not live XML"
     },
     "production_changed": false
   },
@@ -121,7 +120,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "deca80295b5445de1067c959cd0938015051befe",
+    "pr_76_head_at_gate": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -330,7 +329,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
+    "pr_head": "07ba6adc0dbb4027c6013ee31fa6c8b109dbfe53",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -596,7 +595,7 @@
     },
     "branch_comparison": {
       "status": "diverged",
-      "ahead_by": 1034,
+      "ahead_by": 1054,
       "behind_by": 17,
       "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
     },
@@ -694,13 +693,22 @@
     "task_14_playback_candidate": "deca80295b5445de1067c959cd0938015051befe",
     "task_14_playback_exact_head_runs": 0,
     "task_14_playback_exact_head_statuses": 0,
-    "task_14_playback_reviews": 0
+    "task_14_playback_reviews": 0,
+    "task_15_receipt_manifest_binding": {
+      "head": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "exact_blobs": 2,
+      "source_evidence": "docs/operations/evidence/HRB_TASK15_ACTIVE_SCOPE_RECEIPT_MANIFEST_BINDING_20261028.json"
+    }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261027T1404+03",
-    "acquired_commit": "c1dc86c566409543879746654b7e420b1a1672c6",
-    "expected_head": "d2afb46a96d64a708de623ab328649ec3cba76d7",
+    "owner": "codex-hourly-orchestrator-20261028T1000+03",
+    "acquired_commit": "5348e47aa0da0c1d049366903058a963075dc74a",
+    "expected_head": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
     "production_writes": 0,
     "account_writes": 0,
     "customer_data_writes": 0,
@@ -744,12 +752,11 @@
       23,
       24
     ],
-    "next_task": 15,
-    "next_task_title": "الحساسات والأحداث",
-    "next_expected_local_hour": 22,
-    "oldest_pending_task": 15,
+    "next_task": 16,
+    "next_task_title": "انقطاع الأجهزة",
+    "next_expected_local_hour": 23,
+    "oldest_pending_task": 16,
     "pending_tasks": [
-      15,
       16,
       17,
       18,
@@ -769,10 +776,11 @@
       11,
       12,
       13,
-      14
+      14,
+      15
     ],
-    "pending_reason": "Task 14 now bounds each playback capability by remaining retention and the storage maximum. Tests pass, but PostgreSQL/MinIO/physical/typecheck/CI/review, canonical reconciliation, upstream recovery and deployment remain blocked; resume task 15 and return task 14 at the acceptance tail.",
-    "current_candidate": "deca80295b5445de1067c959cd0938015051befe",
+    "pending_reason": "Task 15 now binds the acceptance receipt to exact active-scope bytes and gates. Tests pass, but PostgreSQL/NATS/physical/retention/CI/review/canonical/upstream/deployment remain blocked; resume task 16 and return task 15 at the acceptance tail.",
+    "current_candidate": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
     "displaced_rounds": [
       {
         "round": 4,
@@ -995,12 +1003,6 @@
         "resume_condition": "Run exact-head Canonical CI to produce and retain the schema-v3 PostgreSQL backup/restore artifact, obtain independent review, reconcile the 17 canonical-only commits, recover the public upstream, then pass task-24 guarded release gates."
       },
       {
-        "task": 15,
-        "status": "BLOCKED_POSTGRESQL_NATS_CONTAINER_RETENTION_PHYSICAL_DEVICE_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
-        "reason": "Inactive tenant or site can no longer admit sensor events in application code or the database trigger. 22 tests pass, 4 PostgreSQL tests skip, 0 fail, and 6/6 exact blobs match; PostgreSQL/NATS/container/retention/physical/CI/review/upstream/deployment evidence remains absent.",
-        "resume_condition": "Run exact candidate migration 0080 against disposable PostgreSQL including inactive tenant/site fixtures, capture NATS/container redelivery and one authorized physical event, approve retention, obtain green CI and independent review, restore upstream and pass task-24 release gates."
-      },
-      {
         "task": 16,
         "status": "BLOCKED_POSTGRESQL_NUMERIC_LOOPBACK_NATS_PHYSICAL_POWER_VOLUME_RETENTION_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "The harness now rejects arbitrary broker URLs before PostgreSQL/NATS imports and the verifier binds the receipt manifest to exact reviewed bytes. 15/15 focused, 28/28 combined and 7/7 verifier tests pass with 5/5 exact blobs, but the real disposable integration case skipped.",
@@ -1095,6 +1097,12 @@
         "status": "BLOCKED_POSTGRESQL_MINIO_PHYSICAL_TYPECHECK_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
         "reason": "A near-expiry archive can no longer receive a fixed five-minute playback capability. Pre-fix exploit failed as expected; 27/27 focused/existing tests, workflow YAML and 5/5 exact blobs pass. Runtime and release gates remain absent.",
         "resume_condition": "Run exact-head Canonical CI/typecheck/build, disposable PostgreSQL and MinIO playback-expiry acceptance, one authorized physical recording, independent review, canonical reconciliation, upstream recovery and task-24 guarded release."
+      },
+      {
+        "task": 15,
+        "status": "BLOCKED_POSTGRESQL_NATS_CONTAINER_RETENTION_PHYSICAL_DEVICE_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "A substituted or stale manifest can no longer certify active tenant/site sensor admission. 1/1 pre-fix false-positive reproduced; 22 Python pass, 4 PostgreSQL skip, 9/9 receipt tests, syntax/CLI mutation and 2/2 exact blobs pass. Runtime and release evidence remains absent.",
+        "resume_condition": "Run exact candidate migration 0080 and the bound five-file receipt against disposable PostgreSQL, capture numeric-loopback NATS redelivery and one authorized physical event, approve retention, obtain green CI and independent review, reconcile canonical, restore upstream and pass task-24 release gates."
       }
     ],
     "counts": {
@@ -1109,7 +1117,7 @@
       "completed": 1,
       "in_progress": 0,
       "blocked_acceptance": 21,
-      "evidence": "completed_tasks length=1; pending_tasks length=21; task 14 moved to queue tail; lock release follows state update"
+      "evidence": "completed_tasks length=1; pending_tasks length=21; task 15 moved to queue tail; lock release follows state update"
     }
   },
   "schedule": [
@@ -1239,10 +1247,10 @@
       "task_number": 15,
       "local_hour": 22,
       "title": "الحساسات والأحداث",
-      "state": "PASS_CODE_SENSOR_ACTIVE_TENANT_SITE_SCOPE_POSTGRESQL_NATS_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "8e8623fc58742761300ee6984ead28e87240dd28",
-      "evidence": "docs/operations/evidence/HRB_TASK15_ACTIVE_TENANT_SITE_SENSOR_SCOPE_20261026.json",
-      "finding": "Sensor ingress now requires a non-archived device owned by an active tenant and active site in both runtime admission and the forward database trigger; runtime/physical/review/deployment acceptance remains open."
+      "state": "PASS_CODE_SENSOR_ACTIVE_SCOPE_RECEIPT_MANIFEST_BOUND_POSTGRESQL_NATS_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
+      "evidence": "docs/operations/evidence/HRB_TASK15_ACTIVE_SCOPE_RECEIPT_MANIFEST_BINDING_20261028.json",
+      "finding": "The sensor inbox receipt now includes migration 0080 and current runtime/unit/PostgreSQL suites, requires independently recomputed exact bytes, and explicitly proves inactive tenant/site rejection; runtime/release gates remain open."
     },
     {
       "task_number": 16,
@@ -1509,6 +1517,14 @@
       "candidate": "deca80295b5445de1067c959cd0938015051befe",
       "evidence": "docs/operations/evidence/HRB_TASK14_PLAYBACK_RETENTION_CAPABILITY_BOUND_20261027.json",
       "recorded_at": "2026-10-27T17:04:00+03:00"
+    },
+    {
+      "task": 15,
+      "action": "sensor_active_scope_receipt_manifest_bound",
+      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_NATS_PHYSICAL_CI_AND_REVIEW",
+      "candidate": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
+      "evidence": "docs/operations/evidence/HRB_TASK15_ACTIVE_SCOPE_RECEIPT_MANIFEST_BINDING_20261028.json",
+      "recorded_at": "2026-10-28T10:10:00+03:00"
     }
   ],
   "test_results": {
@@ -1967,11 +1983,20 @@
         "statuses": 0,
         "reviews": 0
       }
+    },
+    "task_15_active_scope_receipt_manifest_binding": {
+      "pre_fix_exploit": "1/1 FALSE_POSITIVE_REPRODUCED",
+      "python": "22 PASS / 4 POSTGRESQL SKIP / 0 FAIL",
+      "receipt_validator": "9/9 PASS",
+      "syntax": "7/7 PASS",
+      "cli_exact": "PASS",
+      "cli_mutation": "EXPECTED_FAIL",
+      "exact_blobs": "2/2 MATCH"
     }
   },
-  "status": "PASS_CODE_PLAYBACK_CAPABILITY_RETENTION_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 15; return task 14 at the acceptance tail after PostgreSQL/MinIO/physical/typecheck/CI/review/canonical/upstream gates.",
-  "current_head": "deca80295b5445de1067c959cd0938015051befe",
+  "status": "PASS_CODE_SENSOR_ACTIVE_SCOPE_RECEIPT_MANIFEST_BOUND_POSTGRESQL_NATS_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 16; return task 15 at the acceptance tail after PostgreSQL/NATS/physical/retention/CI/review/canonical/upstream gates.",
+  "current_head": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
   "round_history": [
     {
       "round": 2,
@@ -3687,6 +3712,23 @@
       ],
       "dependency": "Exact-head Canonical CI/typecheck/build, disposable PostgreSQL and MinIO playback-expiry receipt, independent review, canonical reconciliation, authorized physical recording, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 15; return task 14 at the acceptance tail."
+    },
+    {
+      "round": 124,
+      "task": 15,
+      "scheduled_task": 15,
+      "started_from": "a2777be2d90b29bc91fdbf81c444b7add6736aa2",
+      "code_candidate": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
+      "evidence_commit": "ddf15cf0d02a323933852de89d21d986e0f77401",
+      "status": "PASS_CODE_SENSOR_ACTIVE_SCOPE_RECEIPT_MANIFEST_BOUND_POSTGRESQL_NATS_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK15_ACTIVE_SCOPE_RECEIPT_MANIFEST_BINDING_20261028.json",
+      "attempts": [
+        "Pre-fix accepted a fabricated well-formed manifest digest and omitted inactive tenant/site proof.",
+        "Five-file exact manifest plus independent digest and inactive tenant/site gates implemented; 9/9 validator tests passed.",
+        "22 Python pass + 4 PostgreSQL skip, syntax/CLI mutation and 2/2 exact blobs passed; public URLs remain 503 and CI/status/reviews are zero."
+      ],
+      "dependency": "Exact-head Canonical CI with disposable PostgreSQL and numeric-loopback NATS, independent review, canonical reconciliation, authorized physical sensor receipt, retention approval, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 16; return task 15 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3798,12 +3840,12 @@
     }
   },
   "evidence": {
-    "task": 2,
-    "candidate_sha": "9170d571d232b222cb54ddc036ea4b28b24d8f52",
+    "task": 15,
+    "candidate_sha": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
     "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
-    "evidence_commit": "c04c53c50a0a4789d13f5e2077b7e2bd3da4328b",
-    "ledger_commit": "6826f09ea3e56f4a4fad60b4ca456f2a450e9d5b",
-    "evidence_file": "docs/operations/evidence/HRB_TASK02_FULL_DATA_FINGERPRINT_20261026.json",
+    "evidence_commit": "ddf15cf0d02a323933852de89d21d986e0f77401",
+    "ledger_commit": "07ba6adc0dbb4027c6013ee31fa6c8b109dbfe53",
+    "evidence_file": "docs/operations/evidence/HRB_TASK15_ACTIVE_SCOPE_RECEIPT_MANIFEST_BINDING_20261028.json",
     "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
     "production_deployed": false,
     "task_3_runtime_snapshot_digest": {
@@ -3876,6 +3918,13 @@
       "ledger_commit": "708dfe89b0fbc7f9fe66d241591b27b571b7d9a9",
       "tests": "1/1 expected pre-fix failure; 27/27 post-fix; YAML/helper PASS; 5/5 exact blobs",
       "result": "PASS_CODE_PLAYBACK_CAPABILITY_RETENTION_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
+    },
+    "task_15_active_scope_receipt_manifest_binding": {
+      "candidate_sha": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
+      "evidence_commit": "ddf15cf0d02a323933852de89d21d986e0f77401",
+      "ledger_commit": "07ba6adc0dbb4027c6013ee31fa6c8b109dbfe53",
+      "evidence_file": "docs/operations/evidence/HRB_TASK15_ACTIVE_SCOPE_RECEIPT_MANIFEST_BINDING_20261028.json",
+      "exact_blobs": 2
     }
   },
   "executionRounds": [
@@ -8016,6 +8065,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T17:04:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T15-R8",
+      "round": 124,
+      "scheduled_task": 15,
+      "reason": "The PostgreSQL sensor receipt could certify a substituted manifest and omitted migration 0080 plus explicit inactive tenant/site gates.",
+      "hypothesis": "An ordered five-file manifest bound to independently recomputed bytes and explicit lifecycle gates prevents stale active-scope certification.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Validate a forged ffff digest without inactive tenant/site gates.",
+          "result": "1/1 false-positive reproduced."
+        },
+        {
+          "layer": "isolated repair",
+          "action": "Include migration 0080 and both test suites, require independent manifest digest and lifecycle gates.",
+          "result": "9/9 receipt tests PASS; forged digest rejected."
+        },
+        {
+          "layer": "exact bytes and live checks",
+          "action": "Run existing Python contracts, CLI byte mutation, exact blob match, CI/review inventory and public probes.",
+          "result": "22 PASS + 4 PostgreSQL SKIP; syntax/CLI and 2/2 blobs PASS; public URLs 503; no deployment."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-sensor-inbox-receipt.mjs",
+          "scripts/verify-sensor-inbox-receipt.test.mjs"
+        ],
+        "summary": "Bind sensor inbox acceptance receipts to the exact active-scope migration/runtime/test manifest and explicit inactive tenant/site rejection."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix false-positive; 22 Python PASS + 4 PostgreSQL SKIP; 9/9 Node; syntax/CLI mutation PASS; 2/2 blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK15_ACTIVE_SCOPE_RECEIPT_MANIFEST_BINDING_20261028.json",
+        "evidence_commit": "ddf15cf0d02a323933852de89d21d986e0f77401",
+        "ledger_commit": "07ba6adc0dbb4027c6013ee31fa6c8b109dbfe53",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1054 ahead and 17 behind canonical at ledger commit",
+        "postgresql_nats": "NOT_RUN",
+        "physical_device": "NOT_RUN",
+        "production": "home, ready, robots and sitemap returned HTTP 503 text/plain upstream failure; branch-only and not deployed",
+        "risk_recommendation": "hold_for_postgresql_nats_physical_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_SENSOR_ACTIVE_SCOPE_RECEIPT_MANIFEST_BOUND_POSTGRESQL_NATS_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI with disposable PostgreSQL and numeric-loopback NATS, independent review, canonical reconciliation, authorized physical sensor receipt, retention approval, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 16; return task 15 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-28T10:10:00+03:00"
     }
   ],
   "task_runs": [
@@ -13199,6 +13303,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-27T17:04:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T15-R8",
+      "round": 124,
+      "scheduled_task": 15,
+      "reason": "The PostgreSQL sensor receipt could certify a substituted manifest and omitted migration 0080 plus explicit inactive tenant/site gates.",
+      "hypothesis": "An ordered five-file manifest bound to independently recomputed bytes and explicit lifecycle gates prevents stale active-scope certification.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Validate a forged ffff digest without inactive tenant/site gates.",
+          "result": "1/1 false-positive reproduced."
+        },
+        {
+          "layer": "isolated repair",
+          "action": "Include migration 0080 and both test suites, require independent manifest digest and lifecycle gates.",
+          "result": "9/9 receipt tests PASS; forged digest rejected."
+        },
+        {
+          "layer": "exact bytes and live checks",
+          "action": "Run existing Python contracts, CLI byte mutation, exact blob match, CI/review inventory and public probes.",
+          "result": "22 PASS + 4 PostgreSQL SKIP; syntax/CLI and 2/2 blobs PASS; public URLs 503; no deployment."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-sensor-inbox-receipt.mjs",
+          "scripts/verify-sensor-inbox-receipt.test.mjs"
+        ],
+        "summary": "Bind sensor inbox acceptance receipts to the exact active-scope migration/runtime/test manifest and explicit inactive tenant/site rejection."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix false-positive; 22 Python PASS + 4 PostgreSQL SKIP; 9/9 Node; syntax/CLI mutation PASS; 2/2 blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK15_ACTIVE_SCOPE_RECEIPT_MANIFEST_BINDING_20261028.json",
+        "evidence_commit": "ddf15cf0d02a323933852de89d21d986e0f77401",
+        "ledger_commit": "07ba6adc0dbb4027c6013ee31fa6c8b109dbfe53",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1054 ahead and 17 behind canonical at ledger commit",
+        "postgresql_nats": "NOT_RUN",
+        "physical_device": "NOT_RUN",
+        "production": "home, ready, robots and sitemap returned HTTP 503 text/plain upstream failure; branch-only and not deployed",
+        "risk_recommendation": "hold_for_postgresql_nats_physical_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_SENSOR_ACTIVE_SCOPE_RECEIPT_MANIFEST_BOUND_POSTGRESQL_NATS_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI with disposable PostgreSQL and numeric-loopback NATS, independent review, canonical reconciliation, authorized physical sensor receipt, retention approval, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 16; return task 15 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-28T10:10:00+03:00"
     }
   ],
   "workspace_lease_state": {

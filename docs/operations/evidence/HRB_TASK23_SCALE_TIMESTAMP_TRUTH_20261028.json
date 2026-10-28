@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261028-T23-R9",
+  "round": 132,
+  "scheduled_task": 23,
+  "recorded_at": "2026-10-28T22:06:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "source_pr": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "dbd509fcab7e7446bbb7bc2b141278e0e11ad23e",
+  "lock_acquisition_commit": "82242a57455c8ac78cce5c3218eaafa36d679b21",
+  "code_candidate": "691e01b243fbd51ee567fe56cb056d6ed77816e2",
+  "objective": "Reject type-erased, non-canonical and future calibrated-scale timestamps before sector value proof.",
+  "root_cause": "Scale timestamp validation only called Date.parse. Runtime JSON could supply a number or a far-future timestamp; both parsed to finite values and certified inventory quantity as PROVED_SYNTHETIC.",
+  "attempts": [
+    {
+      "layer": "direct pre-fix forged evidence",
+      "hypothesis": "Type-erased numeric and far-future measuredAt values pass Date.parse and prove inventory.",
+      "action": "Submit otherwise valid calibrated-scale retail journeys with measuredAt=123 and measuredAt=9999-01-01T00:00:00Z.",
+      "result": "REPRODUCED 2/2: both returned PROVED_SYNTHETIC."
+    },
+    {
+      "layer": "canonical fail-closed repair",
+      "hypothesis": "Strict canonical UTC timestamp parsing plus a five-minute future skew closes fabricated measurement time.",
+      "action": "Require a string in canonical second-or-millisecond UTC form, verify ISO round-trip and reject measurements more than five minutes ahead.",
+      "result": "Numeric, calendar-rollover and future timestamps reject with SCALE_TIMESTAMP_INVALID or SCALE_TIMESTAMP_IN_FUTURE for retail and manufacturing."
+    },
+    {
+      "layer": "regression, exact bytes and live gates",
+      "hypothesis": "The timestamp boundary preserves existing sector quantity and reconciliation behavior.",
+      "action": "Run dependency-free exact-candidate suite, isolated rejection, TypeScript runtime import, byte comparisons, exact-head CI/review inventory and three sitemap probe paths.",
+      "result": "13/13 suite, 2/2 isolated rejection and runtime import PASS; 2/2 executable byte matches and three GitHub content SHAs verified; 0 CI/status/review; sitemap remained unverified after GET, alternate fetch and HEAD/retry."
+    }
+  ],
+  "change": {
+    "files": [
+      "shared/sector-value-proof.ts",
+      "scripts/verify-sector-value-proof.test.mjs",
+      "shared/sector-value-proof.test.ts"
+    ],
+    "summary": "Require canonical UTC calibrated-scale timestamps and reject measurements over five minutes in the future across retail and manufacturing proofs."
+  },
+  "tests": {
+    "pre_fix_scale_time_bypass": "2/2 REPRODUCED",
+    "exact_candidate_behavior": "13/13 PASS",
+    "post_fix_isolated_rejection": "2/2 PASS",
+    "typescript_runtime_import": "1/1 PASS",
+    "executable_file_byte_matches": "2/2 MATCH",
+    "github_content_shas_verified": "3/3",
+    "vitest_execution": "NOT_RUN_NO_PROJECT_DEPENDENCIES",
+    "verified_content_shas": {
+      "shared/sector-value-proof.ts": "ef56a452e2f06301a0b583c4560182eb3fd20816",
+      "scripts/verify-sector-value-proof.test.mjs": "81864354eda6cbf75fe911943b8a46b46bf14649",
+      "shared/sector-value-proof.test.ts": "3e4ba9035913339a8c2fe2bdb3e88076cc72fb7d"
+    }
+  },
+  "acceptance": {
+    "exact_head_ci": {
+      "runs": 0,
+      "statuses": 0,
+      "independent_reviews": 0
+    },
+    "branch_comparison": {
+      "status": "diverged",
+      "ahead_by": 1118,
+      "behind_by": 17,
+      "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
+    },
+    "physical_sector_receipt": "NOT_RUN",
+    "mounted_persistence_receipt": "NOT_RUN",
+    "production_deployed": false
+  },
+  "live_observation": {
+    "observed_at": "2026-10-28T22:00:00+03:00",
+    "endpoints": {
+      "https://hrb.it.com/": "503 text/plain",
+      "https://hrb.it.com/ready": "503 text/plain",
+      "https://hrb.it.com/robots.txt": "503 text/plain",
+      "https://hrb.it.com/sitemap.xml": "UNVERIFIED_PROXY_CONNECT_TIMEOUT"
+    },
+    "sitemap_attempts": [
+      {
+        "method": "direct HTTP/1.1 GET",
+        "result": "proxy CONNECT timeout"
+      },
+      {
+        "method": "independent web fetch",
+        "result": "URL inaccessible to alternate fetch tool"
+      },
+      {
+        "method": "HTTP/1.1 HEAD with retry",
+        "result": "two proxy CONNECT timeouts"
+      }
+    ],
+    "html_seo_proven": false
+  },
+  "safety": {
+    "physical_operations": 0,
+    "production_data_touched": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps_used": false
+  },
+  "status": "PASS_CODE_SCALE_TIMESTAMP_TRUTH_CI_REVIEW_PHYSICAL_SECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "dependency": "Exact-head Canonical CI including Vitest/build, independent review, authorized physical retail/manufacturing/agriculture and mounted-persistence receipts, canonical reconciliation, upstream recovery and task-24 guarded release.",
+  "next_action": "Proceed to task 24; return task 23 at the acceptance tail."
+}

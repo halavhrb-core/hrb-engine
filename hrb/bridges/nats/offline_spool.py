@@ -17,6 +17,9 @@ from sensor_events import normalize_sensor_event, sensor_subject_scope
 
 LIVE_THRESHOLD_SECONDS = 300
 DEFAULT_LEASE_SECONDS = 30
+MAX_LEASE_SECONDS = 300
+MAX_CLAIM_LIMIT = 1000
+MAX_OWNER_LENGTH = 128
 DEFAULT_RETRY_BASE_SECONDS = 2
 DEFAULT_RETRY_MAX_SECONDS = 300
 
@@ -174,7 +177,19 @@ class OfflineEventSpool:
         lease_seconds: int = DEFAULT_LEASE_SECONDS,
         now: datetime | None = None,
     ) -> list[ClaimedEvent]:
-        if not owner or limit <= 0 or lease_seconds <= 0:
+        if (
+            not isinstance(owner, str)
+            or not owner
+            or len(owner) > MAX_OWNER_LENGTH
+            or isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or limit <= 0
+            or limit > MAX_CLAIM_LIMIT
+            or isinstance(lease_seconds, bool)
+            or not isinstance(lease_seconds, int)
+            or lease_seconds <= 0
+            or lease_seconds > MAX_LEASE_SECONDS
+        ):
             raise ValueError("INVALID_CLAIM")
         timestamp = _epoch(now)
         self.db.execute("BEGIN IMMEDIATE")
@@ -366,4 +381,5 @@ async def replay_once(
                 raise RuntimeError("DELIVERY_LEASE_LOST")
             receipt["delivered"] += 1
     return receipt
+
 

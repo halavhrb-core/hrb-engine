@@ -1,14 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261028T1103+03",
-  "task_id": "HRB-24-TASK-20261028-T16-R8",
-  "purpose": "Resume task 16 offline device outage and replay hardening",
-  "expected_head": "d9d48e5ec422e89cf8316bfe4c36e6096cf8b563",
-  "acquired_at": "2026-10-28T11:03:00+03:00",
-  "heartbeat_at": "2026-10-28T11:18:00+03:00",
-  "expires_at": "2026-10-28T11:18:00+03:00",
-  "released_at": "2026-10-28T11:18:00+03:00",
-  "result_head": "79e585ac13cb70795ad4d6fb4cbd6f3ae25e9aa0",
-  "result": "Task 16 offline replay claim bounds recorded; queue advanced to task 17."
+  "status": "HELD",
+  "owner": "codex-hourly-orchestrator-20261028T1157+03",
+  "task_id": "HRB-24-TASK-20261028-T17-R8",
+  "purpose": "Resume task 17 WhatsApp Business hardening",
+  "expected_head": "99e0096dd722b1c493b69270bef7364b6a075bf4",
+  "acquired_at": "2026-10-28T11:57:00+03:00",
+  "heartbeat_at": "2026-10-28T11:57:00+03:00",
+  "expires_at": "2026-10-28T12:57:00+03:00",
+  "released_at": null,
+  "result_head": null,
+  "result": null
 }

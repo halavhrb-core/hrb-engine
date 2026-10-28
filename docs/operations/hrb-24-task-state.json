@@ -1,23 +1,23 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261028-T18-R8",
-  "idempotency_key": "hrb-24-task18-provider-identity-binding-20261028-r127",
-  "generated_at": "2026-10-28T15:19:00+03:00",
+  "task_id": "HRB-24-TASK-20261028-T19-R8",
+  "idempotency_key": "hrb-24-task19-ci-run-receipt-binding-20261028-r128",
+  "generated_at": "2026-10-28T16:22:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 127,
-  "selected_task": 18,
-  "selected_local_hour": 15,
-  "objective": "Persist and re-verify the exact provider identity for social credentials.",
-  "start_head": "1dd501e72af0326fb56c8b2413de954152eb2f44",
+  "round": 128,
+  "selected_task": 19,
+  "selected_local_hour": 16,
+  "objective": "Bind commerce acceptance evidence to the exact CI run without any financial or provider effect.",
+  "start_head": "c0dd1cb8406713457f42bcaece16422219bd7c3a",
   "live_observation": {
-    "observed_at": "2026-10-28T15:15:00+03:00",
+    "observed_at": "2026-10-28T16:15:00+03:00",
     "method": "direct HTTPS curl",
     "endpoints": {
-      "https://hrb.it.com/": "503 text/plain upstream remote connection failure",
-      "https://hrb.it.com/ready": "503 text/plain upstream remote connection failure",
-      "https://hrb.it.com/robots.txt": "503 text/plain upstream remote connection failure",
-      "https://hrb.it.com/sitemap.xml": "503 text/plain upstream remote connection failure"
+      "https://hrb.it.com/": "503 text/plain",
+      "https://hrb.it.com/ready": "503 text/plain",
+      "https://hrb.it.com/robots.txt": "503 text/plain",
+      "https://hrb.it.com/sitemap.xml": "503 text/plain"
     },
     "html_seo_proven": false,
     "production_deployed": false
@@ -117,7 +117,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "fe7597fe4ca4737b83121abb1255df75d75e87c2",
+    "pr_76_head_at_gate": "d71189520d192c1bc2b47cd327c0470295af46db",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -326,7 +326,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "15928858b03a63db3fb40b712e0ecf817a5262c1",
+    "pr_head": "c207f5feace22aa57a25607ebadf49e2897a3690",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -592,7 +592,7 @@
     },
     "branch_comparison": {
       "status": "diverged",
-      "ahead_by": 1079,
+      "ahead_by": 1085,
       "behind_by": 17,
       "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
     },
@@ -726,6 +726,14 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "exact_blobs": 4,
       "source_evidence": "docs/operations/evidence/HRB_TASK18_PROVIDER_IDENTITY_BINDING_20261028.json"
+    },
+    "task_19_ci_run_receipt_exact_head_ci": {
+      "head": "d71189520d192c1bc2b47cd327c0470295af46db",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK19_CI_RUN_RECEIPT_BINDING_20261028.json"
     }
   },
   "non_overlap": {
@@ -777,12 +785,11 @@
       23,
       24
     ],
-    "next_task": 19,
-    "next_task_title": "التجارة والمحاسبة",
+    "next_task": 20,
+    "next_task_title": "بوابة المحولات",
     "next_expected_local_hour": 2,
-    "oldest_pending_task": 19,
+    "oldest_pending_task": 20,
     "pending_tasks": [
-      19,
       20,
       21,
       22,
@@ -802,10 +809,11 @@
       15,
       16,
       17,
-      18
+      18,
+      19
     ],
-    "pending_reason": "Task 18 now persists and re-verifies the exact provider identity. Tests pass, but PostgreSQL/authorized provider callbacks-identities-scopes/CI/review/canonical/upstream/deployment remain blocked; resume task 19 under the isolated finance coordination boundary and return task 18 at the acceptance tail.",
-    "current_candidate": "fe7597fe4ca4737b83121abb1255df75d75e87c2",
+    "pending_reason": "Task 19 now binds commerce acceptance receipts to the exact CI run. Tests pass, but PostgreSQL/authorized Salla/CI/review/canonical/upstream/deployment remain blocked; resume task 20 and return task 19 at the acceptance tail.",
+    "current_candidate": "d71189520d192c1bc2b47cd327c0470295af46db",
     "displaced_rounds": [
       {
         "round": 4,
@@ -1040,12 +1048,6 @@
         "resume_condition": "Run exact-head Canonical CI to produce and retain the schema-v3 PostgreSQL backup/restore artifact, obtain independent review, reconcile the 17 canonical-only commits, recover the public upstream, then pass task-24 guarded release gates."
       },
       {
-        "task": 19,
-        "status": "BLOCKED_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
-        "reason": "The commerce receipt now recomputes a nine-file manifest and requires ordinary-member replay rejection; 8/8 focused tests, exploit replay, TypeScript parse and 3/3 exact blobs pass, but disposable PostgreSQL, authorized Salla, exact-head CI/status, independent review, upstream recovery and deployment are absent.",
-        "resume_condition": "Run the exact candidate against disposable hrb_test, capture an authorized synthetic Salla callback with zero financial/inventory/payment effects, obtain exact-head green CI and independent review, restore the public upstream, then pass task-24 guarded release gates."
-      },
-      {
         "task": 20,
         "status": "BLOCKED_AUTHORIZED_PROVIDER_LIVE_RECEIPT_CI_REVIEW_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "Credential and signature secret references are now canonical and bound to connectorId; 30/30 focused tests, TypeScript parse and 6/6 exact blobs pass, but no authorized provider receipt, full exact-head CI/status, independent review, recovered upstream or deployment exists.",
@@ -1140,6 +1142,12 @@
         "status": "BLOCKED_POSTGRESQL_AUTHORIZED_PROVIDER_CALLBACK_IDENTITY_SCOPE_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "A verified social credential now carries a normalized durable provider identity and re-verification rejects identity drift. 1/1 gap reproduced; 5/5 behavior, 11/11 source contracts, 3/3 parse and 4/4 exact blobs pass. Runtime and release evidence remain absent.",
         "resume_condition": "Run the exact candidate with disposable PostgreSQL, authorized Telegram and OAuth-provider identities/callbacks/granted-scope reads; obtain green CI/review, reconcile canonical, restore upstream and pass task-24 release."
+      },
+      {
+        "task": 19,
+        "status": "BLOCKED_POSTGRESQL_CURRENT_RUN_RECEIPT_AUTHORIZED_SALLA_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "The commerce receipt is now bound to its exact CI run. Pre-fix cross-run replay reproduced; 10/10 Node, 2/2 JavaScript syntax, 1/1 TypeScript parse and 3/3 exact blobs pass. Runtime and release evidence remain absent.",
+        "resume_condition": "Run exact-head Canonical CI with disposable PostgreSQL and the current-run receipt, capture an authorized synthetic Salla callback with zero accounting/inventory/payment effects, obtain independent review, reconcile canonical, restore upstream and pass task-24 release."
       }
     ],
     "counts": {
@@ -1154,7 +1162,7 @@
       "completed": 1,
       "in_progress": 0,
       "blocked_acceptance": 21,
-      "evidence": "completed_tasks length=1; pending_tasks length=21; task 16 moved to queue tail; lock release follows state update",
+      "evidence": "completed_tasks length=1; pending_tasks length=21; task 19 moved to queue tail; lock release follows state update",
       "blocked": 21
     }
   },
@@ -1321,10 +1329,10 @@
       "task_number": 19,
       "local_hour": 2,
       "title": "التجارة والمحاسبة",
-      "state": "PASS_CODE_COMMERCE_RECEIPT_MANIFEST_AND_MEMBER_GATE_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "eccf2f2f678cd3c297238a16d5ea1ca3cbdd07b0",
-      "finding": "Require every commerce acceptance digest to match the exact reviewed nine-file working tree and require ordinary-member replay rejection.",
-      "evidence": "docs/operations/evidence/HRB_TASK19_COMMERCE_RECEIPT_MANIFEST_BINDING_20261026.json"
+      "state": "PASS_CODE_COMMERCE_RECEIPT_CI_RUN_BOUND_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "d71189520d192c1bc2b47cd327c0470295af46db",
+      "finding": "Commerce acceptance receipts now require and verify the exact GitHub Actions run id; runtime and release gates remain open.",
+      "evidence": "docs/operations/evidence/HRB_TASK19_CI_RUN_RECEIPT_BINDING_20261028.json"
     },
     {
       "task_number": 20,
@@ -1587,6 +1595,14 @@
       "candidate": "fe7597fe4ca4737b83121abb1255df75d75e87c2",
       "evidence": "docs/operations/evidence/HRB_TASK18_PROVIDER_IDENTITY_BINDING_20261028.json",
       "recorded_at": "2026-10-28T15:19:00+03:00"
+    },
+    {
+      "task": 19,
+      "action": "commerce_ci_run_receipt_binding",
+      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_SALLA_CI_AND_REVIEW",
+      "candidate": "d71189520d192c1bc2b47cd327c0470295af46db",
+      "evidence": "docs/operations/evidence/HRB_TASK19_CI_RUN_RECEIPT_BINDING_20261028.json",
+      "recorded_at": "2026-10-28T16:22:00+03:00"
     }
   ],
   "test_results": {
@@ -2075,11 +2091,24 @@
       "source_contracts": "11/11 PASS after two assertion repairs",
       "type_strip_and_syntax": "3/3 PASS",
       "exact_blobs": "4/4 MATCH"
+    },
+    "task_19_ci_run_receipt_binding": {
+      "pre_fix_cross_run_replay": "1/1 REPRODUCED",
+      "focused_node": "10/10 PASS",
+      "javascript_syntax": "2/2 PASS",
+      "typescript_parse": "1/1 PASS",
+      "exact_blobs": "3/3 MATCH",
+      "postgresql": "NOT_RUN_NO_DATABASE_URL_RUNTIME",
+      "salla": "NOT_CONTACTED",
+      "workflow_runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "artifact": "docs/operations/evidence/HRB_TASK19_CI_RUN_RECEIPT_BINDING_20261028.json"
     }
   },
-  "status": "PASS_CODE_SOCIAL_PROVIDER_IDENTITY_BOUND_POSTGRESQL_PROVIDER_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 19 under the isolated finance coordination boundary; return task 18 at the acceptance tail after PostgreSQL/provider/CI/review/canonical/upstream gates.",
-  "current_head": "fe7597fe4ca4737b83121abb1255df75d75e87c2",
+  "status": "PASS_CODE_COMMERCE_RECEIPT_CI_RUN_BOUND_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 20; return task 19 at the acceptance tail after PostgreSQL/Salla/CI/review/canonical/upstream gates.",
+  "current_head": "d71189520d192c1bc2b47cd327c0470295af46db",
   "round_history": [
     {
       "round": 2,
@@ -3863,6 +3892,23 @@
       ],
       "dependency": "Exact-head disposable PostgreSQL receipt, authorized provider identities/callbacks/scopes, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 19 under finance isolation; return task 18 at the acceptance tail."
+    },
+    {
+      "round": 128,
+      "task": 19,
+      "scheduled_task": 19,
+      "started_from": "c0dd1cb8406713457f42bcaece16422219bd7c3a",
+      "code_candidate": "d71189520d192c1bc2b47cd327c0470295af46db",
+      "evidence_commit": "dd0544c1fe9a3a2ff5729b1b5e0e91b926712b6f",
+      "status": "PASS_CODE_COMMERCE_RECEIPT_CI_RUN_BOUND_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK19_CI_RUN_RECEIPT_BINDING_20261028.json",
+      "attempts": [
+        "PRE_FIX_CROSS_RUN_RECEIPT_REPLAY=REPRODUCED.",
+        "10/10 focused tests PASS, including malformed and mismatched ids.",
+        "3/3 parse/syntax and 3/3 blobs PASS; runtime absent and public URLs 503."
+      ],
+      "dependency": "Exact-head Canonical CI with disposable PostgreSQL and current-run receipt, authorized synthetic Salla callback with zero financial/inventory/payment effects, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 20; return task 19 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3974,12 +4020,12 @@
     }
   },
   "evidence": {
-    "task": 18,
-    "candidate_sha": "fe7597fe4ca4737b83121abb1255df75d75e87c2",
+    "task": 19,
+    "candidate_sha": "d71189520d192c1bc2b47cd327c0470295af46db",
     "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
-    "evidence_commit": "f943fb26b39ea2ea4689b09ccfb5bb3278cc8357",
-    "ledger_commit": "15928858b03a63db3fb40b712e0ecf817a5262c1",
-    "evidence_file": "docs/operations/evidence/HRB_TASK18_PROVIDER_IDENTITY_BINDING_20261028.json",
+    "evidence_commit": "dd0544c1fe9a3a2ff5729b1b5e0e91b926712b6f",
+    "ledger_commit": "c207f5feace22aa57a25607ebadf49e2897a3690",
+    "evidence_file": "docs/operations/evidence/HRB_TASK19_CI_RUN_RECEIPT_BINDING_20261028.json",
     "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
     "production_deployed": false,
     "task_3_runtime_snapshot_digest": {
@@ -4080,6 +4126,13 @@
       "ledger_commit": "15928858b03a63db3fb40b712e0ecf817a5262c1",
       "evidence_file": "docs/operations/evidence/HRB_TASK18_PROVIDER_IDENTITY_BINDING_20261028.json",
       "exact_blobs": 4
+    },
+    "task_19_ci_run_receipt_binding": {
+      "candidate_sha": "d71189520d192c1bc2b47cd327c0470295af46db",
+      "evidence_commit": "dd0544c1fe9a3a2ff5729b1b5e0e91b926712b6f",
+      "ledger_commit": "c207f5feace22aa57a25607ebadf49e2897a3690",
+      "evidence_file": "docs/operations/evidence/HRB_TASK19_CI_RUN_RECEIPT_BINDING_20261028.json",
+      "exact_blobs": 3
     }
   },
   "executionRounds": [
@@ -8442,6 +8495,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-28T15:19:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T19-R8",
+      "round": 128,
+      "scheduled_task": 19,
+      "reason": "Commerce acceptance evidence was candidate-bound but not bound to the CI run that produced it.",
+      "hypothesis": "A current CI run id at receipt creation and verification prevents cross-run evidence replay.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix replay",
+          "action": "Validate a receipt from CI run 111111 while current run is 222222.",
+          "result": "PRE_FIX_CROSS_RUN_RECEIPT_REPLAY=REPRODUCED."
+        },
+        {
+          "layer": "isolated repair",
+          "action": "Require runId, write GITHUB_RUN_ID into PostgreSQL evidence and compare it in the CLI verifier.",
+          "result": "10/10 focused tests PASS, including malformed and mismatched ids."
+        },
+        {
+          "layer": "exact bytes and runtime gates",
+          "action": "Run parse/syntax, exact blobs, CI/review/runtime inventory and public probes.",
+          "result": "3/3 parse/syntax and 3/3 blobs PASS; runtime absent and public URLs 503."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-commerce-inbox-receipt.mjs",
+          "scripts/verify-commerce-inbox-receipt.test.mjs",
+          "server/commerce-order-inbox.postgres.integration.test.ts"
+        ],
+        "summary": "Bind commerce PostgreSQL receipts to the exact GitHub Actions run."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "d71189520d192c1bc2b47cd327c0470295af46db",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix; 10/10 Node; 2/2 JS syntax; 1/1 TS parse; 3/3 blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK19_CI_RUN_RECEIPT_BINDING_20261028.json",
+        "evidence_commit": "dd0544c1fe9a3a2ff5729b1b5e0e91b926712b6f",
+        "ledger_commit": "c207f5feace22aa57a25607ebadf49e2897a3690",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1085 ahead and 17 behind canonical at candidate",
+        "postgresql_salla": "NOT_RUN",
+        "financial_operations": 0,
+        "production": "home, ready, robots and sitemap returned 503 text/plain; not deployed",
+        "risk_recommendation": "hold_for_postgresql_current_run_receipt_authorized_salla_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_COMMERCE_RECEIPT_CI_RUN_BOUND_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI with disposable PostgreSQL and current-run receipt, authorized synthetic Salla callback with zero financial/inventory/payment effects, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 20; return task 19 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-28T16:22:00+03:00"
     }
   ],
   "task_runs": [
@@ -13847,6 +13956,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-28T15:19:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T19-R8",
+      "round": 128,
+      "scheduled_task": 19,
+      "reason": "Commerce acceptance evidence was candidate-bound but not bound to the CI run that produced it.",
+      "hypothesis": "A current CI run id at receipt creation and verification prevents cross-run evidence replay.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix replay",
+          "action": "Validate a receipt from CI run 111111 while current run is 222222.",
+          "result": "PRE_FIX_CROSS_RUN_RECEIPT_REPLAY=REPRODUCED."
+        },
+        {
+          "layer": "isolated repair",
+          "action": "Require runId, write GITHUB_RUN_ID into PostgreSQL evidence and compare it in the CLI verifier.",
+          "result": "10/10 focused tests PASS, including malformed and mismatched ids."
+        },
+        {
+          "layer": "exact bytes and runtime gates",
+          "action": "Run parse/syntax, exact blobs, CI/review/runtime inventory and public probes.",
+          "result": "3/3 parse/syntax and 3/3 blobs PASS; runtime absent and public URLs 503."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-commerce-inbox-receipt.mjs",
+          "scripts/verify-commerce-inbox-receipt.test.mjs",
+          "server/commerce-order-inbox.postgres.integration.test.ts"
+        ],
+        "summary": "Bind commerce PostgreSQL receipts to the exact GitHub Actions run."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "d71189520d192c1bc2b47cd327c0470295af46db",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix; 10/10 Node; 2/2 JS syntax; 1/1 TS parse; 3/3 blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK19_CI_RUN_RECEIPT_BINDING_20261028.json",
+        "evidence_commit": "dd0544c1fe9a3a2ff5729b1b5e0e91b926712b6f",
+        "ledger_commit": "c207f5feace22aa57a25607ebadf49e2897a3690",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1085 ahead and 17 behind canonical at candidate",
+        "postgresql_salla": "NOT_RUN",
+        "financial_operations": 0,
+        "production": "home, ready, robots and sitemap returned 503 text/plain; not deployed",
+        "risk_recommendation": "hold_for_postgresql_current_run_receipt_authorized_salla_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_COMMERCE_RECEIPT_CI_RUN_BOUND_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI with disposable PostgreSQL and current-run receipt, authorized synthetic Salla callback with zero financial/inventory/payment effects, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 20; return task 19 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-28T16:22:00+03:00"
     }
   ],
   "workspace_lease_state": {

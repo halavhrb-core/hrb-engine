@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const EXCLUDED_ROOTS = new Set([".git", "node_modules", "data", "dist", "artifacts"]);
 const ARCHIVED_PREFIXES = ["docs/consolidation/source-variants/", "sources/"];
+const PROBE_CHALLENGE = /^[0-9a-f]{64}$/;
 
 function sha256(content) {
   return createHash("sha256").update(content).digest("hex");
@@ -173,7 +174,15 @@ function safeCommand(command, args) {
   return result.stdout.trim();
 }
 
-export function collectRuntimeSnapshot() {
+export function requireProbeChallenge(value) {
+  if (typeof value !== "string" || !PROBE_CHALLENGE.test(value)) {
+    throw new Error("HRB_ASSET_PROBE_CHALLENGE must be exactly 64 lowercase hex characters");
+  }
+  return value;
+}
+
+export function collectRuntimeSnapshot(probeChallenge = process.env.HRB_ASSET_PROBE_CHALLENGE) {
+  const canonicalProbeChallenge = requireProbeChallenge(probeChallenge);
   const interfaces = os.networkInterfaces();
   const interfaceSummary = Object.entries(interfaces).map(([name, addresses]) => ({
     name,
@@ -205,6 +214,7 @@ export function collectRuntimeSnapshot() {
   const gpu = gpuRows ? gpuRows.split("\n").filter(Boolean) : [];
   return {
     source: "AUTHORIZED_HOST_RUNTIME_PROBE",
+    probeChallenge: canonicalProbeChallenge,
     hostIdSha256: sha256(os.hostname()),
     observedAt: new Date().toISOString(),
     platform: os.platform(),
@@ -230,7 +240,7 @@ export function collectRuntimeSnapshot() {
       nvidiaSmi: nvidiaSmiVersion,
     },
     containers,
-    privacy: "Hostname is one-way SHA-256 hashed; no environment values, command lines, IP addresses, credentials, or mounted-file contents are collected.",
+    privacy: "Hostname is one-way SHA-256 hashed; the non-secret one-time probe challenge is recorded; no environment values, command lines, IP addresses, credentials, or mounted-file contents are collected.",
   };
 }
 

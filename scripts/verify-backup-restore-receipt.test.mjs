@@ -10,8 +10,10 @@ import { assessBackupRestoreReceipt } from "./verify-backup-restore-receipt.mjs"
 const NOW = Date.parse("2026-10-26T18:00:00.000Z");
 const SHA = "a".repeat(40);
 const valid = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   candidateSha: SHA,
+  ciRunId: "123456789",
+  ciRunAttempt: "3",
   backupSha256: "b".repeat(64),
   backupBytes: 4096,
   restoreListSha256: "d".repeat(64),
@@ -34,6 +36,8 @@ const options = {
   nowMs: NOW,
   expectedCandidateSha: SHA,
   expectedSourceDatabase: "hrb_test",
+  expectedCiRunId: "123456789",
+  expectedCiRunAttempt: "3",
 };
 
 describe("backup/restore receipt", () => {
@@ -47,7 +51,11 @@ describe("backup/restore receipt", () => {
       "source_data_fingerprint=$(database_fingerprint \"$DATABASE_URL\")",
       "restored_data_fingerprint=$(database_fingerprint \"$RESTORE_DATABASE_URL\")",
       "test \"$restored_data_fingerprint\" = \"$source_data_fingerprint\"",
-      '\"schemaVersion\": 3',
+      '\"schemaVersion\": 4',
+      '\"ciRunId\": \"$GITHUB_RUN_ID\"',
+      '\"ciRunAttempt\": \"$GITHUB_RUN_ATTEMPT\"',
+      'EXPECTED_GITHUB_RUN_ID="$GITHUB_RUN_ID"',
+      'EXPECTED_GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT"',
       '\"sourceDataFingerprint\": \"$source_data_fingerprint\"',
       '\"restoredDataFingerprint\": \"$restored_data_fingerprint\"',
     ]) {
@@ -71,6 +79,8 @@ describe("backup/restore receipt", () => {
         ...process.env,
         EXPECTED_CANDIDATE_SHA: expectedCandidateSha,
         EXPECTED_SOURCE_DATABASE: "hrb_test",
+        EXPECTED_GITHUB_RUN_ID: "123456789",
+        EXPECTED_GITHUB_RUN_ATTEMPT: "3",
       },
     });
     assert.equal(run(undefined).status, 1);
@@ -79,7 +89,13 @@ describe("backup/restore receipt", () => {
   });
 
   for (const [name, patch, optionPatch, failure] of [
-    ["legacy schema", { schemaVersion: 2 }, {}, "schemaVersion"],
+    ["legacy schema", { schemaVersion: 3 }, {}, "schemaVersion"],
+    ["missing expected CI run", {}, { expectedCiRunId: undefined }, "expectedCiRunId"],
+    ["different CI run", { ciRunId: "987654321" }, {}, "exactCiRunId"],
+    ["invalid CI run", { ciRunId: "0" }, {}, "ciRunId"],
+    ["missing expected CI attempt", {}, { expectedCiRunAttempt: undefined }, "expectedCiRunAttempt"],
+    ["different CI attempt", { ciRunAttempt: "2" }, {}, "exactCiRunAttempt"],
+    ["invalid CI attempt", { ciRunAttempt: "attempt-3" }, {}, "ciRunAttempt"],
     ["missing expected head", {}, { expectedCandidateSha: undefined }, "expectedCandidateSha"],
     ["candidate mismatch", { candidateSha: "c".repeat(40) }, {}, "exactCandidateSha"],
     ["missing expected source database", {}, {

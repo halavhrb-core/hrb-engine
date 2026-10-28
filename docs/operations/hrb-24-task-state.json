@@ -1,23 +1,23 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261028-T21-R8",
-  "idempotency_key": "hrb-24-task21-nonfinite-lease-poison-20261028-r130",
-  "generated_at": "2026-10-28T18:22:00+03:00",
+  "task_id": "HRB-24-TASK-20261028-T22-R9",
+  "idempotency_key": "hrb-24-task22-otlp-exporter-generation-isolation-20261028-r131",
+  "generated_at": "2026-10-28T21:08:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 130,
-  "selected_task": 21,
-  "selected_local_hour": 18,
-  "objective": "Prevent non-finite lease state from freezing orchestration recovery.",
-  "start_head": "a41bedb98fe3d929e46ebb6cf602e149fa427d39",
+  "round": 131,
+  "selected_task": 22,
+  "selected_local_hour": 21,
+  "objective": "Prevent stale OTLP exporter instances from overwriting active exporter health.",
+  "start_head": "821708a5aaef717c622995169c2a43898d8a875a",
   "live_observation": {
-    "observed_at": "2026-10-28T18:15:00+03:00",
-    "method": "direct HTTPS curl",
+    "observed_at": "2026-10-28T21:01:00+03:00",
+    "method": "direct HTTP/1.1 GET + alternate web fetch + HEAD/retry",
     "endpoints": {
-      "https://hrb.it.com/": "503 text/plain",
+      "https://hrb.it.com/": "UNVERIFIED_PROXY_CONNECT_TIMEOUT",
       "https://hrb.it.com/ready": "503 text/plain",
-      "https://hrb.it.com/robots.txt": "503 text/plain",
-      "https://hrb.it.com/sitemap.xml": "503 text/plain"
+      "https://hrb.it.com/robots.txt": "UNVERIFIED_PROXY_CONNECT_TIMEOUT",
+      "https://hrb.it.com/sitemap.xml": "UNVERIFIED_PROXY_CONNECT_TIMEOUT"
     },
     "html_seo_proven": false,
     "production_deployed": false
@@ -117,7 +117,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
+    "pr_76_head_at_gate": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -326,7 +326,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "1b5509b3346399096343c6505b35513645e93d89",
+    "pr_head": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -750,6 +750,14 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json"
+    },
+    "task_22_exporter_generation_exact_head_ci": {
+      "head": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK22_OTLP_EXPORTER_GENERATION_ISOLATION_20261028.json"
     }
   },
   "non_overlap": {
@@ -765,7 +773,7 @@
     "outbound_messages": 0
   },
   "connector_state": {
-    "public_hrb_https": "HTTP_503_UPSTREAM_REMOTE_CONNECTION_FAILURE",
+    "public_hrb_https": "READY_503_OTHER_PATHS_TIMEOUT_OR_INACCESSIBLE",
     "microsoft_callback": "NOT_EXECUTED_NO_AUTHORIZED_LIVE_PATH",
     "remote_commands_executed": 0,
     "credentials_read": 0,
@@ -801,12 +809,11 @@
       23,
       24
     ],
-    "next_task": 22,
-    "next_task_title": "المراقبة والتحديثات",
-    "next_expected_local_hour": 2,
-    "oldest_pending_task": 22,
+    "next_task": 23,
+    "next_task_title": "إثبات قيمة القطاعات",
+    "next_expected_local_hour": 22,
+    "oldest_pending_task": 23,
     "pending_tasks": [
-      22,
       23,
       24,
       2,
@@ -826,10 +833,11 @@
       18,
       19,
       20,
-      21
+      21,
+      22
     ],
-    "pending_reason": "Task 21 now rejects non-finite lease state and unbounded owners. Tests pass, but live coordinator/CI/review/canonical/upstream/deployment remain blocked; resume task 22 and return task 21 at the acceptance tail.",
-    "current_candidate": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
+    "pending_reason": "Task 22 now generation-binds OTLP exporter health so stale in-flight instances cannot overwrite the active state. Tests pass, but live collector/CI/review/canonical/upstream/deployment remain blocked; resume task 23 and return task 22 at the acceptance tail.",
+    "current_candidate": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
     "displaced_rounds": [
       {
         "round": 4,
@@ -1040,12 +1048,6 @@
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
       {
-        "task": 22,
-        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
-        "reason": "Opaque credentials and encoded identities are now redacted before route logging/aggregation and overflow stays within 50 series; exact candidate behavior passes 12/12 with 2/2 blobs, but no Canonical CI/status/review, HRB705 collector/retention/dashboard receipt or recovered public upstream exists.",
-        "resume_condition": "Restore public endpoints, run exact-head Canonical CI including the OTLP gate, obtain independent approval, validate one authorized HRB705 loopback collector with retention/dashboard evidence, then pass task-24 controlled release."
-      },
-      {
         "task": 23,
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_PHYSICAL_SECTOR_MOUNTED_PERSISTENCE_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Type-erased boolean proof gates and unsupported units now fail closed; exact GitHub bytes pass 12/12 dependency-free behavior and 3/3 blob checks. Canonical CI/Vitest/build, independent review, authorized physical retail/manufacturing/agriculture and mounted persistence receipts, upstream and deployment are absent.",
@@ -1164,6 +1166,12 @@
         "status": "BLOCKED_LIVE_COORDINATOR_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "NaN/Infinity lease poisoning and unbounded owners are rejected. 1/1 poison reproduced; 19/19 tests, 2/2 compile and 2/2 exact blobs pass. Live and release evidence remain absent.",
         "resume_condition": "Run an authorized coordinator restart/recovery receipt, exact-head Canonical CI and independent review; reconcile canonical, restore upstream and pass task-24 release."
+      },
+      {
+        "task": 22,
+        "status": "BLOCKED_AUTHORIZED_LOOPBACK_COLLECTOR_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "A stopped or replaced OTLP exporter can no longer overwrite active health. The race was reproduced before repair; 10/10 runtime tests, 1/1 isolated post-fix race and 2/2 exact bytes pass. Live collector and release evidence remain absent.",
+        "resume_condition": "Run the exact candidate against an authorized loopback OTLP collector through start/replace/stop with retention/dashboard evidence; obtain green exact-head CI and independent review, reconcile canonical, restore upstream and pass task-24 release."
       }
     ],
     "counts": {
@@ -1178,7 +1186,7 @@
       "completed": 1,
       "in_progress": 0,
       "blocked_acceptance": 21,
-      "evidence": "completed_tasks length=1; pending_tasks length=21; task 21 moved to queue tail; lock release follows state update",
+      "evidence": "completed_tasks length=1; pending_tasks length=21; task 22 moved to queue tail; lock release follows state update",
       "blocked": 21
     }
   },
@@ -1372,10 +1380,10 @@
       "task_number": 22,
       "local_hour": 5,
       "title": "المراقبة والتحديثات",
-      "state": "PASS_CODE_OTLP_LOCALHOST_NUMERIC_PIN_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
-      "resume_from": "8958892800f8d942171535d1f862656dcda0f8cb",
-      "evidence": "docs/operations/evidence/HRB_TASK22_OTLP_LOCALHOST_PIN_20261024.json",
-      "finding": "Accepted localhost OTLP endpoints are rewritten to numeric 127.0.0.1 before fetch; HRB705 collector, exact-head CI, review, upstream recovery and deployment remain blocked."
+      "state": "PASS_CODE_OTLP_EXPORTER_GENERATION_ISOLATION_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
+      "evidence": "docs/operations/evidence/HRB_TASK22_OTLP_EXPORTER_GENERATION_ISOLATION_20261028.json",
+      "finding": "Stale OTLP exporter settlements are generation-bound and cannot overwrite the active exporter health; live collector, exact-head CI, review, upstream recovery and deployment remain blocked."
     },
     {
       "task_number": 23,
@@ -2161,11 +2169,23 @@
       "statuses": 0,
       "reviews": 0,
       "artifact": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json"
+    },
+    "task_22_exporter_generation_isolation": {
+      "pre_fix_race": "1/1 REPRODUCED_EXPECTED_FAILURE",
+      "node_runtime_regression": "10/10 PASS",
+      "post_fix_isolated_race": "1/1 PASS",
+      "typescript_runtime_parse": "1/1 PASS_AS_PART_OF_NODE_RUNTIME",
+      "exact_bytes": "2/2 MATCH",
+      "live_collector": "NOT_RUN",
+      "workflow_runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "artifact": "docs/operations/evidence/HRB_TASK22_OTLP_EXPORTER_GENERATION_ISOLATION_20261028.json"
     }
   },
-  "status": "PASS_CODE_ORCHESTRATION_NONFINITE_LEASE_POISON_REJECTED_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 22; return task 21 at the acceptance tail after live coordinator/CI/review/canonical/upstream gates.",
-  "current_head": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
+  "status": "PASS_CODE_OTLP_EXPORTER_GENERATION_ISOLATION_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 23; return task 22 at the acceptance tail.",
+  "current_head": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
   "round_history": [
     {
       "round": 2,
@@ -4000,6 +4020,23 @@
       ],
       "dependency": "Exact-head Canonical CI, full repository-linked workspace fixture run, independent review, authorized live coordinator restart/recovery receipt, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 22; return task 21 at the acceptance tail."
+    },
+    {
+      "round": 131,
+      "task": 22,
+      "scheduled_task": 22,
+      "started_from": "821708a5aaef717c622995169c2a43898d8a875a",
+      "code_candidate": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
+      "evidence_commit": "77800fb27e6c1b9a42c58931d03dc71672c5800d",
+      "status": "PASS_CODE_OTLP_EXPORTER_GENERATION_ISOLATION_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK22_OTLP_EXPORTER_GENERATION_ISOLATION_20261028.json",
+      "attempts": [
+        "Delayed old exporter overwrote active OK with ERROR before repair.",
+        "Generation guards reject stale lifecycle writes and active stop reports DISABLED.",
+        "10/10 runtime, 1/1 post-fix race and 2/2 bytes pass; exact-head/live release gates remain blocked."
+      ],
+      "dependency": "Exact-head Canonical CI, independent review, authorized loopback OTLP collector lifecycle receipt, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 23; return task 22 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -4238,6 +4275,13 @@
       "ledger_commit": "1b5509b3346399096343c6505b35513645e93d89",
       "evidence_file": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json",
       "exact_blobs": 2
+    },
+    "task_22_exporter_generation_isolation": {
+      "candidate_sha": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
+      "evidence_commit": "77800fb27e6c1b9a42c58931d03dc71672c5800d",
+      "ledger_commit": "ad0ce56b131019a1076ca786c311122155cd5fb0",
+      "evidence_file": "docs/operations/evidence/HRB_TASK22_OTLP_EXPORTER_GENERATION_ISOLATION_20261028.json",
+      "exact_bytes": 2
     }
   },
   "executionRounds": [
@@ -8769,6 +8813,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-28T18:22:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T22-R9",
+      "round": 131,
+      "scheduled_task": 22,
+      "reason": "Exporter instances shared mutable status, allowing a delayed replaced instance to corrupt current health.",
+      "hypothesis": "Monotonic generation ownership prevents stale OTLP exporter status writes.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix asynchronous race",
+          "action": "Defer exporter A, start exporter B to OK, then reject A with HTTP 503.",
+          "result": "REPRODUCED: active status changed to ERROR/failures=1."
+        },
+        {
+          "layer": "generation-bound repair",
+          "action": "Guard exporter tick, settlement, stop, disabled configuration and reset with a monotonic generation.",
+          "result": "Stale instances cannot mutate active status; active stop reports DISABLED."
+        },
+        {
+          "layer": "runtime regression and exact bytes",
+          "action": "Run Node TypeScript runtime tests, isolated race, byte comparisons, exact-head gates and three live probe paths.",
+          "result": "10/10 runtime, 1/1 race and 2/2 bytes pass; zero CI/status/review; readiness 503."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/observability.ts",
+          "server/_core/observability.test.ts"
+        ],
+        "summary": "Generation-bind OTLP exporter lifecycle status and invalidate stale in-flight instances."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix; 10/10 runtime; 1/1 post-fix race; 2/2 bytes",
+        "evidence_file": "docs/operations/evidence/HRB_TASK22_OTLP_EXPORTER_GENERATION_ISOLATION_20261028.json",
+        "evidence_commit": "77800fb27e6c1b9a42c58931d03dc71672c5800d",
+        "ledger_commit": "ad0ce56b131019a1076ca786c311122155cd5fb0",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1110 ahead and 17 behind canonical at candidate",
+        "live_collector": "NOT_RUN",
+        "production": "ready returned 503; root/robots/sitemap unverified due proxy timeout; not deployed",
+        "risk_recommendation": "hold_for_authorized_collector_lifecycle_receipt_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_OTLP_EXPORTER_GENERATION_ISOLATION_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI, independent review, authorized loopback OTLP collector lifecycle receipt, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 23; return task 22 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-28T21:08:00+03:00"
     }
   ],
   "task_runs": [
@@ -14343,6 +14441,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-28T18:22:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T22-R9",
+      "round": 131,
+      "scheduled_task": 22,
+      "reason": "Exporter instances shared mutable status, allowing a delayed replaced instance to corrupt current health.",
+      "hypothesis": "Monotonic generation ownership prevents stale OTLP exporter status writes.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix asynchronous race",
+          "action": "Defer exporter A, start exporter B to OK, then reject A with HTTP 503.",
+          "result": "REPRODUCED: active status changed to ERROR/failures=1."
+        },
+        {
+          "layer": "generation-bound repair",
+          "action": "Guard exporter tick, settlement, stop, disabled configuration and reset with a monotonic generation.",
+          "result": "Stale instances cannot mutate active status; active stop reports DISABLED."
+        },
+        {
+          "layer": "runtime regression and exact bytes",
+          "action": "Run Node TypeScript runtime tests, isolated race, byte comparisons, exact-head gates and three live probe paths.",
+          "result": "10/10 runtime, 1/1 race and 2/2 bytes pass; zero CI/status/review; readiness 503."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/observability.ts",
+          "server/_core/observability.test.ts"
+        ],
+        "summary": "Generation-bind OTLP exporter lifecycle status and invalidate stale in-flight instances."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix; 10/10 runtime; 1/1 post-fix race; 2/2 bytes",
+        "evidence_file": "docs/operations/evidence/HRB_TASK22_OTLP_EXPORTER_GENERATION_ISOLATION_20261028.json",
+        "evidence_commit": "77800fb27e6c1b9a42c58931d03dc71672c5800d",
+        "ledger_commit": "ad0ce56b131019a1076ca786c311122155cd5fb0",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1110 ahead and 17 behind canonical at candidate",
+        "live_collector": "NOT_RUN",
+        "production": "ready returned 503; root/robots/sitemap unverified due proxy timeout; not deployed",
+        "risk_recommendation": "hold_for_authorized_collector_lifecycle_receipt_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_OTLP_EXPORTER_GENERATION_ISOLATION_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI, independent review, authorized loopback OTLP collector lifecycle receipt, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 23; return task 22 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-28T21:08:00+03:00"
     }
   ],
   "workspace_lease_state": {
@@ -14371,6 +14523,12 @@
       "actual_tested": 50,
       "maximum": 50,
       "overflow": "__other__"
+    },
+    "exporter_lifecycle": {
+      "ownership": "MONOTONIC_GENERATION",
+      "stale_settlement": "IGNORED",
+      "active_stop_state": "DISABLED",
+      "isolated_race": "PASS"
     }
   }
 }

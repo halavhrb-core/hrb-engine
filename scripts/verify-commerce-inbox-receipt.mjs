@@ -31,10 +31,12 @@ const MANIFEST = [
 const SUITE = "server/commerce-order-inbox.postgres.integration.test.ts";
 const SHA_RE = /^[0-9a-f]{40}$/;
 const HASH_RE = /^[0-9a-f]{64}$/;
+const RUN_ID_RE = /^[1-9][0-9]{0,19}$/;
 
 export function validateCommerceInboxReceipt(
   receipt,
   expectedSha = process.env.EXPECTED_CANDIDATE_SHA,
+  expectedRunId,
 ) {
   const errors = [];
   if (receipt?.schemaVersion !== 1) errors.push("schemaVersion must be 1");
@@ -46,6 +48,12 @@ export function validateCommerceInboxReceipt(
   }
   if (expectedSha && receipt?.candidateSha !== expectedSha) {
     errors.push("candidateSha does not match the checked-out commit");
+  }
+  if (!RUN_ID_RE.test(receipt?.runId ?? "")) {
+    errors.push("runId must be a positive decimal CI run id");
+  }
+  if (expectedRunId && receipt?.runId !== String(expectedRunId)) {
+    errors.push("runId does not match the current CI run");
   }
   if (receipt?.database !== "hrb_test") errors.push("database must be hrb_test");
   if (receipt?.testSuite !== SUITE) errors.push(`testSuite must be ${SUITE}`);
@@ -125,7 +133,11 @@ export async function verifyCommerceInboxManifest(receipt, root = process.cwd())
 async function main() {
   const path = process.argv[2] ?? "artifacts/commerce-inbox-receipt.json";
   const receipt = JSON.parse(await readFile(path, "utf8"));
-  validateCommerceInboxReceipt(receipt);
+  validateCommerceInboxReceipt(
+    receipt,
+    process.env.EXPECTED_CANDIDATE_SHA,
+    process.env.GITHUB_RUN_ID,
+  );
   await verifyCommerceInboxManifest(receipt);
   console.log(`COMMERCE_INBOX_RECEIPT=PASS sha=${receipt.candidateSha}`);
 }

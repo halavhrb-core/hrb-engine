@@ -39,6 +39,7 @@ let otlpExporterStatus = {
   lastSuccessAt: null as string | null,
   failures: 0,
 };
+let otlpExporterGeneration = 0;
 
 function randomHex(bytes: number): string {
   return randomBytes(bytes).toString("hex");
@@ -307,6 +308,7 @@ export function startOtlpMetricsExporter(options: {
     options.endpoint ?? process.env.HRB_OTEL_EXPORTER_OTLP_ENDPOINT;
   const target = resolveOtlpMetricsUrl(endpoint);
   if (!target) {
+    otlpExporterGeneration += 1;
     otlpExporterStatus = {
       configured: false,
       state: "DISABLED",
@@ -320,6 +322,7 @@ export function startOtlpMetricsExporter(options: {
   if (!Number.isInteger(intervalMs) || intervalMs < 10_000 || intervalMs > 300_000) {
     throw new Error("OTLP_INTERVAL_INVALID");
   }
+  const generation = ++otlpExporterGeneration;
   otlpExporterStatus = {
     configured: true,
     state: "READY",
@@ -330,24 +333,30 @@ export function startOtlpMetricsExporter(options: {
   let stopped = false;
   let exporting = false;
   const tick = async () => {
-    if (stopped || exporting) return;
+    if (stopped || exporting || generation !== otlpExporterGeneration) return;
     exporting = true;
-    otlpExporterStatus.state = "EXPORTING";
-    otlpExporterStatus.lastAttemptAt = new Date().toISOString();
+    if (generation === otlpExporterGeneration) {
+      otlpExporterStatus.state = "EXPORTING";
+      otlpExporterStatus.lastAttemptAt = new Date().toISOString();
+    }
     try {
       await exportOtlpMetricsOnce({
         endpoint: target,
         fetchImpl: options.fetchImpl,
       });
-      otlpExporterStatus.state = "OK";
-      otlpExporterStatus.lastSuccessAt = new Date().toISOString();
+      if (!stopped && generation === otlpExporterGeneration) {
+        otlpExporterStatus.state = "OK";
+        otlpExporterStatus.lastSuccessAt = new Date().toISOString();
+      }
     } catch {
-      otlpExporterStatus.state = "ERROR";
-      otlpExporterStatus.failures += 1;
-      console.error(JSON.stringify({
-        event: "hrb.observability.otlp_export_failed",
-        failure_count: otlpExporterStatus.failures,
-      }));
+      if (!stopped && generation === otlpExporterGeneration) {
+        otlpExporterStatus.state = "ERROR";
+        otlpExporterStatus.failures += 1;
+        console.error(JSON.stringify({
+          event: "hrb.observability.otlp_export_failed",
+          failure_count: otlpExporterStatus.failures,
+        }));
+      }
     } finally {
       exporting = false;
     }
@@ -356,12 +365,24 @@ export function startOtlpMetricsExporter(options: {
   timer.unref();
   void tick();
   return () => {
+    if (stopped) return;
     stopped = true;
     clearInterval(timer);
+    if (generation === otlpExporterGeneration) {
+      otlpExporterGeneration += 1;
+      otlpExporterStatus = {
+        configured: false,
+        state: "DISABLED",
+        lastAttemptAt: null,
+        lastSuccessAt: null,
+        failures: 0,
+      };
+    }
   };
 }
 
 export function resetObservabilityForTests(): void {
+  otlpExporterGeneration += 1;
   requests = 0;
   errors = 0;
   inFlight = 0;

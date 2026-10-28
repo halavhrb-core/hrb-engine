@@ -225,6 +225,17 @@ describe("connector gateway v1", () => {
     ]));
   });
 
+  it.each([
+    "Google_Maps",
+    "google_maps?billing=enabled",
+    "google_maps/../official-fleet-demo",
+    "google maps",
+  ])("rejects non-canonical provider id %s before deferred-provider routing", providerId => {
+    const result = evaluateConnectorGateway(manifest({ providerId }), NOW);
+    expect(result.state).toBe("BLOCKED");
+    expect(result.blockers).toContain("PROVIDER_IDENTIFIER_INVALID");
+  });
+
   it("keeps Google Maps deferred even with an otherwise valid manifest", () => {
     const result = evaluateConnectorGateway(manifest({ providerId: "google_maps" }), NOW);
     expect(result.state).toBe("DEFERRED");

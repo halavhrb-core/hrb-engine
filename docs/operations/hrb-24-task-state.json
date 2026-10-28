@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261028-T20-R8",
-  "idempotency_key": "hrb-24-task20-provider-id-canonical-boundary-20261028-r129",
-  "generated_at": "2026-10-28T17:24:00+03:00",
+  "task_id": "HRB-24-TASK-20261028-T21-R8",
+  "idempotency_key": "hrb-24-task21-nonfinite-lease-poison-20261028-r130",
+  "generated_at": "2026-10-28T18:22:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 129,
-  "selected_task": 20,
-  "selected_local_hour": 17,
-  "objective": "Fail closed on ambiguous provider identifiers while keeping Google Maps deferred.",
-  "start_head": "bdff276a96e895109bb8038b19f12ce92badd96e",
+  "round": 130,
+  "selected_task": 21,
+  "selected_local_hour": 18,
+  "objective": "Prevent non-finite lease state from freezing orchestration recovery.",
+  "start_head": "a41bedb98fe3d929e46ebb6cf602e149fa427d39",
   "live_observation": {
-    "observed_at": "2026-10-28T17:18:00+03:00",
+    "observed_at": "2026-10-28T18:15:00+03:00",
     "method": "direct HTTPS curl",
     "endpoints": {
       "https://hrb.it.com/": "503 text/plain",
@@ -117,7 +117,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "aac48d21c6805f8069aa2d0f9f36c2b2f938f90e",
+    "pr_76_head_at_gate": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -326,7 +326,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "135bfa41a4eaa395edb1d3be1217e9872aa1262d",
+    "pr_head": "1b5509b3346399096343c6505b35513645e93d89",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -592,7 +592,7 @@
     },
     "branch_comparison": {
       "status": "diverged",
-      "ahead_by": 1096,
+      "ahead_by": 1103,
       "behind_by": 17,
       "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
     },
@@ -742,6 +742,14 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK20_PROVIDER_ID_CANONICAL_DEFERRED_BOUNDARY_20261028.json"
+    },
+    "task_21_nonfinite_lease_exact_head_ci": {
+      "head": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json"
     }
   },
   "non_overlap": {
@@ -793,12 +801,11 @@
       23,
       24
     ],
-    "next_task": 21,
-    "next_task_title": "تنظيم الوكلاء",
+    "next_task": 22,
+    "next_task_title": "المراقبة والتحديثات",
     "next_expected_local_hour": 2,
-    "oldest_pending_task": 21,
+    "oldest_pending_task": 22,
     "pending_tasks": [
-      21,
       22,
       23,
       24,
@@ -818,10 +825,11 @@
       17,
       18,
       19,
-      20
+      20,
+      21
     ],
-    "pending_reason": "Task 20 now rejects ambiguous provider identifiers before deferred-provider routing and keeps canonical google_maps deferred. Tests pass, but authorized non-Maps provider/CI/review/canonical/upstream/deployment remain blocked; resume task 21 and return task 20 at the acceptance tail.",
-    "current_candidate": "aac48d21c6805f8069aa2d0f9f36c2b2f938f90e",
+    "pending_reason": "Task 21 now rejects non-finite lease state and unbounded owners. Tests pass, but live coordinator/CI/review/canonical/upstream/deployment remain blocked; resume task 22 and return task 21 at the acceptance tail.",
+    "current_candidate": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
     "displaced_rounds": [
       {
         "round": 4,
@@ -1056,12 +1064,6 @@
         "resume_condition": "Run exact-head Canonical CI to produce and retain the schema-v3 PostgreSQL backup/restore artifact, obtain independent review, reconcile the 17 canonical-only commits, recover the public upstream, then pass task-24 guarded release gates."
       },
       {
-        "task": 21,
-        "status": "BLOCKED_FULL_CANONICAL_CI_REVIEW_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
-        "reason": "Workspace component links are now pinned to exact parsed GitHub/HRB origins; 16/16 selected workspace tests, 9/9 exploit variants, 2/2 compile and 2/2 exact blobs pass, but the full linked-fixture suite, exact-head CI/status, independent review, recovered upstream and deployment remain absent.",
-        "resume_condition": "Run the full exact-head workspace and Canonical CI suites including linked-file hashing, obtain independent review, restore public endpoints and pass task-24 guarded release gates."
-      },
-      {
         "task": 3,
         "status": "BLOCKED_AUTHORIZED_HRB705_RUNTIME_DIGEST_EXACT_HEAD_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
         "reason": "The verifier now binds the complete runtime payload to EXPECTED_RUNTIME_SHA256; 22/22 tests, 2/2 syntax and 2/2 exact blobs pass. Desktop Commander exposed only an unrelated offline device and TRIGGERcmd exposed no computers, so no HRB705 runtime receipt exists.",
@@ -1156,6 +1158,12 @@
         "status": "BLOCKED_AUTHORIZED_NON_MAPS_PROVIDER_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Ambiguous provider ids can no longer bypass deferred-provider routing. 1/1 bypass reproduced; 5/5 behavior, 23/23 source, 6/6 parse/syntax and 6/6 exact blobs pass. Runtime and release evidence remain absent.",
         "resume_condition": "Authorize one official non-Maps provider for a bounded synthetic receipt without writes, run exact-head Canonical CI, obtain independent review, reconcile canonical, restore upstream and pass task-24 release."
+      },
+      {
+        "task": 21,
+        "status": "BLOCKED_LIVE_COORDINATOR_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "NaN/Infinity lease poisoning and unbounded owners are rejected. 1/1 poison reproduced; 19/19 tests, 2/2 compile and 2/2 exact blobs pass. Live and release evidence remain absent.",
+        "resume_condition": "Run an authorized coordinator restart/recovery receipt, exact-head Canonical CI and independent review; reconcile canonical, restore upstream and pass task-24 release."
       }
     ],
     "counts": {
@@ -1170,7 +1178,7 @@
       "completed": 1,
       "in_progress": 0,
       "blocked_acceptance": 21,
-      "evidence": "completed_tasks length=1; pending_tasks length=21; task 20 moved to queue tail; lock release follows state update",
+      "evidence": "completed_tasks length=1; pending_tasks length=21; task 21 moved to queue tail; lock release follows state update",
       "blocked": 21
     }
   },
@@ -1355,10 +1363,10 @@
       "task_number": 21,
       "local_hour": 4,
       "title": "تنظيم الوكلاء",
-      "state": "PASS_CODE_ORCHESTRATION_COMPONENT_LINK_ORIGIN_FAIL_CLOSED_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
-      "finding": "Component links now require exact parsed GitHub/HRB origins; userinfo, lookalike hosts, alternate ports, query and fragment variants fail closed.",
-      "evidence": "docs/operations/evidence/HRB_TASK21_COMPONENT_LINK_ORIGIN_20261026.json"
+      "state": "PASS_CODE_ORCHESTRATION_NONFINITE_LEASE_POISON_REJECTED_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
+      "finding": "Non-finite lease epochs and unbounded owner identities can no longer freeze orchestration recovery.",
+      "evidence": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json"
     },
     {
       "task_number": 22,
@@ -1619,6 +1627,14 @@
       "candidate": "aac48d21c6805f8069aa2d0f9f36c2b2f938f90e",
       "evidence": "docs/operations/evidence/HRB_TASK20_PROVIDER_ID_CANONICAL_DEFERRED_BOUNDARY_20261028.json",
       "recorded_at": "2026-10-28T17:24:00+03:00"
+    },
+    {
+      "task": 21,
+      "action": "orchestration_nonfinite_lease_poison_rejection",
+      "result": "PASS_CODE_HOLD_FOR_LIVE_COORDINATOR_CI_AND_REVIEW",
+      "candidate": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
+      "evidence": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json",
+      "recorded_at": "2026-10-28T18:22:00+03:00"
     }
   ],
   "test_results": {
@@ -2134,11 +2150,22 @@
       "statuses": 0,
       "reviews": 0,
       "artifact": "docs/operations/evidence/HRB_TASK20_PROVIDER_ID_CANONICAL_DEFERRED_BOUNDARY_20261028.json"
+    },
+    "task_21_nonfinite_lease_poison": {
+      "pre_fix_poison": "1/1 REPRODUCED",
+      "workspace_unittest": "19/19 PASS",
+      "python_compile": "2/2 PASS",
+      "exact_blobs": "2/2 MATCH",
+      "live_coordinator": "NOT_RUN",
+      "workflow_runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "artifact": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json"
     }
   },
-  "status": "PASS_CODE_CONNECTOR_PROVIDER_ID_CANONICAL_DEFERRED_BOUNDARY_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 21; return task 20 at the acceptance tail after authorized-provider/CI/review/canonical/upstream gates.",
-  "current_head": "aac48d21c6805f8069aa2d0f9f36c2b2f938f90e",
+  "status": "PASS_CODE_ORCHESTRATION_NONFINITE_LEASE_POISON_REJECTED_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 22; return task 21 at the acceptance tail after live coordinator/CI/review/canonical/upstream gates.",
+  "current_head": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
   "round_history": [
     {
       "round": 2,
@@ -3956,6 +3983,23 @@
       ],
       "dependency": "Exact-head Canonical CI and independent review, one authorized official non-Maps provider synthetic receipt without writes, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 21; return task 20 at the acceptance tail."
+    },
+    {
+      "round": 130,
+      "task": 21,
+      "scheduled_task": 21,
+      "started_from": "a41bedb98fe3d929e46ebb6cf602e149fa427d39",
+      "code_candidate": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
+      "evidence_commit": "e07b49311238adc0797656cb8298c84ba1a2d7f4",
+      "status": "PASS_CODE_ORCHESTRATION_NONFINITE_LEASE_POISON_REJECTED_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json",
+      "attempts": [
+        "NaN expiry persisted and recovery returned none.",
+        "Whitespace/path/oversized owners and NaN/Infinity/negative times reject before mutation.",
+        "19/19 tests, 2/2 compile and 2/2 blobs pass; public URLs 503."
+      ],
+      "dependency": "Exact-head Canonical CI, full repository-linked workspace fixture run, independent review, authorized live coordinator restart/recovery receipt, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 22; return task 21 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -4067,12 +4111,12 @@
     }
   },
   "evidence": {
-    "task": 20,
-    "candidate_sha": "aac48d21c6805f8069aa2d0f9f36c2b2f938f90e",
+    "task": 21,
+    "candidate_sha": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
     "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
-    "evidence_commit": "a0b238936e5040133b454ee685347f09983158bd",
-    "ledger_commit": "135bfa41a4eaa395edb1d3be1217e9872aa1262d",
-    "evidence_file": "docs/operations/evidence/HRB_TASK20_PROVIDER_ID_CANONICAL_DEFERRED_BOUNDARY_20261028.json",
+    "evidence_commit": "e07b49311238adc0797656cb8298c84ba1a2d7f4",
+    "ledger_commit": "1b5509b3346399096343c6505b35513645e93d89",
+    "evidence_file": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json",
     "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
     "production_deployed": false,
     "task_3_runtime_snapshot_digest": {
@@ -4187,6 +4231,13 @@
       "ledger_commit": "135bfa41a4eaa395edb1d3be1217e9872aa1262d",
       "evidence_file": "docs/operations/evidence/HRB_TASK20_PROVIDER_ID_CANONICAL_DEFERRED_BOUNDARY_20261028.json",
       "exact_blobs": 6
+    },
+    "task_21_nonfinite_lease_poison": {
+      "candidate_sha": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
+      "evidence_commit": "e07b49311238adc0797656cb8298c84ba1a2d7f4",
+      "ledger_commit": "1b5509b3346399096343c6505b35513645e93d89",
+      "evidence_file": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json",
+      "exact_blobs": 2
     }
   },
   "executionRounds": [
@@ -8664,6 +8715,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-28T17:24:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T21-R8",
+      "round": 130,
+      "scheduled_task": 21,
+      "reason": "Type-only lease validation accepted NaN/Infinity and arbitrary owner strings, allowing unrecoverable queue state.",
+      "hypothesis": "Finite non-negative epochs and bounded owner identities prevent lease poisoning.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix poison",
+          "action": "Claim pending work with a 5,000-space owner and NaN epoch, then attempt recovery.",
+          "result": "NaN expiry persisted and recovery returned none."
+        },
+        {
+          "layer": "fail-closed repair",
+          "action": "Require bounded canonical owners and finite non-negative request/existing lease times.",
+          "result": "Whitespace/path/oversized owners and NaN/Infinity/negative times reject before mutation."
+        },
+        {
+          "layer": "regression and exact bytes",
+          "action": "Run workspace suite, Python compile, exact blobs, CI/review and live probes.",
+          "result": "19/19 tests, 2/2 compile and 2/2 blobs pass; public URLs 503."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/hrb_workspace.py",
+          "scripts/test-hrb-workspace.py"
+        ],
+        "summary": "Reject non-finite lease state and non-canonical owners in claim and heartbeat."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix; 19/19 workspace; 2/2 compile; 2/2 blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json",
+        "evidence_commit": "e07b49311238adc0797656cb8298c84ba1a2d7f4",
+        "ledger_commit": "1b5509b3346399096343c6505b35513645e93d89",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1103 ahead and 17 behind canonical at candidate",
+        "live_coordinator": "NOT_RUN",
+        "production": "home, ready, robots and sitemap returned 503 text/plain; not deployed",
+        "risk_recommendation": "hold_for_live_coordinator_restart_receipt_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_ORCHESTRATION_NONFINITE_LEASE_POISON_REJECTED_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI, full repository-linked workspace fixture run, independent review, authorized live coordinator restart/recovery receipt, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 22; return task 21 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-28T18:22:00+03:00"
     }
   ],
   "task_runs": [
@@ -14184,6 +14289,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-28T17:24:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T21-R8",
+      "round": 130,
+      "scheduled_task": 21,
+      "reason": "Type-only lease validation accepted NaN/Infinity and arbitrary owner strings, allowing unrecoverable queue state.",
+      "hypothesis": "Finite non-negative epochs and bounded owner identities prevent lease poisoning.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix poison",
+          "action": "Claim pending work with a 5,000-space owner and NaN epoch, then attempt recovery.",
+          "result": "NaN expiry persisted and recovery returned none."
+        },
+        {
+          "layer": "fail-closed repair",
+          "action": "Require bounded canonical owners and finite non-negative request/existing lease times.",
+          "result": "Whitespace/path/oversized owners and NaN/Infinity/negative times reject before mutation."
+        },
+        {
+          "layer": "regression and exact bytes",
+          "action": "Run workspace suite, Python compile, exact blobs, CI/review and live probes.",
+          "result": "19/19 tests, 2/2 compile and 2/2 blobs pass; public URLs 503."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/hrb_workspace.py",
+          "scripts/test-hrb-workspace.py"
+        ],
+        "summary": "Reject non-finite lease state and non-canonical owners in claim and heartbeat."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix; 19/19 workspace; 2/2 compile; 2/2 blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json",
+        "evidence_commit": "e07b49311238adc0797656cb8298c84ba1a2d7f4",
+        "ledger_commit": "1b5509b3346399096343c6505b35513645e93d89",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1103 ahead and 17 behind canonical at candidate",
+        "live_coordinator": "NOT_RUN",
+        "production": "home, ready, robots and sitemap returned 503 text/plain; not deployed",
+        "risk_recommendation": "hold_for_live_coordinator_restart_receipt_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_ORCHESTRATION_NONFINITE_LEASE_POISON_REJECTED_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI, full repository-linked workspace fixture run, independent review, authorized live coordinator restart/recovery receipt, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 22; return task 21 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-28T18:22:00+03:00"
     }
   ],
   "workspace_lease_state": {

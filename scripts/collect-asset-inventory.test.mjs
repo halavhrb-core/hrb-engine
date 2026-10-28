@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { buildInventory, parseCompose, parsePnpmLock } from "./collect-asset-inventory.mjs";
+import { buildInventory, parseCompose, parsePnpmLock, requireProbeChallenge } from "./collect-asset-inventory.mjs";
 
 function fixture() {
   const root = mkdtempSync(path.join(os.tmpdir(), "hrb-asset-inventory-"));
@@ -59,4 +59,13 @@ test("inventory and SPDX expose lock drift without claiming live server facts", 
   assert.equal(spdx.spdxVersion, "SPDX-2.3");
   assert.equal(spdx.packages.length, 3);
   assert.doesNotMatch(JSON.stringify(inventory), /do-not-record-this|127\.0\.0\.1/);
+});
+
+
+test("runtime collection requires a canonical one-time probe challenge", () => {
+  const challenge = "f".repeat(64);
+  assert.equal(requireProbeChallenge(challenge), challenge);
+  for (const value of [undefined, "", "F".repeat(64), "f".repeat(63), "g".repeat(64)]) {
+    assert.throws(() => requireProbeChallenge(value), /HRB_ASSET_PROBE_CHALLENGE/);
+  }
 });

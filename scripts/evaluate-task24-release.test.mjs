@@ -14,6 +14,7 @@ const allPass = {
   tenantIsolation: "PASS", rbac: "PASS", backupRestore: "PASS",
   migrationsRollback: "PASS", productionChangesPreserved: "PASS",
   knownP0: 0, deploymentInProgress: false, liveReady: true,
+  releaseIdentity: "PASS",
   receiptShas,
 };
 
@@ -47,6 +48,14 @@ describe("task 24 release decision", () => {
     assert.equal(r.releaseAccepted, false);
     assert.deepEqual(r.postDeployFailures, ["liveReady", "liveMatchesCandidate"]);
   });
+  for (const releaseIdentity of ["DEGRADED", undefined]) {
+    it(`rejects post-deploy acceptance when release identity is ${releaseIdentity ?? "missing"}`, () => {
+      const r = evaluateTask24Release({ ...allPass, releaseIdentity });
+      assert.equal(r.preDeployAllowed, true);
+      assert.equal(r.releaseAccepted, false);
+      assert.deepEqual(r.postDeployFailures, ["releaseIdentityPassed"]);
+    });
+  }
   it("rejects string-coerced review and P0 receipts", () => {
     const r = evaluateTask24Release({
       ...allPass,

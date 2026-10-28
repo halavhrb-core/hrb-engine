@@ -11,10 +11,12 @@ import {
 
 const SHA = "1".repeat(40);
 const HASH = "2".repeat(64);
+const RUN_ID = "123456789";
 const valid = () => ({
   schemaVersion: 1,
   receiptType: "CI_POSTGRESQL_COMMERCE_ORDER_INBOX",
   candidateSha: SHA,
+  runId: RUN_ID,
   database: "hrb_test",
   syntheticOnly: true,
   productionDataTouched: false,
@@ -58,7 +60,25 @@ const valid = () => ({
 });
 
 test("accepts exact-SHA synthetic commerce inbox evidence", () => {
-  assert.equal(validateCommerceInboxReceipt(valid(), SHA).candidateSha, SHA);
+  assert.equal(validateCommerceInboxReceipt(valid(), SHA, RUN_ID).candidateSha, SHA);
+});
+
+test("rejects a receipt from another CI run", () => {
+  assert.throws(
+    () => validateCommerceInboxReceipt(valid(), SHA, "987654321"),
+    /runId does not match the current CI run/,
+  );
+});
+
+test("rejects malformed or missing CI run ids", () => {
+  for (const runId of [undefined, "", "0", "-1", "run-123", "1".repeat(21)]) {
+    const receipt = valid();
+    receipt.runId = runId;
+    assert.throws(
+      () => validateCommerceInboxReceipt(receipt, SHA),
+      /runId must be a positive decimal CI run id/,
+    );
+  }
 });
 
 test("rejects another candidate SHA", () => {

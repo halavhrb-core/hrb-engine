@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-28T23:10:00+03:00",
+  "updated_at": "2026-10-29T00:16:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -6454,6 +6454,56 @@
       "risk_recommendation": "hold_for_canonical_reconciliation_exact_head_ci_review_hrb705_and_guarded_deployment",
       "dependency": "Reconcile canonical, run exact-head Canonical CI and independent review, produce candidate-bound recovery/isolation/rollback receipts, establish authorized HRB705 access, recover upstream, then deploy with live SHA/readiness/release-identity acceptance.",
       "next_action": "Proceed to task 2; return task 24 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T02-R7",
+      "idempotency_key": "hrb-24-task02-ci-run-attempt-binding-20261029-r134",
+      "objective": "Bind disposable PostgreSQL backup/restore evidence to the exact CI run and attempt.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node verifier tests; managed-environment readiness inspection; public HRB HTTPS",
+      "status": "PASS_CODE_BACKUP_RESTORE_CI_RUN_ATTEMPT_BINDING_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 134,
+      "scheduled_task": 2,
+      "base_sha": "096328e4ea62f7a9a325b47cf1b78e2d0333cd8d",
+      "lock_sha": "8be77a4f7b9e4838206cda9a7c0948183d177c7a",
+      "candidate_sha": "807063b7bcf01fb8f177cf8403affe7abe647c74",
+      "evidence_commit": "0aa73d908278d26bff2e0c0461306138105ffc6f",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-29T00:16:00+03:00",
+      "hypothesis": "Exact run and attempt binding prevents backup/restore receipts from being replayed across GitHub Actions executions of the same candidate.",
+      "attempts": [
+        "Reproduced schema-v3 acceptance of a receipt from run 111111111/attempt 1 while the expected execution was 999999999/attempt 7.",
+        "Added schema-v4 run-id and run-attempt fields, independent expected values and exact equality gates in verifier and Canonical CI.",
+        "Passed 28/28 tests, 2/2 JavaScript syntax, exact YAML/shell checks and 3/3 Git blob comparisons; runtime/release gates remain blocked."
+      ],
+      "completed_steps": [
+        "Record GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT in the receipt.",
+        "Require independent expected run and attempt values.",
+        "Reject missing, malformed, cross-run and prior-attempt receipts.",
+        "Verify exact uploaded GitHub bytes.",
+        "Confirm no backup, restore, migration or deployment occurred."
+      ],
+      "blockers": [
+        "No disposable PostgreSQL runtime or local PostgreSQL/container tooling.",
+        "Zero exact-head Actions, statuses and independent reviews.",
+        "Branch remains 17 canonical commits behind; PR #76 is draft/non-mergeable.",
+        "Managed HRB705 environment readiness is not established.",
+        "Public home/readiness/crawl paths return 503."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK02_CI_RUN_ATTEMPT_BINDING_20261029.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/807063b7bcf01fb8f177cf8403affe7abe647c74",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "A backup/restore receipt from another CI run or earlier attempt can no longer certify the current candidate; no production or financial action occurred.",
+      "risk_recommendation": "hold_for_exact_run_attempt_postgresql_artifact_ci_review_and_canonical_reconciliation",
+      "dependency": "Exact-head Canonical CI with disposable PostgreSQL and the schema-v4 receipt, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 3; return task 2 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

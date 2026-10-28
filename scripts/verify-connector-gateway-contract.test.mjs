@@ -73,6 +73,14 @@ test("connection test and live admission require separate receipts", () => {
   assert.match(source, /LIVE_ADMISSION_RECEIPT_REQUIRED/);
 });
 
+test("provider identifiers are canonical before deferred-provider routing", () => {
+  assert.match(source, /PROVIDER_IDENTIFIER_INVALID/);
+  assert.match(source, /PROVIDER_ID_RE/);
+  assert.match(source, /PROVIDER_ID_RE\.test\(manifest\.providerId\)/);
+  assert.match(tests, /rejects non-canonical provider id/);
+  assert.match(tests, /google_maps\?billing=enabled/);
+});
+
 test("Google Maps remains deferred", () => {
   assert.match(source, /DEFERRED_CONNECTOR_IDS = \["google_maps"\]/);
   assert.match(tests, /keeps Google Maps deferred/);

@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "taskId": "HRB-24-TASK-20261028-T18-R8",
+  "idempotencyKey": "hrb-24-task18-provider-identity-binding-20261028-r127",
+  "observedAt": "2026-10-28T15:16:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pullRequest": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "startHead": "1dd501e72af0326fb56c8b2413de954152eb2f44",
+  "lockCommit": "f48697b3752b58bcef1a22abb30bb7890f406269",
+  "renewedLockCommit": "3b84c24c05c315004e78a028ce368e39bac0a51a",
+  "codeCandidate": "fe7597fe4ca4737b83121abb1255df75d75e87c2",
+  "canonicalHead": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "finding": "A successful Telegram getMe proof returned only a boolean and generic code. The durable credential did not retain the verified bot identity, so later verification could not detect an identity change.",
+  "repair": {
+    "normalizedIdentity": "Provider identities are normalized to a positive safe integer or a bounded conservative identifier.",
+    "durableBinding": "saveCredential requires and persists providerIdentity with the encrypted credential.",
+    "reverification": "verifyConnection requires the stored identity, compares the fresh provider identity, reports PROVIDER_IDENTITY_CHANGED, and conditions the update on the same credential and identity.",
+    "providerApiContacted": false,
+    "outboundMessagesOrPosts": 0,
+    "productionDataTouched": false,
+    "customerDataWrites": 0,
+    "financialOperations": 0
+  },
+  "attempts": [
+    {
+      "path": "Direct pre-fix behavioral proof",
+      "hypothesis": "A verified Telegram response does not carry a durable identity.",
+      "command": "node --experimental-strip-types pre-fix-identity.mjs",
+      "result": "1/1 REPRODUCED: verified=true while providerIdentity was undefined."
+    },
+    {
+      "path": "Identity normalization, persistence and re-verification repair",
+      "hypothesis": "Binding the exact provider identity to the encrypted credential detects substitution and stale updates.",
+      "command": "Mocked getMe behavior plus dependency-free source contracts",
+      "result": "The behavioral proof accepted id 123456789 and rejected zero, negative, fractional and unsafe integers. The first two source runs each exposed one stale assertion after strengthening the conditional update; both assertions were scoped and corrected, then 11/11 passed."
+    },
+    {
+      "path": "Exact bytes, release gates and public probes",
+      "hypothesis": "The exact candidate contains the four reviewed files and remains held until runtime and release evidence exists.",
+      "command": "Type stripping/ESM syntax, Git blob refetch, Actions/status/review/compare, runtime inventory and direct HTTPS curl",
+      "result": "3/3 parse checks and 4/4 exact blobs passed. Exact-head CI/status/reviews are zero; PostgreSQL/provider credentials are absent; all four live URLs return 503 text/plain upstream failure."
+    }
+  ],
+  "verification": {
+    "preFixIdentityGap": "1/1 REPRODUCED",
+    "postFixBehavior": "5/5 PASS",
+    "sourceContracts": "11/11 PASS after two stale assertion repairs",
+    "typeStripAndSyntax": "3/3 PASS",
+    "exactBlobs": "4/4 MATCH",
+    "blobShas": {
+      "server/integrations/customerCredentialProbe.ts": "aa4da15596dd5af74db315769b2af085e79d7de2",
+      "server/integrations/customerCredentialProbe.test.ts": "3b4be5641522812a90caa7a0cab437ba13375634",
+      "server/routers/integrations.ts": "d6ae22a7247d5f06ce1f38e9a322bda9a75c2646",
+      "scripts/verify-social-adapters.test.mjs": "243dff2c1201ee15c3d8a845690657016ee42fd2"
+    },
+    "candidateGates": {
+      "workflowRuns": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "pullRequestDraft": true,
+      "pullRequestMergeable": false
+    },
+    "branchComparison": {
+      "status": "diverged",
+      "aheadBy": 1077,
+      "behindBy": 17
+    }
+  },
+  "runtimeAcceptance": {
+    "executed": false,
+    "reason": "DATABASE_URL, Telegram test credential, psql, Docker and Podman are absent.",
+    "providerApiContacted": false,
+    "outboundMessagesOrPosts": 0
+  },
+  "liveObservation": {
+    "checkedAt": "2026-10-28T15:15:00+03:00",
+    "root": "503 text/plain upstream remote connection failure",
+    "ready": "503 text/plain upstream remote connection failure",
+    "robots": "503 text/plain upstream remote connection failure",
+    "sitemap": "503 text/plain upstream remote connection failure",
+    "productionDeployed": false
+  },
+  "deferredAcceptance": {
+    "position": "TAIL",
+    "blockers": [
+      "exact-candidate disposable PostgreSQL concurrency and identity receipt",
+      "authorized Telegram bot identity and provider revocation proof",
+      "authorized Instagram/TikTok/Snapchat callbacks, identity and granted-scope reads",
+      "exact-head CI and independent review",
+      "canonical reconciliation, upstream recovery and task-24 guarded deployment"
+    ],
+    "humanAction": "Open PR #76 Files, reconcile the 17 canonical-only commits, authorize provider test accounts/callbacks, run Canonical CI, then Review changes -> Approve only after exact-head success.",
+    "resumeCondition": "Provide an isolated database and authorized provider identities/callbacks, obtain exact-head green CI and independent review, reconcile canonical, recover upstream and pass task-24 release gates."
+  },
+  "status": "PASS_CODE_SOCIAL_PROVIDER_IDENTITY_BOUND_POSTGRESQL_PROVIDER_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
+}

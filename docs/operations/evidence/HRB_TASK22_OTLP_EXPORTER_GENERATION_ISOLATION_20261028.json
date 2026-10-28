@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261028-T22-R9",
+  "round": 131,
+  "scheduled_task": 22,
+  "recorded_at": "2026-10-28T21:04:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "source_pr": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "821708a5aaef717c622995169c2a43898d8a875a",
+  "lock_acquisition_commit": "89135f0239849b32c56d2ec93c496a8341b2d79f",
+  "code_candidate": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
+  "objective": "Prevent a stopped or replaced OTLP exporter from corrupting the active exporter's health state.",
+  "root_cause": "Exporter instances shared one mutable status without ownership. A slow prior export could settle after replacement and overwrite the current exporter's OK state with stale ERROR/OK data.",
+  "attempts": [
+    {
+      "layer": "direct pre-fix asynchronous race",
+      "hypothesis": "A delayed exporter response can overwrite status after a new exporter is active.",
+      "action": "Start exporter A with a deferred request, start exporter B and let it reach OK, then reject A with HTTP 503.",
+      "result": "REPRODUCED: status changed from OK/failures=0 to ERROR/failures=1."
+    },
+    {
+      "layer": "generation-bound repair",
+      "hypothesis": "Monotonic exporter generations make only the active instance authoritative.",
+      "action": "Assign a generation on start, guard tick/settlement/status writes, invalidate on disabled configuration, stop and test reset, and report DISABLED when the active exporter stops.",
+      "result": "Old in-flight and periodic instances can no longer mutate active status; stopping the active exporter reports configured=false/state=DISABLED."
+    },
+    {
+      "layer": "independent runtime regression and exact bytes",
+      "hypothesis": "The ownership guard preserves trace, route, bounded-retention and OTLP behavior.",
+      "action": "Run Node's TypeScript-stripping runtime suite, rerun the isolated race, compare local patched bytes with both GitHub files, inspect exact-head CI/status/reviews and probe live endpoints through direct GET, alternate web fetch and HEAD/retry.",
+      "result": "10/10 runtime tests PASS; isolated race PASS after fix; 2/2 byte matches; 0 CI/status/review; live readiness remained 503 while other probes timed out/inaccessible."
+    }
+  ],
+  "change": {
+    "files": [
+      "server/_core/observability.ts",
+      "server/_core/observability.test.ts"
+    ],
+    "summary": "Bind OTLP exporter status to a monotonic generation and invalidate stale in-flight exporters on replacement, disable, stop and reset."
+  },
+  "tests": {
+    "pre_fix_race": "1/1 REPRODUCED_EXPECTED_FAILURE",
+    "node_runtime_regression": "10/10 PASS",
+    "post_fix_isolated_race": "1/1 PASS",
+    "typescript_runtime_parse": "1/1 PASS_AS_PART_OF_NODE_RUNTIME",
+    "exact_github_bytes": "2/2 MATCH",
+    "verified_content_shas": {
+      "server/_core/observability.ts": "58384e94debdc03a3973b09bdc59cf915a4c338a",
+      "server/_core/observability.test.ts": "6b03b1e75e61cee832fb828eb258de09c92922f3"
+    }
+  },
+  "acceptance": {
+    "exact_head_ci": {
+      "runs": 0,
+      "statuses": 0,
+      "independent_reviews": 0
+    },
+    "branch_comparison": {
+      "status": "diverged",
+      "ahead_by": 1110,
+      "behind_by": 17,
+      "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
+    },
+    "live_collector": "NOT_RUN_NO_AUTHORIZED_COLLECTOR_RECEIPT",
+    "production_deployed": false
+  },
+  "live_observation": {
+    "observed_at": "2026-10-28T21:01:00+03:00",
+    "attempts": [
+      {
+        "method": "direct HTTP/1.1 GET",
+        "result": "/ready 503 text/plain; root, robots and sitemap proxy CONNECT timed out in this observation window"
+      },
+      {
+        "method": "independent web fetch",
+        "result": "all four URLs inaccessible to the alternate fetch tool"
+      },
+      {
+        "method": "HTTP/1.1 HEAD with retry",
+        "result": "/ready 503 text/plain after proxy CONNECT timeout"
+      }
+    ],
+    "endpoints": {
+      "https://hrb.it.com/": "UNVERIFIED_PROXY_CONNECT_TIMEOUT",
+      "https://hrb.it.com/ready": "503 text/plain",
+      "https://hrb.it.com/robots.txt": "UNVERIFIED_PROXY_CONNECT_TIMEOUT",
+      "https://hrb.it.com/sitemap.xml": "UNVERIFIED_PROXY_CONNECT_TIMEOUT"
+    },
+    "html_seo_proven": false
+  },
+  "safety": {
+    "external_collector_calls": 0,
+    "business_execution": false,
+    "permission_expansion": false,
+    "production_data_touched": false,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps_used": false
+  },
+  "status": "PASS_CODE_OTLP_EXPORTER_GENERATION_ISOLATION_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "dependency": "Exact-head Canonical CI, independent review, authorized loopback OTLP collector lifecycle receipt, canonical reconciliation, upstream recovery and task-24 guarded release.",
+  "next_action": "Proceed to task 23; return task 22 at the acceptance tail."
+}

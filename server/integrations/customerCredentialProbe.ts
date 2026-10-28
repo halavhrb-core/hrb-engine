@@ -1,5 +1,11 @@
 import type { ConnectionCredentials } from "../../shared/connection-setup";
 
+export type CustomerCredentialProof = {
+  verified: boolean;
+  code: string;
+  providerIdentity?: string;
+};
+
 function normalizeProviderIdentity(value: unknown): string | undefined {
   if (typeof value === "number")
     return Number.isSafeInteger(value) && value > 0 ? String(value) : undefined;
@@ -15,7 +21,7 @@ function normalizeProviderIdentity(value: unknown): string | undefined {
 export async function probeCustomerCredential(
   input: ConnectionCredentials,
   request: typeof fetch = fetch
-) {
+): Promise<CustomerCredentialProof> {
   let url: string;
   let headers: Record<string, string> = { Accept: "application/json" };
   if (input.integrationId === "telegram") {

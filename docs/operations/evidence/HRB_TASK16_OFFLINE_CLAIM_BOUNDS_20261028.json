@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261028-T16-R8",
+  "idempotency_key": "hrb-24-task-20261028-t16-r8-offline-claim-bounds",
+  "generated_at": "2026-10-28T11:12:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "start_head": "d9d48e5ec422e89cf8316bfe4c36e6096cf8b563",
+  "lock_commit": "0dd7d98031a2f9dd1627273e5a4d86c87754fccf",
+  "code_candidate": "a33eccbd6de14ccea087ab0d0e0c4527bc8c576c",
+  "finding": "OfflineEventSpool.claim accepted unbounded owner strings, batch limits and lease durations. A misconfigured worker could store a 20,000-character owner and hold an event for ten years, preventing the replacement worker from recovering it for at least a year.",
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "Existing claim validation may bound ownership duration and work size.",
+      "action": "Executed exact pre-fix code with a 20,000-character owner, limit=1,000,000,000 and a ten-year lease, then advanced one year.",
+      "result": "1/1 exploit passed: the unbounded owner was stored and the recovery worker claimed zero events."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "Type and maximum checks before BEGIN IMMEDIATE can prevent indefinite ownership without changing normal replay.",
+      "action": "Added maximum owner length 128, claim limit 1000 and lease duration 300 seconds; rejected booleans/non-integers and added boundary/state-preservation tests.",
+      "result": "16/16 focused spool tests passed, including maximum allowed boundary and eight invalid variants."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "The change must preserve sensor, inbox and audit behavior and exact uploaded bytes.",
+      "action": "Ran the combined dependency-free suites, recovered the initially missing migration fixture, compiled eight Python files, matched GitHub blobs, inventoried runtime tools/CI/reviews and probed public URLs.",
+      "result": "First combined run was 43 pass/1 fixture error; after fetching exact migration 0080, 44/44 passed. 8/8 compile and 2/2 blobs passed. PostgreSQL/NATS/container endpoints and tools remain absent; CI/status/reviews are zero and public URLs return 503 upstream failure."
+    }
+  ],
+  "change": {
+    "files": [
+      "hrb/bridges/nats/offline_spool.py",
+      "hrb/bridges/nats/test_offline_spool.py"
+    ],
+    "summary": "Bound offline replay claim owner identity, batch size and lease duration before any SQLite state mutation."
+  },
+  "limits": {
+    "max_owner_length": 128,
+    "max_claim_limit": 1000,
+    "max_lease_seconds": 300
+  },
+  "tests": {
+    "pre_fix_exploit": "1/1 PASS (ten-year recovery block reproduced)",
+    "focused_spool": "16/16 PASS",
+    "combined_dependency_free": "44/44 PASS after exact migration fixture recovery",
+    "python_compile": "8/8 PASS",
+    "exact_blobs": "2/2 MATCH",
+    "exact_compare": {
+      "base": "0dd7d98031a2f9dd1627273e5a4d86c87754fccf",
+      "head": "a33eccbd6de14ccea087ab0d0e0c4527bc8c576c",
+      "ahead_by": 2,
+      "behind_by": 0,
+      "changed_files": 2
+    },
+    "workflow_runs": 0,
+    "statuses": 0,
+    "independent_reviews": 0
+  },
+  "exact_blobs": {
+    "hrb/bridges/nats/offline_spool.py": "6f198ba37ba8278e765e81db0122373ac8466b73",
+    "hrb/bridges/nats/test_offline_spool.py": "9fd8d2794813cbde20f55605b2b099a733fdef9b"
+  },
+  "sha256": {
+    "hrb/bridges/nats/offline_spool.py": "12ead7aca7bb2e487fbba94ac404e5718c77b4545e0fdd99e29af2623d5fdb36",
+    "hrb/bridges/nats/test_offline_spool.py": "76daea17bf7b5ebb268afe43872effff739fae21c9c16a44e3b3ae6f2ac2e6b8"
+  },
+  "runtime_inventory": {
+    "DATABASE_URL": "ABSENT",
+    "NATS_TEST_URL": "ABSENT",
+    "asyncpg": "ABSENT",
+    "nats_python": "ABSENT",
+    "psql": "ABSENT",
+    "nats_server": "ABSENT",
+    "docker": "ABSENT",
+    "podman": "ABSENT"
+  },
+  "live_observation": {
+    "checked_at": "2026-10-28T11:10:00+03:00",
+    "endpoints": {
+      "https://hrb.it.com/": "503 text/plain upstream remote connection failure",
+      "https://hrb.it.com/ready": "503 text/plain upstream remote connection failure",
+      "https://hrb.it.com/robots.txt": "503 text/plain; not a live crawl asset",
+      "https://hrb.it.com/sitemap.xml": "503 text/plain; not live XML"
+    },
+    "production_changed": false
+  },
+  "outcome": "BLOCKED_ACCEPTANCE_CODE_REPAIRED",
+  "blockers": [
+    "Disposable PostgreSQL and numeric-loopback NATS replay receipt",
+    "Authorized physical disconnect/reconnect and power-loss test on approved encrypted storage",
+    "Approved delivered-receipt retention policy",
+    "Exact-head Canonical CI and independent review",
+    "Reconcile 17 canonical commits, recover upstream and complete task-24 guarded release"
+  ],
+  "github_gate": {
+    "pr_state": "OPEN_DRAFT_NON_MERGEABLE",
+    "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "ahead_by": 1059,
+    "behind_by": 17,
+    "workflow_runs": 0,
+    "statuses": 0,
+    "reviews": 0
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps": "DEFERRED"
+  }
+}

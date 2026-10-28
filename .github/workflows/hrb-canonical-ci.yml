@@ -472,8 +472,10 @@ jobs:
           observed_at=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
           cat > artifacts/backup-restore-receipt.json <<JSON
           {
-            "schemaVersion": 3,
+            "schemaVersion": 4,
             "candidateSha": "$GITHUB_SHA",
+            "ciRunId": "$GITHUB_RUN_ID",
+            "ciRunAttempt": "$GITHUB_RUN_ATTEMPT",
             "backupSha256": "$backup_sha256",
             "backupBytes": $backup_bytes,
             "restoreListSha256": "$restore_list_sha256",
@@ -494,6 +496,8 @@ jobs:
           JSON
           EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
             EXPECTED_SOURCE_DATABASE="hrb_test" \
+            EXPECTED_GITHUB_RUN_ID="$GITHUB_RUN_ID" \
+            EXPECTED_GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
             node scripts/verify-backup-restore-receipt.mjs artifacts/backup-restore-receipt.json
 
           echo "BACKUP=PASS"

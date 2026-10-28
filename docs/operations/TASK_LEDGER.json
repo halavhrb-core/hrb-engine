@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-29T00:16:00+03:00",
+  "updated_at": "2026-10-29T02:13:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -6504,6 +6504,56 @@
       "risk_recommendation": "hold_for_exact_run_attempt_postgresql_artifact_ci_review_and_canonical_reconciliation",
       "dependency": "Exact-head Canonical CI with disposable PostgreSQL and the schema-v4 receipt, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 3; return task 2 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T03-R6",
+      "idempotency_key": "hrb-24-task03-one-time-probe-challenge-20261029-r135",
+      "objective": "Bind each HRB705 runtime inventory receipt to a fresh independently supplied one-time probe challenge.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node verifier tests; managed-environment inspection; Desktop Commander; public HRB HTTPS",
+      "status": "PASS_CODE_ONE_TIME_RUNTIME_PROBE_CHALLENGE_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 135,
+      "scheduled_task": 3,
+      "base_sha": "d95e542aa38bbf3cc6e6d8f5612cbe44665e6645",
+      "lock_sha": "249d1f1afca4cfda134ec2f6c4460b320eef393c",
+      "candidate_sha": "db06976fdcbb2795a5109d2674a25db8339c6a59",
+      "evidence_commit": "c8ab24fa9200385e67378ff7f71023947505b174",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-29T02:13:00+03:00",
+      "hypothesis": "A mandatory independently expected one-time challenge prevents a recent signed runtime snapshot from being replayed as a new HRB705 probe.",
+      "attempts": [
+        "Reproduced acceptance of a fresh challenge-free receipt while the caller supplied a different expected challenge.",
+        "Required a normalized 64-hex challenge in collector output and exact independent equality in the verifier.",
+        "Passed 28/28 combined tests, isolated replay rejection, 4/4 syntax and 4/4 exact blobs; live runtime/release gates remain blocked."
+      ],
+      "completed_steps": [
+        "Require HRB_ASSET_PROBE_CHALLENGE before runtime collection.",
+        "Record the non-secret challenge in the signed runtime payload.",
+        "Require EXPECTED_PROBE_CHALLENGE and reject missing/malformed/mismatched values.",
+        "Verify exact uploaded GitHub bytes.",
+        "Confirm no deployment, customer, financial or messaging write occurred."
+      ],
+      "blockers": [
+        "No authorized HRB705 challenge-bound runtime receipt.",
+        "Desktop Commander command execution paused by monthly usage quota; action at https://mcp.desktopcommander.app/.",
+        "Zero exact-head Actions, statuses and independent reviews.",
+        "PR #76 is draft/non-mergeable and 17 canonical commits behind.",
+        "Public home/readiness/crawl paths return 503."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK03_ONE_TIME_PROBE_CHALLENGE_20261029.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/db06976fdcbb2795a5109d2674a25db8339c6a59",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "A recently signed snapshot cannot certify a new probe unless its exact one-time challenge matches the independently supplied acceptance challenge.",
+      "risk_recommendation": "hold_for_authorized_hrb705_challenge_receipt_exact_head_ci_review_and_canonical_reconciliation",
+      "dependency": "Authorized HRB705 challenge-bound collection, exact-head Canonical CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 4; return task 3 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

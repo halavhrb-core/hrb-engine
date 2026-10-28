@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261028-T20-R8",
+  "round": 129,
+  "scheduled_task": 20,
+  "recorded_at": "2026-10-28T17:20:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "source_pr": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "bdff276a96e895109bb8038b19f12ce92badd96e",
+  "lock_acquisition_commit": "39bdf80549b554f2d86c010a4f26051362767bcc",
+  "code_candidate": "aac48d21c6805f8069aa2d0f9f36c2b2f938f90e",
+  "objective": "Fail closed on non-canonical provider identifiers before deferred-provider routing while keeping Google Maps deferred.",
+  "root_cause": "providerId was not canonicalized or validated. A value such as google_maps?billing=enabled bypassed the exact google_maps deferred check and evaluated READY_SYNTHETIC.",
+  "attempts": [
+    {
+      "layer": "direct pre-fix exploit",
+      "hypothesis": "A decorated Google Maps provider id bypasses the exact deferred list.",
+      "action": "Evaluate an otherwise valid manifest with providerId google_maps?billing=enabled.",
+      "result": "PRE_FIX_DEFERRED_PROVIDER_ID_BYPASS=REPRODUCED; state READY_SYNTHETIC."
+    },
+    {
+      "layer": "contract and mounted-boundary repair",
+      "hypothesis": "Canonical provider ids at both boundaries prevent path/query/case ambiguity.",
+      "action": "Add PROVIDER_IDENTIFIER_INVALID, canonical provider regex, mounted Zod regex and four exploit variants.",
+      "result": "POST_FIX_PROVIDER_ID_GATE=5/5_PASS; canonical google_maps remains DEFERRED."
+    },
+    {
+      "layer": "regression and exact bytes",
+      "hypothesis": "The repair preserves gateway contracts without provider contact.",
+      "action": "Run dependency-free gateway suites, syntax/type parsing, exact blobs, CI/review inventory and public probes.",
+      "result": "23/23 source contracts, 2/2 JS syntax, 4/4 TS parse and 6/6 blobs PASS; 0 CI/status/review; public URLs 503."
+    }
+  ],
+  "change": {
+    "files": [
+      "shared/connector-gateway-contract.ts",
+      "shared/connector-gateway-contract.test.ts",
+      "server/integrations/connectorGatewayAdmission.ts",
+      "server/integrations/connectorGatewayAdmission.test.ts",
+      "scripts/verify-connector-gateway-contract.test.mjs",
+      "scripts/verify-connector-gateway-mount.test.mjs"
+    ],
+    "summary": "Reject case, query, path and whitespace provider identifiers before deferred-provider or admission decisions."
+  },
+  "tests": {
+    "pre_fix_bypass": "1/1 REPRODUCED",
+    "post_fix_behavior": "5/5 PASS",
+    "dependency_free_contracts": "23/23 PASS",
+    "javascript_syntax": "2/2 PASS",
+    "typescript_parse": "4/4 PASS",
+    "exact_github_blobs": "6/6 MATCH",
+    "verified_blob_shas": {
+      "shared/connector-gateway-contract.ts": "cdddc3c4546faa6a4aae08a819dbef58cc234752",
+      "shared/connector-gateway-contract.test.ts": "0ad3e6557bdce63d2ef495edbd8659e0e565182f",
+      "server/integrations/connectorGatewayAdmission.ts": "697a7a09b111bf548a260598e6165a3ef8ec0058",
+      "server/integrations/connectorGatewayAdmission.test.ts": "1cd7f3d3601a172173d75a24608dcea6592124c7",
+      "scripts/verify-connector-gateway-contract.test.mjs": "46751e49ba295673d347638de3c061e17090edfa",
+      "scripts/verify-connector-gateway-mount.test.mjs": "ea6a241cf599993e163c57ee35f4d0e120003c90"
+    }
+  },
+  "acceptance": {
+    "exact_head_ci": {
+      "runs": 0,
+      "statuses": 0,
+      "independent_reviews": 0
+    },
+    "branch_comparison": {
+      "status": "diverged",
+      "ahead_by": 1096,
+      "behind_by": 17,
+      "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
+    },
+    "authorized_non_maps_provider": "NOT_RUN",
+    "google_maps": "DEFERRED",
+    "production_deployed": false
+  },
+  "live_observation": {
+    "observed_at": "2026-10-28T17:18:00+03:00",
+    "endpoints": {
+      "https://hrb.it.com/": "503 text/plain",
+      "https://hrb.it.com/ready": "503 text/plain",
+      "https://hrb.it.com/robots.txt": "503 text/plain",
+      "https://hrb.it.com/sitemap.xml": "503 text/plain"
+    }
+  },
+  "safety": {
+    "provider_contacted": false,
+    "persisted": false,
+    "live_admission_authorized": false,
+    "production_data_touched": false,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps_used": false
+  },
+  "status": "PASS_CODE_CONNECTOR_PROVIDER_ID_CANONICAL_DEFERRED_BOUNDARY_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "dependency": "Exact-head Canonical CI and independent review, one authorized official non-Maps provider synthetic receipt without writes, canonical reconciliation, upstream recovery and task-24 guarded release.",
+  "next_action": "Proceed to task 21; return task 20 at the acceptance tail."
+}

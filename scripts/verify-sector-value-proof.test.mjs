@@ -161,6 +161,50 @@ test("rejects padded and control-character identifiers before sector reconciliat
   );
 });
 
+test("rejects type-erased, non-canonical and future scale timestamps", () => {
+  const scaleLine = measuredAt => ({
+    sku: "SKU-KG", unit: "kg", orderedQuantity: 20, requestedQuantity: 20,
+    receivedQuantity: 18.5, inventoryQuantity: 18.5,
+    quantitySource: "CALIBRATED_SCALE", scaleEvidence: {
+      deviceRef: "scale-1", calibrationReceiptRef: "calibration-1", measuredAt,
+      grossKg: 19, tareKg: 0.5, netKg: 18.5,
+    },
+  });
+  const numeric = retailFixture(); numeric.lines = [scaleLine(123)];
+  assert.throws(
+    () => proveSyntheticRetailJourney("tenant-synthetic", numeric),
+    /SCALE_TIMESTAMP_INVALID/,
+  );
+  const rollover = retailFixture();
+  rollover.lines = [scaleLine("2026-02-31T00:00:00Z")];
+  assert.throws(
+    () => proveSyntheticRetailJourney("tenant-synthetic", rollover),
+    /SCALE_TIMESTAMP_INVALID/,
+  );
+  const future = retailFixture();
+  future.lines = [scaleLine("9999-01-01T00:00:00Z")];
+  assert.throws(
+    () => proveSyntheticRetailJourney("tenant-synthetic", future),
+    /SCALE_TIMESTAMP_IN_FUTURE/,
+  );
+  const manufacturingFuture = manufacturingFixture();
+  manufacturingFuture.outputs[0].unit = "kg";
+  manufacturingFuture.outputs[0].goodQuantity = 18.5;
+  manufacturingFuture.outputs[0].rejectedQuantity = 1.5;
+  manufacturingFuture.outputs[0].plannedQuantity = 20;
+  manufacturingFuture.outputs[0].inventoryQuantity = 18.5;
+  manufacturingFuture.outputs[0].quantitySource = "CALIBRATED_SCALE";
+  manufacturingFuture.outputs[0].scaleEvidence = {
+    deviceRef: "scale-1", calibrationReceiptRef: "calibration-1",
+    measuredAt: "9999-01-01T00:00:00Z",
+    grossKg: 19, tareKg: 0.5, netKg: 18.5,
+  };
+  assert.throws(
+    () => proveSyntheticManufacturingJourney("tenant-synthetic", manufacturingFuture),
+    /SCALE_TIMESTAMP_IN_FUTURE/,
+  );
+});
+
 test("rejects type-erased proof gates and unsupported units at runtime", () => {
   const retailGate = retailFixture();
   retailGate.inventoryApplied = "yes";

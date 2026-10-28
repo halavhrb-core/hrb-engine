@@ -1,6 +1,6 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261028T1257+03",
   "task_id": "HRB-24-TASK-20261028-T18-R8",
   "purpose": "Resume task 18 social adapter hardening",
@@ -8,7 +8,7 @@
   "acquired_at": "2026-10-28T12:57:00+03:00",
   "heartbeat_at": "2026-10-28T15:05:00+03:00",
   "expires_at": "2026-10-28T16:05:00+03:00",
-  "released_at": null,
-  "result_head": null,
-  "result": null
+  "released_at": "2026-10-28T15:21:00+03:00",
+  "result_head": "d0669318501942fb04f240500bb7a653eddfd356",
+  "result": "Task 18 social provider identity binding recorded; queue advanced to task 19."
 }

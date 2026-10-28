@@ -8,6 +8,7 @@ export type ConnectorDomain = (typeof CONNECTOR_DOMAINS)[number];
 export type ConnectorProtocol = (typeof CONNECTOR_PROTOCOLS)[number];
 export type GatewayBlocker =
   | "CONTRACT_VERSION_UNSUPPORTED"
+  | "PROVIDER_IDENTIFIER_INVALID"
   | "PROVIDER_DOMAIN_UNSUPPORTED"
   | "PROVIDER_PROTOCOL_UNSUPPORTED"
   | "PROVIDER_DEFERRED"
@@ -94,6 +95,7 @@ export interface ConnectorGatewayEvaluation {
 
 const SECRET_REFERENCE_PREFIX = "secret://connector/";
 const CONNECTOR_ID_RE = /^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])$/;
+const PROVIDER_ID_RE = /^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])$/;
 const SECRET_REFERENCE_SEGMENT_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const MAX_CONNECTION_TEST_AGE_MS = 24 * 60 * 60 * 1000;
 const ALLOWED_SIGNATURE_ALGORITHMS = new Set(["HMAC_SHA256", "ED25519"]);
@@ -219,6 +221,7 @@ export function evaluateConnectorGateway(
   const raw = manifest as unknown;
 
   if (manifest.contractVersion !== CONNECTOR_GATEWAY_CONTRACT_VERSION) add("CONTRACT_VERSION_UNSUPPORTED");
+  if (!PROVIDER_ID_RE.test(manifest.providerId)) add("PROVIDER_IDENTIFIER_INVALID");
   if (!CONNECTOR_DOMAINS.includes(manifest.domain)) add("PROVIDER_DOMAIN_UNSUPPORTED");
   if (!(CONNECTOR_PROTOCOLS as readonly string[]).includes(manifest.protocol)) add("PROVIDER_PROTOCOL_UNSUPPORTED");
   if ((DEFERRED_CONNECTOR_IDS as readonly string[]).includes(manifest.providerId)) add("PROVIDER_DEFERRED");

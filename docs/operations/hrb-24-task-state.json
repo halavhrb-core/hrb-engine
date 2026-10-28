@@ -1,22 +1,22 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261028-T22-R9",
-  "idempotency_key": "hrb-24-task22-otlp-exporter-generation-isolation-20261028-r131",
-  "generated_at": "2026-10-28T21:08:00+03:00",
+  "task_id": "HRB-24-TASK-20261028-T23-R9",
+  "idempotency_key": "hrb-24-task23-scale-timestamp-truth-20261028-r132",
+  "generated_at": "2026-10-28T22:10:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 131,
-  "selected_task": 22,
-  "selected_local_hour": 21,
-  "objective": "Prevent stale OTLP exporter instances from overwriting active exporter health.",
-  "start_head": "821708a5aaef717c622995169c2a43898d8a875a",
+  "round": 132,
+  "selected_task": 23,
+  "selected_local_hour": 22,
+  "objective": "Reject forged calibrated-scale timestamps before sector value proof.",
+  "start_head": "dbd509fcab7e7446bbb7bc2b141278e0e11ad23e",
   "live_observation": {
-    "observed_at": "2026-10-28T21:01:00+03:00",
-    "method": "direct HTTP/1.1 GET + alternate web fetch + HEAD/retry",
+    "observed_at": "2026-10-28T22:00:00+03:00",
+    "method": "direct HTTP/1.1 GET + alternate sitemap fetch + HEAD/retry",
     "endpoints": {
-      "https://hrb.it.com/": "UNVERIFIED_PROXY_CONNECT_TIMEOUT",
+      "https://hrb.it.com/": "503 text/plain",
       "https://hrb.it.com/ready": "503 text/plain",
-      "https://hrb.it.com/robots.txt": "UNVERIFIED_PROXY_CONNECT_TIMEOUT",
+      "https://hrb.it.com/robots.txt": "503 text/plain",
       "https://hrb.it.com/sitemap.xml": "UNVERIFIED_PROXY_CONNECT_TIMEOUT"
     },
     "html_seo_proven": false,
@@ -117,7 +117,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
+    "pr_76_head_at_gate": "691e01b243fbd51ee567fe56cb056d6ed77816e2",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -326,7 +326,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
+    "pr_head": "691e01b243fbd51ee567fe56cb056d6ed77816e2",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -758,6 +758,14 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK22_OTLP_EXPORTER_GENERATION_ISOLATION_20261028.json"
+    },
+    "task_23_scale_timestamp_exact_head_ci": {
+      "head": "691e01b243fbd51ee567fe56cb056d6ed77816e2",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK23_SCALE_TIMESTAMP_TRUTH_20261028.json"
     }
   },
   "non_overlap": {
@@ -773,7 +781,7 @@
     "outbound_messages": 0
   },
   "connector_state": {
-    "public_hrb_https": "READY_503_OTHER_PATHS_TIMEOUT_OR_INACCESSIBLE",
+    "public_hrb_https": "HOME_READY_ROBOTS_503_SITEMAP_TIMEOUT",
     "microsoft_callback": "NOT_EXECUTED_NO_AUTHORIZED_LIVE_PATH",
     "remote_commands_executed": 0,
     "credentials_read": 0,
@@ -809,12 +817,11 @@
       23,
       24
     ],
-    "next_task": 23,
-    "next_task_title": "إثبات قيمة القطاعات",
-    "next_expected_local_hour": 22,
-    "oldest_pending_task": 23,
+    "next_task": 24,
+    "next_task_title": "E2E والنشر الآمن",
+    "next_expected_local_hour": 23,
+    "oldest_pending_task": 24,
     "pending_tasks": [
-      23,
       24,
       2,
       3,
@@ -834,10 +841,11 @@
       19,
       20,
       21,
-      22
+      22,
+      23
     ],
-    "pending_reason": "Task 22 now generation-binds OTLP exporter health so stale in-flight instances cannot overwrite the active state. Tests pass, but live collector/CI/review/canonical/upstream/deployment remain blocked; resume task 23 and return task 22 at the acceptance tail.",
-    "current_candidate": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
+    "pending_reason": "Task 23 now rejects type-erased, non-canonical and future calibrated-scale timestamps. Tests pass, but physical sector/persistence/CI/review/canonical/upstream/deployment remain blocked; resume task 24 and return task 23 at the acceptance tail.",
+    "current_candidate": "691e01b243fbd51ee567fe56cb056d6ed77816e2",
     "displaced_rounds": [
       {
         "round": 4,
@@ -1048,12 +1056,6 @@
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
       {
-        "task": 23,
-        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_PHYSICAL_SECTOR_MOUNTED_PERSISTENCE_UPSTREAM_AND_DEPLOYMENT",
-        "reason": "Type-erased boolean proof gates and unsupported units now fail closed; exact GitHub bytes pass 12/12 dependency-free behavior and 3/3 blob checks. Canonical CI/Vitest/build, independent review, authorized physical retail/manufacturing/agriculture and mounted persistence receipts, upstream and deployment are absent.",
-        "resume_condition": "Run exact-head Canonical CI including Vitest/build, obtain independent review, execute approved physical sector and mounted persistence receipts including agriculture, recover the public upstream, then pass task-24 controlled release gates."
-      },
-      {
         "task": 24,
         "status": "BLOCKED_CANONICAL_DIVERGENCE_EXACT_HEAD_CI_REVIEW_P0_UPSTREAM_AND_DEPLOYMENT",
         "reason": "The evaluator now requires candidateSha to equal canonicalHeadSha; 15/15 tests, 2/2 syntax and 2/2 exact blobs pass. The work branch remains 17 canonical commits behind with no exact-head CI/status/review, P0 closure, recovered upstream or deployment acceptance.",
@@ -1172,6 +1174,12 @@
         "status": "BLOCKED_AUTHORIZED_LOOPBACK_COLLECTOR_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "A stopped or replaced OTLP exporter can no longer overwrite active health. The race was reproduced before repair; 10/10 runtime tests, 1/1 isolated post-fix race and 2/2 exact bytes pass. Live collector and release evidence remain absent.",
         "resume_condition": "Run the exact candidate against an authorized loopback OTLP collector through start/replace/stop with retention/dashboard evidence; obtain green exact-head CI and independent review, reconcile canonical, restore upstream and pass task-24 release."
+      },
+      {
+        "task": 23,
+        "status": "BLOCKED_PHYSICAL_SECTOR_MOUNTED_PERSISTENCE_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "Numeric, invalid-calendar and future scale timestamps can no longer certify sector inventory. Pre-fix bypass reproduced 2/2; 13/13 behavior, 2/2 isolated rejection, runtime import and exact content checks pass. Physical and release evidence remain absent.",
+        "resume_condition": "Run the exact candidate with authorized physical retail/manufacturing/agriculture and mounted-persistence receipts; obtain green exact-head CI and independent review, reconcile canonical, restore upstream and pass task-24 release."
       }
     ],
     "counts": {
@@ -1186,7 +1194,7 @@
       "completed": 1,
       "in_progress": 0,
       "blocked_acceptance": 21,
-      "evidence": "completed_tasks length=1; pending_tasks length=21; task 22 moved to queue tail; lock release follows state update",
+      "evidence": "completed_tasks length=1; pending_tasks length=21; task 23 moved to queue tail; lock release follows state update",
       "blocked": 21
     }
   },
@@ -1389,10 +1397,10 @@
       "task_number": 23,
       "local_hour": 6,
       "title": "إثبات قيمة القطاعات",
-      "state": "PASS_CODE_RUNTIME_GATE_AND_UNIT_INTEGRITY_CI_REVIEW_PHYSICAL_SECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "8f32637805d9a526408aca708de371391579cef6",
-      "finding": "Type-erased JSON can no longer forge inventory/quality proof gates, and unsupported units fail closed before reconciliation; 12/12 exact-candidate tests and 3/3 blobs pass while CI/review/physical acceptance/deployment remain blocked.",
-      "evidence": "docs/operations/evidence/HRB_TASK23_RUNTIME_GATE_UNIT_INTEGRITY_20261026.json"
+      "state": "PASS_CODE_SCALE_TIMESTAMP_TRUTH_CI_REVIEW_PHYSICAL_SECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "691e01b243fbd51ee567fe56cb056d6ed77816e2",
+      "finding": "Type-erased, invalid-calendar and future calibrated-scale timestamps now fail closed across retail and manufacturing proofs; physical sector, CI/review/upstream and deployment remain blocked.",
+      "evidence": "docs/operations/evidence/HRB_TASK23_SCALE_TIMESTAMP_TRUTH_20261028.json"
     },
     {
       "task_number": 24,
@@ -2181,11 +2189,24 @@
       "statuses": 0,
       "reviews": 0,
       "artifact": "docs/operations/evidence/HRB_TASK22_OTLP_EXPORTER_GENERATION_ISOLATION_20261028.json"
+    },
+    "task_23_scale_timestamp_truth": {
+      "pre_fix_bypass": "2/2 REPRODUCED",
+      "exact_candidate_behavior": "13/13 PASS",
+      "post_fix_isolated_rejection": "2/2 PASS",
+      "typescript_runtime_import": "1/1 PASS",
+      "executable_byte_matches": "2/2 MATCH",
+      "github_content_shas": "3/3 VERIFIED",
+      "local_vitest": "NOT_RUN_NO_PROJECT_DEPENDENCIES",
+      "workflow_runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "artifact": "docs/operations/evidence/HRB_TASK23_SCALE_TIMESTAMP_TRUTH_20261028.json"
     }
   },
-  "status": "PASS_CODE_OTLP_EXPORTER_GENERATION_ISOLATION_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 23; return task 22 at the acceptance tail.",
-  "current_head": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
+  "status": "PASS_CODE_SCALE_TIMESTAMP_TRUTH_CI_REVIEW_PHYSICAL_SECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 24; return task 23 at the acceptance tail.",
+  "current_head": "691e01b243fbd51ee567fe56cb056d6ed77816e2",
   "round_history": [
     {
       "round": 2,
@@ -4037,6 +4058,23 @@
       ],
       "dependency": "Exact-head Canonical CI, independent review, authorized loopback OTLP collector lifecycle receipt, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 23; return task 22 at the acceptance tail."
+    },
+    {
+      "round": 132,
+      "task": 23,
+      "scheduled_task": 23,
+      "started_from": "dbd509fcab7e7446bbb7bc2b141278e0e11ad23e",
+      "code_candidate": "691e01b243fbd51ee567fe56cb056d6ed77816e2",
+      "evidence_commit": "55591b8cd2e644538bf5d6f6e03a926f5290b8ff",
+      "status": "PASS_CODE_SCALE_TIMESTAMP_TRUTH_CI_REVIEW_PHYSICAL_SECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK23_SCALE_TIMESTAMP_TRUTH_20261028.json",
+      "attempts": [
+        "Numeric and year-9999 scale timestamps produced PROVED_SYNTHETIC before repair.",
+        "Canonical UTC and five-minute future-skew guards now fail closed.",
+        "13/13 behavior, 2/2 isolated rejection and exact content checks pass; runtime/release gates remain blocked."
+      ],
+      "dependency": "Exact-head Canonical CI including Vitest/build, independent review, authorized physical retail/manufacturing/agriculture and mounted-persistence receipts, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 24; return task 23 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -4282,6 +4320,13 @@
       "ledger_commit": "ad0ce56b131019a1076ca786c311122155cd5fb0",
       "evidence_file": "docs/operations/evidence/HRB_TASK22_OTLP_EXPORTER_GENERATION_ISOLATION_20261028.json",
       "exact_bytes": 2
+    },
+    "task_23_scale_timestamp_truth": {
+      "candidate_sha": "691e01b243fbd51ee567fe56cb056d6ed77816e2",
+      "evidence_commit": "55591b8cd2e644538bf5d6f6e03a926f5290b8ff",
+      "ledger_commit": "1c87cc69c37ae4c2163d4afc45818772125d06b3",
+      "evidence_file": "docs/operations/evidence/HRB_TASK23_SCALE_TIMESTAMP_TRUTH_20261028.json",
+      "github_content_shas": 3
     }
   },
   "executionRounds": [
@@ -8867,6 +8912,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-28T21:08:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T23-R9",
+      "round": 132,
+      "scheduled_task": 23,
+      "reason": "Date.parse coercion accepted numeric and far-future calibrated-scale timestamps as sector proof.",
+      "hypothesis": "Canonical UTC timestamp validation plus bounded future skew prevents fabricated measurement evidence.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix forged evidence",
+          "action": "Submit calibrated retail evidence with measuredAt=123 and year 9999.",
+          "result": "Both returned PROVED_SYNTHETIC before repair."
+        },
+        {
+          "layer": "canonical fail-closed repair",
+          "action": "Require canonical UTC ISO round-trip and reject more than five minutes future skew.",
+          "result": "Numeric, rollover and future times reject across retail and manufacturing."
+        },
+        {
+          "layer": "regression and exact bytes",
+          "action": "Run exact-candidate Node suite, isolated rejection, runtime import, content checks, exact-head gates and three sitemap probes.",
+          "result": "13/13, 2/2 and import pass; zero CI/status/review; sitemap unverified after all paths."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/sector-value-proof.ts",
+          "scripts/verify-sector-value-proof.test.mjs",
+          "shared/sector-value-proof.test.ts"
+        ],
+        "summary": "Reject type-erased, invalid-calendar and future calibrated-scale timestamps."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "691e01b243fbd51ee567fe56cb056d6ed77816e2",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "2/2 pre-fix; 13/13 behavior; 2/2 post-fix; 1/1 import; exact content verified",
+        "evidence_file": "docs/operations/evidence/HRB_TASK23_SCALE_TIMESTAMP_TRUTH_20261028.json",
+        "evidence_commit": "55591b8cd2e644538bf5d6f6e03a926f5290b8ff",
+        "ledger_commit": "1c87cc69c37ae4c2163d4afc45818772125d06b3",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1118 ahead and 17 behind canonical at candidate",
+        "physical_sector": "NOT_RUN",
+        "mounted_persistence": "NOT_RUN",
+        "production": "home, ready and robots returned 503; sitemap timeout; not deployed",
+        "risk_recommendation": "hold_for_physical_sector_persistence_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_SCALE_TIMESTAMP_TRUTH_CI_REVIEW_PHYSICAL_SECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI including Vitest/build, independent review, authorized physical retail/manufacturing/agriculture and mounted-persistence receipts, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 24; return task 23 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-28T22:10:00+03:00"
     }
   ],
   "task_runs": [
@@ -14495,6 +14596,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-28T21:08:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T23-R9",
+      "round": 132,
+      "scheduled_task": 23,
+      "reason": "Date.parse coercion accepted numeric and far-future calibrated-scale timestamps as sector proof.",
+      "hypothesis": "Canonical UTC timestamp validation plus bounded future skew prevents fabricated measurement evidence.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix forged evidence",
+          "action": "Submit calibrated retail evidence with measuredAt=123 and year 9999.",
+          "result": "Both returned PROVED_SYNTHETIC before repair."
+        },
+        {
+          "layer": "canonical fail-closed repair",
+          "action": "Require canonical UTC ISO round-trip and reject more than five minutes future skew.",
+          "result": "Numeric, rollover and future times reject across retail and manufacturing."
+        },
+        {
+          "layer": "regression and exact bytes",
+          "action": "Run exact-candidate Node suite, isolated rejection, runtime import, content checks, exact-head gates and three sitemap probes.",
+          "result": "13/13, 2/2 and import pass; zero CI/status/review; sitemap unverified after all paths."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/sector-value-proof.ts",
+          "scripts/verify-sector-value-proof.test.mjs",
+          "shared/sector-value-proof.test.ts"
+        ],
+        "summary": "Reject type-erased, invalid-calendar and future calibrated-scale timestamps."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "691e01b243fbd51ee567fe56cb056d6ed77816e2",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "2/2 pre-fix; 13/13 behavior; 2/2 post-fix; 1/1 import; exact content verified",
+        "evidence_file": "docs/operations/evidence/HRB_TASK23_SCALE_TIMESTAMP_TRUTH_20261028.json",
+        "evidence_commit": "55591b8cd2e644538bf5d6f6e03a926f5290b8ff",
+        "ledger_commit": "1c87cc69c37ae4c2163d4afc45818772125d06b3",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1118 ahead and 17 behind canonical at candidate",
+        "physical_sector": "NOT_RUN",
+        "mounted_persistence": "NOT_RUN",
+        "production": "home, ready and robots returned 503; sitemap timeout; not deployed",
+        "risk_recommendation": "hold_for_physical_sector_persistence_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_SCALE_TIMESTAMP_TRUTH_CI_REVIEW_PHYSICAL_SECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI including Vitest/build, independent review, authorized physical retail/manufacturing/agriculture and mounted-persistence receipts, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 24; return task 23 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-28T22:10:00+03:00"
     }
   ],
   "workspace_lease_state": {
@@ -14529,6 +14686,15 @@
       "stale_settlement": "IGNORED",
       "active_stop_state": "DISABLED",
       "isolated_race": "PASS"
+    }
+  },
+  "sector_value_state": {
+    "scale_timestamp": {
+      "runtime_type": "STRING_ONLY",
+      "format": "CANONICAL_UTC_SECONDS_OR_MILLISECONDS",
+      "future_skew_seconds": 300,
+      "retail": "ENFORCED",
+      "manufacturing": "ENFORCED"
     }
   }
 }

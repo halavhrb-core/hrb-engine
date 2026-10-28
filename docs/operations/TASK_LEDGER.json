@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-28T15:18:00+03:00",
+  "updated_at": "2026-10-28T16:20:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -6160,6 +6160,55 @@
       "risk_recommendation": "hold_for_postgresql_authorized_provider_callbacks_identity_scopes_ci_review_and_canonical_reconciliation",
       "dependency": "Exact-head disposable PostgreSQL receipt, authorized provider identities/callbacks/scopes, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 19; return task 18 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T19-R8",
+      "idempotency_key": "hrb-24-task19-ci-run-receipt-binding-20261028-r128",
+      "objective": "Bind every commerce PostgreSQL receipt to the exact CI run that produced it.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node tests; public HRB HTTPS",
+      "status": "PASS_CODE_COMMERCE_RECEIPT_CI_RUN_BOUND_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 128,
+      "scheduled_task": 19,
+      "base_sha": "c0dd1cb8406713457f42bcaece16422219bd7c3a",
+      "lock_sha": "defddcabd3301557b5cdd432ab269aa4beb54923",
+      "candidate_sha": "d71189520d192c1bc2b47cd327c0470295af46db",
+      "evidence_commit": "dd0544c1fe9a3a2ff5729b1b5e0e91b926712b6f",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-28T16:20:00+03:00",
+      "hypothesis": "A current GitHub Actions run id bound to receipt creation and verification prevents replay of a prior run receipt for the same candidate.",
+      "attempts": [
+        "Reproduced acceptance of runId 111111 while the current run identity was 222222.",
+        "Required positive decimal runId, recorded GITHUB_RUN_ID in PostgreSQL evidence and compared it in the CLI verifier.",
+        "Passed 10/10 focused tests, 3/3 parse/syntax and 3/3 exact blobs; runtime/CI/review/upstream remain blocked."
+      ],
+      "completed_steps": [
+        "Reject missing, zero, negative, prefixed and oversized run ids.",
+        "Reject a receipt whose run id differs from the verifier run.",
+        "Write GITHUB_RUN_ID into the PostgreSQL receipt.",
+        "Verify exact uploaded GitHub bytes."
+      ],
+      "blockers": [
+        "No disposable PostgreSQL or current GitHub Actions run receipt.",
+        "No authorized synthetic Salla callback.",
+        "Zero exact-head Actions, statuses and independent reviews.",
+        "Branch remains 17 canonical commits behind; PR #76 is draft/non-mergeable.",
+        "Public home/readiness/crawl paths return 503."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK19_CI_RUN_RECEIPT_BINDING_20261028.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/d71189520d192c1bc2b47cd327c0470295af46db",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Commerce acceptance evidence is now fail-closed to the current CI run; no provider or financial effect occurred.",
+      "risk_recommendation": "hold_for_postgresql_current_run_receipt_authorized_salla_ci_review_and_canonical_reconciliation",
+      "dependency": "Exact-head disposable PostgreSQL current-run receipt, authorized synthetic Salla callback, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 20; return task 19 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

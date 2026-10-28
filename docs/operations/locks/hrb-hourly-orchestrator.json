@@ -6,8 +6,8 @@
   "purpose": "Resume task 18 social adapter hardening",
   "expected_head": "1dd501e72af0326fb56c8b2413de954152eb2f44",
   "acquired_at": "2026-10-28T12:57:00+03:00",
-  "heartbeat_at": "2026-10-28T12:57:00+03:00",
-  "expires_at": "2026-10-28T13:57:00+03:00",
+  "heartbeat_at": "2026-10-28T15:05:00+03:00",
+  "expires_at": "2026-10-28T16:05:00+03:00",
   "released_at": null,
   "result_head": null,
   "result": null

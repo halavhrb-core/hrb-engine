@@ -30,6 +30,24 @@ describe("synthetic retail sector value proof", () => {
         grossKg: 19, tareKg: 0.5, netKg: 18.5 } }];
     expect(proveSyntheticRetailJourney("tenant-synthetic", value).status).toBe("PROVED_SYNTHETIC");
   });
+  it("rejects type-erased, non-canonical and future scale timestamps", () => {
+    const value = fixture();
+    value.lines = [{ sku: "SKU-KG", unit: "kg", orderedQuantity: 20,
+      requestedQuantity: 20, receivedQuantity: 18.5, inventoryQuantity: 18.5,
+      quantitySource: "CALIBRATED_SCALE", scaleEvidence: { deviceRef: "scale-1",
+        calibrationReceiptRef: "calibration-1", measuredAt: 123 as unknown as string,
+        grossKg: 19, tareKg: 0.5, netKg: 18.5 } }];
+    expect(() => proveSyntheticRetailJourney("tenant-synthetic", value))
+      .toThrow("SCALE_TIMESTAMP_INVALID");
+
+    value.lines[0].scaleEvidence!.measuredAt = "2026-02-31T00:00:00Z";
+    expect(() => proveSyntheticRetailJourney("tenant-synthetic", value))
+      .toThrow("SCALE_TIMESTAMP_INVALID");
+
+    value.lines[0].scaleEvidence!.measuredAt = "9999-01-01T00:00:00Z";
+    expect(() => proveSyntheticRetailJourney("tenant-synthetic", value))
+      .toThrow("SCALE_TIMESTAMP_IN_FUTURE");
+  });
   it("never accepts visual estimation as final inventory quantity", () => {
     const value = fixture(); value.lines[0].quantitySource = "VISUAL_ESTIMATE";
     expect(() => proveSyntheticRetailJourney("tenant-synthetic", value)).toThrow("VISUAL_ESTIMATE_NOT_FINAL_QUANTITY");

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-28T17:22:00+03:00",
+  "updated_at": "2026-10-28T18:20:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -6257,6 +6257,54 @@
       "risk_recommendation": "hold_for_authorized_non_maps_provider_ci_review_and_canonical_reconciliation",
       "dependency": "Exact-head Canonical CI, independent review, one authorized official non-Maps synthetic receipt without writes, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 21; return task 20 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T21-R8",
+      "idempotency_key": "hrb-24-task21-nonfinite-lease-poison-20261028-r130",
+      "objective": "Reject non-finite lease state and unbounded owner identities before queue mutation.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Python tests; public HRB HTTPS",
+      "status": "PASS_CODE_ORCHESTRATION_NONFINITE_LEASE_POISON_REJECTED_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 130,
+      "scheduled_task": 21,
+      "base_sha": "a41bedb98fe3d929e46ebb6cf602e149fa427d39",
+      "lock_sha": "04b2dcb8f300c39bb14cfa9535a3e85745ac0cdc",
+      "candidate_sha": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
+      "evidence_commit": "e07b49311238adc0797656cb8298c84ba1a2d7f4",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-28T18:20:00+03:00",
+      "hypothesis": "Finite non-negative epochs and bounded canonical owner identities prevent unrecoverable queue leases.",
+      "attempts": [
+        "Reproduced a NaN lease expiry that remained unrecoverable at a later epoch.",
+        "Validated owner, request epoch and existing expiry in claim and heartbeat before mutation.",
+        "Passed 19/19 workspace tests, 2/2 compile and 2/2 exact blobs; live coordinator/CI/review/upstream remain blocked."
+      ],
+      "completed_steps": [
+        "Bound owner identity to 1-128 canonical characters.",
+        "Reject NaN, Infinity and negative request epochs.",
+        "Reject poisoned existing expiry values during claim and heartbeat.",
+        "Verify exact uploaded GitHub bytes."
+      ],
+      "blockers": [
+        "No authorized live coordinator restart/recovery receipt.",
+        "Zero exact-head Actions, statuses and independent reviews.",
+        "Branch remains 17 canonical commits behind; PR #76 is draft/non-mergeable.",
+        "Public home/readiness/crawl paths return 503."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/0ef80f336bc9098e0640f3fce07bac67e355e0f7",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Non-finite lease values and unbounded owners can no longer freeze queue recovery; no business action or permission expansion occurred.",
+      "risk_recommendation": "hold_for_live_coordinator_restart_receipt_ci_review_and_canonical_reconciliation",
+      "dependency": "Exact-head Canonical CI, full repository-linked workspace fixture run, independent review, authorized live coordinator restart/recovery receipt, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 22; return task 21 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

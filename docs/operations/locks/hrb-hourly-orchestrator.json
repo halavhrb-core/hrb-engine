@@ -1,6 +1,6 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261028T1801+03",
   "task_id": "HRB-24-TASK-20261028-T21-R8",
   "purpose": "Resume task 21 orchestration workspace hardening",
@@ -8,7 +8,7 @@
   "acquired_at": "2026-10-28T18:01:00+03:00",
   "heartbeat_at": "2026-10-28T18:01:00+03:00",
   "expires_at": "2026-10-28T19:01:00+03:00",
-  "released_at": null,
-  "result_head": null,
-  "result": null
+  "released_at": "2026-10-28T18:24:00+03:00",
+  "result_head": "562285443df33cccd46146655b0dda1fb28c94a8",
+  "result": "Task 21 non-finite lease poison hardening recorded; queue advanced to task 22."
 }

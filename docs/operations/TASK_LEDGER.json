@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-28T11:14:00+03:00",
+  "updated_at": "2026-10-28T12:05:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -6057,6 +6057,57 @@
       "risk_recommendation": "hold_for_postgresql_nats_physical_power_volume_retention_ci_review_and_canonical_reconciliation",
       "dependency": "Exact-head disposable PostgreSQL/numeric-loopback NATS replay, authorized physical reconnect/power-loss/encrypted-volume receipt, retention approval, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 17; return task 16 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T17-R8",
+      "idempotency_key": "hrb-24-task17-outbound-exact-approval-20261028-r126",
+      "objective": "Require explicit template and exact request-body approval before WhatsApp test traffic reaches the Meta fetch boundary.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node behavior; public HRB HTTPS",
+      "status": "PASS_CODE_WHATSAPP_EXACT_OUTBOUND_APPROVAL_POSTGRESQL_META_RECIPIENT_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 126,
+      "scheduled_task": 17,
+      "base_sha": "99e0096dd722b1c493b69270bef7364b6a075bf4",
+      "lock_sha": "4e1fc5380a84785c9e099baae1c6add742af13ac",
+      "candidate_sha": "7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
+      "evidence_commit": "f841b92028c3ba23a6f925b54024deeaf726731d",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-28T12:05:00+03:00",
+      "hypothesis": "Separate template allowlisting and exact serialized-payload SHA-256 approval prevent unintended synthetic content from being sent even when a recipient is allowlisted.",
+      "attempts": [
+        "Reproduced one unapproved template reaching the mocked fetch boundary under the pre-fix recipient-only guard.",
+        "Added exact template and payload approval checks before fetch; three behavioral paths passed with zero real network calls.",
+        "Recovered from raw node --check TypeScript incompatibility using type stripping plus ESM syntax validation; existing WhatsApp gates passed 11/11 and exact blobs matched 2/2."
+      ],
+      "completed_steps": [
+        "Require a valid exact template in WHATSAPP_TEST_TEMPLATES.",
+        "Bind recipient, template, language and ordered parameter content to WHATSAPP_TEST_PAYLOAD_SHA256.",
+        "Reject missing/mismatched approval before fetch.",
+        "Add regression coverage for blocked and exact-approved paths.",
+        "Verify exact uploaded GitHub bytes."
+      ],
+      "blockers": [
+        "No disposable numeric-loopback PostgreSQL receipt.",
+        "No authorized Meta callback/WABA/phone identity proof.",
+        "No separately approved synthetic recipient/template/exact-payload runtime configuration.",
+        "Zero exact-head Actions, statuses and independent reviews.",
+        "Branch remains 17 canonical commits behind; PR #76 is draft/non-mergeable.",
+        "Public home/readiness/crawl paths return 503 upstream failure."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK17_OUTBOUND_EXACT_APPROVAL_20261028.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Recipient allowlisting can no longer authorize arbitrary WhatsApp test templates or parameter content; runtime acceptance remains blocked.",
+      "risk_recommendation": "hold_for_postgresql_meta_authorized_recipient_template_payload_ci_review_and_canonical_reconciliation",
+      "dependency": "Exact-head disposable PostgreSQL receipt, authorized Meta identity/callback, explicitly approved synthetic recipient/template/payload, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 18; return task 17 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

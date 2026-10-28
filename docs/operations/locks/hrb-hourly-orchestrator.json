@@ -1,14 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261028T2056+03",
   "task_id": "HRB-24-TASK-20261028-T22-R9",
   "purpose": "Resume task 22 observability and updates hardening",
   "expected_head": "821708a5aaef717c622995169c2a43898d8a875a",
   "acquired_at": "2026-10-28T20:56:00+03:00",
-  "heartbeat_at": "2026-10-28T20:56:00+03:00",
+  "heartbeat_at": "2026-10-28T21:09:00+03:00",
   "expires_at": "2026-10-28T21:56:00+03:00",
-  "released_at": null,
-  "result_head": null,
-  "result": null
+  "released_at": "2026-10-28T21:09:00+03:00",
+  "result_head": "611092b137b5fff11a7e39dc01e8acf9ee085a51",
+  "result": "Task 22 OTLP exporter generation isolation recorded; queue advanced to task 23."
 }

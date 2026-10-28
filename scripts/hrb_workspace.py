@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import pathlib
 import re
 import unicodedata
@@ -29,6 +30,7 @@ GITHUB_BLOB_PATH_PREFIX = (
 )
 GITHUB_REPOSITORY_PATH_PREFIX = "/halavhrb-core/hrb-engine/"
 APPROVED_COMPONENT_HOSTS = {"github.com", "hrb.it.com"}
+LEASE_OWNER_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._:-]{0,126}[A-Za-z0-9])?$")
 
 
 class WorkspaceError(ValueError):
@@ -198,10 +200,12 @@ def route_work(item):
 
 
 def _validate_lease_request(owner, now_epoch, lease_seconds):
-    if not owner or not isinstance(owner, str):
+    if not isinstance(owner, str) or not LEASE_OWNER_RE.fullmatch(owner):
         raise WorkspaceError("OWNER_REQUIRED")
     if (
         type(now_epoch) not in (int, float)
+        or not math.isfinite(now_epoch)
+        or now_epoch < 0
         or type(lease_seconds) is not int
         or not 30 <= lease_seconds <= 3600
     ):
@@ -226,7 +230,11 @@ def claim_work(queue, owner, now_epoch, lease_seconds=300):
         if status != "LEASED":
             continue
         expires_at = item.get("lease_expires_at")
-        if type(expires_at) not in (int, float):
+        if (
+            type(expires_at) not in (int, float)
+            or not math.isfinite(expires_at)
+            or expires_at < 0
+        ):
             raise WorkspaceError("INVALID_LEASE")
         if expires_at <= now_epoch:
             available.append(item)
@@ -250,7 +258,14 @@ def heartbeat_work(queue, idempotency_key, owner, now_epoch, lease_seconds=300):
     match = next((item for item in result if item.get("idempotency_key") == idempotency_key), None)
     if not match or match.get("status") != "LEASED":
         raise WorkspaceError("LEASE_NOT_FOUND")
-    if match.get("lease_owner") != owner or match.get("lease_expires_at", 0) <= now_epoch:
+    expires_at = match.get("lease_expires_at")
+    if (
+        type(expires_at) not in (int, float)
+        or not math.isfinite(expires_at)
+        or expires_at < 0
+    ):
+        raise WorkspaceError("INVALID_LEASE")
+    if match.get("lease_owner") != owner or expires_at <= now_epoch:
         raise WorkspaceError("LEASE_OWNER_OR_EXPIRY_MISMATCH")
     match["heartbeat_at"] = now_epoch
     match["lease_expires_at"] = now_epoch + lease_seconds

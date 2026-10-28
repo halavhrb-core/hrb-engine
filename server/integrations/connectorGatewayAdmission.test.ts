@@ -125,6 +125,19 @@ describe("connector gateway synthetic server admission", () => {
     expect(result.success).toBe(false);
   });
 
+  it.each([
+    "Google_Maps",
+    "google_maps?billing=enabled",
+    "google_maps/../official-fleet-demo",
+    "google maps",
+  ])("rejects non-canonical provider id %s at the mounted boundary", providerId => {
+    const result = connectorGatewaySyntheticInputSchema.safeParse({
+      ...validInput(),
+      providerId,
+    });
+    expect(result.success).toBe(false);
+  });
+
   it("keeps Google Maps explicitly deferred", () => {
     const parsed = connectorGatewaySyntheticInputSchema.parse({
       ...validInput(),

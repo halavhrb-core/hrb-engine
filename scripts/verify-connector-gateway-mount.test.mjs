@@ -33,6 +33,11 @@ test("mounted connector id is canonical before it can scope a secret reference",
   assert.match(admission, /\^\[a-z0-9\]/);
 });
 
+test("mounted provider id is canonical before deferred-provider routing", () => {
+  assert.match(admission, /Provider id must be canonical/);
+  assert.match(admission, /providerId: z\.string\(\)\.trim\(\)\.min\(2\)\.max\(64\)/);
+});
+
 test("mounted procedure requires admitted enterprise and integration manager", () => {
   assert.match(
     router,

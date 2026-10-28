@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261028-T24-R9",
-  "idempotency_key": "hrb-24-task24-release-identity-acceptance-20261028-r133",
-  "generated_at": "2026-10-28T23:12:00+03:00",
+  "task_id": "HRB-24-TASK-20261029-T02-R7",
+  "idempotency_key": "hrb-24-task02-ci-run-attempt-binding-20261029-r134",
+  "generated_at": "2026-10-29T00:18:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 133,
-  "selected_task": 24,
-  "selected_local_hour": 23,
-  "objective": "Require explicit healthy release identity for post-deploy acceptance.",
-  "start_head": "064517145aeb8c65f263ca1ad0931e8958b4e923",
+  "round": 134,
+  "selected_task": 2,
+  "selected_local_hour": 0,
+  "objective": "Bind disposable PostgreSQL backup/restore evidence to the exact CI run and attempt.",
+  "start_head": "096328e4ea62f7a9a325b47cf1b78e2d0333cd8d",
   "live_observation": {
-    "observed_at": "2026-10-28T23:05:00+03:00",
-    "method": "direct GET + HEAD + alternate fetch",
+    "observed_at": "2026-10-29T00:13:00+03:00",
+    "method": "managed-environment readiness check + alternate web fetch + direct curl GET",
     "endpoints": {
       "https://hrb.it.com/": "503 text/plain",
       "https://hrb.it.com/ready": "503 text/plain",
@@ -118,7 +118,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "be26f427babe84672ee35846e95243ae2ac6b729",
+    "pr_76_head_at_gate": "807063b7bcf01fb8f177cf8403affe7abe647c74",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -327,7 +327,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "be26f427babe84672ee35846e95243ae2ac6b729",
+    "pr_head": "807063b7bcf01fb8f177cf8403affe7abe647c74",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -593,7 +593,7 @@
     },
     "branch_comparison": {
       "status": "diverged",
-      "ahead_by": 1103,
+      "ahead_by": 1133,
       "behind_by": 17,
       "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
     },
@@ -775,14 +775,21 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK24_RELEASE_IDENTITY_ACCEPTANCE_20261028.json"
+    },
+    "task_2_ci_run_attempt_exact_head_ci": {
+      "head": "807063b7bcf01fb8f177cf8403affe7abe647c74",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK02_CI_RUN_ATTEMPT_BINDING_20261029.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261028T1257+03",
-    "acquired_commit": "f48697b3752b58bcef1a22abb30bb7890f406269",
-    "renewed_commit": "3b84c24c05c315004e78a028ce368e39bac0a51a",
-    "expected_head": "1dd501e72af0326fb56c8b2413de954152eb2f44",
+    "owner": "codex-hourly-orchestrator-20261029T0005+03",
+    "acquired_commit": "8be77a4f7b9e4838206cda9a7c0948183d177c7a",
+    "expected_head": "096328e4ea62f7a9a325b47cf1b78e2d0333cd8d",
     "production_writes": 0,
     "account_writes": 0,
     "customer_data_writes": 0,
@@ -826,12 +833,11 @@
       23,
       24
     ],
-    "next_task": 2,
-    "next_task_title": "النسخ الاحتياطي والاستعادة",
-    "next_expected_local_hour": 0,
-    "oldest_pending_task": 2,
+    "next_task": 3,
+    "next_task_title": "جرد أصول الخادم",
+    "next_expected_local_hour": 1,
+    "oldest_pending_task": 3,
     "pending_tasks": [
-      2,
       3,
       4,
       5,
@@ -851,10 +857,11 @@
       21,
       22,
       23,
-      24
+      24,
+      2
     ],
-    "pending_reason": "Task 24 now requires releaseIdentity=PASS for post-deploy acceptance. Tests pass, but canonical divergence, exact-head CI/review, candidate-bound recovery receipts, HRB705 access, P0/upstream and deployment remain blocked; resume task 2 and return task 24 at the acceptance tail.",
-    "current_candidate": "be26f427babe84672ee35846e95243ae2ac6b729",
+    "pending_reason": "Task 2 backup/restore receipts now require the exact GitHub run and attempt in addition to SHA, source database and full-data fingerprints. Tests pass, but disposable PostgreSQL, exact-head CI/status/review, canonical reconciliation, HRB705 readiness, upstream and deployment remain blocked; resume task 3 and return task 2 at the acceptance tail.",
+    "current_candidate": "807063b7bcf01fb8f177cf8403affe7abe647c74",
     "displaced_rounds": [
       {
         "round": 4,
@@ -1065,12 +1072,6 @@
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
       {
-        "task": 2,
-        "status": "BLOCKED_EXACT_HEAD_POSTGRESQL_FULL_DATA_ARTIFACT_REVIEW_CANONICAL_RECONCILIATION_AND_DEPLOYMENT",
-        "reason": "The schema-v3 verifier and workflow now require equal full-data fingerprints across every public table; 22/22 tests, syntax/YAML/shell and 3/3 exact blobs pass. No disposable PostgreSQL run, exact-head CI/status/review, canonical reconciliation, recovered upstream or deployment acceptance exists.",
-        "resume_condition": "Run exact-head Canonical CI to produce and retain the schema-v3 PostgreSQL backup/restore artifact, obtain independent review, reconcile the 17 canonical-only commits, recover the public upstream, then pass task-24 guarded release gates."
-      },
-      {
         "task": 3,
         "status": "BLOCKED_AUTHORIZED_HRB705_RUNTIME_DIGEST_EXACT_HEAD_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
         "reason": "The verifier now binds the complete runtime payload to EXPECTED_RUNTIME_SHA256; 22/22 tests, 2/2 syntax and 2/2 exact blobs pass. Desktop Commander exposed only an unrelated offline device and TRIGGERcmd exposed no computers, so no HRB705 runtime receipt exists.",
@@ -1189,6 +1190,12 @@
         "status": "BLOCKED_CANONICAL_DIVERGENCE_CI_REVIEW_RECEIPTS_HRB705_P0_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Degraded or missing release identity can no longer receive post-deploy acceptance. Pre-fix bypass reproduced; 17/17 behavior, 3/3 isolated identity, 2/2 syntax and exact bytes pass. Release infrastructure remains absent.",
         "resume_condition": "Reconcile the 17 canonical commits in an isolated reviewed branch, run exact-head CI and independent review, provide candidate-bound recovery/isolation/rollback receipts, establish authorized HRB705 access, recover upstream and deploy only with live SHA/readiness/releaseIdentity PASS."
+      },
+      {
+        "task": 2,
+        "status": "BLOCKED_EXACT_RUN_ATTEMPT_POSTGRESQL_ARTIFACT_REVIEW_CANONICAL_RECONCILIATION_AND_DEPLOYMENT",
+        "reason": "Schema-v4 now rejects backup/restore receipts from another GitHub Actions run or prior attempt. 1/1 replay reproduced; 28/28 tests, 2/2 syntax, YAML/shell and 3/3 exact blobs pass. No disposable PostgreSQL run, exact-head CI/status/review, canonical reconciliation, recovered upstream or deployment acceptance exists.",
+        "resume_condition": "Run exact-head Canonical CI to produce and retain the schema-v4 run-attempt-bound PostgreSQL backup/restore artifact, obtain independent review, reconcile the 17 canonical-only commits, recover the public upstream, then pass task-24 guarded release gates."
       }
     ],
     "counts": {
@@ -1203,7 +1210,7 @@
       "completed": 1,
       "in_progress": 0,
       "blocked_acceptance": 21,
-      "evidence": "completed_tasks length=1; pending_tasks length=21; task 24 moved to queue tail; lock release follows state update",
+      "evidence": "completed_tasks length=1; pending_tasks length=21; task 2 moved to queue tail; lock release follows state update",
       "blocked": 21
     }
   },
@@ -1219,10 +1226,10 @@
       "task_number": 2,
       "local_hour": 9,
       "title": "النسخ والاستعادة",
-      "state": "PASS_CODE_FULL_DATA_FINGERPRINT_BINDING_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "9170d571d232b222cb54ddc036ea4b28b24d8f52",
-      "finding": "Equal table counts and one marker no longer suffice: source and disposable restore must have identical deterministic full-data fingerprints. Exact tests pass while PostgreSQL CI/review/deployment remain blocked.",
-      "evidence": "docs/operations/evidence/HRB_TASK02_FULL_DATA_FINGERPRINT_20261026.json"
+      "state": "PASS_CODE_BACKUP_RESTORE_CI_RUN_ATTEMPT_BINDING_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "807063b7bcf01fb8f177cf8403affe7abe647c74",
+      "finding": "A schema-v3 receipt from another CI run/attempt passed before the fix; schema-v4 now binds GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT. Exact code tests pass while PostgreSQL CI/review/deployment remain blocked.",
+      "evidence": "docs/operations/evidence/HRB_TASK02_CI_RUN_ATTEMPT_BINDING_20261029.json"
     },
     {
       "task_number": 3,
@@ -2222,11 +2229,28 @@
       "statuses": 0,
       "reviews": 0,
       "artifact": "docs/operations/evidence/HRB_TASK24_RELEASE_IDENTITY_ACCEPTANCE_20261028.json"
+    },
+    "task_2_ci_run_attempt_binding": {
+      "pre_fix_cross_run_replay": "CONFIRMED: pass=true with different run and attempt",
+      "local_behavior": "28/28 PASS",
+      "local_syntax": "2/2 PASS",
+      "workflow_yaml": "PASS",
+      "workflow_shell_syntax": "PASS",
+      "exact_github_behavior": "28/28 PASS",
+      "exact_github_syntax": "2/2 PASS",
+      "post_fix_cross_run_replay": "REJECTED: exactCiRunId + exactCiRunAttempt",
+      "exact_blobs": "3/3 MATCH",
+      "actual_postgresql": "NOT_RUN",
+      "exact_candidate_gates": {
+        "workflow_runs": 0,
+        "statuses": 0,
+        "reviews": 0
+      }
     }
   },
-  "status": "PASS_CODE_RELEASE_IDENTITY_POSTDEPLOY_GATE_CI_REVIEW_DIVERGENCE_P0_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 2; return task 24 at the acceptance tail.",
-  "current_head": "be26f427babe84672ee35846e95243ae2ac6b729",
+  "status": "PASS_CODE_BACKUP_RESTORE_CI_RUN_ATTEMPT_BINDING_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 3; return task 2 at the acceptance tail.",
+  "current_head": "807063b7bcf01fb8f177cf8403affe7abe647c74",
   "round_history": [
     {
       "round": 2,
@@ -4112,6 +4136,22 @@
       ],
       "dependency": "Reconcile canonical, run exact-head Canonical CI and independent review, produce candidate-bound recovery/isolation/rollback receipts, establish authorized HRB705 access, recover upstream, then deploy with live SHA/readiness/release-identity acceptance.",
       "next_action": "Proceed to task 2; return task 24 at the acceptance tail."
+    },
+    {
+      "round": 134,
+      "task": 2,
+      "scheduled_task": 2,
+      "started_from": "096328e4ea62f7a9a325b47cf1b78e2d0333cd8d",
+      "code_candidate": "807063b7bcf01fb8f177cf8403affe7abe647c74",
+      "evidence_commit": "0aa73d908278d26bff2e0c0461306138105ffc6f",
+      "status": "PASS_CODE_BACKUP_RESTORE_CI_RUN_ATTEMPT_BINDING_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK02_CI_RUN_ATTEMPT_BINDING_20261029.json",
+      "attempts": [
+        "Cross-run/attempt replay passed before repair.",
+        "Schema-v4 binds current run and attempt.",
+        "28/28 tests plus exact syntax/YAML/shell/blob gates pass; runtime/release gates remain blocked."
+      ],
+      "production_deployed": false
     }
   ],
   "content_workstream": {
@@ -4371,6 +4411,13 @@
       "ledger_commit": "d4b08a374889c53802a2e6e7906f89aaca04645b",
       "evidence_file": "docs/operations/evidence/HRB_TASK24_RELEASE_IDENTITY_ACCEPTANCE_20261028.json",
       "exact_bytes": 2
+    },
+    "task_2_ci_run_attempt_binding": {
+      "candidate_sha": "807063b7bcf01fb8f177cf8403affe7abe647c74",
+      "evidence_commit": "0aa73d908278d26bff2e0c0461306138105ffc6f",
+      "ledger_commit": "fe71d782f4eb68454e401a4dae915de4e7b43286",
+      "evidence_file": "docs/operations/evidence/HRB_TASK02_CI_RUN_ATTEMPT_BINDING_20261029.json",
+      "exact_blobs": 3
     }
   },
   "executionRounds": [
@@ -9067,6 +9114,63 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-28T23:12:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T02-R7",
+      "round": 134,
+      "scheduled_task": 2,
+      "reason": "Backup/restore schema v3 did not bind evidence to the exact GitHub Actions run and attempt.",
+      "hypothesis": "Exact run and attempt binding prevents replay of a valid receipt across executions of the same candidate.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix replay",
+          "action": "Assess a schema-v3 receipt carrying run 111111111/1 while independently expecting 999999999/7.",
+          "result": "pass=true and failures=[]"
+        },
+        {
+          "layer": "schema-v4 fail-closed repair",
+          "action": "Record and validate GITHUB_RUN_ID plus GITHUB_RUN_ATTEMPT independently of candidate SHA.",
+          "result": "Cross-run, prior-attempt, missing and malformed identities reject."
+        },
+        {
+          "layer": "exact candidate and infrastructure gates",
+          "action": "Run 28 tests, syntax/YAML/shell/blob checks, CI/review/compare, environment/tooling inspection and public probes.",
+          "result": "Code gates pass; zero CI/review, no PostgreSQL runtime, managed HRB705 readiness absent and public endpoints 503."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-backup-restore-receipt.mjs",
+          "scripts/verify-backup-restore-receipt.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Require exact GitHub Actions run and attempt identities for backup/restore acceptance."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "807063b7bcf01fb8f177cf8403affe7abe647c74",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix replay; 28/28 behavior; 2/2 syntax; YAML/shell PASS; 3/3 blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK02_CI_RUN_ATTEMPT_BINDING_20261029.json",
+        "evidence_commit": "0aa73d908278d26bff2e0c0461306138105ffc6f",
+        "ledger_commit": "fe71d782f4eb68454e401a4dae915de4e7b43286",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1133 ahead and 17 behind canonical at candidate",
+        "managed_environment": "NOT_ESTABLISHED",
+        "postgresql": "NOT_RUN",
+        "deployment": "NOT_ATTEMPTED",
+        "production": "home, ready, robots and sitemap returned 503; not deployed",
+        "risk_recommendation": "hold_for_exact_run_attempt_postgresql_artifact_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_BACKUP_RESTORE_CI_RUN_ATTEMPT_BINDING_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI with disposable PostgreSQL and schema-v4 artifact, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 3; return task 2 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-29T00:18:00+03:00"
     }
   ],
   "task_runs": [
@@ -14806,6 +14910,63 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-28T23:12:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T02-R7",
+      "round": 134,
+      "scheduled_task": 2,
+      "reason": "Backup/restore schema v3 did not bind evidence to the exact GitHub Actions run and attempt.",
+      "hypothesis": "Exact run and attempt binding prevents replay of a valid receipt across executions of the same candidate.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix replay",
+          "action": "Assess a schema-v3 receipt carrying run 111111111/1 while independently expecting 999999999/7.",
+          "result": "pass=true and failures=[]"
+        },
+        {
+          "layer": "schema-v4 fail-closed repair",
+          "action": "Record and validate GITHUB_RUN_ID plus GITHUB_RUN_ATTEMPT independently of candidate SHA.",
+          "result": "Cross-run, prior-attempt, missing and malformed identities reject."
+        },
+        {
+          "layer": "exact candidate and infrastructure gates",
+          "action": "Run 28 tests, syntax/YAML/shell/blob checks, CI/review/compare, environment/tooling inspection and public probes.",
+          "result": "Code gates pass; zero CI/review, no PostgreSQL runtime, managed HRB705 readiness absent and public endpoints 503."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-backup-restore-receipt.mjs",
+          "scripts/verify-backup-restore-receipt.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Require exact GitHub Actions run and attempt identities for backup/restore acceptance."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "807063b7bcf01fb8f177cf8403affe7abe647c74",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix replay; 28/28 behavior; 2/2 syntax; YAML/shell PASS; 3/3 blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK02_CI_RUN_ATTEMPT_BINDING_20261029.json",
+        "evidence_commit": "0aa73d908278d26bff2e0c0461306138105ffc6f",
+        "ledger_commit": "fe71d782f4eb68454e401a4dae915de4e7b43286",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1133 ahead and 17 behind canonical at candidate",
+        "managed_environment": "NOT_ESTABLISHED",
+        "postgresql": "NOT_RUN",
+        "deployment": "NOT_ATTEMPTED",
+        "production": "home, ready, robots and sitemap returned 503; not deployed",
+        "risk_recommendation": "hold_for_exact_run_attempt_postgresql_artifact_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_BACKUP_RESTORE_CI_RUN_ATTEMPT_BINDING_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head Canonical CI with disposable PostgreSQL and schema-v4 artifact, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 3; return task 2 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-29T00:18:00+03:00"
     }
   ],
   "workspace_lease_state": {

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-28T16:20:00+03:00",
+  "updated_at": "2026-10-28T17:22:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -6209,6 +6209,54 @@
       "risk_recommendation": "hold_for_postgresql_current_run_receipt_authorized_salla_ci_review_and_canonical_reconciliation",
       "dependency": "Exact-head disposable PostgreSQL current-run receipt, authorized synthetic Salla callback, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 20; return task 19 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T20-R8",
+      "idempotency_key": "hrb-24-task20-provider-id-canonical-boundary-20261028-r129",
+      "objective": "Reject ambiguous provider identifiers before deferred-provider routing.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node tests; public HRB HTTPS",
+      "status": "PASS_CODE_CONNECTOR_PROVIDER_ID_CANONICAL_DEFERRED_BOUNDARY_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 129,
+      "scheduled_task": 20,
+      "base_sha": "bdff276a96e895109bb8038b19f12ce92badd96e",
+      "lock_sha": "39bdf80549b554f2d86c010a4f26051362767bcc",
+      "candidate_sha": "aac48d21c6805f8069aa2d0f9f36c2b2f938f90e",
+      "evidence_commit": "a0b238936e5040133b454ee685347f09983158bd",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-28T17:22:00+03:00",
+      "hypothesis": "Canonical provider identifiers at the shared and mounted boundaries prevent decorated Google Maps ids from bypassing deferral.",
+      "attempts": [
+        "Reproduced READY_SYNTHETIC for google_maps?billing=enabled.",
+        "Added fail-closed provider identifier validation at contract and mounted input boundaries.",
+        "Passed 5/5 behavior, 23/23 source contracts, 6/6 parse/syntax and 6/6 exact blobs; runtime/release gates remain blocked."
+      ],
+      "completed_steps": [
+        "Add PROVIDER_IDENTIFIER_INVALID.",
+        "Reject case, query, path and whitespace provider identifiers.",
+        "Preserve canonical google_maps as DEFERRED.",
+        "Verify exact uploaded GitHub bytes."
+      ],
+      "blockers": [
+        "No authorized official non-Maps provider receipt.",
+        "Zero exact-head Actions, statuses and independent reviews.",
+        "Branch remains 17 canonical commits behind; PR #76 is draft/non-mergeable.",
+        "Public home/readiness/crawl paths return 503."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK20_PROVIDER_ID_CANONICAL_DEFERRED_BOUNDARY_20261028.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/aac48d21c6805f8069aa2d0f9f36c2b2f938f90e",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Ambiguous provider ids no longer bypass the deferred-provider boundary; Google Maps remains deferred and no provider was contacted.",
+      "risk_recommendation": "hold_for_authorized_non_maps_provider_ci_review_and_canonical_reconciliation",
+      "dependency": "Exact-head Canonical CI, independent review, one authorized official non-Maps synthetic receipt without writes, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 21; return task 20 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

@@ -1,11 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261029T0005+03",
   "task_id": "HRB-24-TASK-20261029-T02-R7",
   "purpose": "Resume task 2 backup/restore acceptance hardening",
   "expected_head": "096328e4ea62f7a9a325b47cf1b78e2d0333cd8d",
   "acquired_at": "2026-10-29T00:05:00+03:00",
-  "heartbeat_at": "2026-10-29T00:05:00+03:00",
-  "expires_at": "2026-10-29T01:05:00+03:00"
+  "heartbeat_at": "2026-10-29T00:20:00+03:00",
+  "expires_at": "2026-10-29T01:05:00+03:00",
+  "released_at": "2026-10-29T00:20:00+03:00",
+  "result_head": "942a3f24a7169d53eb8f41edd2651c2018b7bfbc",
+  "result": "Task 2 CI run-attempt receipt binding recorded; queue advanced to task 3."
 }

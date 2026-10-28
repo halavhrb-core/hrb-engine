@@ -228,7 +228,13 @@ export const integrationsRouter = router({
             code:"CONFLICT",
             message:"انتهت محاولة التفويض أو أُلغي الربط؛ ابدأ التفويض مجددًا",
           });
-        const cfg=JSON.stringify({encryptedCredential:encrypted,credentialProvider:entry.id});
+        if (!proof.providerIdentity)
+          throw new TRPCError({code:"PRECONDITION_FAILED",message:"تعذر ربط هوية حساب المزود"});
+        const cfg=JSON.stringify({
+          encryptedCredential:encrypted,
+          credentialProvider:entry.id,
+          providerIdentity:proof.providerIdentity,
+        });
         if(existing) await tx.execute(sql`UPDATE integration_registry SET config=COALESCE(config,'{}'::jsonb)||${cfg}::jsonb,status='AUTH_VERIFIED',is_enabled=false,last_checked_at=NOW(),last_check_result='AUTH_OK_NO_SYNC',updated_at=NOW() WHERE tenant_id=${tenantId} AND id=${existing.id}`);
         else await tx.execute(sql`INSERT INTO integration_registry(tenant_id,name,integration_type,status,config,is_enabled,last_checked_at,last_check_result) VALUES(${tenantId},${entry.nameAr},${entry.id},'AUTH_VERIFIED',${cfg}::jsonb,false,NOW(),'AUTH_OK_NO_SYNC')`);
         await tx.execute(sql`INSERT INTO audit_trail(tenant_id,actor_id,action,entity_type,entity_id,new_value) VALUES(${tenantId},${ctx.user.openId},'CONNECTION_AUTH_VERIFIED','integration',${entry.id},'{"syncVerified":false}'::jsonb)`);
@@ -241,16 +247,24 @@ export const integrationsRouter = router({
     .mutation(async({ctx,input})=>{
       requireIntegrationManager(ctx.user);
       const tenantId=resolveTenantId(ctx.user);
-      const rows=await q<{id:number;encrypted:string|null}>(sql`SELECT id,config->>'encryptedCredential' AS encrypted FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${input.integrationId} ORDER BY id DESC LIMIT 1`);
+      const rows=await q<{id:number;encrypted:string|null;provider_identity:string|null}>(sql`SELECT id,config->>'encryptedCredential' AS encrypted,config->>'providerIdentity' AS provider_identity FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${input.integrationId} ORDER BY id DESC LIMIT 1`);
       const row=rows[0];
-      if(!row?.encrypted) throw new TRPCError({code:"PRECONDITION_FAILED",message:"أكمل التفويض أولاً"});
+      if(!row?.encrypted || !row.provider_identity) throw new TRPCError({code:"PRECONDITION_FAILED",message:"أكمل التفويض وربط هوية المزود أولاً"});
       let credential;
       try { credential=credentialSchema.parse(JSON.parse(decryptSecret(row.encrypted))); }
       catch {throw new TRPCError({code:"PRECONDITION_FAILED",message:"تعذر قراءة التفويض المحمي"});}
       if(credential.integrationId!==input.integrationId) throw new TRPCError({code:"PRECONDITION_FAILED",message:"تفويض غير مطابق"});
       const proof=await probeCustomerCredential(credential);
-      const persisted=await q<{id:number}>(sql`UPDATE integration_registry SET status=${proof.verified?"AUTH_VERIFIED":"DEGRADED"},is_enabled=false,last_checked_at=NOW(),last_check_result=${proof.verified?"AUTH_OK_NO_SYNC":proof.code==="RATE_LIMITED"?"RATE_LIMITED":"AUTH_FAILED"},updated_at=NOW() WHERE tenant_id=${tenantId} AND id=${row.id} AND config->>'encryptedCredential'=${row.encrypted} RETURNING id`);
-      return finalizeCredentialVerification(proof, persisted.length === 1);
+      const identityMatches =
+        proof.verified && proof.providerIdentity === row.provider_identity;
+      const effectiveProof = identityMatches
+        ? proof
+        : {
+            verified: false as const,
+            code: proof.verified ? "PROVIDER_IDENTITY_CHANGED" : proof.code,
+          };
+      const persisted=await q<{id:number}>(sql`UPDATE integration_registry SET status=${effectiveProof.verified?"AUTH_VERIFIED":"DEGRADED"},is_enabled=false,last_checked_at=NOW(),last_check_result=${effectiveProof.verified?"AUTH_OK_NO_SYNC":effectiveProof.code==="RATE_LIMITED"?"RATE_LIMITED":"AUTH_FAILED"},updated_at=NOW() WHERE tenant_id=${tenantId} AND id=${row.id} AND config->>'encryptedCredential'=${row.encrypted} AND config->>'providerIdentity'=${row.provider_identity} RETURNING id`);
+      return finalizeCredentialVerification(effectiveProof, persisted.length === 1);
     }),
 
   disconnectSocial: enterpriseProcedure("integrations","integrations")

@@ -1,14 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261028T1157+03",
   "task_id": "HRB-24-TASK-20261028-T17-R8",
   "purpose": "Resume task 17 WhatsApp Business hardening",
   "expected_head": "99e0096dd722b1c493b69270bef7364b6a075bf4",
   "acquired_at": "2026-10-28T11:57:00+03:00",
-  "heartbeat_at": "2026-10-28T11:57:00+03:00",
-  "expires_at": "2026-10-28T12:57:00+03:00",
-  "released_at": null,
-  "result_head": null,
-  "result": null
+  "heartbeat_at": "2026-10-28T12:09:00+03:00",
+  "expires_at": "2026-10-28T12:09:00+03:00",
+  "released_at": "2026-10-28T12:09:00+03:00",
+  "result_head": "39cf14eb6a4b3ee0c2645fbbd91bcce15debc785",
+  "result": "Task 17 exact WhatsApp outbound template and payload approval recorded; queue advanced to task 18."
 }

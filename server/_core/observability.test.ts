@@ -10,6 +10,7 @@ import {
   recordCompletedRequest,
   resolveOtlpMetricsUrl,
   resetObservabilityForTests,
+  startOtlpMetricsExporter,
 } from "./observability";
 
 describe("HRB observability", () => {
@@ -217,6 +218,41 @@ describe("HRB observability", () => {
         fetchImpl: async () => ({ ok: true, status: 200 }),
       }),
     ).rejects.toThrow("OTLP_TIMEOUT_INVALID");
+  });
+
+  it("does not let a replaced exporter overwrite the active exporter status", async () => {
+    let settleOld: ((response: { ok: boolean; status: number }) => void) | undefined;
+    let oldStartedResolve: (() => void) | undefined;
+    const oldStarted = new Promise<void>(resolve => { oldStartedResolve = resolve; });
+    const stopOld = startOtlpMetricsExporter({
+      endpoint: "http://127.0.0.1:4318",
+      intervalMs: 10_000,
+      fetchImpl: async () => {
+        oldStartedResolve?.();
+        return await new Promise(resolve => { settleOld = resolve; });
+      },
+    });
+    await oldStarted;
+
+    const stopCurrent = startOtlpMetricsExporter({
+      endpoint: "http://127.0.0.1:4319",
+      intervalMs: 10_000,
+      fetchImpl: async () => ({ ok: true, status: 200 }),
+    });
+    await new Promise(resolve => setImmediate(resolve));
+    expect(getObservabilitySnapshot().otlpExporter).toMatchObject({
+      state: "OK",
+      failures: 0,
+    });
+
+    settleOld?.({ ok: false, status: 503 });
+    await new Promise(resolve => setImmediate(resolve));
+    expect(getObservabilitySnapshot().otlpExporter).toMatchObject({
+      state: "OK",
+      failures: 0,
+    });
+    stopOld();
+    stopCurrent();
   });
 });
 

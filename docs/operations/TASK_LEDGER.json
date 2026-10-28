@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-28T10:08:00+03:00",
+  "updated_at": "2026-10-28T11:14:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -6005,6 +6005,58 @@
       "risk_recommendation": "hold_for_postgresql_nats_physical_ci_review_and_canonical_reconciliation",
       "dependency": "Exact-head Canonical CI with disposable PostgreSQL and numeric-loopback NATS, independent review, canonical reconciliation, authorized physical sensor receipt, retention approval, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 16; return task 15 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T16-R8",
+      "idempotency_key": "hrb-24-task-20261028-t16-r8-offline-claim-bounds",
+      "objective": "Prevent indefinite or oversized offline replay claims from blocking device recovery.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Python; public HRB HTTPS",
+      "status": "PASS_CODE_OFFLINE_CLAIM_BOUNDS_POSTGRESQL_NATS_PHYSICAL_POWER_VOLUME_RETENTION_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 125,
+      "scheduled_task": 16,
+      "base_sha": "d9d48e5ec422e89cf8316bfe4c36e6096cf8b563",
+      "lock_sha": "0dd7d98031a2f9dd1627273e5a4d86c87754fccf",
+      "candidate_sha": "a33eccbd6de14ccea087ab0d0e0c4527bc8c576c",
+      "evidence_commit": "841c1ad9b0b9294a9df6f485c9b43e068ac2d3ed",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-28T11:14:00+03:00",
+      "hypothesis": "Bounded and type-checked claim owner, limit and lease duration prevent accidental indefinite ownership while preserving deterministic recovery.",
+      "attempts": [
+        "Reproduced a ten-year lease with a 20,000-character owner and billion-row limit blocking recovery after one year.",
+        "Added owner<=128, limit<=1000 and integer lease<=300 checks plus state-preserving boundary tests; 16/16 focused passed.",
+        "Recovered the exact missing migration fixture after one combined-suite error, then passed 44/44, 8/8 compilation and 2/2 exact blobs; runtime/CI/review/upstream remain blocked."
+      ],
+      "completed_steps": [
+        "Reject non-string or oversized owners.",
+        "Reject boolean/non-integer/out-of-range claim limits.",
+        "Reject boolean/non-integer/out-of-range lease durations.",
+        "Preserve PENDING state on all invalid claims.",
+        "Accept documented maximum boundaries.",
+        "Verify exact uploaded GitHub bytes."
+      ],
+      "blockers": [
+        "No disposable PostgreSQL/numeric-loopback NATS runtime receipt.",
+        "No authorized physical disconnect/reconnect or power-loss receipt.",
+        "Retention policy approval remains open.",
+        "Zero exact-head Actions, statuses and independent reviews.",
+        "Branch remains 17 canonical commits behind; PR #76 is draft/non-mergeable.",
+        "Public home/readiness/crawl paths return 503 upstream failure."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK16_OFFLINE_CLAIM_BOUNDS_20261028.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/a33eccbd6de14ccea087ab0d0e0c4527bc8c576c",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "A misconfigured worker can no longer reserve offline events for years or submit unbounded owner/batch values; runtime acceptance remains blocked.",
+      "risk_recommendation": "hold_for_postgresql_nats_physical_power_volume_retention_ci_review_and_canonical_reconciliation",
+      "dependency": "Exact-head disposable PostgreSQL/numeric-loopback NATS replay, authorized physical reconnect/power-loss/encrypted-volume receipt, retention approval, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 17; return task 16 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

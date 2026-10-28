@@ -1,25 +1,26 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261028-T16-R8",
-  "idempotency_key": "hrb-24-task-20261028-t16-r8-offline-claim-bounds",
-  "generated_at": "2026-10-28T11:16:00+03:00",
+  "task_id": "HRB-24-TASK-20261028-T17-R8",
+  "idempotency_key": "hrb-24-task17-outbound-exact-approval-20261028-r126",
+  "generated_at": "2026-10-28T12:07:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 125,
-  "selected_task": 16,
-  "selected_local_hour": 11,
-  "objective": "Prevent indefinite or oversized offline replay claims from blocking device recovery.",
-  "start_head": "d9d48e5ec422e89cf8316bfe4c36e6096cf8b563",
+  "round": 126,
+  "selected_task": 17,
+  "selected_local_hour": 12,
+  "objective": "Require explicit template and exact request-body approval before WhatsApp test traffic reaches fetch.",
+  "start_head": "99e0096dd722b1c493b69270bef7364b6a075bf4",
   "live_observation": {
-    "observed_at": "2026-10-28T11:10:00+03:00",
+    "observed_at": "2026-10-28T12:02:00+03:00",
     "method": "direct HTTPS curl",
     "endpoints": {
       "https://hrb.it.com/": "503 text/plain upstream remote connection failure",
       "https://hrb.it.com/ready": "503 text/plain upstream remote connection failure",
-      "https://hrb.it.com/robots.txt": "503 text/plain; not a live crawl asset",
-      "https://hrb.it.com/sitemap.xml": "503 text/plain; not live XML"
+      "https://hrb.it.com/robots.txt": "503 text/plain upstream remote connection failure",
+      "https://hrb.it.com/sitemap.xml": "503 text/plain upstream remote connection failure"
     },
-    "production_changed": false
+    "html_seo_proven": false,
+    "production_deployed": false
   },
   "github_inventory": {
     "permissions": [
@@ -116,7 +117,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "a33eccbd6de14ccea087ab0d0e0c4527bc8c576c",
+    "pr_76_head_at_gate": "7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -325,7 +326,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "41ffd38ef923cc9d3a8fbf2016519be65b977b11",
+    "pr_head": "b384c327cf4b54f0f62fb48d08bf44257ddc6abb",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -591,7 +592,7 @@
     },
     "branch_comparison": {
       "status": "diverged",
-      "ahead_by": 1061,
+      "ahead_by": 1068,
       "behind_by": 17,
       "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
     },
@@ -707,13 +708,22 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "exact_blobs": 2,
       "source_evidence": "docs/operations/evidence/HRB_TASK16_OFFLINE_CLAIM_BOUNDS_20261028.json"
+    },
+    "task_17_outbound_exact_approval": {
+      "head": "7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "exact_blobs": 2,
+      "source_evidence": "docs/operations/evidence/HRB_TASK17_OUTBOUND_EXACT_APPROVAL_20261028.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261028T1103+03",
-    "acquired_commit": "0dd7d98031a2f9dd1627273e5a4d86c87754fccf",
-    "expected_head": "d9d48e5ec422e89cf8316bfe4c36e6096cf8b563",
+    "owner": "codex-hourly-orchestrator-20261028T1157+03",
+    "acquired_commit": "4e1fc5380a84785c9e099baae1c6add742af13ac",
+    "expected_head": "99e0096dd722b1c493b69270bef7364b6a075bf4",
     "production_writes": 0,
     "account_writes": 0,
     "customer_data_writes": 0,
@@ -757,12 +767,11 @@
       23,
       24
     ],
-    "next_task": 17,
-    "next_task_title": "WhatsApp Business",
-    "next_expected_local_hour": 0,
-    "oldest_pending_task": 17,
+    "next_task": 18,
+    "next_task_title": "شبكات التواصل",
+    "next_expected_local_hour": 1,
+    "oldest_pending_task": 18,
     "pending_tasks": [
-      17,
       18,
       19,
       20,
@@ -782,10 +791,11 @@
       13,
       14,
       15,
-      16
+      16,
+      17
     ],
-    "pending_reason": "Task 16 now prevents indefinite or oversized offline replay claims. Tests pass, but PostgreSQL/NATS/physical/power/volume/retention/CI/review/canonical/upstream/deployment remain blocked; resume task 17 and return task 16 at the acceptance tail.",
-    "current_candidate": "a33eccbd6de14ccea087ab0d0e0c4527bc8c576c",
+    "pending_reason": "Task 17 now requires exact template and payload approval before WhatsApp test fetch. Tests pass, but PostgreSQL/Meta/authorized recipient-template-payload/CI/review/canonical/upstream/deployment remain blocked; resume task 18 and return task 17 at the acceptance tail.",
+    "current_candidate": "7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
     "displaced_rounds": [
       {
         "round": 4,
@@ -978,6 +988,12 @@
         "scheduled_task": 14,
         "executed_task": 17,
         "reason": "Resumed durable next_task=17 instead of replaying already-processed recording task 14."
+      },
+      {
+        "task": 17,
+        "status": "BLOCKED_NUMERIC_LOOPBACK_POSTGRESQL_META_CALLBACK_RECIPIENT_TEMPLATE_PAYLOAD_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "Recipient allowlisting alone no longer permits arbitrary templates or parameters. 1/1 pre-fix exploit reproduced; 3/3 post-fix behavior, 2/2 parse, 11/11 existing gates and 2/2 exact blobs pass. Runtime and release evidence remain absent.",
+        "resume_condition": "Run the exact candidate with disposable numeric-loopback PostgreSQL, authorized Meta identity/callback and separately approved synthetic recipient/template/exact-payload digest; obtain green CI/review, reconcile canonical, restore upstream and pass task-24 release."
       }
     ],
     "known_p0": 1,
@@ -1006,12 +1022,6 @@
         "status": "BLOCKED_EXACT_HEAD_POSTGRESQL_FULL_DATA_ARTIFACT_REVIEW_CANONICAL_RECONCILIATION_AND_DEPLOYMENT",
         "reason": "The schema-v3 verifier and workflow now require equal full-data fingerprints across every public table; 22/22 tests, syntax/YAML/shell and 3/3 exact blobs pass. No disposable PostgreSQL run, exact-head CI/status/review, canonical reconciliation, recovered upstream or deployment acceptance exists.",
         "resume_condition": "Run exact-head Canonical CI to produce and retain the schema-v3 PostgreSQL backup/restore artifact, obtain independent review, reconcile the 17 canonical-only commits, recover the public upstream, then pass task-24 guarded release gates."
-      },
-      {
-        "task": 17,
-        "status": "BLOCKED_NUMERIC_LOOPBACK_POSTGRESQL_META_CALLBACK_RECIPIENT_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
-        "reason": "Acceptance now rejects DNS/remote PostgreSQL before getDb and binds the receipt to exact working-tree bytes. 2/2 endpoint and 11/11 source/receipt tests plus 5/5 exact blobs pass, but direct integration could not collect without drizzle-orm/vitest or an isolated PostgreSQL runtime.",
-        "resume_condition": "Run the exact candidate with repository dependencies against a disposable numeric-loopback hrb_test database; provide authorized Meta callback/WABA/phone proof and any explicitly approved synthetic recipient/content; obtain exact-head CI and independent review, recover the upstream, then pass task-24 controlled release."
       },
       {
         "task": 18,
@@ -1108,6 +1118,12 @@
         "status": "BLOCKED_POSTGRESQL_NUMERIC_LOOPBACK_NATS_PHYSICAL_POWER_VOLUME_RETENTION_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Unbounded replay claims are closed: pre-fix ten-year lock reproduced, 16/16 focused and 44/44 combined tests, 8/8 compile and 2/2 exact blobs pass. Disposable runtime, physical and release evidence remain absent.",
         "resume_condition": "Run the exact candidate with disposable PostgreSQL and numeric-loopback NATS, approve retention, execute an authorized physical reconnect/power-loss/encrypted-volume recovery, obtain green CI/review, reconcile canonical, restore upstream and pass task-24 release."
+      },
+      {
+        "task": 17,
+        "status": "BLOCKED_NUMERIC_LOOPBACK_POSTGRESQL_META_CALLBACK_RECIPIENT_TEMPLATE_PAYLOAD_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "Recipient allowlisting alone no longer permits arbitrary templates or parameters. 1/1 pre-fix exploit reproduced; 3/3 post-fix behavior, 2/2 parse, 11/11 existing gates and 2/2 exact blobs pass. Runtime and release evidence remain absent.",
+        "resume_condition": "Run the exact candidate with disposable numeric-loopback PostgreSQL, authorized Meta identity/callback and separately approved synthetic recipient/template/exact-payload digest; obtain green CI/review, reconcile canonical, restore upstream and pass task-24 release."
       }
     ],
     "counts": {
@@ -1122,7 +1138,8 @@
       "completed": 1,
       "in_progress": 0,
       "blocked_acceptance": 21,
-      "evidence": "completed_tasks length=1; pending_tasks length=21; task 16 moved to queue tail; lock release follows state update"
+      "evidence": "completed_tasks length=1; pending_tasks length=21; task 16 moved to queue tail; lock release follows state update",
+      "blocked": 21
     }
   },
   "schedule": [
@@ -1270,10 +1287,10 @@
       "task_number": 17,
       "local_hour": 0,
       "title": "WhatsApp Business",
-      "state": "PASS_CODE_WHATSAPP_LOOPBACK_DATABASE_AND_MANIFEST_BINDING_POSTGRESQL_META_RECIPIENT_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "f6287ed793fad8cfae864cc02ce0684f9f0d5c44",
-      "evidence": "docs/operations/evidence/HRB_TASK17_WHATSAPP_LOOPBACK_MANIFEST_BINDING_20261026.json",
-      "finding": "WhatsApp acceptance now requires numeric-loopback PostgreSQL before any database import and recomputes exact manifest/file digests; runtime, provider and release evidence remain blocked."
+      "state": "PASS_CODE_WHATSAPP_EXACT_OUTBOUND_APPROVAL_POSTGRESQL_META_RECIPIENT_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
+      "evidence": "docs/operations/evidence/HRB_TASK17_OUTBOUND_EXACT_APPROVAL_20261028.json",
+      "finding": "WhatsApp test outbound now requires an approved template and SHA-256 of the exact serialized request body before fetch; runtime, provider and release acceptance remain open."
     },
     {
       "task_number": 18,
@@ -1538,6 +1555,14 @@
       "candidate": "a33eccbd6de14ccea087ab0d0e0c4527bc8c576c",
       "evidence": "docs/operations/evidence/HRB_TASK16_OFFLINE_CLAIM_BOUNDS_20261028.json",
       "recorded_at": "2026-10-28T11:16:00+03:00"
+    },
+    {
+      "task": 17,
+      "action": "whatsapp_exact_outbound_approval",
+      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_META_RECIPIENT_TEMPLATE_PAYLOAD_CI_AND_REVIEW",
+      "candidate": "7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
+      "evidence": "docs/operations/evidence/HRB_TASK17_OUTBOUND_EXACT_APPROVAL_20261028.json",
+      "recorded_at": "2026-10-28T12:07:00+03:00"
     }
   ],
   "test_results": {
@@ -2012,11 +2037,18 @@
       "combined": "44/44 PASS after fixture recovery",
       "python_compile": "8/8 PASS",
       "exact_blobs": "2/2 MATCH"
+    },
+    "task_17_outbound_exact_approval": {
+      "pre_fix_exploit": "1/1 REPRODUCED",
+      "post_fix_behavior": "3/3 PASS",
+      "type_strip_module_parse": "2/2 PASS",
+      "existing_whatsapp_gates": "11/11 PASS",
+      "exact_blobs": "2/2 MATCH"
     }
   },
-  "status": "PASS_CODE_OFFLINE_CLAIM_BOUNDS_POSTGRESQL_NATS_PHYSICAL_POWER_VOLUME_RETENTION_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 17; return task 16 at the acceptance tail after PostgreSQL/NATS/physical/power/volume/retention/CI/review/canonical/upstream gates.",
-  "current_head": "a33eccbd6de14ccea087ab0d0e0c4527bc8c576c",
+  "status": "PASS_CODE_WHATSAPP_EXACT_OUTBOUND_APPROVAL_POSTGRESQL_META_RECIPIENT_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 18; return task 17 at the acceptance tail after PostgreSQL/Meta/authorized recipient-template-payload/CI/review/canonical/upstream gates.",
+  "current_head": "7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
   "round_history": [
     {
       "round": 2,
@@ -3766,6 +3798,23 @@
       ],
       "dependency": "Exact-head disposable PostgreSQL/numeric-loopback NATS replay, authorized physical reconnect/power-loss/encrypted-volume receipt, retention approval, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 17; return task 16 at the acceptance tail."
+    },
+    {
+      "round": 126,
+      "task": 17,
+      "scheduled_task": 17,
+      "started_from": "99e0096dd722b1c493b69270bef7364b6a075bf4",
+      "code_candidate": "7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
+      "evidence_commit": "f841b92028c3ba23a6f925b54024deeaf726731d",
+      "status": "PASS_CODE_WHATSAPP_EXACT_OUTBOUND_APPROVAL_POSTGRESQL_META_RECIPIENT_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK17_OUTBOUND_EXACT_APPROVAL_20261028.json",
+      "attempts": [
+        "Recipient-only guard allowed an unapproved template to reach mocked fetch.",
+        "Exact template and serialized-payload SHA-256 approvals blocked template/content drift before fetch; 3/3 behavior passed.",
+        "Recovered from raw TypeScript node --check with type stripping; 11/11 existing gates, 2/2 parse and 2/2 exact blobs passed; runtime/CI/review/upstream remain blocked."
+      ],
+      "dependency": "Exact-head disposable PostgreSQL receipt, authorized Meta identity/callback, approved synthetic recipient/template/payload, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 18; return task 17 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3877,12 +3926,12 @@
     }
   },
   "evidence": {
-    "task": 16,
-    "candidate_sha": "a33eccbd6de14ccea087ab0d0e0c4527bc8c576c",
+    "task": 17,
+    "candidate_sha": "7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
     "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
-    "evidence_commit": "841c1ad9b0b9294a9df6f485c9b43e068ac2d3ed",
-    "ledger_commit": "41ffd38ef923cc9d3a8fbf2016519be65b977b11",
-    "evidence_file": "docs/operations/evidence/HRB_TASK16_OFFLINE_CLAIM_BOUNDS_20261028.json",
+    "evidence_commit": "f841b92028c3ba23a6f925b54024deeaf726731d",
+    "ledger_commit": "b384c327cf4b54f0f62fb48d08bf44257ddc6abb",
+    "evidence_file": "docs/operations/evidence/HRB_TASK17_OUTBOUND_EXACT_APPROVAL_20261028.json",
     "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
     "production_deployed": false,
     "task_3_runtime_snapshot_digest": {
@@ -3968,6 +4017,13 @@
       "evidence_commit": "841c1ad9b0b9294a9df6f485c9b43e068ac2d3ed",
       "ledger_commit": "41ffd38ef923cc9d3a8fbf2016519be65b977b11",
       "evidence_file": "docs/operations/evidence/HRB_TASK16_OFFLINE_CLAIM_BOUNDS_20261028.json",
+      "exact_blobs": 2
+    },
+    "task_17_outbound_exact_approval": {
+      "candidate_sha": "7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
+      "evidence_commit": "f841b92028c3ba23a6f925b54024deeaf726731d",
+      "ledger_commit": "b384c327cf4b54f0f62fb48d08bf44257ddc6abb",
+      "evidence_file": "docs/operations/evidence/HRB_TASK17_OUTBOUND_EXACT_APPROVAL_20261028.json",
       "exact_blobs": 2
     }
   },
@@ -8219,6 +8275,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-28T11:16:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T17-R8",
+      "round": 126,
+      "scheduled_task": 17,
+      "reason": "Recipient allowlisting still permitted arbitrary syntactically valid WhatsApp templates and parameter content.",
+      "hypothesis": "Template allowlisting plus an exact serialized-request SHA-256 approval keeps synthetic outbound traffic fail-closed.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Invoke a valid but unapproved template for an allowlisted recipient against mocked fetch.",
+          "result": "Exploit passed; one fetch call returned synthetic success."
+        },
+        {
+          "layer": "isolated repair",
+          "action": "Require template and exact payload approvals before fetch.",
+          "result": "3/3 behavioral gates PASS with zero real network calls."
+        },
+        {
+          "layer": "regression and exact bytes",
+          "action": "Run parse recovery, existing WhatsApp suites, exact blobs, runtime inventory, CI/review and live probes.",
+          "result": "2/2 parse, 11/11 existing gates and 2/2 blobs PASS; runtime absent and live URLs 503."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/integrations/whatsapp.ts",
+          "server/integrations/whatsappOutboundApproval.test.ts"
+        ],
+        "summary": "Bound WhatsApp test sends to an approved template and exact serialized payload digest before fetch."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix exploit; 3/3 post-fix behavior; 2/2 parse; 11/11 existing; 2/2 blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK17_OUTBOUND_EXACT_APPROVAL_20261028.json",
+        "evidence_commit": "f841b92028c3ba23a6f925b54024deeaf726731d",
+        "ledger_commit": "b384c327cf4b54f0f62fb48d08bf44257ddc6abb",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1068 ahead and 17 behind canonical at ledger commit",
+        "postgresql_meta": "NOT_RUN",
+        "outbound_messages": 0,
+        "production": "home, ready, robots and sitemap returned 503 text/plain upstream failure; not deployed",
+        "risk_recommendation": "hold_for_postgresql_meta_authorized_recipient_template_payload_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_WHATSAPP_EXACT_OUTBOUND_APPROVAL_POSTGRESQL_META_RECIPIENT_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head disposable PostgreSQL receipt, authorized Meta identity/callback, approved synthetic recipient/template/payload, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 18; return task 17 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-28T12:07:00+03:00"
     }
   ],
   "task_runs": [
@@ -13512,6 +13623,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-28T11:16:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T17-R8",
+      "round": 126,
+      "scheduled_task": 17,
+      "reason": "Recipient allowlisting still permitted arbitrary syntactically valid WhatsApp templates and parameter content.",
+      "hypothesis": "Template allowlisting plus an exact serialized-request SHA-256 approval keeps synthetic outbound traffic fail-closed.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit",
+          "action": "Invoke a valid but unapproved template for an allowlisted recipient against mocked fetch.",
+          "result": "Exploit passed; one fetch call returned synthetic success."
+        },
+        {
+          "layer": "isolated repair",
+          "action": "Require template and exact payload approvals before fetch.",
+          "result": "3/3 behavioral gates PASS with zero real network calls."
+        },
+        {
+          "layer": "regression and exact bytes",
+          "action": "Run parse recovery, existing WhatsApp suites, exact blobs, runtime inventory, CI/review and live probes.",
+          "result": "2/2 parse, 11/11 existing gates and 2/2 blobs PASS; runtime absent and live URLs 503."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/integrations/whatsapp.ts",
+          "server/integrations/whatsappOutboundApproval.test.ts"
+        ],
+        "summary": "Bound WhatsApp test sends to an approved template and exact serialized payload digest before fetch."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix exploit; 3/3 post-fix behavior; 2/2 parse; 11/11 existing; 2/2 blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK17_OUTBOUND_EXACT_APPROVAL_20261028.json",
+        "evidence_commit": "f841b92028c3ba23a6f925b54024deeaf726731d",
+        "ledger_commit": "b384c327cf4b54f0f62fb48d08bf44257ddc6abb",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1068 ahead and 17 behind canonical at ledger commit",
+        "postgresql_meta": "NOT_RUN",
+        "outbound_messages": 0,
+        "production": "home, ready, robots and sitemap returned 503 text/plain upstream failure; not deployed",
+        "risk_recommendation": "hold_for_postgresql_meta_authorized_recipient_template_payload_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_WHATSAPP_EXACT_OUTBOUND_APPROVAL_POSTGRESQL_META_RECIPIENT_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head disposable PostgreSQL receipt, authorized Meta identity/callback, approved synthetic recipient/template/payload, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 18; return task 17 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-28T12:07:00+03:00"
     }
   ],
   "workspace_lease_state": {

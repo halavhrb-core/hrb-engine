@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261028-T21-R8",
+  "round": 130,
+  "scheduled_task": 21,
+  "recorded_at": "2026-10-28T18:18:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "source_pr": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "a41bedb98fe3d929e46ebb6cf602e149fa427d39",
+  "lock_acquisition_commit": "04b2dcb8f300c39bb14cfa9535a3e85745ac0cdc",
+  "code_candidate": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
+  "objective": "Prevent non-finite lease timestamps or unbounded owner identities from poisoning the orchestration queue.",
+  "root_cause": "Lease validation accepted NaN and Infinity as numeric times and accepted arbitrary non-empty owner strings. A pending item could be claimed with a NaN expiry and could never be selected for recovery.",
+  "attempts": [
+    {
+      "layer": "direct pre-fix poison",
+      "hypothesis": "NaN passes the prior type-only timestamp check and freezes recovery.",
+      "action": "Claim pending work with a 5,000-space owner and now_epoch=NaN, then attempt recovery at epoch 10000.",
+      "result": "PRE_FIX_NONFINITE_LEASE_POISON=REPRODUCED; receipt expiry became NaN and recovery returned none."
+    },
+    {
+      "layer": "fail-closed repair",
+      "hypothesis": "Finite non-negative epochs and canonical bounded owners prevent poisoned state.",
+      "action": "Require a 1-128 character owner, finite non-negative now/expiry values and validate existing lease state in claim and heartbeat.",
+      "result": "Whitespace/path/oversized owners plus NaN, ±Infinity and negative times are rejected before mutation."
+    },
+    {
+      "layer": "regression and exact bytes",
+      "hypothesis": "The hardened checks preserve recovery, heartbeat, routing and evidence behavior.",
+      "action": "Run the complete workspace suite with isolated linked-file fixtures, compile both Python files, match Git blobs and inspect CI/review/public state.",
+      "result": "19/19 tests and 2/2 compile PASS; 2/2 exact blobs; 0 CI/status/review; public URLs 503."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/hrb_workspace.py",
+      "scripts/test-hrb-workspace.py"
+    ],
+    "summary": "Reject non-finite or negative lease epochs and non-canonical/unbounded owner identities in claim, recovery and heartbeat."
+  },
+  "tests": {
+    "pre_fix_poison": "1/1 REPRODUCED",
+    "workspace_unittest": "19/19 PASS",
+    "python_compile": "2/2 PASS",
+    "exact_github_blobs": "2/2 MATCH",
+    "verified_blob_shas": {
+      "scripts/hrb_workspace.py": "5930cb88535d9cd49d6bdfeb4cff0a3194c64607",
+      "scripts/test-hrb-workspace.py": "a392191adb9a4c4e2aae9f9ed6e29eab70b31ee3"
+    }
+  },
+  "acceptance": {
+    "exact_head_ci": {
+      "runs": 0,
+      "statuses": 0,
+      "independent_reviews": 0
+    },
+    "branch_comparison": {
+      "status": "diverged",
+      "ahead_by": 1103,
+      "behind_by": 17,
+      "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
+    },
+    "live_coordinator": "NOT_RUN",
+    "production_deployed": false
+  },
+  "live_observation": {
+    "observed_at": "2026-10-28T18:15:00+03:00",
+    "endpoints": {
+      "https://hrb.it.com/": "503 text/plain",
+      "https://hrb.it.com/ready": "503 text/plain",
+      "https://hrb.it.com/robots.txt": "503 text/plain",
+      "https://hrb.it.com/sitemap.xml": "503 text/plain"
+    }
+  },
+  "safety": {
+    "business_execution": false,
+    "permission_expansion": false,
+    "external_processing": false,
+    "production_data_touched": false,
+    "financial_operations": 0,
+    "outbound_messages": 0
+  },
+  "status": "PASS_CODE_ORCHESTRATION_NONFINITE_LEASE_POISON_REJECTED_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "dependency": "Exact-head Canonical CI, full repository-linked workspace fixture run, independent review, authorized live coordinator restart/recovery receipt, canonical reconciliation, upstream recovery and task-24 guarded release.",
+  "next_action": "Proceed to task 22; return task 21 at the acceptance tail."
+}

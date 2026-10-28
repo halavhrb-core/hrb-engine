@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-27T17:04:00+03:00",
+  "updated_at": "2026-10-28T10:08:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -5954,6 +5954,57 @@
       "risk_recommendation": "hold_for_postgresql_minio_physical_ci_review_and_canonical_reconciliation",
       "dependency": "Exact-head Canonical CI/typecheck/build, disposable PostgreSQL and MinIO playback-expiry receipt, independent review, canonical reconciliation, authorized physical recording, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 15; return task 14 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T15-R8",
+      "idempotency_key": "hrb-24-task-20261028-t15-r8-active-scope-receipt-manifest-binding",
+      "objective": "Bind the sensor inbox PostgreSQL receipt to the exact active-scope migration/runtime/test manifest.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node/Python; public HRB HTTPS",
+      "status": "PASS_CODE_SENSOR_ACTIVE_SCOPE_RECEIPT_MANIFEST_BOUND_POSTGRESQL_NATS_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 124,
+      "scheduled_task": 15,
+      "base_sha": "a2777be2d90b29bc91fdbf81c444b7add6736aa2",
+      "lock_sha": "5bbbeafc43851a8ab0df63cbfe319df866b94287",
+      "candidate_sha": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
+      "evidence_commit": "ddf15cf0d02a323933852de89d21d986e0f77401",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-28T10:08:00+03:00",
+      "hypothesis": "Exact ordered manifest comparison plus explicit inactive tenant/site gates prevents stale or substituted sensor-inbox receipts from certifying the active-scope repair.",
+      "attempts": [
+        "Reproduced acceptance of a fabricated well-formed manifest digest with no inactive tenant/site gates.",
+        "Required an independent exact digest over five reviewed files including migration 0080 and added inactive tenant/site gates; 9/9 validator tests passed.",
+        "Ran 26 Python cases (22 pass, 4 PostgreSQL skip), syntax and CLI mutation checks, matched 2/2 blobs and observed 503 upstream plus zero CI/status/review."
+      ],
+      "completed_steps": [
+        "Include migration 0080 and active-scope unit/runtime suites in the ordered manifest.",
+        "Fail closed without an independently computed manifest digest.",
+        "Require explicit inactiveTenantRejected and inactiveSiteRejected receipt gates.",
+        "Recompute manifest bytes during CLI verification.",
+        "Verify exact uploaded GitHub bytes."
+      ],
+      "blockers": [
+        "No disposable PostgreSQL/NATS runtime receipt.",
+        "No authorized physical sensor event.",
+        "Retention policy approval remains open.",
+        "Zero exact-head Actions, statuses and independent reviews.",
+        "Branch remains 17 canonical commits behind; PR #76 is draft/non-mergeable.",
+        "Public home/readiness/crawl paths return 503 upstream failure."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK15_ACTIVE_SCOPE_RECEIPT_MANIFEST_BINDING_20261028.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "A stale or substituted receipt can no longer certify current active tenant/site sensor admission; runtime acceptance remains blocked.",
+      "risk_recommendation": "hold_for_postgresql_nats_physical_ci_review_and_canonical_reconciliation",
+      "dependency": "Exact-head Canonical CI with disposable PostgreSQL and numeric-loopback NATS, independent review, canonical reconciliation, authorized physical sensor receipt, retention approval, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 16; return task 15 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

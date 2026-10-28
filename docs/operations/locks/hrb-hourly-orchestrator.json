@@ -1,14 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261028T2301+03",
   "task_id": "HRB-24-TASK-20261028-T24-R9",
   "purpose": "Resume task 24 guarded release acceptance hardening",
   "expected_head": "064517145aeb8c65f263ca1ad0931e8958b4e923",
   "acquired_at": "2026-10-28T23:01:00+03:00",
-  "heartbeat_at": "2026-10-28T23:01:00+03:00",
+  "heartbeat_at": "2026-10-28T23:13:00+03:00",
   "expires_at": "2026-10-29T00:01:00+03:00",
-  "released_at": null,
-  "result_head": null,
-  "result": null
+  "released_at": "2026-10-28T23:13:00+03:00",
+  "result_head": "5aa21dd638a52b21361d8790c65ef983a18c95e6",
+  "result": "Task 24 release identity acceptance gate recorded; queue advanced to task 2."
 }

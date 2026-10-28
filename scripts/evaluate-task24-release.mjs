@@ -48,11 +48,16 @@ export function evaluateTask24Release(input) {
     receiptsBoundToCandidate: receiptShaFailures.length === 0,
     liveReady: input?.liveReady === true,
     liveMatchesCandidate: Boolean(candidateSha && liveSha && candidateSha === liveSha),
+    releaseIdentityPassed: input?.releaseIdentity === "PASS",
   };
   const preDeployGateNames = Object.keys(gates).filter(name =>
-    !["liveReady", "liveMatchesCandidate"].includes(name));
+    !["liveReady", "liveMatchesCandidate", "releaseIdentityPassed"].includes(name));
   const preDeployFailures = preDeployGateNames.filter(name => !gates[name]);
-  const postDeployFailures = ["liveReady", "liveMatchesCandidate"].filter(name => !gates[name]);
+  const postDeployFailures = [
+    "liveReady",
+    "liveMatchesCandidate",
+    "releaseIdentityPassed",
+  ].filter(name => !gates[name]);
   return {
     schemaVersion: 1,
     candidateSha,
@@ -66,7 +71,7 @@ export function evaluateTask24Release(input) {
     postDeployFailures,
     receiptShaFailures,
     decision: preDeployFailures.length === 0 ? "DEPLOY_ALLOWED_PENDING_POST_DEPLOY_ACCEPTANCE" : "DEPLOY_BLOCKED",
-    note: "Task 24 is fail closed: a PR candidate is not releasable until it is the canonical head, and a passing code test never substitutes for exact-head CI, independent review, database recovery, tenant/RBAC, P0=0 or live SHA acceptance.",
+    note: "Task 24 is fail closed: a PR candidate is not releasable until it is the canonical head, and a passing code test never substitutes for exact-head CI, independent review, database recovery, tenant/RBAC, P0=0, live SHA or release-identity acceptance.",
   };
 }
 

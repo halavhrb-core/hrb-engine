@@ -11,6 +11,7 @@ const NOW = Date.parse("2026-10-17T20:10:00.000Z");
 const SHA = "a".repeat(40);
 const HOST_ID = "c".repeat(64);
 const LOCK_ID = "b".repeat(64);
+const PROBE_CHALLENGE = "f".repeat(64);
 function fixture() {
   const inventory = {
     schemaVersion: 1,
@@ -28,6 +29,7 @@ function fixture() {
     },
     runtime: {
       source: "AUTHORIZED_HOST_RUNTIME_PROBE",
+      probeChallenge: PROBE_CHALLENGE,
       hostIdSha256: HOST_ID,
       observedAt: "2026-10-17T20:09:00.000Z",
       cpu: { logicalCount: 8, models: ["fixture"], loadAverage: [0, 0, 0] },
@@ -82,6 +84,7 @@ const OPTIONS = {
   expectedHostIdSha256: HOST_ID,
   expectedLockfileSha256: LOCK_ID,
   expectedRuntimeSha256: RUNTIME_ID,
+  expectedProbeChallenge: PROBE_CHALLENGE,
 };
 
 test("accepts a fresh exact-commit expected-host full runtime receipt", () => {
@@ -93,6 +96,7 @@ test("accepts a fresh exact-commit expected-host full runtime receipt", () => {
     hostIdSha256: HOST_ID,
     lockfileSha256: LOCK_ID,
     runtimeSha256: RUNTIME_ID,
+    probeChallenge: PROBE_CHALLENGE,
     logicalCpu: 8,
     memoryBytes: 16_000,
     diskCount: 1,
@@ -116,24 +120,27 @@ test("CLI fails closed unless every independent binding matches", () => {
   writeFileSync(sbomPath, JSON.stringify(sbom));
   const runtimeId = runtimeSnapshotSha256(inventory.runtime);
   const script = fileURLToPath(new URL("./verify-server-asset-receipt.mjs", import.meta.url));
-  const run = (candidate, host, lock, runtime) => {
+  const run = (candidate, host, lock, runtime, challenge) => {
     const env = { ...process.env };
     delete env.EXPECTED_CANDIDATE_SHA;
     delete env.EXPECTED_HOST_ID_SHA256;
     delete env.EXPECTED_LOCKFILE_SHA256;
     delete env.EXPECTED_RUNTIME_SHA256;
+    delete env.EXPECTED_PROBE_CHALLENGE;
     if (candidate !== undefined) env.EXPECTED_CANDIDATE_SHA = candidate;
     if (host !== undefined) env.EXPECTED_HOST_ID_SHA256 = host;
     if (lock !== undefined) env.EXPECTED_LOCKFILE_SHA256 = lock;
     if (runtime !== undefined) env.EXPECTED_RUNTIME_SHA256 = runtime;
+    if (challenge !== undefined) env.EXPECTED_PROBE_CHALLENGE = challenge;
     return spawnSync(process.execPath, [script, inventoryPath, sbomPath], { encoding: "utf8", env });
   };
-  assert.equal(run(undefined, undefined, undefined, undefined).status, 1);
-  assert.equal(run("d".repeat(40), HOST_ID, LOCK_ID, runtimeId).status, 1);
-  assert.equal(run(SHA, "e".repeat(64), LOCK_ID, runtimeId).status, 1);
-  assert.equal(run(SHA, HOST_ID, "f".repeat(64), runtimeId).status, 1);
-  assert.equal(run(SHA, HOST_ID, LOCK_ID, "f".repeat(64)).status, 1);
-  assert.equal(run(SHA, HOST_ID, LOCK_ID, runtimeId).status, 0);
+  assert.equal(run(undefined, undefined, undefined, undefined, undefined).status, 1);
+  assert.equal(run("d".repeat(40), HOST_ID, LOCK_ID, runtimeId, PROBE_CHALLENGE).status, 1);
+  assert.equal(run(SHA, "e".repeat(64), LOCK_ID, runtimeId, PROBE_CHALLENGE).status, 1);
+  assert.equal(run(SHA, HOST_ID, "e".repeat(64), runtimeId, PROBE_CHALLENGE).status, 1);
+  assert.equal(run(SHA, HOST_ID, LOCK_ID, "e".repeat(64), PROBE_CHALLENGE).status, 1);
+  assert.equal(run(SHA, HOST_ID, LOCK_ID, runtimeId, "e".repeat(64)).status, 1);
+  assert.equal(run(SHA, HOST_ID, LOCK_ID, runtimeId, PROBE_CHALLENGE).status, 0);
 });
 
 test("rejects a missing independent candidate binding", () => {
@@ -154,6 +161,28 @@ test("rejects a missing independent host binding", () => {
 test("rejects a receipt from a different host", () => {
   const { inventory, sbom } = fixture();
   assert.throws(() => validateServerAssetReceipt(inventory, sbom, { ...OPTIONS, expectedHostIdSha256: "e".repeat(64) }), /HOST_ID_MISMATCH/);
+});
+
+test("rejects a missing independent probe challenge", () => {
+  const { inventory, sbom } = fixture();
+  assert.throws(() => validateServerAssetReceipt(inventory, sbom, {
+    ...OPTIONS,
+    expectedProbeChallenge: undefined,
+  }), /EXPECTED_PROBE_CHALLENGE_INVALID/);
+});
+
+test("rejects a challenge-free or replayed runtime snapshot", () => {
+  const missing = fixture();
+  delete missing.inventory.runtime.probeChallenge;
+  assert.throws(() => validateServerAssetReceipt(missing.inventory, missing.sbom, OPTIONS), /PROBE_CHALLENGE_INVALID/);
+
+  const replayed = fixture();
+  replayed.inventory.runtime.probeChallenge = "e".repeat(64);
+  const replayedOptions = {
+    ...OPTIONS,
+    expectedRuntimeSha256: runtimeSnapshotSha256(replayed.inventory.runtime),
+  };
+  assert.throws(() => validateServerAssetReceipt(replayed.inventory, replayed.sbom, replayedOptions), /PROBE_CHALLENGE_MISMATCH/);
 });
 
 test("rejects a missing independent runtime snapshot binding", () => {

@@ -10,6 +10,11 @@ const saveCredentialStart = router.indexOf('  saveCredential:');
 const saveCredentialEnd = router.indexOf('  verifyConnection:', saveCredentialStart);
 assert.ok(saveCredentialStart >= 0 && saveCredentialEnd > saveCredentialStart);
 const saveCredential = router.slice(saveCredentialStart, saveCredentialEnd);
+const verifyConnectionStart = router.indexOf('  verifyConnection:');
+const verifyConnectionEnd = router.indexOf('  disconnectSocial:', verifyConnectionStart);
+assert.ok(verifyConnectionStart >= 0 && verifyConnectionEnd > verifyConnectionStart);
+const verifyConnection = router.slice(verifyConnectionStart, verifyConnectionEnd);
+const credentialProbe = readFileSync("server/integrations/customerCredentialProbe.ts", "utf8");
 
 test("keeps four social adapters independent", () => {
   for (const id of ["instagram", "tiktok", "snapchat", "telegram"])
@@ -68,8 +73,18 @@ test("a completed disconnect invalidates an in-flight social credential save", (
 });
 
 test("verification reports stale authorization when its conditional update loses", () => {
-  assert.match(router, /config->>'encryptedCredential'=\$\{row\.encrypted\} RETURNING id/);
-  assert.match(router, /finalizeCredentialVerification\(proof, persisted\.length === 1\)/);
+  assert.match(verifyConnection, /config->>'encryptedCredential'=\$\{row\.encrypted\}/);
+  assert.match(verifyConnection, /RETURNING id/);
+  assert.match(verifyConnection, /finalizeCredentialVerification\(effectiveProof, persisted\.length === 1\)/);
   assert.match(social, /code: "STALE_AUTHORIZATION" as const/);
+});
+
+test("persists and re-verifies the exact provider identity", () => {
+  assert.match(credentialProbe, /providerIdentity/);
+  assert.match(saveCredential, /providerIdentity:proof\.providerIdentity/);
+  assert.match(verifyConnection, /config->>'providerIdentity' AS provider_identity/);
+  assert.match(verifyConnection, /proof\.providerIdentity === row\.provider_identity/);
+  assert.match(verifyConnection, /PROVIDER_IDENTITY_CHANGED/);
+  assert.match(verifyConnection, /config->>'providerIdentity'=\$\{row\.provider_identity\}/);
 });
 

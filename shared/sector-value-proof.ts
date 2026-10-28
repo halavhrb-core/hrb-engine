@@ -151,15 +151,34 @@ function allowedUnit(value: unknown, allowed: readonly string[], code: string): 
   }
 }
 
+function validateScaleMeasuredAt(value: unknown) {
+  if (
+    typeof value !== "string" ||
+    value !== value.trim() ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)
+  ) {
+    throw new SectorValueProofError("SCALE_TIMESTAMP_INVALID");
+  }
+  const measuredAtMs = Date.parse(value);
+  const canonical = value.includes(".") ? value : value.replace("Z", ".000Z");
+  if (
+    !Number.isFinite(measuredAtMs) ||
+    new Date(measuredAtMs).toISOString() !== canonical
+  ) {
+    throw new SectorValueProofError("SCALE_TIMESTAMP_INVALID");
+  }
+  if (measuredAtMs > Date.now() + 5 * 60 * 1000) {
+    throw new SectorValueProofError("SCALE_TIMESTAMP_IN_FUTURE");
+  }
+}
+
 function validateScale(unit: string, quantity: number, evidence: ScaleEvidence | undefined) {
   if (!evidence || unit !== "kg") {
     throw new SectorValueProofError("CALIBRATED_SCALE_EVIDENCE_REQUIRED");
   }
   requiredRef(evidence.deviceRef, "SCALE_DEVICE_REQUIRED");
   requiredRef(evidence.calibrationReceiptRef, "SCALE_CALIBRATION_RECEIPT_REQUIRED");
-  if (!Number.isFinite(Date.parse(evidence.measuredAt))) {
-    throw new SectorValueProofError("SCALE_TIMESTAMP_INVALID");
-  }
+  validateScaleMeasuredAt(evidence.measuredAt);
   positive(evidence.grossKg, "SCALE_GROSS_INVALID");
   if (!Number.isFinite(evidence.tareKg) || evidence.tareKg < 0 || evidence.tareKg >= evidence.grossKg) {
     throw new SectorValueProofError("SCALE_TARE_INVALID");

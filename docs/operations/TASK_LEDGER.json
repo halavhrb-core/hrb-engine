@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-28T22:08:00+03:00",
+  "updated_at": "2026-10-28T23:10:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -6404,6 +6404,56 @@
       "risk_recommendation": "hold_for_physical_sector_persistence_ci_review_and_canonical_reconciliation",
       "dependency": "Exact-head Canonical CI including Vitest/build, independent review, authorized physical retail/manufacturing/agriculture and mounted-persistence receipts, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 24; return task 23 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261028-T24-R9",
+      "idempotency_key": "hrb-24-task24-release-identity-acceptance-20261028-r133",
+      "objective": "Require explicit healthy release identity for post-deploy acceptance.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node release-gate tests; managed-environment readiness inspection; public HRB HTTPS",
+      "status": "PASS_CODE_RELEASE_IDENTITY_POSTDEPLOY_GATE_CI_REVIEW_DIVERGENCE_P0_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 133,
+      "scheduled_task": 24,
+      "base_sha": "064517145aeb8c65f263ca1ad0931e8958b4e923",
+      "lock_sha": "5796f39080843283db797af182670207bbe08a71",
+      "candidate_sha": "be26f427babe84672ee35846e95243ae2ac6b729",
+      "evidence_commit": "b9584c715e31c3e267e65a8a1461b94b39afb45a",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-28T23:10:00+03:00",
+      "hypothesis": "An explicit post-deploy releaseIdentity=PASS gate prevents degraded identity from being hidden behind readiness and SHA.",
+      "attempts": [
+        "Reproduced releaseAccepted=true with releaseIdentity=DEGRADED and all other gates passing.",
+        "Added releaseIdentityPassed to post-deploy acceptance without weakening pre-deploy gates.",
+        "Passed 17/17 behavior, 3/3 isolated identity cases, 2/2 syntax and exact byte checks; infrastructure/release gates remain blocked."
+      ],
+      "completed_steps": [
+        "Require releaseIdentity=PASS for release acceptance.",
+        "Reject degraded and missing identity states.",
+        "Preserve pre-deploy decision separation.",
+        "Verify exact uploaded candidate bytes.",
+        "Confirm no deployment occurred."
+      ],
+      "blockers": [
+        "PR #76 is 17 canonical commits behind and draft/non-mergeable.",
+        "Zero exact-head Actions, statuses and independent reviews.",
+        "No candidate-bound database recovery, tenant/RBAC, migration/rollback and production-preservation receipt set.",
+        "Managed HRB705 environment readiness is not established.",
+        "Public home/readiness/crawl paths return 503."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK24_RELEASE_IDENTITY_ACCEPTANCE_20261028.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/be26f427babe84672ee35846e95243ae2ac6b729",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "A degraded or missing release identity can no longer receive post-deploy acceptance; no deployment, migration or production write occurred.",
+      "risk_recommendation": "hold_for_canonical_reconciliation_exact_head_ci_review_hrb705_and_guarded_deployment",
+      "dependency": "Reconcile canonical, run exact-head Canonical CI and independent review, produce candidate-bound recovery/isolation/rollback receipts, establish authorized HRB705 access, recover upstream, then deploy with live SHA/readiness/release-identity acceptance.",
+      "next_action": "Proceed to task 2; return task 24 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

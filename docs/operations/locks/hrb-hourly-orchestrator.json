@@ -1,14 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261028T1000+03",
-  "task_id": "HRB-24-TASK-20261028-T15-R8",
-  "purpose": "Complete task 15 sensor-event acceptance receipt manifest binding",
-  "expected_head": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
-  "acquired_at": "2026-10-28T10:00:00+03:00",
-  "heartbeat_at": "2026-10-28T10:12:00+03:00",
-  "expires_at": "2026-10-28T10:12:00+03:00",
-  "released_at": "2026-10-28T10:12:00+03:00",
-  "result_head": "a2177921af72b7421503889da063cc99bc751a51",
-  "result": "Task 15 active-scope receipt manifest binding recorded; queue advanced to task 16."
+  "status": "HELD",
+  "owner": "codex-hourly-orchestrator-20261028T1103+03",
+  "task_id": "HRB-24-TASK-20261028-T16-R8",
+  "purpose": "Resume task 16 offline device outage and replay hardening",
+  "expected_head": "d9d48e5ec422e89cf8316bfe4c36e6096cf8b563",
+  "acquired_at": "2026-10-28T11:03:00+03:00",
+  "heartbeat_at": "2026-10-28T11:03:00+03:00",
+  "expires_at": "2026-10-28T12:03:00+03:00",
+  "released_at": null,
+  "result_head": null,
+  "result": null
 }

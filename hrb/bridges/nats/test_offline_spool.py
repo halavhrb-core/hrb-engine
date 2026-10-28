@@ -97,6 +97,30 @@ class OfflineSpoolTest(unittest.TestCase):
         self.assertEqual(len(claimed), 1)
         self.assertEqual(claimed[0].attempts, 2)
 
+    def test_claim_bounds_prevent_indefinite_or_oversized_work_ownership(self):
+        self.spool.enqueue(SUBJECT, payload(), now=NOW)
+        invalid = (
+            {"owner": "x" * 129},
+            {"owner": 123},
+            {"owner": "worker", "limit": 0},
+            {"owner": "worker", "limit": 1001},
+            {"owner": "worker", "limit": True},
+            {"owner": "worker", "lease_seconds": 0},
+            {"owner": "worker", "lease_seconds": 301},
+            {"owner": "worker", "lease_seconds": 1.5},
+        )
+        for arguments in invalid:
+            with self.subTest(arguments=arguments):
+                with self.assertRaisesRegex(ValueError, "INVALID_CLAIM"):
+                    self.spool.claim(now=NOW, **arguments)
+                self.assertEqual(
+                    self.spool.state("11111111-1111-4111-8111-111111111111")["state"],
+                    "PENDING",
+                )
+
+        claimed = self.spool.claim("worker", limit=1000, lease_seconds=300, now=NOW)
+        self.assertEqual(len(claimed), 1)
+
     def test_expired_worker_cannot_complete_or_reschedule_event(self):
         delivered_id = "12121212-1212-4212-8212-121212121212"
         retry_id = "34343434-3434-4434-8434-343434343434"
@@ -236,4 +260,5 @@ class OfflineReplayTest(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 

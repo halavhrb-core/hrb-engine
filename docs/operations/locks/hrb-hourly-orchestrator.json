@@ -1,14 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261028T1700+03",
-  "task_id": "HRB-24-TASK-20261028-T20-R8",
-  "purpose": "Resume task 20 connector gateway hardening",
-  "expected_head": "bdff276a96e895109bb8038b19f12ce92badd96e",
-  "acquired_at": "2026-10-28T17:00:00+03:00",
-  "heartbeat_at": "2026-10-28T17:00:00+03:00",
-  "expires_at": "2026-10-28T18:00:00+03:00",
-  "released_at": "2026-10-28T17:27:00+03:00",
-  "result_head": "05d2f2865d3a13be80b8a5ce54f418af063b8904",
-  "result": "Task 20 provider identifier boundary recorded; queue advanced to task 21."
+  "status": "HELD",
+  "owner": "codex-hourly-orchestrator-20261028T1801+03",
+  "task_id": "HRB-24-TASK-20261028-T21-R8",
+  "purpose": "Resume task 21 orchestration workspace hardening",
+  "expected_head": "a41bedb98fe3d929e46ebb6cf602e149fa427d39",
+  "acquired_at": "2026-10-28T18:01:00+03:00",
+  "heartbeat_at": "2026-10-28T18:01:00+03:00",
+  "expires_at": "2026-10-28T19:01:00+03:00",
+  "released_at": null,
+  "result_head": null,
+  "result": null
 }

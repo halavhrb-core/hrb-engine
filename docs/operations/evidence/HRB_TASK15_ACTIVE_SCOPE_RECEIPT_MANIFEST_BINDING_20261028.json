@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261028-T15-R8",
+  "idempotency_key": "hrb-24-task-20261028-t15-r8-active-scope-receipt-manifest-binding",
+  "generated_at": "2026-10-28T10:06:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "start_head": "a2777be2d90b29bc91fdbf81c444b7add6736aa2",
+  "initial_lock_commit": "5bbbeafc43851a8ab0df63cbfe319df866b94287",
+  "renewed_lock_commit": "5348e47aa0da0c1d049366903058a963075dc74a",
+  "code_candidate": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
+  "finding": "The sensor inbox receipt accepted any well-formed manifestSha256, omitted migration 0080 and its active-scope unit contract from the manifest, and did not require explicit inactive-tenant or inactive-site rejection gates. A stale or substituted receipt could therefore appear to certify the repaired active scope.",
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "The current verifier may bind only the digest shape rather than the reviewed active-scope bytes.",
+      "action": "Executed the original validator with a fabricated ffff... digest and no inactive tenant/site gates.",
+      "result": "The pre-fix exploit passed 1/1, confirming the false-positive receipt."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "The receipt must include migration 0080 and require an independently computed exact-manifest digest plus explicit lifecycle gates.",
+      "action": "Expanded the ordered manifest to five files, added inactiveTenantRejected and inactiveSiteRejected, required an external digest in validation, and recomputed it from checkout bytes in CLI verification.",
+      "result": "Nine focused validator tests passed; a well-formed forged digest and missing lifecycle gates are rejected."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "Exact bytes, existing sensor contracts and mutation behavior must all survive the repair.",
+      "action": "Ran 26 Python sensor/inbox tests, Python/Node syntax, exact CLI write/read, changed migration 0080 after receipt generation, restored it, matched GitHub blobs, inspected CI/review state and probed public URLs.",
+      "result": "22 Python PASS plus 4 PostgreSQL SKIP, 9 Node PASS, syntax PASS, matching receipt PASS, mutated manifest expected FAIL, 2/2 blobs MATCH; no CI/status/review and public URLs remain 503 upstream failures."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/verify-sensor-inbox-receipt.mjs",
+      "scripts/verify-sensor-inbox-receipt.test.mjs"
+    ],
+    "summary": "Bind PostgreSQL sensor-inbox receipts to the exact active-scope migration/runtime/test manifest and require explicit inactive tenant/site rejection gates."
+  },
+  "tests": {
+    "pre_fix_exploit": "1/1 PASS (false-positive reproduced)",
+    "sensor_and_inbox": "26 total: 22 PASS, 4 SKIPPED because disposable PostgreSQL was absent, 0 FAIL",
+    "receipt_validator": "9/9 PASS",
+    "syntax": "5/5 Python compilation and 2/2 Node syntax PASS",
+    "cli_exact_receipt": "PASS",
+    "cli_mutated_manifest": "EXPECTED FAIL: manifestSha256 does not match the checked-out sensor inbox manifest",
+    "exact_blobs": "2/2 MATCH",
+    "exact_compare": {
+      "base": "5bbbeafc43851a8ab0df63cbfe319df866b94287",
+      "head": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
+      "ahead_by": 2,
+      "behind_by": 0,
+      "changed_files": 2
+    },
+    "workflow_runs": 0,
+    "statuses": 0,
+    "independent_reviews": 0
+  },
+  "digests": {
+    "checked_out_manifest_sha256": "9ffea61e54f463877fae8a9fc4a6e4ad5ff3d62bfdb84b59321cef0950b1a54c",
+    "verifier_sha256": "61fb7be79e0a369a58d2274a3ed930e7042fdbb0d48763270424a56ba2fede22",
+    "tests_sha256": "c7bd9ee728ce6e4097e27befa12375b784b9704aae8aaabd27c3c95aa67ada4e"
+  },
+  "exact_blobs": {
+    "scripts/verify-sensor-inbox-receipt.mjs": "ed016e04378260c997026d2d7350d78080d68d59",
+    "scripts/verify-sensor-inbox-receipt.test.mjs": "3d965c9fe8b4e762741c2d0eaf5929a5c9754376"
+  },
+  "live_observation": {
+    "checked_at": "2026-10-28T10:04:00+03:00",
+    "method": "web connector then direct HTTPS curl",
+    "connector_result": "all four URLs inaccessible via connector",
+    "endpoints": {
+      "https://hrb.it.com/": "503 text/plain upstream remote connection failure",
+      "https://hrb.it.com/ready": "503 text/plain upstream remote connection failure",
+      "https://hrb.it.com/robots.txt": "503 text/plain upstream remote connection failure; not a live crawl asset",
+      "https://hrb.it.com/sitemap.xml": "503 text/plain upstream remote connection failure; not live XML"
+    },
+    "production_changed": false
+  },
+  "outcome": "BLOCKED_ACCEPTANCE_CODE_REPAIRED",
+  "blockers": [
+    "Disposable PostgreSQL execution of migration 0080 and exact five-file receipt",
+    "Disposable numeric-loopback NATS redelivery receipt",
+    "Authorized physical sensor event",
+    "Approved retention policy",
+    "Exact-candidate Canonical CI/build and independent review",
+    "Reconcile 17 canonical commits, recover upstream and complete task-24 guarded deployment"
+  ],
+  "github_gate": {
+    "pr_state": "OPEN_DRAFT_NON_MERGEABLE",
+    "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "ahead_by": 1051,
+    "behind_by": 17,
+    "exact_candidate_workflow_runs": 0,
+    "exact_candidate_statuses": 0,
+    "independent_reviews": 0
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps": "DEFERRED"
+  }
+}

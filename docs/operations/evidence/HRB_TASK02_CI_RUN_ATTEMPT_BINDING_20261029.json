@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261029-T02-R7",
+  "round": 134,
+  "scheduled_task": 2,
+  "title": "CI run-attempt binding for disposable PostgreSQL backup/restore receipt",
+  "recorded_at": "2026-10-29T00:14:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "096328e4ea62f7a9a325b47cf1b78e2d0333cd8d",
+  "acquired_lock_commit": "8be77a4f7b9e4838206cda9a7c0948183d177c7a",
+  "source_commit": "b7ae9271851a7ec36391703338cffe0603b309b5",
+  "test_commit": "90453bd67506176f6453bf3377d578bcac0d8e23",
+  "code_candidate": "807063b7bcf01fb8f177cf8403affe7abe647c74",
+  "issue": "Schema v3 bound candidate SHA, source database and full-data fingerprints, but it accepted a receipt from a different GitHub Actions run and attempt of the same candidate.",
+  "attempts": [
+    {
+      "layer": "direct cross-run replay exploit",
+      "hypothesis": "Supplying a different ciRunId and ciRunAttempt has no effect because schema v3 does not validate either field.",
+      "command": "node pre-fix-exploit.mjs against exact verifier blob db81afd055424d98d7f70a330889598a3dc9ed36",
+      "result": "CONFIRMED_BEFORE_FIX: pass=true and failures=[] while receipt run 111111111/1 differed from expected 999999999/7."
+    },
+    {
+      "layer": "verifier and canonical workflow repair",
+      "hypothesis": "Binding both GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT prevents cross-run and previous-attempt artifact replay.",
+      "action": "Bump receipt schema to v4; require positive decimal receipt and expected run/attempt identities; record both workflow values and pass independent expected values into the verifier.",
+      "result": "PASS_CODE: malformed, missing, cross-run and cross-attempt receipts fail closed."
+    },
+    {
+      "layer": "exact candidate verification",
+      "action": "Refetch all three files from candidate 807063b, compare blob IDs and content, run the focused Node suite and syntax checks, parse exact YAML, syntax-check the exact backup/restore shell block, inspect CI/status/reviews and probe public paths.",
+      "result": "28/28 tests, 2/2 JavaScript syntax, YAML parse and shell syntax pass; 3/3 Git blobs match. Wrong-run replay fails with exactCiRunId and exactCiRunAttempt."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/verify-backup-restore-receipt.mjs",
+      "scripts/verify-backup-restore-receipt.test.mjs",
+      ".github/workflows/hrb-canonical-ci.yml"
+    ],
+    "summary": "Require the exact GitHub Actions run and attempt identities in addition to candidate SHA, source database and full-data fingerprints.",
+    "source_blob": "d97013c04c8ab8f390b8b8a29a25b1830806c4f4",
+    "test_blob": "18117d5e8559526b775b15ec6ced8f7498bbdbf4",
+    "workflow_blob": "1204261f840a9bc6179a3f55d6b837932938f20a"
+  },
+  "verification": {
+    "pre_fix_exploit": {
+      "pass": true,
+      "failures": [],
+      "supplied_run_id": "111111111",
+      "expected_run_id": "999999999",
+      "supplied_attempt": "1",
+      "expected_attempt": "7"
+    },
+    "post_fix_exploit": {
+      "pass": false,
+      "failures": [
+        "exactCiRunId",
+        "exactCiRunAttempt"
+      ]
+    },
+    "behavioral_tests": {
+      "passed": 28,
+      "failed": 0
+    },
+    "javascript_syntax": "2/2 PASS",
+    "workflow_yaml": "PASS",
+    "workflow_shell_syntax": "PASS",
+    "exact_blob_match": "3/3 PASS",
+    "exact_candidate_gates": {
+      "workflow_runs": 0,
+      "statuses": 0,
+      "independent_reviews": 0
+    },
+    "branch_comparison": {
+      "status": "diverged",
+      "ahead_by": 1133,
+      "behind_by": 17,
+      "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
+    },
+    "actual_postgresql_run": "NOT_RUN: DATABASE_URL, psql, pg_dump, pg_restore, createdb, dropdb, Docker and Podman are unavailable",
+    "managed_environment": "NOT_ESTABLISHED: environment_status tool unavailable and /etc/codex/network-policy.json absent",
+    "production": {
+      "checked_at": "2026-10-29T00:13:00+03:00",
+      "method": "direct curl GET with redirects and 12-second per-path timeout after web fetch was inaccessible",
+      "endpoints": {
+        "/": "503 text/plain",
+        "/ready": "503 text/plain",
+        "/robots.txt": "503 text/plain",
+        "/sitemap.xml": "503 text/plain"
+      },
+      "conclusion": "Branch-only change; no backup, restore, migration, rollback or deployment ran against HRB705 or production."
+    }
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "production_backup_restore": false,
+    "google_maps_used": false
+  },
+  "status": "PASS_CODE_BACKUP_RESTORE_CI_RUN_ATTEMPT_BINDING_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "limitations": [
+    "No disposable PostgreSQL source/restore execution was possible in this runner.",
+    "No exact-candidate GitHub Actions run, status or independent review exists.",
+    "The work branch is 17 canonical commits behind and draft/non-mergeable.",
+    "The public upstream returns 503 on the home, readiness and crawl-asset paths."
+  ],
+  "next_action": "Move task 2 to the final acceptance tail and resume task 3; require exact-head Canonical CI to produce the schema-v4 run-attempt-bound PostgreSQL artifact, independent review, canonical reconciliation and guarded release acceptance."
+}

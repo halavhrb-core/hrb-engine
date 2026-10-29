@@ -352,6 +352,7 @@ export const siteOperationsRouter = router({
     CASE
       WHEN d.protocol_status='VERIFIED'
        AND d.protocol_verified_at IS NOT NULL
+       AND d.protocol_verified_at >= now()-interval '24 hours'
        AND d.protocol_verified_at <= now()+interval '5 minutes'
       THEN 'VERIFIED'
       WHEN d.protocol_status='FAILED' THEN 'FAILED'
@@ -360,6 +361,7 @@ export const siteOperationsRouter = router({
     CASE
       WHEN d.protocol_status='VERIFIED'
        AND d.protocol_verified_at IS NOT NULL
+       AND d.protocol_verified_at >= now()-interval '24 hours'
        AND d.protocol_verified_at <= now()+interval '5 minutes'
       THEN d.protocol_verified_at
       ELSE NULL
@@ -368,6 +370,7 @@ export const siteOperationsRouter = router({
       d.capability_source='PROBED'
       AND d.protocol_status='VERIFIED'
       AND d.protocol_verified_at IS NOT NULL
+      AND d.protocol_verified_at >= now()-interval '24 hours'
       AND d.protocol_verified_at <= now()+interval '5 minutes'
     ) AS "capabilitiesVerified",
     d.last_seen_at AS "lastSeenAt",

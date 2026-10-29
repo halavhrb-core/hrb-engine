@@ -9,6 +9,7 @@ const REQUIRED_GATES = [
   "latestSessionSelected",
   "olderSessionExcluded",
   "measuredStatePreserved",
+  "persistedDimensionConsistency",
   "unmeasuredStatePreserved",
   "accessEvidenceProjected",
   "blindSpotProjected",
@@ -126,3 +127,4 @@ if (invoked) {
     process.exitCode = 1;
   });
 }
+

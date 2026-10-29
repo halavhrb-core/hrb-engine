@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261029-T05-R8",
+  "idempotency_key": "hrb-24-task05-microsoft-app-redirect-readiness-20261029-r137",
+  "recorded_at": "2026-10-29T04:05:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "canonical_branch": "hrb-phase3-orchestration",
+  "round": 137,
+  "scheduled_task": 5,
+  "objective": "Fail Microsoft readiness closed unless the Entra application id and callback origin are structurally valid and bound to the token audience.",
+  "start_head": "7426a76822b6655eb7af5103fd0c466ddc910101",
+  "lock": {
+    "owner": "codex-hourly-orchestrator-20261029T0400+03",
+    "acquired_commit": "1374f8011fa518f23be90db4eba236fc0217f972",
+    "expected_head": "7426a76822b6655eb7af5103fd0c466ddc910101"
+  },
+  "finding": {
+    "before_fix": "MicrosoftOAuth.isConfigured() returned true for any non-empty MICROSOFT_CLIENT_ID and did not require a usable APP_URL/redirect URI.",
+    "reproduction": "PRE_FIX_IS_CONFIGURED=true with clientId=not-an-entra-app-id and no redirect readiness condition",
+    "risk": "The public provider-discovery endpoint could report Microsoft ready even though the Entra application audience or callback origin could never complete a valid authorization transaction."
+  },
+  "attempts": [
+    {
+      "layer": "exact source/configuration model",
+      "hypothesis": "The readiness predicate accepts arbitrary application identifiers and ignores callback origin.",
+      "action": "Evaluate the exact pre-fix boolean predicate with a valid tenant, non-empty secret and clientId=not-an-entra-app-id; inspect redirect construction from APP_URL.",
+      "result": "Predicate returned true; redirectUri was not part of isConfigured."
+    },
+    {
+      "layer": "isolated identity and adapter repair",
+      "hypothesis": "Canonical Entra app UUID plus an exact HTTPS origin removes false readiness and binds custom audience validation.",
+      "action": "Add normalizeMicrosoftClientId and normalizeMicrosoftRedirectUri; use them in constructor, isConfigured and claims audience validation; add behavioral and source-contract tests.",
+      "result": "Initial combined run exposed two stale source-contract regexes after the multiline readiness change."
+    },
+    {
+      "layer": "test-contract correction and parser fallback",
+      "hypothesis": "Scoping source assertions to MicrosoftOAuth avoids matching Google/Apple configuration while preserving independent coverage.",
+      "action": "Extract the MicrosoftOAuth class in the source contract, rerun 20 tests, then replace unsupported --check TypeScript attempt with stripTypeScriptTypes + vm.SourceTextModule.",
+      "result": "20/20 tests PASS; isolated readiness/audience 2/2 PASS; parser checks 4/4 PASS; exact Git blobs 4/4 MATCH."
+    },
+    {
+      "layer": "live/credential paths",
+      "hypothesis": "A read-only provider-discovery call or configured Azure identity can validate live readiness without an account write.",
+      "action": "Inspect managed policy and OIC manifest, then GET /api/auth/providers and public health/crawl paths.",
+      "result": "Network policy and OIC manifest absent; no configured Azure identity established; provider/home/ready/robots/sitemap all returned 503 text/plain. No OAuth redirect/callback, secret read or account write occurred."
+    }
+  ],
+  "change": {
+    "candidate_sha": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
+    "commits": [
+      {
+        "sha": "cd7471e2af6074fb3ce079e89d16c6c7936d158d",
+        "file": "server/auth/microsoftIdentity.ts",
+        "blob": "5164a2866881a792974421d0502be224090dae36"
+      },
+      {
+        "sha": "6c5ad1f145e561eda231cd221105c1044706aa13",
+        "file": "server/auth/microsoftIdentity.test.ts",
+        "blob": "4f0fef6b3461d97ef7ca5711b77f7e8364579cbc"
+      },
+      {
+        "sha": "b7e405c1203878036fcfc56ac24691d716f99b8d",
+        "file": "server/auth/oauth-adapters.ts",
+        "blob": "7abeb6f0c17ce12bb2dacbe9b422a16f33ccf4b7"
+      },
+      {
+        "sha": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
+        "file": "scripts/verify-microsoft-tenant-binding.test.mjs",
+        "blob": "53050285bb9314adbb4d1408543434c764021948"
+      }
+    ],
+    "summary": "Canonicalize the Entra application id, require an exact HTTPS callback origin, include redirect readiness in isConfigured, and reject non-Entra audiences in custom claim validation."
+  },
+  "verification": {
+    "pre_fix_false_readiness": "1/1 REPRODUCED",
+    "first_post_fix_combined": "18/20 PASS; two stale source-contract regexes",
+    "corrected_combined": "20/20 PASS",
+    "isolated_app_redirect_audience": "2/2 PASS",
+    "first_typescript_check": "FAILED: node --check does not strip TypeScript",
+    "parser_fallback": "4/4 PASS (three TypeScript via stripTypeScriptTypes/vm; one JavaScript via node --check)",
+    "exact_github_content": "4/4 MATCH"
+  },
+  "candidate_gates": {
+    "workflow_runs": 0,
+    "statuses": 0,
+    "independent_reviews": 0,
+    "pull_request": {
+      "draft": true,
+      "mergeable": false
+    },
+    "canonical_compare": {
+      "status": "diverged",
+      "ahead_by": 1159,
+      "behind_by": 17,
+      "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
+    }
+  },
+  "live_attempts": {
+    "managed_environment": "NOT_ESTABLISHED_ENVIRONMENT_STATUS_UNAVAILABLE_NETWORK_POLICY_MISSING",
+    "oic_manifest": "MISSING_NO_CONFIGURED_AZURE_IDENTITY",
+    "provider_discovery": "https://hrb.it.com/api/auth/providers -> 503 text/plain",
+    "public_paths": {
+      "observed_at": "2026-10-29T04:04:00+03:00",
+      "home": "503 text/plain",
+      "ready": "503 text/plain",
+      "robots": "503 text/plain",
+      "sitemap": "503 text/plain"
+    },
+    "human_action": {
+      "entra_app_registrations": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
+      "required": "Confirm the HRB application UUID and exact https://hrb.it.com/api/auth/callback/microsoft redirect URI, then authorize one synthetic configured-tenant callback after CI/review."
+    }
+  },
+  "safety": {
+    "oauth_redirect_executed": false,
+    "microsoft_callback_executed": false,
+    "secrets_read": 0,
+    "account_writes": 0,
+    "production_changed": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "maps_touched": false
+  },
+  "status": "PASS_CODE_MICROSOFT_APP_AND_REDIRECT_READINESS_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "blockers": [
+    "No configured Azure identity or authorized Microsoft callback in this environment.",
+    "No disposable PostgreSQL double-callback race receipt.",
+    "Zero exact-candidate CI runs, statuses and independent reviews.",
+    "PR #76 is draft/non-mergeable and 17 canonical commits behind.",
+    "Provider discovery and public health/crawl paths return 503."
+  ],
+  "resume_condition": "Confirm the Entra app UUID and exact HRB callback URI, reconcile canonical, run exact-head Canonical CI and independent review, then execute one authorized synthetic first/returning-link callback plus disposable PostgreSQL concurrency receipt before controlled release.",
+  "next_action": "Proceed to task 6; return task 5 at the acceptance tail."
+}

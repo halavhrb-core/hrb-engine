@@ -9,7 +9,7 @@ function fixture(): SiteMapInput {
     sessions: [{ siteId: 1, sessionId: "old", title: "قديم", status: "DONE", readinessPercent: 100, updatedAt: "2026-01-01" }, { siteId: 1, sessionId: "new", title: "حديث", status: "IN_PROGRESS", readinessPercent: 70, updatedAt: "2026-01-02" }],
     zones: [
       { sessionId: "old", zoneId: "old-zone", floorNo: 0, nameAr: "قديمة", zoneType: "room", areaM2: 99, measurementSource: "TAPE", measurementConfirmed: true, coveragePercent: 100, auditStatus: "PASS" },
-      { sessionId: "new", zoneId: "z1", floorNo: 0, nameAr: "الإنتاج", zoneType: "production", areaM2: 12, measurementSource: "LASER", measurementConfirmed: true, coveragePercent: 100, auditStatus: "PASS" },
+      { sessionId: "new", zoneId: "z1", floorNo: 0, nameAr: "الإنتاج", zoneType: "production", lengthM: 4, widthM: 3, heightM: 2.5, areaM2: 12, measurementSource: "LASER", measurementConfirmed: true, coveragePercent: 100, auditStatus: "PASS" },
       { sessionId: "new", zoneId: "z2", floorNo: 1, nameAr: "المخزن", zoneType: "warehouse", areaM2: null, estimatedAreaM2: 8, measurementSource: null, measurementConfirmed: false, coveragePercent: 40, auditStatus: "NOT_RUN" },
       { sessionId: "new", zoneId: "z3", floorNo: 1, nameAr: "مخفي", zoneType: "room", areaM2: null, measurementSource: null, measurementConfirmed: false, coveragePercent: 0, auditStatus: "NOT_RUN" },
     ],
@@ -39,6 +39,15 @@ test("keeps measured, estimated and not-measured states distinct", () => {
   assert.equal(map.summary.measuredZones, 1);
   assert.equal(map.summary.estimatedZones, 1);
   assert.equal(map.summary.notMeasuredZones, 1);
+});
+
+test("does not claim a confirmed non-sensor measurement with inconsistent dimensions", () => {
+  const data = fixture();
+  const zone = data.zones.find(candidate => candidate.zoneId === "z1")!;
+  zone.areaM2 = 999;
+  const projected = buildLocalSiteMaps(data)[0].floors[0].zones[0];
+  assert.equal(projected.measurementState, "NOT_MEASURED");
+  assert.equal(projected.areaM2, null);
 });
 
 test("does not claim an AR or LiDAR measurement without a scope-bound calibration", () => {
@@ -123,5 +132,6 @@ test("does not invent a map when a site has no capture session", () => {
   assert.deepEqual(empty.floors, []);
   assert.equal(empty.summary.zoneCount, 0);
 });
+
 
 

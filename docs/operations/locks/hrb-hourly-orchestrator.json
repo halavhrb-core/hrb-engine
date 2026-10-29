@@ -1,12 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "ACQUIRED_RECOVERED_EXPIRED_OWN_LOCK",
   "owner": "codex-hourly-orchestrator-20261029T1456+03",
   "task_id": "HRB-24-TASK-20261029-T13-R10",
   "purpose": "Resume task 13 tenant/site/zone device inventory truth and acceptance hardening",
   "expected_head": "51c93b325b2a261a0cb438462f6f5574cd57c156",
   "acquired_at": "2026-10-29T14:56:00+03:00",
-  "heartbeat_at": "2026-10-29T14:56:00+03:00",
-  "expires_at": "2026-10-29T15:56:00+03:00",
-  "round": 143
+  "heartbeat_at": "2026-10-29T17:58:00+03:00",
+  "expires_at": "2026-10-29T18:58:00+03:00",
+  "round": 143,
+  "recovered_at": "2026-10-29T17:58:00+03:00",
+  "recovery_evidence": "state remains round 142, ledger last task 12, exact lock owner/task unchanged"
 }

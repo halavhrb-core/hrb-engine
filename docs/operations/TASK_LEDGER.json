@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-29T03:06:00+03:00",
+  "updated_at": "2026-10-29T04:06:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -6605,6 +6605,56 @@
       "risk_recommendation": "hold_for_authorized_hrb705_bounded_cadence_receipt_exact_head_ci_review_and_canonical_reconciliation",
       "dependency": "Authorized HRB705 restart/catch-up receipt, exact-head Canonical CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 5; return task 4 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T05-R8",
+      "idempotency_key": "hrb-24-task05-microsoft-app-redirect-readiness-20261029-r137",
+      "objective": "Fail Microsoft readiness closed unless the Entra application id and HTTPS callback origin are valid and audience-bound.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node identity tests; managed-environment/OIC inspection; public HRB provider discovery",
+      "status": "PASS_CODE_MICROSOFT_APP_AND_REDIRECT_READINESS_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 137,
+      "scheduled_task": 5,
+      "base_sha": "7426a76822b6655eb7af5103fd0c466ddc910101",
+      "lock_sha": "1374f8011fa518f23be90db4eba236fc0217f972",
+      "candidate_sha": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
+      "evidence_commit": "d121609bb709521904e78f0e17c497b32b6ce310",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-29T04:06:00+03:00",
+      "hypothesis": "Canonical Entra app-id and HTTPS callback validation prevents false Microsoft readiness and invalid audience configuration.",
+      "attempts": [
+        "Reproduced isConfigured=true with a non-Entra client id and no redirect readiness condition.",
+        "Added application-id, callback-origin and audience validation; initial source-contract run was 18/20 due two stale regexes.",
+        "Scoped source checks to MicrosoftOAuth and used the TypeScript parser fallback: 20/20 tests, isolated 2/2, parsers 4/4 and exact blobs 4/4 pass."
+      ],
+      "completed_steps": [
+        "Require UUID-shaped canonical MICROSOFT_CLIENT_ID.",
+        "Require root-only credential-free HTTPS APP_URL and derive the exact callback URI.",
+        "Include callback URI in Microsoft readiness.",
+        "Bind custom audience validation to the canonical app UUID.",
+        "Verify exact uploaded GitHub bytes and perform no OAuth/account write."
+      ],
+      "blockers": [
+        "No configured Azure identity or authorized Microsoft callback.",
+        "No disposable PostgreSQL double-callback race.",
+        "Zero exact-head Actions, statuses and independent reviews.",
+        "PR #76 is draft/non-mergeable and 17 canonical commits behind.",
+        "Public provider discovery and health/crawl paths return 503."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK05_MICROSOFT_APP_REDIRECT_READINESS_20261029.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/9b681e2ed7b80f8260a22d58554e8d18661e1f56",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Microsoft can no longer report ready with an arbitrary application id or an absent/unsafe callback origin.",
+      "risk_recommendation": "hold_for_entra_registration_authorized_callback_postgresql_ci_review_and_canonical_reconciliation",
+      "dependency": "Confirmed Entra registration, authorized synthetic callback, disposable PostgreSQL race, exact-head Canonical CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 6; return task 5 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

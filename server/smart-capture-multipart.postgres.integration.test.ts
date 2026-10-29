@@ -25,6 +25,7 @@ describeDb("SMART_CAPTURE_MULTIPART — live PostgreSQL", () => {
   const completedUploads = new Set<string>();
   const completeCalls: string[] = [];
   const aborted: string[] = [];
+  const presignRequestedTtls: number[] = [];
   let failAfterCompleteOnce = false;
   let completedVerifyFailuresRemaining = 0;
   let db: Database | null = null;
@@ -38,9 +39,10 @@ describeDb("SMART_CAPTURE_MULTIPART — live PostgreSQL", () => {
       return { key, providerUploadId };
     },
     async presignPart(input) {
+      presignRequestedTtls.push(input.expiresInSeconds);
       return {
         uploadUrl: `https://storage.invalid/${input.providerUploadId}/${input.partNumber}`,
-        expiresInSeconds: 900,
+        expiresInSeconds: input.expiresInSeconds,
       };
     },
     async listParts(input) {
@@ -241,6 +243,34 @@ describeDb("SMART_CAPTURE_MULTIPART — live PostgreSQL", () => {
     ).rejects.toThrow("SMART_CAPTURE_UPLOAD_SESSION_NOT_FOUND");
   });
 
+  it("never signs a part beyond the remaining server-side session lifetime", async () => {
+    const opened = await service.begin({
+      tenantId: tenantA,
+      userId: 105,
+      captureSessionId,
+      zoneId,
+      taskId,
+      contentType: "image/jpeg",
+      contentLength: 1024,
+    });
+    await database().execute(sql`
+      UPDATE smart_capture_upload_sessions
+      SET expires_at = now() + interval '45 seconds'
+      WHERE upload_session_id = ${opened.uploadSessionId}::uuid
+    `);
+    const signed = await service.presignPart({
+      tenantId: tenantA,
+      userId: 105,
+      uploadSessionId: opened.uploadSessionId,
+      partNumber: 1,
+    });
+    const requestedTtl = presignRequestedTtls.at(-1);
+    expect(requestedTtl).toBeDefined();
+    expect(requestedTtl).toBeGreaterThan(0);
+    expect(requestedTtl).toBeLessThanOrEqual(45);
+    expect(signed.expiresInSeconds).toBe(requestedTtl);
+  });
+
   it("allows only one concurrent finalizer", async () => {
     const row = await database().execute(sql`
       SELECT upload_session_id, provider_upload_id
@@ -361,4 +391,5 @@ describeDb("SMART_CAPTURE_MULTIPART — live PostgreSQL", () => {
     expect(aborted).toContainEqual(expect.any(String));
   });
 });
+
 

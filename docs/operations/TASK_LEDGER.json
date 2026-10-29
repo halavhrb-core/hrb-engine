@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-29T08:05:00+03:00",
+  "updated_at": "2026-10-29T13:09:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -6755,6 +6755,56 @@
       "risk_recommendation": "hold_for_disposable_postgresql_physical_qr_exact_head_ci_review_and_canonical_reconciliation",
       "dependency": "Disposable PostgreSQL disabled-account acceptance, authorized physical QR redemption/replay/revocation, exact-head Canonical CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 10; return task 9 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T11-R10",
+      "idempotency_key": "hrb-24-task11-dimension-bound-calibration-20261029-r141",
+      "objective": "Bind AR/LiDAR calibration receipts to the exact persisted dimensions consumed by readiness and site maps.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node tests; direct public HRB browser inspection",
+      "status": "PASS_CODE_DIMENSION_BOUND_CALIBRATION_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 141,
+      "scheduled_task": 11,
+      "base_sha": "4e64b078468b50a6749efba3b60ae578a4a3b22b",
+      "candidate_sha": "c6591ff4af8ec2d3588bdc04ea0e3705a896ebf3",
+      "evidence_commit": "3e0139e9820e41da0993d6e962629baac5133873",
+      "state_commit": "5e286718af68185f860a1d03dabd664ded771f2c",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-29T13:09:00+03:00",
+      "hypothesis": "Binding normalized exact dimensions into the sensor calibration receipt prevents a valid scope receipt from surviving later dimension mutation.",
+      "attempts": [
+        "Reproduced 1/1 that the previous scope-only validator accepted a receipt after length and area changed.",
+        "Bound normalized three-decimal length, width, height and area; reject receipt/context mismatch and area inconsistency.",
+        "Direct Node site-map run hit extensionless ESM resolution; used a mechanical extension-only harness and passed 25/25 combined behavior, source and receipt gates."
+      ],
+      "completed_steps": [
+        "Persist exact normalized dimensions inside AR/LiDAR calibration evidence.",
+        "Pass database dimensions into readiness and local site-map truth validation.",
+        "Require dimensionReceiptBound in the digest-bound PostgreSQL acceptance receipt.",
+        "Verify 10 exact uploaded GitHub blobs.",
+        "Confirm no deployment, customer, financial, messaging or Maps action occurred."
+      ],
+      "blockers": [
+        "No disposable PostgreSQL runtime or local PostgreSQL/container tooling.",
+        "No authorized physical AR/LiDAR device comparison or HRB705 runtime.",
+        "Zero exact-candidate Actions, statuses and independent reviews.",
+        "PR #76 is draft, dirty/non-mergeable and 17 canonical commits behind.",
+        "Public home/readiness/crawl paths fail upstream before headers."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK11_DIMENSION_BOUND_CALIBRATION_20261029.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/c6591ff4af8ec2d3588bdc04ea0e3705a896ebf3",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "A calibration receipt for one set of persisted dimensions cannot certify changed or internally inconsistent dimensions.",
+      "risk_recommendation": "hold_for_disposable_postgresql_physical_ar_lidar_exact_head_ci_review_canonical_reconciliation_upstream_recovery_and_guarded_release",
+      "dependency": "Disposable PostgreSQL dimension-mutation acceptance, authorized physical AR/LiDAR reference comparison, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 12; return task 11 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

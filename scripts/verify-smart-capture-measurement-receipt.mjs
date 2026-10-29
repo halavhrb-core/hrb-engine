@@ -9,6 +9,7 @@ const REQUIRED_GATES = [
   "calibratedArSave",
   "persistedReference",
   "persistedError",
+  "dimensionReceiptBound",
   "reopenExact",
   "highErrorRejected",
   "missingSensorReferenceRejected",
@@ -128,3 +129,4 @@ if (invoked) {
     process.exitCode = 1;
   });
 }
+

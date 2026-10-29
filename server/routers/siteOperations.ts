@@ -192,7 +192,9 @@ export const siteOperationsRouter = router({
         ORDER BY branch_id, updated_at DESC, created_at DESC, session_id DESC
       )
       SELECT z.session_id AS "sessionId", z.zone_id AS "zoneId", z.floor_no AS "floorNo",
-        z.name_ar AS "nameAr", z.zone_type AS "zoneType", z.area_m2 AS "areaM2",
+        z.name_ar AS "nameAr", z.zone_type AS "zoneType",
+        z.length_m AS "lengthM", z.width_m AS "widthM", z.height_m AS "heightM",
+        z.area_m2 AS "areaM2",
         z.measurement_source AS "measurementSource", z.measurement_confirmed AS "measurementConfirmed",
         z.coverage_percent AS "coveragePercent", z.audit_status AS "auditStatus",
         z.audit_report AS "auditReport"
@@ -259,6 +261,9 @@ export const siteOperationsRouter = router({
         sessionId: String(row.sessionId), zoneId: String(row.zoneId), floorNo: Number(row.floorNo),
         nameAr: String(row.nameAr), zoneType: String(row.zoneType),
         areaM2: row.areaM2 == null ? null : Number(row.areaM2),
+        lengthM: row.lengthM == null ? null : Number(row.lengthM),
+        widthM: row.widthM == null ? null : Number(row.widthM),
+        heightM: row.heightM == null ? null : Number(row.heightM),
         measurementSource: row.measurementSource == null ? null : String(row.measurementSource),
         measurementConfirmed: Boolean(row.measurementConfirmed),
         coveragePercent: Number(row.coveragePercent ?? 0), auditStatus: String(row.auditStatus),
@@ -501,4 +506,5 @@ export const siteOperationsRouter = router({
       });
     }),
 });
+
 

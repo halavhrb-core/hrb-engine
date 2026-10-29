@@ -22,15 +22,21 @@ function between(source, start, end) {
 }
 
 test("map measurement truth requires the persisted calibration gate", () => {
-  assert.match(
-    model,
-    /import \{ isPersistedMeasurementCalibrationValid \} from "\.\/measurementAccuracy"/,
-  );
+  assert.match(model, /from "\.\/measurementAccuracy"/);
   assert.match(model, /isPersistedMeasurementCalibrationValid\(/);
   assert.match(model, /sessionId: zone\.sessionId/);
   assert.match(model, /zoneId: zone\.zoneId/);
   assert.match(router, /z\.audit_report AS "auditReport"/);
   assert.match(router, /auditReport: row\.auditReport \?\? null/);
+});
+
+test("map measurement truth rejects inconsistent persisted dimensions for every source", () => {
+  assert.match(model, /function hasConsistentPersistedDimensions/);
+  assert.match(model, /normalizeMeasurementDimensions\(/);
+  assert.match(model, /calculateRectangularAreaM2\(/);
+  assert.match(model, /hasConsistentPersistedDimensions\(zone\)/);
+  assert.match(postgres, /SET area_m2=55/);
+  assert.match(postgres, /measurementState: "NOT_MEASURED"/);
 });
 
 test("device projection preserves nullable zone identity", () => {
@@ -91,3 +97,4 @@ test("the map still reports the complete site device inventory", () => {
   assert.match(model, /deviceCount: devices\.length/);
   assert.match(model, /mappedDeviceCount: devices\.length - unmappedDevices\.length/);
 });
+

@@ -106,6 +106,8 @@ export function validateSchedulerRuntimeReceipt(receipt, options = {}) {
 
   requireCondition(["HOST_REBOOT", "SYSTEMD_TIMER_MANAGER_RESTART"].includes(receipt.restartKind), "RESTART_KIND_UNPROVEN");
   requireCondition(receipt.preRestartBootIdSha256 !== receipt.postRestartBootIdSha256 || receipt.restartKind === "SYSTEMD_TIMER_MANAGER_RESTART", "HOST_REBOOT_ID_UNCHANGED");
+  const restart = timestamp(receipt.restartAt, "RESTART_AT");
+  requireCondition(observedAt - restart <= RESTART_EVENT_MAX_AGE_MS, "RESTART_EVENT_STALE");
 
   requireCondition(Array.isArray(receipt.timers) && receipt.timers.length === EXPECTED_TIMERS.size, "TIMER_SET_INCOMPLETE");
   const seen = new Set();
@@ -128,12 +130,18 @@ export function validateSchedulerRuntimeReceipt(receipt, options = {}) {
     const nextTrigger = timestamp(timer.nextTriggerAt, "NEXT_TRIGGER_AT");
     requireCondition(lastTrigger <= observedAt, "LAST_TRIGGER_AFTER_OBSERVATION");
     requireCondition(nextTrigger > observedAt, "NEXT_TRIGGER_NOT_FUTURE");
+    requireCondition(
+      observedAt - lastTrigger <= SCHEDULE_INTERVAL_MS + TRIGGER_BINDING_TOLERANCE_MS,
+      "LAST_TRIGGER_STALE",
+    );
+    requireCondition(
+      nextTrigger - observedAt <= SCHEDULE_INTERVAL_MS + TRIGGER_BINDING_TOLERANCE_MS,
+      "NEXT_TRIGGER_TOO_FAR",
+    );
     requireCondition(SHA256.test(timer.stateFileSha256 ?? ""), "STATE_FILE_DIGEST_INVALID");
   }
   requireCondition(seen.size === EXPECTED_TIMERS.size, "TIMER_SET_INCOMPLETE");
 
-  const restart = timestamp(receipt.restartAt, "RESTART_AT");
-  requireCondition(observedAt - restart <= RESTART_EVENT_MAX_AGE_MS, "RESTART_EVENT_STALE");
   const missedDue = timestamp(receipt.catchUp?.missedDueAt, "MISSED_DUE_AT");
   const catchUpStarted = timestamp(receipt.catchUp?.startedAt, "CATCH_UP_STARTED_AT");
   const catchUpCompleted = timestamp(receipt.catchUp?.completedAt, "CATCH_UP_COMPLETED_AT");
@@ -207,6 +215,7 @@ if (isMain) {
     }
   }
 }
+
 
 
 

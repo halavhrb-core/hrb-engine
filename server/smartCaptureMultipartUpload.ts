@@ -12,6 +12,9 @@ import {
   verifyStoredObject,
 } from "./storage";
 import { buildSmartCaptureMultipartStorageKey } from "./smartCaptureMultipartStorageKey";
+import {
+  smartCaptureMultipartPartUrlTtlSeconds,
+} from "./smartCaptureMultipartTtl";
 
 export const SMART_CAPTURE_MULTIPART_PART_SIZE = 5 * 1024 * 1024;
 export const SMART_CAPTURE_MULTIPART_MAX_BYTES = 8 * 1024 * 1024;
@@ -42,6 +45,7 @@ export type MultipartStorageAdapter = {
     key: string;
     providerUploadId: string;
     partNumber: number;
+    expiresInSeconds: number;
   }): Promise<{ uploadUrl: string; expiresInSeconds: number }>;
   listParts(input: {
     key: string;
@@ -586,11 +590,31 @@ export function createSmartCaptureMultipartUploadService(
     ) {
       uploadError("BAD_REQUEST", "SMART_CAPTURE_UPLOAD_PART_NUMBER_INVALID");
     }
+    // A provider URL is a write capability. Bound it to the server-side upload
+    // session so cleanup/expiry cannot leave a longer-lived orphan write URL.
+    // Flooring makes the provider URL expire no later than expires_at.
+    const expiresInSeconds = smartCaptureMultipartPartUrlTtlSeconds(
+      row.expires_at,
+    );
+    if (expiresInSeconds < 1) {
+      uploadError("PRECONDITION_FAILED", "SMART_CAPTURE_UPLOAD_SESSION_EXPIRED");
+    }
     const signed = await storage.presignPart({
       key: row.storage_key,
       providerUploadId: row.provider_upload_id,
       partNumber: input.partNumber,
+      expiresInSeconds,
     });
+    if (
+      !Number.isInteger(signed.expiresInSeconds) ||
+      signed.expiresInSeconds < 1 ||
+      signed.expiresInSeconds > expiresInSeconds
+    ) {
+      uploadError(
+        "PRECONDITION_FAILED",
+        "SMART_CAPTURE_UPLOAD_PART_URL_TTL_INVALID",
+      );
+    }
     return {
       uploadSessionId: row.upload_session_id,
       partNumber: input.partNumber,
@@ -754,4 +778,5 @@ export function createSmartCaptureMultipartUploadService(
 
   return { begin, resume, presignPart, complete, abort, cleanupExpired };
 }
+
 

@@ -7,6 +7,7 @@ const read = path => fs.readFileSync(path, "utf8");
 const migration = read("drizzle/0074_smart_capture_multipart_uploads.sql");
 const storage = read("server/storage.ts");
 const service = read("server/smartCaptureMultipartUpload.ts");
+const multipartTtl = read("server/smartCaptureMultipartTtl.ts");
 const storageKey = read("server/smartCaptureMultipartStorageKey.ts");
 const storageKeyTest = read("scripts/verify-smart-capture-multipart-storage-key.test.mjs");
 const router = read("server/routers/smartCaptureSpatial.ts");
@@ -42,6 +43,20 @@ test("storage uses native S3-compatible multipart operations", () => {
   ]) {
     assert.match(storage, new RegExp(command));
   }
+});
+
+test("part write URLs cannot outlive the durable upload session", () => {
+  assert.match(storage, /expiresInSeconds\?: number/);
+  assert.match(storage, /expiresIn: expiresInSeconds/);
+  assert.match(service, /smartCaptureMultipartPartUrlTtlSeconds/);
+  assert.match(multipartTtl, /Math\.floor/);
+  assert.match(multipartTtl, /SMART_CAPTURE_MULTIPART_PART_URL_MAX_SECONDS/);
+  assert.match(service, /signed\.expiresInSeconds > expiresInSeconds/);
+  assert.match(service, /SMART_CAPTURE_UPLOAD_PART_URL_TTL_INVALID/);
+  assert.match(
+    postgresSuite,
+    /never signs a part beyond the remaining server-side session lifetime/,
+  );
 });
 
 test("each multipart session owns a distinct object key before provider creation", () => {
@@ -164,4 +179,5 @@ test("migration, PostgreSQL suite and source verifier are explicit CI gates", ()
   assert.match(deploy, /0074_smart_capture_multipart_uploads\.sql/);
   assert.doesNotMatch(deploy, /LATEST_SCHEMA_THROUGH=0072/);
 });
+
 

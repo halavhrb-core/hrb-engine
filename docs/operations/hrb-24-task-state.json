@@ -1,26 +1,27 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261029-T04-R7",
-  "idempotency_key": "hrb-24-task04-timer-schedule-drift-bounds-20261029-r136",
-  "generated_at": "2026-10-29T03:07:00+03:00",
+  "task_id": "HRB-24-TASK-20261029-T05-R8",
+  "idempotency_key": "hrb-24-task05-microsoft-app-redirect-readiness-20261029-r137",
+  "generated_at": "2026-10-29T04:07:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 136,
-  "selected_task": 4,
-  "selected_local_hour": 3,
-  "objective": "Reject scheduler receipts with stale last activations or next activations beyond the reviewed five-minute cadence.",
-  "start_head": "54aa8de9e8338c7d09914b9c15d4689194cdeb34",
+  "round": 137,
+  "selected_task": 5,
+  "selected_local_hour": 4,
+  "objective": "Fail Microsoft readiness closed unless the Entra application id and HTTPS callback origin are valid and audience-bound.",
+  "start_head": "7426a76822b6655eb7af5103fd0c466ddc910101",
   "live_observation": {
-    "observed_at": "2026-10-29T03:04:00+03:00",
-    "method": "managed readiness/local systemd/Triggercmd inspection + direct curl GET",
+    "observed_at": "2026-10-29T04:04:00+03:00",
+    "method": "managed policy/OIC inspection + direct provider-discovery and public curl GET",
     "endpoints": {
+      "https://hrb.it.com/api/auth/providers": "503 text/plain",
       "https://hrb.it.com/": "503 text/plain",
       "https://hrb.it.com/ready": "503 text/plain",
       "https://hrb.it.com/robots.txt": "503 text/plain",
       "https://hrb.it.com/sitemap.xml": "503 text/plain"
     },
     "release_identity": "NOT_OBSERVABLE_UPSTREAM_UNAVAILABLE",
-    "html_seo_proven": false,
+    "microsoft_ready": "NOT_OBSERVABLE",
     "production_deployed": false
   },
   "github_inventory": {
@@ -118,7 +119,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "2053ffbf9c908ca958bd416f7e0e606081f84596",
+    "pr_76_head_at_gate": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -327,7 +328,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "2053ffbf9c908ca958bd416f7e0e606081f84596",
+    "pr_head": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -593,7 +594,7 @@
     },
     "branch_comparison": {
       "status": "diverged",
-      "ahead_by": 1150,
+      "ahead_by": 1159,
       "behind_by": 17,
       "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
     },
@@ -801,13 +802,22 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "exact_blobs": 2,
       "source_evidence": "docs/operations/evidence/HRB_TASK04_TIMER_SCHEDULE_DRIFT_BOUNDS_20261029.json"
+    },
+    "task_5_microsoft_app_redirect_exact_head_ci": {
+      "head": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "exact_blobs": 4,
+      "source_evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_APP_REDIRECT_READINESS_20261029.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261029T0300+03",
-    "acquired_commit": "57ddc0f59dba5745fd13f9e086558221dd9b360e",
-    "expected_head": "54aa8de9e8338c7d09914b9c15d4689194cdeb34",
+    "owner": "codex-hourly-orchestrator-20261029T0400+03",
+    "acquired_commit": "1374f8011fa518f23be90db4eba236fc0217f972",
+    "expected_head": "7426a76822b6655eb7af5103fd0c466ddc910101",
     "production_writes": 0,
     "account_writes": 0,
     "customer_data_writes": 0,
@@ -816,11 +826,10 @@
   },
   "connector_state": {
     "public_hrb_https": "HTTP_503_UPSTREAM_REMOTE_CONNECTION_FAILURE",
-    "managed_environment": "NOT_ESTABLISHED",
-    "current_host": "NOT_HRB705_SYSTEMD_NOT_RUNNING",
-    "triggercmd": "NO_COMPUTERS_FOUND",
-    "desktop_commander": "MONTHLY_USAGE_PAUSED_NOT_RETRIED",
-    "desktop_commander_action": "https://mcp.desktopcommander.app/",
+    "managed_environment": "NOT_ESTABLISHED_NETWORK_POLICY_MISSING",
+    "oic_manifest": "MISSING_NO_CONFIGURED_AZURE_IDENTITY",
+    "microsoft_callback": "NOT_EXECUTED_NO_AUTHORIZED_LIVE_PATH",
+    "entra_action": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
     "remote_commands_executed": 0,
     "credentials_read": 0,
     "account_writes": 0
@@ -855,12 +864,11 @@
       23,
       24
     ],
-    "next_task": 5,
-    "next_task_title": "Microsoft والهوية",
-    "next_expected_local_hour": 4,
-    "oldest_pending_task": 5,
+    "next_task": 6,
+    "next_task_title": "العزل والصلاحيات",
+    "next_expected_local_hour": 5,
+    "oldest_pending_task": 6,
     "pending_tasks": [
-      5,
       6,
       9,
       10,
@@ -880,10 +888,11 @@
       24,
       2,
       3,
-      4
+      4,
+      5
     ],
-    "pending_reason": "Task 4 now rejects stale/distant timer activation evidence. Code tests and exact bytes pass, but authorized HRB705 runtime, exact-head CI/status/review, canonical reconciliation, upstream and deployment remain blocked; resume task 5 and return task 4 at the acceptance tail.",
-    "current_candidate": "2053ffbf9c908ca958bd416f7e0e606081f84596",
+    "pending_reason": "Task 5 Microsoft readiness now requires an Entra app UUID and exact HTTPS callback origin. Code gates pass, but configured identity, authorized callback, PostgreSQL race, exact-head CI/review, canonical reconciliation, upstream and deployment remain blocked; resume task 6 and return task 5 at the acceptance tail.",
+    "current_candidate": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
     "displaced_rounds": [
       {
         "round": 4,
@@ -1094,12 +1103,6 @@
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
       {
-        "task": 5,
-        "status": "BLOCKED_AUTHORIZED_MICROSOFT_CALLBACK_POSTGRESQL_CONCURRENCY_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
-        "reason": "Malformed Entra object ids, Graph/token mismatches, malformed email and #EXT# aliases now fail closed; 17/17 tests, 4/4 parser checks and 4/4 exact blobs pass. The exact head has only a startup-failure run, no statuses/reviews, the branch is 17 canonical commits behind, and no authorized callback or PostgreSQL race receipt exists.",
-        "resume_condition": "Reconcile canonical, run exact-head green CI and independent review, authorize a configured-tenant Microsoft first-link/returning-link callback plus disposable PostgreSQL double-callback race, recover the upstream, then pass task-24 controlled release."
-      },
-      {
         "task": 6,
         "status": "BLOCKED_POSTGRESQL_TENANT_AB_REVOKED_DUPLICATE_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Legacy tenant scope is stripped before lookup and every unresolved fallback is unscoped; 15/15 focused tests, parser/syntax checks and 4/4 exact bytes pass. PostgreSQL Tenant A/B, revoked/duplicate races, exact-head CI/review, canonical reconciliation, upstream and deployment remain absent.",
@@ -1218,6 +1221,12 @@
         "status": "BLOCKED_AUTHORIZED_HRB705_BOUNDED_CADENCE_RECEIPT_EXACT_HEAD_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
         "reason": "A receipt could certify an enabled persistent timer scheduled one year late. The verifier now bounds last/next activation to six minutes; pre-fix bypass reproduced, first repair run 22/23, corrected run 23/23, isolated drift 2/2, syntax 2/2 and exact blobs 2/2 pass. No live HRB705 receipt, CI/status/review or recovered upstream exists.",
         "resume_condition": "Restore authorized HRB705 execution (connector action: https://mcp.desktopcommander.app/), capture a fresh restart/catch-up receipt with bounded activation cadence, reconcile 17 canonical commits, run exact-head Canonical CI, obtain independent review, recover upstream and pass task-24 controlled release."
+      },
+      {
+        "task": 5,
+        "status": "BLOCKED_ENTRA_REGISTRATION_AUTHORIZED_CALLBACK_POSTGRESQL_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "Microsoft readiness accepted arbitrary client ids and ignored callback-origin readiness. The adapter now requires a canonical Entra app UUID and root HTTPS callback; pre-fix reproduced, initial 18/20 source contract corrected, final 20/20 tests, isolated 2/2, parsers 4/4 and exact blobs 4/4 pass. No authorized callback, PostgreSQL race, CI/status/review or recovered upstream exists.",
+        "resume_condition": "In Entra app registrations confirm the HRB application UUID and https://hrb.it.com/api/auth/callback/microsoft, reconcile 17 canonical commits, run exact-head CI/review, then execute authorized synthetic first/returning-link and PostgreSQL concurrency receipts before task-24 release."
       }
     ],
     "counts": {
@@ -1233,7 +1242,7 @@
       "in_progress": 0,
       "blocked_acceptance": 21,
       "blocked": 21,
-      "evidence": "completed_tasks length=1; pending_tasks length=21; task 4 moved to queue tail; lock release follows state update"
+      "evidence": "completed_tasks length=1; pending_tasks length=21; task 5 moved to queue tail; lock release follows state update"
     }
   },
   "schedule": [
@@ -1275,10 +1284,10 @@
       "task_number": 5,
       "local_hour": 12,
       "title": "Microsoft والهوية",
-      "state": "PASS_CODE_MICROSOFT_OBJECT_ID_AND_GUEST_ALIAS_HARDENING_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "b10c38d823be79b9edff37070389ca1265a3e439",
-      "evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_OBJECT_ID_EMAIL_LINK_HARDENING_20261027.json",
-      "finding": "Malformed Entra object ids, Graph/token mismatches, malformed email and #EXT# aliases now fail closed; callback/PostgreSQL/green CI/review/canonical reconciliation/upstream/deployment acceptance remain open."
+      "state": "PASS_CODE_MICROSOFT_APP_AND_REDIRECT_READINESS_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
+      "evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_APP_REDIRECT_READINESS_20261029.json",
+      "finding": "Microsoft previously reported configured with an arbitrary client id and without callback-origin readiness. Entra app id and root HTTPS callback are now canonical and audience-bound; 20/20 tests, isolated 2/2, parsers 4/4 and exact blobs 4/4 pass. Authorized callback/PostgreSQL/CI/review/release remain blocked."
     },
     {
       "task_number": 6,
@@ -1705,6 +1714,14 @@
       "candidate": "2053ffbf9c908ca958bd416f7e0e606081f84596",
       "evidence": "docs/operations/evidence/HRB_TASK04_TIMER_SCHEDULE_DRIFT_BOUNDS_20261029.json",
       "recorded_at": "2026-10-29T03:07:00+03:00"
+    },
+    {
+      "task": 5,
+      "action": "microsoft_app_id_and_redirect_readiness",
+      "result": "PASS_CODE_HOLD_FOR_ENTRA_REGISTRATION_CALLBACK_POSTGRESQL_CI_AND_REVIEW",
+      "candidate": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
+      "evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_APP_REDIRECT_READINESS_20261029.json",
+      "recorded_at": "2026-10-29T04:07:00+03:00"
     }
   ],
   "test_results": {
@@ -2313,11 +2330,27 @@
         "statuses": 0,
         "reviews": 0
       }
+    },
+    "task_5_microsoft_app_redirect_readiness": {
+      "pre_fix_false_readiness": "1/1 REPRODUCED",
+      "first_post_fix": "18/20 PASS; stale source-contract regexes",
+      "corrected_behavior": "20/20 PASS",
+      "isolated_app_redirect_audience": "2/2 PASS",
+      "typescript_check": "node --check unsupported; parser fallback used",
+      "parser_checks": "4/4 PASS",
+      "exact_blobs": "4/4 MATCH",
+      "authorized_callback": "NOT_RUN",
+      "postgresql_race": "NOT_RUN",
+      "exact_candidate_gates": {
+        "workflow_runs": 0,
+        "statuses": 0,
+        "reviews": 0
+      }
     }
   },
-  "status": "PASS_CODE_TIMER_SCHEDULE_DRIFT_BOUNDS_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 5; return task 4 at the acceptance tail.",
-  "current_head": "7f5d423f38ac38b512f3c839888f3901a04a36b9",
+  "status": "PASS_CODE_MICROSOFT_APP_AND_REDIRECT_READINESS_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 6; return task 5 at the acceptance tail.",
+  "current_head": "7616372e07748ea25db53666814c4210d5d2855d",
   "round_history": [
     {
       "round": 2,
@@ -4251,6 +4284,22 @@
         "Restart validation order corrected; 23/23 tests, 2/2 isolated drift, 2/2 syntax and 2/2 exact blobs pass; live HRB705/CI/release remain blocked."
       ],
       "production_deployed": false
+    },
+    {
+      "round": 137,
+      "task": 5,
+      "scheduled_task": 5,
+      "started_from": "7426a76822b6655eb7af5103fd0c466ddc910101",
+      "code_candidate": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
+      "evidence_commit": "d121609bb709521904e78f0e17c497b32b6ce310",
+      "status": "PASS_CODE_MICROSOFT_APP_AND_REDIRECT_READINESS_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_APP_REDIRECT_READINESS_20261029.json",
+      "attempts": [
+        "False readiness with arbitrary client id reproduced.",
+        "Application/callback validation added; initial source contract 18/20 exposed stale regexes.",
+        "Microsoft-scoped contracts and TypeScript parser fallback yielded 20/20 tests, 2/2 isolated, 4/4 parsers and 4/4 exact blobs; live callback/CI/release remain blocked."
+      ],
+      "production_deployed": false
     }
   ],
   "content_workstream": {
@@ -4531,6 +4580,13 @@
       "ledger_commit": "7f5d423f38ac38b512f3c839888f3901a04a36b9",
       "evidence_file": "docs/operations/evidence/HRB_TASK04_TIMER_SCHEDULE_DRIFT_BOUNDS_20261029.json",
       "exact_blobs": 2
+    },
+    "task_5_microsoft_app_redirect_readiness": {
+      "candidate_sha": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
+      "evidence_commit": "d121609bb709521904e78f0e17c497b32b6ce310",
+      "ledger_commit": "7616372e07748ea25db53666814c4210d5d2855d",
+      "evidence_file": "docs/operations/evidence/HRB_TASK05_MICROSOFT_APP_REDIRECT_READINESS_20261029.json",
+      "exact_blobs": 4
     }
   },
   "executionRounds": [
@@ -9400,6 +9456,66 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-29T03:07:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T05-R8",
+      "round": 137,
+      "scheduled_task": 5,
+      "reason": "Microsoft readiness accepted arbitrary application ids and did not require a usable HTTPS callback origin.",
+      "hypothesis": "Canonical app-id and redirect validation prevent false readiness and bind token audience to the Entra registration.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix model",
+          "action": "Evaluate exact readiness predicate with non-Entra client id and no redirect condition.",
+          "result": "isConfigured=true."
+        },
+        {
+          "layer": "fail-closed identity/adapter repair",
+          "action": "Normalize app id and callback origin; require redirect readiness and audience UUID.",
+          "result": "Behavior closed; initial source contract 18/20 due two stale regexes."
+        },
+        {
+          "layer": "contract/parser/live gates",
+          "action": "Scope contracts to MicrosoftOAuth, run 20 tests, isolated cases, parser/blob checks and provider discovery.",
+          "result": "All code gates pass; no Azure identity/callback/PostgreSQL/CI/review and public endpoints 503."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/auth/microsoftIdentity.ts",
+          "server/auth/microsoftIdentity.test.ts",
+          "server/auth/oauth-adapters.ts",
+          "scripts/verify-microsoft-tenant-binding.test.mjs"
+        ],
+        "summary": "Require a canonical Entra application id and exact HTTPS callback origin for Microsoft readiness and audience validation."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix; first 18/20; corrected 20/20; isolated 2/2; parsers 4/4; blobs 4/4",
+        "evidence_file": "docs/operations/evidence/HRB_TASK05_MICROSOFT_APP_REDIRECT_READINESS_20261029.json",
+        "evidence_commit": "d121609bb709521904e78f0e17c497b32b6ce310",
+        "ledger_commit": "7616372e07748ea25db53666814c4210d5d2855d",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1159 ahead and 17 behind canonical at candidate",
+        "managed_environment": "NOT_ESTABLISHED",
+        "microsoft_callback": "NOT_RUN",
+        "postgresql_race": "NOT_RUN",
+        "deployment": "NOT_ATTEMPTED",
+        "production": "provider discovery, home, ready, robots and sitemap returned 503; not deployed",
+        "human_action": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade — confirm app UUID and exact callback",
+        "risk_recommendation": "hold_for_entra_registration_authorized_callback_postgresql_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_MICROSOFT_APP_AND_REDIRECT_READINESS_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Confirmed Entra registration, authorized synthetic callback, disposable PostgreSQL race, exact-head Canonical CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 6; return task 5 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-29T04:07:00+03:00"
     }
   ],
   "task_runs": [
@@ -15312,6 +15428,66 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-29T03:07:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T05-R8",
+      "round": 137,
+      "scheduled_task": 5,
+      "reason": "Microsoft readiness accepted arbitrary application ids and did not require a usable HTTPS callback origin.",
+      "hypothesis": "Canonical app-id and redirect validation prevent false readiness and bind token audience to the Entra registration.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix model",
+          "action": "Evaluate exact readiness predicate with non-Entra client id and no redirect condition.",
+          "result": "isConfigured=true."
+        },
+        {
+          "layer": "fail-closed identity/adapter repair",
+          "action": "Normalize app id and callback origin; require redirect readiness and audience UUID.",
+          "result": "Behavior closed; initial source contract 18/20 due two stale regexes."
+        },
+        {
+          "layer": "contract/parser/live gates",
+          "action": "Scope contracts to MicrosoftOAuth, run 20 tests, isolated cases, parser/blob checks and provider discovery.",
+          "result": "All code gates pass; no Azure identity/callback/PostgreSQL/CI/review and public endpoints 503."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/auth/microsoftIdentity.ts",
+          "server/auth/microsoftIdentity.test.ts",
+          "server/auth/oauth-adapters.ts",
+          "scripts/verify-microsoft-tenant-binding.test.mjs"
+        ],
+        "summary": "Require a canonical Entra application id and exact HTTPS callback origin for Microsoft readiness and audience validation."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix; first 18/20; corrected 20/20; isolated 2/2; parsers 4/4; blobs 4/4",
+        "evidence_file": "docs/operations/evidence/HRB_TASK05_MICROSOFT_APP_REDIRECT_READINESS_20261029.json",
+        "evidence_commit": "d121609bb709521904e78f0e17c497b32b6ce310",
+        "ledger_commit": "7616372e07748ea25db53666814c4210d5d2855d",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1159 ahead and 17 behind canonical at candidate",
+        "managed_environment": "NOT_ESTABLISHED",
+        "microsoft_callback": "NOT_RUN",
+        "postgresql_race": "NOT_RUN",
+        "deployment": "NOT_ATTEMPTED",
+        "production": "provider discovery, home, ready, robots and sitemap returned 503; not deployed",
+        "human_action": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade — confirm app UUID and exact callback",
+        "risk_recommendation": "hold_for_entra_registration_authorized_callback_postgresql_ci_review_and_canonical_reconciliation"
+      },
+      "status": "PASS_CODE_MICROSOFT_APP_AND_REDIRECT_READINESS_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Confirmed Entra registration, authorized synthetic callback, disposable PostgreSQL race, exact-head Canonical CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 6; return task 5 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-29T04:07:00+03:00"
     }
   ],
   "workspace_lease_state": {

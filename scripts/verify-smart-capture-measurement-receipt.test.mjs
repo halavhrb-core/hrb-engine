@@ -22,6 +22,7 @@ const base = {
     calibratedArSave: "PASS",
     persistedReference: "PASS",
     persistedError: "PASS",
+    dimensionReceiptBound: "PASS",
     reopenExact: "PASS",
     highErrorRejected: "PASS",
     missingSensorReferenceRejected: "PASS",
@@ -88,3 +89,4 @@ test("fails closed when the checked-out suite digest is unavailable", () => {
     /expected test suite SHA-256 digest is required/,
   );
 });
+

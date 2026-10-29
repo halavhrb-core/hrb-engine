@@ -45,6 +45,9 @@ test("does not claim an AR or LiDAR measurement without a scope-bound calibratio
   const data = fixture();
   const zone = data.zones.find(candidate => candidate.zoneId === "z1")!;
   zone.measurementSource = "AR";
+  zone.lengthM = 4;
+  zone.widthM = 3;
+  zone.heightM = 2.5;
   assert.equal(
     buildLocalSiteMaps(data)[0].floors[0].zones[0].measurementState,
     "NOT_MEASURED",
@@ -56,6 +59,12 @@ test("does not claim an AR or LiDAR measurement without a scope-bound calibratio
       unit: "m",
       sessionId: zone.sessionId,
       zoneId: zone.zoneId,
+      dimensions: {
+        lengthM: zone.lengthM,
+        widthM: zone.widthM,
+        heightM: zone.heightM,
+        areaM2: zone.areaM2,
+      },
       ...calculateMeasurementAccuracy(2, 2.04),
     },
   };
@@ -63,6 +72,13 @@ test("does not claim an AR or LiDAR measurement without a scope-bound calibratio
     buildLocalSiteMaps(data)[0].floors[0].zones[0].measurementState,
     "MEASURED",
   );
+
+  zone.areaM2 = 15;
+  assert.equal(
+    buildLocalSiteMaps(data)[0].floors[0].zones[0].measurementState,
+    "NOT_MEASURED",
+  );
+  zone.areaM2 = 12;
 
   zone.auditReport = {
     ...zone.auditReport,
@@ -107,4 +123,5 @@ test("does not invent a map when a site has no capture session", () => {
   assert.deepEqual(empty.floors, []);
   assert.equal(empty.summary.zoneCount, 0);
 });
+
 

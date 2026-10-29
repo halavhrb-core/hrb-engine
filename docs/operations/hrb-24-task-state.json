@@ -1,23 +1,23 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261029-T11-R10",
-  "idempotency_key": "hrb-24-task11-dimension-bound-calibration-20261029-r141",
-  "generated_at": "2026-10-29T13:09:00+03:00",
+  "task_id": "HRB-24-TASK-20261029-T12-R10",
+  "idempotency_key": "hrb-24-task12-persisted-dimension-consistency-20261029-r142",
+  "generated_at": "2026-10-29T14:05:28+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 141,
-  "selected_task": 11,
-  "selected_local_hour": 13,
-  "objective": "Bind sensor calibration acceptance to the exact persisted dimensions used by readiness and site maps.",
-  "start_head": "4e64b078468b50a6749efba3b60ae578a4a3b22b",
+  "round": 142,
+  "selected_task": 12,
+  "selected_local_hour": 19,
+  "objective": "Close task 12 persisted site-map dimension-consistency truth gap without production or customer writes.",
+  "start_head": "dee09253d6e2a0c57805dc21d939349732da5162",
   "live_observation": {
-    "observed_at": "2026-10-29T13:08:00+03:00",
-    "method": "web lookup + direct cloud-browser inspection",
+    "observed_at": "2026-10-29T14:05:28+03:00",
+    "method": "direct cloud-browser inspection",
     "endpoints": {
       "https://hrb.it.com/": "upstream remote connection failure before headers",
       "https://hrb.it.com/ready": "upstream remote connection failure before headers",
-      "https://hrb.it.com/robots.txt": "upstream remote connection failure before headers",
-      "https://hrb.it.com/sitemap.xml": "upstream remote connection failure before headers"
+      "https://hrb.it.com/robots.txt": "upstream remote connection failure before headers; public asset content not authenticated",
+      "https://hrb.it.com/sitemap.xml": "upstream remote connection failure before headers; public asset content not authenticated"
     },
     "release_identity": "NOT_OBSERVABLE_UPSTREAM_UNAVAILABLE",
     "physical_mobile_acceptance": "NOT_RUN_NO_AUTHORIZED_DEVICE_OR_HRB705",
@@ -327,7 +327,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "c6591ff4af8ec2d3588bdc04ea0e3705a896ebf3",
+    "pr_head": "7ae3606422510317dfa730422e581543e26647f8",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -838,15 +838,23 @@
     },
     "comparison": {
       "status": "diverged",
-      "ahead_by": 1203,
+      "ahead_by": 1214,
       "behind_by": 17
+    },
+    "task_12_dimension_consistency_exact_head_ci": {
+      "head": "7ae3606422510317dfa730422e581543e26647f8",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK12_PERSISTED_DIMENSION_CONSISTENCY_20261029.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261029T0857+03",
-    "acquired_commit": "c18805af49b1ae2018c7d1eae447864943d1caa8",
-    "expected_head": "3fd7fe2e8efaf05f51e60ed21006b4e3ff48e32c",
+    "owner": "codex-hourly-orchestrator-20261029T1358+03",
+    "acquired_commit": "dee09253d6e2a0c57805dc21d939349732da5162",
+    "expected_head": "ac4872ea4f62efa11a215f0bddbf0245fa147f90",
     "production_writes": 0,
     "account_writes": 0,
     "customer_data_writes": 0,
@@ -893,12 +901,11 @@
       23,
       24
     ],
-    "next_task": 12,
-    "next_task_title": "خريطة الموقع",
+    "next_task": 13,
+    "next_task_title": "سجل وربط الأجهزة",
     "next_expected_local_hour": 19,
-    "oldest_pending_task": 12,
+    "oldest_pending_task": 13,
     "pending_tasks": [
-      12,
       13,
       14,
       15,
@@ -918,10 +925,11 @@
       6,
       9,
       10,
-      11
+      11,
+      12
     ],
-    "pending_reason": "Task 11 sensor receipts are now bound to exact persisted dimensions. Code gates pass; PostgreSQL, authorized physical AR/LiDAR, exact-head CI/review, canonical reconciliation, upstream recovery and deployment remain blocked. Resume task 12 and return task 11 at the acceptance tail.",
-    "current_candidate": "c6591ff4af8ec2d3588bdc04ea0e3705a896ebf3",
+    "pending_reason": "Task 12 now rejects absent, non-finite or internally inconsistent persisted dimensions before projecting MEASURED. Focused code/source/receipt gates pass; PostgreSQL, authorized physical site, exact-head CI/review, canonical reconciliation, upstream recovery and deployment remain blocked. Resume task 13 and return task 12 at the acceptance tail.",
+    "current_candidate": "7ae3606422510317dfa730422e581543e26647f8",
     "displaced_rounds": [
       {
         "round": 4,
@@ -1144,12 +1152,6 @@
         "resume_condition": "Run exact-head Canonical CI with disposable PostgreSQL and the dimensionReceiptBound gate, compare an authorized physical AR/LiDAR reference, obtain independent approval, reconcile canonical, restore upstream and pass task-24 controlled release."
       },
       {
-        "task": 12,
-        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_PHYSICAL_SITE_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
-        "reason": "The site-map receipt now requires the exact checked-out PostgreSQL suite digest. 7/7 tests, syntax, exact CLI verification and byte-drift rejection pass; runtime gates remain absent.",
-        "resume_condition": "Run exact-head Canonical CI with disposable PostgreSQL and the bound receipt, compare an authorized physical site/device map, obtain independent review, reconcile canonical, restore upstream and pass task-24 controlled release."
-      },
-      {
         "task": 13,
         "status": "BLOCKED_EXACT_HEAD_TYPECHECK_CI_REVIEW_POSTGRESQL_PHYSICAL_DEVICE_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "Invalid and materially future probe timestamps now fail closed in domain and mounted SQL/UI boundaries. 5/5 domain, 8/8 mounted source, 3/3 parse and 7/7 exact blobs pass; runtime gates remain absent.",
@@ -1256,6 +1258,12 @@
         "status": "BLOCKED_POSTGRESQL_DISABLED_ACCOUNT_PHYSICAL_QR_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
         "reason": "The invite store previously checked membership status but not the stored account status. The exact pre-fix contract failed 0/3; corrected account contract passes 3/3, combined QR regression 9/9, JavaScript 2/2, TypeScript parser 2/2 and exact blobs 3/3. PostgreSQL, physical QR and release evidence remain absent.",
         "resume_condition": "Run the exact candidate against disposable PostgreSQL for disabled issuer/redeemer accounts with active memberships, capture authorized physical QR redemption/replay/revocation, obtain exact-head green CI and independent approval, reconcile 17 canonical commits, restore upstream and pass task-24 guarded release."
+      },
+      {
+        "task": 12,
+        "status": "BLOCKED_POSTGRESQL_PHYSICAL_SITE_EXACT_HEAD_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "Confirmed site-map records now require finite normalized length/width/area and deterministic length×width=area before MEASURED projection. Pre-fix mismatch reproduced 1/1; post-fix focused/source/receipt gates pass 24/24 and 6/6 exact blobs match. PostgreSQL, physical and release evidence remain absent.",
+        "resume_condition": "Run exact candidate with disposable PostgreSQL including the post-reopen area_m2 tamper fixture, compare an authorized physical site/device map, obtain exact-head green CI and independent review, reconcile canonical, restore upstream and pass task-24 controlled release."
       }
     ],
     "counts": {
@@ -1271,7 +1279,7 @@
       "in_progress": 0,
       "blocked_acceptance": 21,
       "blocked": 21,
-      "evidence": "completed_tasks length=1; pending_tasks length=21; task 11 moved to queue tail; lock release follows state update"
+      "evidence": "completed_tasks length=1; pending_tasks length=21; task 12 moved to queue tail; lock release follows ledger update"
     }
   },
   "schedule": [
@@ -1374,10 +1382,10 @@
       "task_number": 12,
       "local_hour": 19,
       "title": "خريطة الموقع",
-      "state": "PASS_CODE_SITE_MAP_RECEIPT_SUITE_DIGEST_BOUND_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "58bcd46b5b0e6004a0ea42a57e1e9845e9e571eb",
-      "finding": "A stale or substituted suite digest can no longer certify current site-map projection gates.",
-      "evidence": "docs/operations/evidence/HRB_TASK12_ACCEPTANCE_SUITE_DIGEST_BINDING_20261027.json"
+      "state": "PASS_CODE_PERSISTED_DIMENSION_CONSISTENCY_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "7ae3606422510317dfa730422e581543e26647f8",
+      "finding": "A confirmed LASER/TAPE/PLAN zone can no longer remain MEASURED when persisted length, width and area are absent, non-finite or inconsistent.",
+      "evidence": "docs/operations/evidence/HRB_TASK12_PERSISTED_DIMENSION_CONSISTENCY_20261029.json"
     },
     {
       "task_number": 13,
@@ -1767,25 +1775,42 @@
       "candidate": "62b87805457d8f454b59b0b0b36a46e8beedd537",
       "evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_PART_URL_TTL_BOUND_20261029.json",
       "recorded_at": "2026-10-29T09:06:00+03:00"
+    },
+    {
+      "task": 12,
+      "action": "persisted_dimension_consistency_gate",
+      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_PHYSICAL_CI_REVIEW_AND_RELEASE",
+      "candidate": "7ae3606422510317dfa730422e581543e26647f8",
+      "evidence": "docs/operations/evidence/HRB_TASK12_PERSISTED_DIMENSION_CONSISTENCY_20261029.json",
+      "recorded_at": "2026-10-29T14:05:28+03:00"
     }
   ],
   "test_results": {
     "pre_fix": {
-      "command": "node --test pre-fix-dimension-bypass.test.mjs",
+      "command": "node --test pre-fix-area-mismatch.test.mjs",
       "passed": 1,
       "failed": 0,
-      "result": "reproduced acceptance after dimension mutation"
+      "result": "reproduced MEASURED projection for length=4,width=3,area=999"
+    },
+    "intermediate": {
+      "passed": 14,
+      "failed": 1,
+      "result": "isolated source fixture lacked LocationsDashboard.tsx; exact UI blob was then fetched"
     },
     "post_fix": {
-      "command": "node --test post-fix-dimension-binding.test.mjs node-tests/siteMapModel.test.ts scripts/verify-smart-capture-measurement-race.test.mjs scripts/verify-smart-capture-measurement-receipt.test.mjs",
-      "passed": 25,
+      "command": "node --test node-tests/siteMapModel.post2.test.ts scripts/verify-site-map-device-placement.test.mjs scripts/verify-site-map-receipt.test.mjs",
+      "passed": 24,
+      "failed": 0
+    },
+    "exact_remote_blobs": {
+      "passed": 6,
       "failed": 0
     },
     "postgresql_runtime": "NOT_RUN_NO_DISPOSABLE_POSTGRESQL_OR_CONTAINER_TOOLING"
   },
-  "status": "PASS_CODE_DIMENSION_BOUND_CALIBRATION_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 12; return task 11 at the acceptance tail.",
-  "current_head": "3e0139e9820e41da0993d6e962629baac5133873",
+  "status": "PASS_CODE_PERSISTED_DIMENSION_CONSISTENCY_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 13; return task 12 at the acceptance tail after PostgreSQL, physical-site, CI, review, canonical, upstream and deployment gates.",
+  "current_head": "5c2c2b74d41123ea70a8de96501ce69171422b2b",
   "round_history": [
     {
       "round": 2,
@@ -3881,6 +3906,24 @@
       "customer_data_writes": 0,
       "financial_operations": 0,
       "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T12-R10",
+      "idempotency_key": "hrb-24-task12-persisted-dimension-consistency-20261029-r142",
+      "round": 142,
+      "scheduled_task": 12,
+      "base_sha": "dee09253d6e2a0c57805dc21d939349732da5162",
+      "candidate_sha": "7ae3606422510317dfa730422e581543e26647f8",
+      "evidence_commit": "5c2c2b74d41123ea70a8de96501ce69171422b2b",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "status": "PASS_CODE_PERSISTED_DIMENSION_CONSISTENCY_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "updated_at": "2026-10-29T14:05:28+03:00",
+      "next_action": "Proceed to task 13; return task 12 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
     }
   ],
   "content_workstream": {
@@ -3992,7 +4035,7 @@
     }
   },
   "evidence": [
-    "docs/operations/evidence/HRB_TASK11_DIMENSION_BOUND_CALIBRATION_20261029.json"
+    "docs/operations/evidence/HRB_TASK12_PERSISTED_DIMENSION_CONSISTENCY_20261029.json"
   ],
   "executionRounds": [
     {
@@ -9103,6 +9146,24 @@
       "status": "PASS_CODE_DIMENSION_BOUND_CALIBRATION_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
       "updated_at": "2026-10-29T13:09:00+03:00",
       "next_action": "Proceed to task 12; return task 11 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T12-R10",
+      "idempotency_key": "hrb-24-task12-persisted-dimension-consistency-20261029-r142",
+      "round": 142,
+      "scheduled_task": 12,
+      "base_sha": "dee09253d6e2a0c57805dc21d939349732da5162",
+      "candidate_sha": "7ae3606422510317dfa730422e581543e26647f8",
+      "evidence_commit": "5c2c2b74d41123ea70a8de96501ce69171422b2b",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "status": "PASS_CODE_PERSISTED_DIMENSION_CONSISTENCY_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "updated_at": "2026-10-29T14:05:28+03:00",
+      "next_action": "Proceed to task 13; return task 12 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,
@@ -15250,6 +15311,24 @@
       "status": "PASS_CODE_DIMENSION_BOUND_CALIBRATION_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
       "updated_at": "2026-10-29T13:09:00+03:00",
       "next_action": "Proceed to task 12; return task 11 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T12-R10",
+      "idempotency_key": "hrb-24-task12-persisted-dimension-consistency-20261029-r142",
+      "round": 142,
+      "scheduled_task": 12,
+      "base_sha": "dee09253d6e2a0c57805dc21d939349732da5162",
+      "candidate_sha": "7ae3606422510317dfa730422e581543e26647f8",
+      "evidence_commit": "5c2c2b74d41123ea70a8de96501ce69171422b2b",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "status": "PASS_CODE_PERSISTED_DIMENSION_CONSISTENCY_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "updated_at": "2026-10-29T14:05:28+03:00",
+      "next_action": "Proceed to task 13; return task 12 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

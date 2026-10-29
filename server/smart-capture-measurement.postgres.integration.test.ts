@@ -200,6 +200,12 @@ describeDb("SMART_CAPTURE_MEASUREMENT — live PostgreSQL", () => {
         relativeErrorPercent: 2,
         tolerancePercent: 5,
         withinTolerance: true,
+          dimensions: {
+            lengthM: 10,
+            widthM: 5,
+            heightM: 3,
+            areaM2: 50,
+          },
       },
     });
   });
@@ -301,4 +307,5 @@ describeDb("SMART_CAPTURE_MEASUREMENT — live PostgreSQL", () => {
     await assertRejectedWithoutOverwrite();
   });
 });
+
 

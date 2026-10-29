@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-29T02:13:00+03:00",
+  "updated_at": "2026-10-29T03:06:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -6554,6 +6554,57 @@
       "risk_recommendation": "hold_for_authorized_hrb705_challenge_receipt_exact_head_ci_review_and_canonical_reconciliation",
       "dependency": "Authorized HRB705 challenge-bound collection, exact-head Canonical CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 4; return task 3 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T04-R7",
+      "idempotency_key": "hrb-24-task04-timer-schedule-drift-bounds-20261029-r136",
+      "objective": "Reject scheduler receipts with stale last activations or next activations beyond the reviewed five-minute cadence.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node verifier tests; managed-environment/local systemd inspection; Triggercmd; public HRB HTTPS",
+      "status": "PASS_CODE_TIMER_SCHEDULE_DRIFT_BOUNDS_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 136,
+      "scheduled_task": 4,
+      "base_sha": "54aa8de9e8338c7d09914b9c15d4689194cdeb34",
+      "lock_sha": "57ddc0f59dba5745fd13f9e086558221dd9b360e",
+      "candidate_sha": "2053ffbf9c908ca958bd416f7e0e606081f84596",
+      "evidence_commit": "16b3367b68c755c6f48f647df97fb2896a5706d8",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-29T03:06:00+03:00",
+      "hypothesis": "Bounding last and next activation timestamps prevents a stalled systemd timer from receiving scheduler continuity acceptance.",
+      "attempts": [
+        "Reproduced PASS with nextTriggerAt delayed by one year and a correctly recomputed independent evidence digest.",
+        "Added six-minute last/next activation bounds; the first full run exposed changed validation ordering at 22/23.",
+        "Moved restart freshness ahead of timer cadence validation; 23/23 tests, 2/2 isolated drift cases, 2/2 syntax and 2/2 exact blobs pass."
+      ],
+      "completed_steps": [
+        "Bound last trigger freshness to schedule interval plus tolerance.",
+        "Bound next trigger proximity to schedule interval plus tolerance.",
+        "Preserved restart-event freshness diagnostic ordering.",
+        "Verified exact GitHub bytes.",
+        "Confirmed no timer restart, deployment or production write occurred."
+      ],
+      "blockers": [
+        "No authorized HRB705 restart/catch-up receipt.",
+        "Managed readiness unavailable; local systemd absent and Triggercmd has no computers.",
+        "Desktop Commander usage remains paused; action at https://mcp.desktopcommander.app/.",
+        "Zero exact-head Actions, statuses and independent reviews.",
+        "PR #76 is draft/non-mergeable and 17 canonical commits behind.",
+        "Public home/readiness/crawl paths return 503."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK04_TIMER_SCHEDULE_DRIFT_BOUNDS_20261029.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/2053ffbf9c908ca958bd416f7e0e606081f84596",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "A timer with stale or arbitrarily distant activation evidence can no longer certify five-minute scheduler continuity.",
+      "risk_recommendation": "hold_for_authorized_hrb705_bounded_cadence_receipt_exact_head_ci_review_and_canonical_reconciliation",
+      "dependency": "Authorized HRB705 restart/catch-up receipt, exact-head Canonical CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 5; return task 4 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

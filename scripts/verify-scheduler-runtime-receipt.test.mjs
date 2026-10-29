@@ -260,5 +260,17 @@ test("CLI accepts only the exact candidate, host and reviewed unit digests", () 
   assert.equal(result.status, 0); assert.match(result.stdout, /\"status\":\"PASS\"/);
 });
 
+test("rejects stale last-trigger evidence and a timer whose next activation is too far away", () => {
+  const receipt = fixture();
+  receipt.timers[1].nextTriggerAt = "2027-10-17T21:05:00.000Z";
+  receipt.catchUp.evidenceDigestSha256 = schedulerEvidenceSha256(receipt);
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options(receipt)), /NEXT_TRIGGER_TOO_FAR/);
+  const stale = fixture();
+  stale.timers[1].lastTriggerAt = "2025-10-17T21:00:00.000Z";
+  stale.catchUp.evidenceDigestSha256 = schedulerEvidenceSha256(stale);
+  assert.throws(() => validateSchedulerRuntimeReceipt(stale, options(stale)), /LAST_TRIGGER_STALE/);
+});
+
+
 
 

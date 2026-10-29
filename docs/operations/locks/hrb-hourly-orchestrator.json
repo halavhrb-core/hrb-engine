@@ -1,6 +1,6 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261029T0958+03",
   "task_id": "HRB-24-TASK-20261029-T11-R10",
   "purpose": "Resume task 11 measurement and area acceptance hardening",
@@ -9,5 +9,13 @@
   "heartbeat_at": "2026-10-29T12:59:00+03:00",
   "expires_at": "2026-10-29T13:59:00+03:00",
   "round": 141,
-  "recovered_after_expiry": true
+  "recovered_after_expiry": true,
+  "released_at": "2026-10-29T13:11:00+03:00",
+  "result_head": "6945bd6bcc08a54bc9ed6a16d7ed0fc47e8e4154",
+  "code_candidate": "c6591ff4af8ec2d3588bdc04ea0e3705a896ebf3",
+  "evidence_commit": "3e0139e9820e41da0993d6e962629baac5133873",
+  "state_commit": "5e286718af68185f860a1d03dabd664ded771f2c",
+  "ledger_commit": "6945bd6bcc08a54bc9ed6a16d7ed0fc47e8e4154",
+  "next_task": 12,
+  "result": "PASS_CODE_DIMENSION_BOUND_CALIBRATION_RUNTIME_ACCEPTANCE_BLOCKED"
 }

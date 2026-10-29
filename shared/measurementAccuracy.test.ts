@@ -10,6 +10,12 @@ import {
 const calibrationContext = {
   sessionId: "11111111-1111-4111-8111-111111111111",
   zoneId: "22222222-2222-4222-8222-222222222222",
+  dimensions: {
+    lengthM: 10,
+    widthM: 5,
+    heightM: 3,
+    areaM2: 50,
+  },
 };
 
 function calibration(source: "AR" | "LIDAR", reference = 2, observed = 2.04) {
@@ -17,7 +23,9 @@ function calibration(source: "AR" | "LIDAR", reference = 2, observed = 2.04) {
     measurementCalibration: {
       source,
       unit: "m",
-      ...calibrationContext,
+      sessionId: calibrationContext.sessionId,
+      zoneId: calibrationContext.zoneId,
+      dimensions: calibrationContext.dimensions,
       ...calculateMeasurementAccuracy(reference, observed),
     },
   };
@@ -84,7 +92,9 @@ describe("measurement accuracy", () => {
           measurementCalibration: {
             source: "AR",
             unit: "m",
-            ...calibrationContext,
+            sessionId: calibrationContext.sessionId,
+            zoneId: calibrationContext.zoneId,
+            dimensions: calibrationContext.dimensions,
             ...calculateMeasurementAccuracy(2, 2.12, 100),
           },
         },
@@ -101,7 +111,9 @@ describe("measurement accuracy", () => {
           measurementCalibration: {
             source: "AR",
             unit: "m",
-            ...calibrationContext,
+            sessionId: calibrationContext.sessionId,
+            zoneId: calibrationContext.zoneId,
+            dimensions: calibrationContext.dimensions,
             ...calculateMeasurementAccuracy(2, 2.04),
             relativeErrorPercent: 0,
           },
@@ -127,6 +139,22 @@ describe("measurement accuracy", () => {
     ).toBe(false);
   });
 
+  it("rejects a calibration after any persisted dimension changes", () => {
+    const receipt = calibration("AR");
+    expect(
+      isPersistedMeasurementCalibrationValid("AR", receipt, {
+        ...calibrationContext,
+        dimensions: { ...calibrationContext.dimensions, lengthM: 11, areaM2: 55 },
+      }),
+    ).toBe(false);
+    expect(
+      isPersistedMeasurementCalibrationValid("AR", receipt, {
+        ...calibrationContext,
+        dimensions: { ...calibrationContext.dimensions, heightM: 4 },
+      }),
+    ).toBe(false);
+  });
+
   it("accepts an allowlisted non-sensor source without calibration", () => {
     expect(isPersistedMeasurementCalibrationValid("TAPE", null)).toBe(true);
     expect(isPersistedMeasurementCalibrationValid("UNKNOWN", null)).toBe(false);
@@ -142,3 +170,4 @@ describe("measurement accuracy", () => {
     expect(() => calculateRectangularAreaM2(-1, 3)).toThrow(RangeError);
   });
 });
+

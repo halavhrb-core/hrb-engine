@@ -37,6 +37,7 @@ export async function lockActiveSmartCaptureInviteIssuer(
      )
     WHERE issuer.id = ${input.userId}
       AND issuer.role = 'admin'
+      AND issuer.status = 'active'
     FOR SHARE OF issuer, membership
   `);
   return Boolean(result.rows[0]);
@@ -64,6 +65,7 @@ export async function consumeSmartCaptureInvite(
          AND membership.tenant_id = invite.tenant_id
          AND membership.status = 'active'
         WHERE redeemer.id = ${input.userId}
+          AND redeemer.status = 'active'
       )
       AND EXISTS (
         SELECT 1
@@ -85,3 +87,4 @@ export async function consumeSmartCaptureInvite(
     redeemedAt: row.redeemed_at,
   };
 }
+

@@ -1,15 +1,11 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261029T0056+03",
-  "task_id": "HRB-24-TASK-20261029-T03-R6",
-  "purpose": "Resume task 3 server asset inventory acceptance hardening",
-  "expected_head": "d95e542aa38bbf3cc6e6d8f5612cbe44665e6645",
-  "acquired_at": "2026-10-29T00:56:00+03:00",
-  "heartbeat_at": "2026-10-29T01:57:00+03:00",
-  "released_at": "2026-10-29T02:16:00+03:00",
-  "round": 135,
-  "candidate_sha": "db06976fdcbb2795a5109d2674a25db8339c6a59",
-  "state_commit": "9304d69bb6710a8b9d4a7554a4d7a385184b0d79",
-  "next_task": 4
+  "status": "ACQUIRED",
+  "owner": "codex-hourly-orchestrator-20261029T0300+03",
+  "task_id": "HRB-24-TASK-20261029-T04-R7",
+  "purpose": "Resume task 4 independent scheduler acceptance hardening",
+  "expected_head": "54aa8de9e8338c7d09914b9c15d4689194cdeb34",
+  "acquired_at": "2026-10-29T03:01:00+03:00",
+  "heartbeat_at": "2026-10-29T03:01:00+03:00",
+  "expires_at": "2026-10-29T04:01:00+03:00"
 }

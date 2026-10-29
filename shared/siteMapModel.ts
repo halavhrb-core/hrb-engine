@@ -26,6 +26,9 @@ export type SiteMapInput = {
     nameAr: string;
     zoneType: string;
     areaM2: number | null;
+    lengthM?: number | null;
+    widthM?: number | null;
+    heightM?: number | null;
     estimatedAreaM2?: number | null;
     measurementSource: string | null;
     measurementConfirmed: boolean;
@@ -68,7 +71,16 @@ function measurementState(zone: SiteMapInput["zones"][number]): MeasurementState
     isPersistedMeasurementCalibrationValid(
       zone.measurementSource,
       zone.auditReport,
-      { sessionId: zone.sessionId, zoneId: zone.zoneId },
+      {
+        sessionId: zone.sessionId,
+        zoneId: zone.zoneId,
+        dimensions: {
+          lengthM: Number(zone.lengthM),
+          widthM: Number(zone.widthM),
+          heightM: zone.heightM == null ? null : Number(zone.heightM),
+          areaM2: Number(zone.areaM2),
+        },
+      },
     )
   ) {
     return "MEASURED";
@@ -158,4 +170,5 @@ export function buildLocalSiteMaps(input: SiteMapInput) {
     };
   });
 }
+
 

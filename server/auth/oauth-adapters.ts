@@ -8,7 +8,9 @@ import crypto from "crypto";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import {
   normalizeMicrosoftAccountEmail,
+  normalizeMicrosoftClientId,
   normalizeMicrosoftObjectId,
+  normalizeMicrosoftRedirectUri,
   normalizeMicrosoftTenantId,
   validateMicrosoftIdentityClaims,
 } from "./microsoftIdentity";
@@ -135,15 +137,22 @@ export class MicrosoftOAuth {
 
   constructor() {
     this.tenantId = normalizeMicrosoftTenantId(process.env.MICROSOFT_TENANT_ID) || "";
+    const clientId = normalizeMicrosoftClientId(process.env.MICROSOFT_CLIENT_ID);
+    const redirectUri = normalizeMicrosoftRedirectUri(process.env.APP_URL);
     this.config = {
-      clientId: process.env.MICROSOFT_CLIENT_ID || "",
+      clientId: clientId || "",
       clientSecret: process.env.MICROSOFT_CLIENT_SECRET || "",
-      redirectUri: `${process.env.APP_URL || ""}/api/auth/callback/microsoft`,
+      redirectUri: redirectUri || "",
     };
   }
 
   isConfigured(): boolean {
-    return !!(this.config.clientId && this.config.clientSecret && this.tenantId);
+    return !!(
+      this.config.clientId
+      && this.config.clientSecret
+      && this.config.redirectUri
+      && this.tenantId
+    );
   }
 
   getAuthUrl(state: string, codeVerifier: string, nonce: string): string {
@@ -338,5 +347,6 @@ export class AppleOAuth {
 export const googleOAuth = new GoogleOAuth();
 export const microsoftOAuth = new MicrosoftOAuth();
 export const appleOAuth = new AppleOAuth();
+
 
 

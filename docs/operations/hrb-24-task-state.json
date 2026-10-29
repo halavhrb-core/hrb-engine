@@ -1,27 +1,25 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261029-T09-R10",
-  "idempotency_key": "hrb-24-task09-invite-account-status-20261029-r139",
-  "generated_at": "2026-10-29T08:07:00+03:00",
+  "task_id": "HRB-24-TASK-20261029-T10-R10",
+  "idempotency_key": "hrb-24-task10-multipart-part-url-ttl-20261029-r140",
+  "generated_at": "2026-10-29T09:06:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 139,
-  "selected_task": 9,
-  "selected_local_hour": 7,
-  "objective": "Require explicitly active stored accounts for Smart Capture invite issuance, revocation and redemption even when tenant membership remains active.",
-  "start_head": "5a333a14015249ece8e96f25ed35d165213abade",
+  "round": 140,
+  "selected_task": 10,
+  "selected_local_hour": 9,
+  "objective": "Prevent provider multipart part write URLs from outliving the durable HRB upload session.",
+  "start_head": "3fd7fe2e8efaf05f51e60ed21006b4e3ff48e32c",
   "live_observation": {
-    "observed_at": "2026-10-29T07:59:54+03:00",
-    "method": "managed policy/OIC/tool inspection + bounded HTTPS GET/HEAD",
+    "observed_at": "2026-10-29T09:05:00+03:00",
+    "method": "web lookup + managed proxy HTTPS + cloud browser",
     "endpoints": {
-      "https://hrb.it.com/": "503 text/plain 98 bytes",
-      "https://hrb.it.com/ready": "503 text/plain 98 bytes",
-      "https://hrb.it.com/api/auth/providers": "503 text/plain 98 bytes",
-      "https://hrb.it.com/robots.txt": "503 text/plain 98 bytes",
-      "https://hrb.it.com/sitemap.xml": "503 text/plain 98 bytes"
+      "https://hrb.it.com/ready": "upstream remote connection failure before headers",
+      "https://hrb.it.com/robots.txt": "upstream remote connection failure before headers",
+      "https://hrb.it.com/sitemap.xml": "upstream remote connection failure before headers"
     },
     "release_identity": "NOT_OBSERVABLE_UPSTREAM_UNAVAILABLE",
-    "physical_qr_acceptance": "NOT_RUN_NO_AUTHORIZED_DEVICE_OR_HRB705",
+    "physical_mobile_acceptance": "NOT_RUN_NO_AUTHORIZED_DEVICE_OR_HRB705",
     "production_deployed": false
   },
   "github_inventory": {
@@ -119,7 +117,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "d32f85af8f0282f3f4181c51b215cf7ead035f51",
+    "pr_76_head_at_gate": "62b87805457d8f454b59b0b0b36a46e8beedd537",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -820,13 +818,21 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK06_CANONICAL_SESSION_ACCOUNT_STATUS_20261029.json"
+    },
+    "task_10_part_url_ttl_exact_head_ci": {
+      "head": "62b87805457d8f454b59b0b0b36a46e8beedd537",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_PART_URL_TTL_BOUND_20261029.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261029T0755+03",
-    "acquired_commit": "018d68c57bde6338824e81ef09fc35855078416d",
-    "expected_head": "5a333a14015249ece8e96f25ed35d165213abade",
+    "owner": "codex-hourly-orchestrator-20261029T0857+03",
+    "acquired_commit": "c18805af49b1ae2018c7d1eae447864943d1caa8",
+    "expected_head": "3fd7fe2e8efaf05f51e60ed21006b4e3ff48e32c",
     "production_writes": 0,
     "account_writes": 0,
     "customer_data_writes": 0,
@@ -873,12 +879,11 @@
       23,
       24
     ],
-    "next_task": 10,
-    "next_task_title": "رفع الوسائط",
-    "next_expected_local_hour": 9,
-    "oldest_pending_task": 10,
+    "next_task": 11,
+    "next_task_title": "المقاسات والمساحة",
+    "next_expected_local_hour": 10,
+    "oldest_pending_task": 11,
     "pending_tasks": [
-      10,
       11,
       12,
       13,
@@ -898,10 +903,11 @@
       4,
       5,
       6,
-      9
+      9,
+      10
     ],
-    "pending_reason": "Task 9 now rejects disabled stored issuers and redeemers even when tenant membership remains active. Code gates pass, but disposable PostgreSQL, authorized physical QR, exact-head CI/review, canonical reconciliation, upstream and deployment remain blocked; resume task 10 and return task 9 at the acceptance tail.",
-    "current_candidate": "d32f85af8f0282f3f4181c51b215cf7ead035f51",
+    "pending_reason": "Task 10 part URLs are now bounded to the floored remaining durable session lifetime. Code gates pass, but PostgreSQL, approved MinIO, physical mobile, exact-head CI/review, canonical reconciliation, upstream and deployment remain blocked; resume task 11 and return task 10 at the acceptance tail.",
+    "current_candidate": "62b87805457d8f454b59b0b0b36a46e8beedd537",
     "displaced_rounds": [
       {
         "round": 4,
@@ -1114,8 +1120,8 @@
       {
         "task": 10,
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_MINIO_PHYSICAL_UPSTREAM_RECOVERY_CANONICAL_RECONCILIATION_AND_DEPLOYMENT",
-        "reason": "Different files with identical mutable metadata no longer share a checkpoint, and begin cannot attach to prior parts without the actor-bound opaque session id. Exact GitHub bytes pass 15/15 source, 3/3 digest behavior, 5/5 parse and 6/6 blob checks; PostgreSQL, MinIO, physical mobile, exact-head CI/review, upstream and deployment remain absent.",
-        "resume_condition": "Run exact-head Canonical CI including Vitest/build and disposable PostgreSQL, capture an approved MinIO interruption/resume/download and authorized physical mobile receipt, obtain independent review, reconcile 17 canonical commits, restore upstream and pass task-24 release gates."
+        "reason": "Multipart provider write URLs are now capped by the floored remaining durable session lifetime and provider TTL expansion is rejected. 19/19 focused tests and 6/6 exact blobs pass; PostgreSQL, MinIO, physical mobile, exact-head CI/review, upstream and deployment remain absent.",
+        "resume_condition": "Disposable PostgreSQL near-expiry acceptance, approved MinIO cleanup/interruption receipt, authorized physical mobile, exact-head CI/review, canonical reconciliation, upstream recovery and guarded release."
       },
       {
         "task": 11,
@@ -1251,7 +1257,7 @@
       "in_progress": 0,
       "blocked_acceptance": 21,
       "blocked": 21,
-      "evidence": "completed_tasks length=1; pending_tasks length=21; task 5 moved to queue tail; lock release follows state update"
+      "evidence": "completed_tasks length=1; pending_tasks length=21; task 10 moved to queue tail; lock release follows state update"
     }
   },
   "schedule": [
@@ -1336,10 +1342,10 @@
       "task_number": 10,
       "local_hour": 17,
       "title": "رفع الوسائط",
-      "state": "PASS_CODE_MULTIPART_CONTENT_BOUND_EXPLICIT_RESUME_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
-      "evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_CONTENT_BOUND_RESUME_20261027.json",
-      "finding": "Multipart checkpoints now include a full-file SHA-256 digest, legacy weak entries are invalidated, and begin cannot implicitly reuse prior parts without the opaque session id; runtime and release acceptance remain open."
+      "state": "PASS_CODE_MULTIPART_PART_URL_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "62b87805457d8f454b59b0b0b36a46e8beedd537",
+      "evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_PART_URL_TTL_BOUND_20261029.json",
+      "finding": "Multipart part write URLs now expire no later than the durable upload session; provider TTL expansion is rejected. PostgreSQL, MinIO, physical mobile, CI/review and deployment remain blocked."
     },
     {
       "task_number": 11,
@@ -1739,6 +1745,14 @@
       "candidate": "d32f85af8f0282f3f4181c51b215cf7ead035f51",
       "evidence": "docs/operations/evidence/HRB_TASK09_INVITE_ACCOUNT_STATUS_20261029.json",
       "recorded_at": "2026-10-29T08:07:00+03:00"
+    },
+    {
+      "task": 10,
+      "action": "multipart_part_url_ttl_bound",
+      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_MINIO_PHYSICAL_CI_AND_REVIEW",
+      "candidate": "62b87805457d8f454b59b0b0b36a46e8beedd537",
+      "evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_PART_URL_TTL_BOUND_20261029.json",
+      "recorded_at": "2026-10-29T09:06:00+03:00"
     }
   ],
   "test_results": {
@@ -2392,11 +2406,25 @@
         "statuses": 0,
         "reviews": 0
       }
+    },
+    "task_10_part_url_ttl_bound": {
+      "fixed_ttl_gap": "CONFIRMED: 900-second provider URL could outlive near-expiry durable session",
+      "focused_runtime_and_source": "19/19 PASS",
+      "exact_blobs": "6/6 MATCH",
+      "postgresql": "NOT_RUN",
+      "minio": "NOT_RUN",
+      "physical_mobile": "NOT_RUN",
+      "exact_candidate_gates": {
+        "workflow_runs": 0,
+        "statuses": 0,
+        "reviews": 0
+      },
+      "artifact": "docs/operations/evidence/HRB_TASK10_MULTIPART_PART_URL_TTL_BOUND_20261029.json"
     }
   },
-  "status": "PASS_CODE_QR_INVITE_ACTIVE_ACCOUNT_BOUNDARY_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 10; return task 9 at the acceptance tail.",
-  "current_head": "3a36c65c88ff687ea04190fedeb1bd1344c60cb5",
+  "status": "PASS_CODE_MULTIPART_PART_URL_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 11; return task 10 at the acceptance tail.",
+  "current_head": "c5d777e6c7636663f88f1aeca577514acf92fc3f",
   "round_history": [
     {
       "round": 2,
@@ -4417,6 +4445,63 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-29T08:07:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T10-R10",
+      "round": 140,
+      "scheduled_task": 10,
+      "reason": "Multipart part presigning used a fixed 900-second provider TTL even when the durable upload session was closer to expiry.",
+      "hypothesis": "Flooring the provider capability to the remaining server-side lifetime prevents orphan writes after session expiry.",
+      "attempts": [
+        {
+          "layer": "mounted boundary trace",
+          "action": "Trace page, admitted router, upload service and S3 signer.",
+          "result": "Confirmed fixed 900-second TTL was forwarded unchanged."
+        },
+        {
+          "layer": "first isolated test pass",
+          "action": "Patch bounded TTL and run combined source/Vitest/key suites.",
+          "result": "16 source checks passed; Vitest dependency and an existing TypeScript-in-MJS fixture prevented the combined command."
+        },
+        {
+          "layer": "dependency-free repair validation",
+          "action": "Extract deterministic helper, validate storage TTL input, add PostgreSQL contract and run focused runtime/source tests.",
+          "result": "19/19 passed; 6/6 exact GitHub blobs matched."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/storage.ts",
+          "server/smartCaptureMultipartTtl.ts",
+          "server/smartCaptureMultipartUpload.ts",
+          "server/smart-capture-multipart.postgres.integration.test.ts",
+          "scripts/smart-capture-multipart-ttl.test.mjs",
+          "scripts/verify-resumable-multipart.test.mjs"
+        ],
+        "summary": "Bound every multipart part write URL to the floored remaining durable upload-session lifetime."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "62b87805457d8f454b59b0b0b36a46e8beedd537",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "19/19 PASS",
+        "evidence_file": "docs/operations/evidence/HRB_TASK10_MULTIPART_PART_URL_TTL_BOUND_20261029.json",
+        "evidence_commit": "c5d777e6c7636663f88f1aeca577514acf92fc3f",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1188 ahead and 17 behind canonical at candidate",
+        "postgresql": "NOT_RUN",
+        "minio": "NOT_RUN",
+        "production": "ready, robots and sitemap returned upstream remote connection failure; not deployed"
+      },
+      "status": "PASS_CODE_MULTIPART_PART_URL_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Disposable PostgreSQL near-expiry acceptance, approved MinIO cleanup/interruption receipt, authorized physical mobile, exact-head CI/review, canonical reconciliation, upstream recovery and guarded release.",
+      "next_action": "Proceed to task 11; return task 10 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-29T09:06:00+03:00"
     }
   ],
   "content_workstream": {
@@ -4528,12 +4613,12 @@
     }
   },
   "evidence": {
-    "task": 9,
-    "candidate_sha": "d32f85af8f0282f3f4181c51b215cf7ead035f51",
+    "task": 10,
+    "candidate_sha": "62b87805457d8f454b59b0b0b36a46e8beedd537",
     "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
-    "evidence_commit": "63a2c31f32fb155bb9760213b176ae8b39a5fe43",
+    "evidence_commit": "c5d777e6c7636663f88f1aeca577514acf92fc3f",
     "ledger_commit": "3a36c65c88ff687ea04190fedeb1bd1344c60cb5",
-    "evidence_file": "docs/operations/evidence/HRB_TASK09_INVITE_ACCOUNT_STATUS_20261029.json",
+    "evidence_file": "docs/operations/evidence/HRB_TASK10_MULTIPART_PART_URL_TTL_BOUND_20261029.json",
     "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
     "production_deployed": false,
     "task_3_runtime_snapshot_digest": {
@@ -4718,6 +4803,14 @@
       "ledger_commit": "3a36c65c88ff687ea04190fedeb1bd1344c60cb5",
       "evidence_file": "docs/operations/evidence/HRB_TASK09_INVITE_ACCOUNT_STATUS_20261029.json",
       "exact_blobs": 3
+    },
+    "task_10_part_url_ttl_bound": {
+      "candidate_sha": "62b87805457d8f454b59b0b0b36a46e8beedd537",
+      "evidence_commit": "c5d777e6c7636663f88f1aeca577514acf92fc3f",
+      "evidence_file": "docs/operations/evidence/HRB_TASK10_MULTIPART_PART_URL_TTL_BOUND_20261029.json",
+      "exact_blobs": 6,
+      "tests": "19/19 PASS",
+      "result": "PASS_CODE_MULTIPART_PART_URL_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
     }
   },
   "executionRounds": [
@@ -9759,6 +9852,63 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-29T08:07:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T10-R10",
+      "round": 140,
+      "scheduled_task": 10,
+      "reason": "Multipart part presigning used a fixed 900-second provider TTL even when the durable upload session was closer to expiry.",
+      "hypothesis": "Flooring the provider capability to the remaining server-side lifetime prevents orphan writes after session expiry.",
+      "attempts": [
+        {
+          "layer": "mounted boundary trace",
+          "action": "Trace page, admitted router, upload service and S3 signer.",
+          "result": "Confirmed fixed 900-second TTL was forwarded unchanged."
+        },
+        {
+          "layer": "first isolated test pass",
+          "action": "Patch bounded TTL and run combined source/Vitest/key suites.",
+          "result": "16 source checks passed; Vitest dependency and an existing TypeScript-in-MJS fixture prevented the combined command."
+        },
+        {
+          "layer": "dependency-free repair validation",
+          "action": "Extract deterministic helper, validate storage TTL input, add PostgreSQL contract and run focused runtime/source tests.",
+          "result": "19/19 passed; 6/6 exact GitHub blobs matched."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/storage.ts",
+          "server/smartCaptureMultipartTtl.ts",
+          "server/smartCaptureMultipartUpload.ts",
+          "server/smart-capture-multipart.postgres.integration.test.ts",
+          "scripts/smart-capture-multipart-ttl.test.mjs",
+          "scripts/verify-resumable-multipart.test.mjs"
+        ],
+        "summary": "Bound every multipart part write URL to the floored remaining durable upload-session lifetime."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "62b87805457d8f454b59b0b0b36a46e8beedd537",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "19/19 PASS",
+        "evidence_file": "docs/operations/evidence/HRB_TASK10_MULTIPART_PART_URL_TTL_BOUND_20261029.json",
+        "evidence_commit": "c5d777e6c7636663f88f1aeca577514acf92fc3f",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1188 ahead and 17 behind canonical at candidate",
+        "postgresql": "NOT_RUN",
+        "minio": "NOT_RUN",
+        "production": "ready, robots and sitemap returned upstream remote connection failure; not deployed"
+      },
+      "status": "PASS_CODE_MULTIPART_PART_URL_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Disposable PostgreSQL near-expiry acceptance, approved MinIO cleanup/interruption receipt, authorized physical mobile, exact-head CI/review, canonical reconciliation, upstream recovery and guarded release.",
+      "next_action": "Proceed to task 11; return task 10 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-29T09:06:00+03:00"
     }
   ],
   "task_runs": [
@@ -15831,6 +15981,63 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-29T08:07:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T10-R10",
+      "round": 140,
+      "scheduled_task": 10,
+      "reason": "Multipart part presigning used a fixed 900-second provider TTL even when the durable upload session was closer to expiry.",
+      "hypothesis": "Flooring the provider capability to the remaining server-side lifetime prevents orphan writes after session expiry.",
+      "attempts": [
+        {
+          "layer": "mounted boundary trace",
+          "action": "Trace page, admitted router, upload service and S3 signer.",
+          "result": "Confirmed fixed 900-second TTL was forwarded unchanged."
+        },
+        {
+          "layer": "first isolated test pass",
+          "action": "Patch bounded TTL and run combined source/Vitest/key suites.",
+          "result": "16 source checks passed; Vitest dependency and an existing TypeScript-in-MJS fixture prevented the combined command."
+        },
+        {
+          "layer": "dependency-free repair validation",
+          "action": "Extract deterministic helper, validate storage TTL input, add PostgreSQL contract and run focused runtime/source tests.",
+          "result": "19/19 passed; 6/6 exact GitHub blobs matched."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/storage.ts",
+          "server/smartCaptureMultipartTtl.ts",
+          "server/smartCaptureMultipartUpload.ts",
+          "server/smart-capture-multipart.postgres.integration.test.ts",
+          "scripts/smart-capture-multipart-ttl.test.mjs",
+          "scripts/verify-resumable-multipart.test.mjs"
+        ],
+        "summary": "Bound every multipart part write URL to the floored remaining durable upload-session lifetime."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "62b87805457d8f454b59b0b0b36a46e8beedd537",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "19/19 PASS",
+        "evidence_file": "docs/operations/evidence/HRB_TASK10_MULTIPART_PART_URL_TTL_BOUND_20261029.json",
+        "evidence_commit": "c5d777e6c7636663f88f1aeca577514acf92fc3f",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1188 ahead and 17 behind canonical at candidate",
+        "postgresql": "NOT_RUN",
+        "minio": "NOT_RUN",
+        "production": "ready, robots and sitemap returned upstream remote connection failure; not deployed"
+      },
+      "status": "PASS_CODE_MULTIPART_PART_URL_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Disposable PostgreSQL near-expiry acceptance, approved MinIO cleanup/interruption receipt, authorized physical mobile, exact-head CI/review, canonical reconciliation, upstream recovery and guarded release.",
+      "next_action": "Proceed to task 11; return task 10 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-29T09:06:00+03:00"
     }
   ],
   "workspace_lease_state": {

@@ -1,4 +1,8 @@
-import { isPersistedMeasurementCalibrationValid } from "./measurementAccuracy";
+import {
+  calculateRectangularAreaM2,
+  isPersistedMeasurementCalibrationValid,
+  normalizeMeasurementDimensions,
+} from "./measurementAccuracy";
 
 export type MeasurementState = "MEASURED" | "ESTIMATED" | "NOT_MEASURED";
 export type VisibilityState = "VERIFIED" | "PARTIAL" | "NOT_VISIBLE";
@@ -64,10 +68,32 @@ export type SiteMapInput = {
   }>;
 };
 
+function hasConsistentPersistedDimensions(
+  zone: SiteMapInput["zones"][number],
+): boolean {
+  if (zone.lengthM == null || zone.widthM == null || zone.areaM2 == null) {
+    return false;
+  }
+  try {
+    const dimensions = normalizeMeasurementDimensions({
+      lengthM: Number(zone.lengthM),
+      widthM: Number(zone.widthM),
+      heightM: zone.heightM == null ? null : Number(zone.heightM),
+      areaM2: Number(zone.areaM2),
+    });
+    return (
+      dimensions.areaM2 ===
+      calculateRectangularAreaM2(dimensions.lengthM, dimensions.widthM)
+    );
+  } catch {
+    return false;
+  }
+}
+
 function measurementState(zone: SiteMapInput["zones"][number]): MeasurementState {
   if (
     zone.measurementConfirmed &&
-    Number(zone.areaM2) > 0 &&
+    hasConsistentPersistedDimensions(zone) &&
     isPersistedMeasurementCalibrationValid(
       zone.measurementSource,
       zone.auditReport,
@@ -170,5 +196,6 @@ export function buildLocalSiteMaps(input: SiteMapInput) {
     };
   });
 }
+
 
 

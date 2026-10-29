@@ -22,6 +22,7 @@ const base = {
     latestSessionSelected: "PASS",
     olderSessionExcluded: "PASS",
     measuredStatePreserved: "PASS",
+    persistedDimensionConsistency: "PASS",
     unmeasuredStatePreserved: "PASS",
     accessEvidenceProjected: "PASS",
     blindSpotProjected: "PASS",
@@ -89,3 +90,4 @@ test("fails closed when the checked-out suite digest is unavailable", () => {
     /expected test suite SHA-256 digest is required/,
   );
 });
+

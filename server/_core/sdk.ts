@@ -6,6 +6,7 @@ import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
 import * as db from "../db";
+import { isActiveAccountStatus } from "../auth/accountStatus";
 import { ENV } from "./env";
 import { isCanonicalSessionCurrent } from "./passwordCredential";
 import type {
@@ -326,6 +327,13 @@ class SDKServer {
       throw ForbiddenError("User not found");
     }
 
+    // The canonical cookie path must enforce the same current account-state
+    // boundary as bearer sessions. A still-valid signed cookie cannot preserve
+    // tenant authority after the stored account is disabled or suspended.
+    if (!isActiveAccountStatus(user.status)) {
+      throw ForbiddenError("Account disabled");
+    }
+
     if (!(await isCanonicalSessionCurrent(user.id, session.issuedAt))) {
       throw ForbiddenError("Session predates password change");
     }
@@ -367,3 +375,4 @@ function buildCronUser(
 }
 
 export const sdk = new SDKServer();
+

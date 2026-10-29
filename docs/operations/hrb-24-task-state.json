@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261029-T05-R8",
-  "idempotency_key": "hrb-24-task05-microsoft-app-redirect-readiness-20261029-r137",
-  "generated_at": "2026-10-29T04:07:00+03:00",
+  "task_id": "HRB-24-TASK-20261029-T06-R9",
+  "idempotency_key": "hrb-24-task06-canonical-session-account-status-20261029-r138",
+  "generated_at": "2026-10-29T07:06:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 137,
-  "selected_task": 5,
-  "selected_local_hour": 4,
-  "objective": "Fail Microsoft readiness closed unless the Entra application id and HTTPS callback origin are valid and audience-bound.",
-  "start_head": "7426a76822b6655eb7af5103fd0c466ddc910101",
+  "round": 138,
+  "selected_task": 6,
+  "selected_local_hour": 5,
+  "objective": "Reject canonical-cookie authentication unless the current stored account is explicitly active before tenant scope is attached.",
+  "start_head": "66bba0a57de9caa248070097b7c09e1fc9482115",
   "live_observation": {
-    "observed_at": "2026-10-29T04:04:00+03:00",
-    "method": "managed policy/OIC inspection + direct provider-discovery and public curl GET",
+    "observed_at": "2026-10-29T07:01:00+03:00",
+    "method": "managed policy/OIC/tool inspection + direct bounded curl GET",
     "endpoints": {
-      "https://hrb.it.com/api/auth/providers": "503 text/plain",
-      "https://hrb.it.com/": "503 text/plain",
-      "https://hrb.it.com/ready": "503 text/plain",
-      "https://hrb.it.com/robots.txt": "503 text/plain",
-      "https://hrb.it.com/sitemap.xml": "503 text/plain"
+      "https://hrb.it.com/": "503 text/plain 98 bytes",
+      "https://hrb.it.com/ready": "503 text/plain 98 bytes",
+      "https://hrb.it.com/api/auth/providers": "503 text/plain 98 bytes",
+      "https://hrb.it.com/robots.txt": "503 text/plain 98 bytes",
+      "https://hrb.it.com/sitemap.xml": "503 text/plain 98 bytes"
     },
     "release_identity": "NOT_OBSERVABLE_UPSTREAM_UNAVAILABLE",
-    "microsoft_ready": "NOT_OBSERVABLE",
+    "tenant_runtime_acceptance": "NOT_RUN_NO_DATABASE_OR_AUTHORIZED_HRB705",
     "production_deployed": false
   },
   "github_inventory": {
@@ -119,7 +119,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
+    "pr_76_head_at_gate": "e0530ecae705a3c70d631c1189a2593ffb70805d",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -132,7 +132,7 @@
     "task_4_exact_head_runs": 0,
     "task_5_candidate": "18345729e7e528a50333318e8d794613f5467740",
     "task_5_exact_head_runs": 0,
-    "task_6_candidate": "967f53d04495a38a3cc41633856f9526ec21a53e",
+    "task_6_candidate": "e0530ecae705a3c70d631c1189a2593ffb70805d",
     "task_6_exact_head_runs": 0,
     "task_10_multipart_candidate": "3a196340f8de40f7d08cab80411990d8d63a3455",
     "task_10_multipart_exact_head_runs": 0,
@@ -811,13 +811,21 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "exact_blobs": 4,
       "source_evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_APP_REDIRECT_READINESS_20261029.json"
+    },
+    "task_6_canonical_session_exact_head_ci": {
+      "head": "e0530ecae705a3c70d631c1189a2593ffb70805d",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK06_CANONICAL_SESSION_ACCOUNT_STATUS_20261029.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261029T0400+03",
-    "acquired_commit": "1374f8011fa518f23be90db4eba236fc0217f972",
-    "expected_head": "7426a76822b6655eb7af5103fd0c466ddc910101",
+    "owner": "codex-hourly-orchestrator-20261029T0502+03",
+    "acquired_commit": "eb488b21e9c62e803b29123cf1f3891fe26cd33f",
+    "expected_head": "66bba0a57de9caa248070097b7c09e1fc9482115",
     "production_writes": 0,
     "account_writes": 0,
     "customer_data_writes": 0,
@@ -864,12 +872,11 @@
       23,
       24
     ],
-    "next_task": 6,
-    "next_task_title": "العزل والصلاحيات",
-    "next_expected_local_hour": 5,
-    "oldest_pending_task": 6,
+    "next_task": 9,
+    "next_task_title": "الرمز والمسح الذكي",
+    "next_expected_local_hour": 8,
+    "oldest_pending_task": 9,
     "pending_tasks": [
-      6,
       9,
       10,
       11,
@@ -889,10 +896,11 @@
       2,
       3,
       4,
-      5
+      5,
+      6
     ],
-    "pending_reason": "Task 5 Microsoft readiness now requires an Entra app UUID and exact HTTPS callback origin. Code gates pass, but configured identity, authorized callback, PostgreSQL race, exact-head CI/review, canonical reconciliation, upstream and deployment remain blocked; resume task 6 and return task 5 at the acceptance tail.",
-    "current_candidate": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
+    "pending_reason": "Task 6 now rejects disabled and non-active canonical-cookie accounts before lastSignedIn persistence or tenant membership attachment. Code gates pass, but disposable PostgreSQL disabled-session Tenant A/B acceptance, exact-head CI/review, canonical reconciliation, upstream and deployment remain blocked; resume task 9 and return task 6 at the acceptance tail.",
+    "current_candidate": "e0530ecae705a3c70d631c1189a2593ffb70805d",
     "displaced_rounds": [
       {
         "round": 4,
@@ -1103,12 +1111,6 @@
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
       {
-        "task": 6,
-        "status": "BLOCKED_POSTGRESQL_TENANT_AB_REVOKED_DUPLICATE_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
-        "reason": "Legacy tenant scope is stripped before lookup and every unresolved fallback is unscoped; 15/15 focused tests, parser/syntax checks and 4/4 exact bytes pass. PostgreSQL Tenant A/B, revoked/duplicate races, exact-head CI/review, canonical reconciliation, upstream and deployment remain absent.",
-        "resume_condition": "Run exact candidate against disposable PostgreSQL for Tenant A/B, revoked, duplicate and concurrent membership cases; obtain green exact-head CI and independent approval; reconcile canonical, restore upstream, then pass task-24 guarded release."
-      },
-      {
         "task": 9,
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_PHYSICAL_QR_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "QR scrub paths are now same-origin even for double-slash/backslash-normalized paths; 6/6 focused tests, parser/syntax checks and 2/2 exact bytes pass. Exact-head CI/review, authorized physical QR acceptance, canonical reconciliation, upstream and deployment remain absent.",
@@ -1227,6 +1229,12 @@
         "status": "BLOCKED_ENTRA_REGISTRATION_AUTHORIZED_CALLBACK_POSTGRESQL_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Microsoft readiness accepted arbitrary client ids and ignored callback-origin readiness. The adapter now requires a canonical Entra app UUID and root HTTPS callback; pre-fix reproduced, initial 18/20 source contract corrected, final 20/20 tests, isolated 2/2, parsers 4/4 and exact blobs 4/4 pass. No authorized callback, PostgreSQL race, CI/status/review or recovered upstream exists.",
         "resume_condition": "In Entra app registrations confirm the HRB application UUID and https://hrb.it.com/api/auth/callback/microsoft, reconcile 17 canonical commits, run exact-head CI/review, then execute authorized synthetic first/returning-link and PostgreSQL concurrency receipts before task-24 release."
+      },
+      {
+        "task": 6,
+        "status": "BLOCKED_POSTGRESQL_DISABLED_SESSION_TENANT_AB_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "The canonical-cookie path did not enforce the current stored account status before tenant membership attachment. The pre-fix bypass was reproduced 1/1; corrected focused tests pass 18/18, JavaScript syntax 2/2, TypeScript parse 3/3 and exact blobs 4/4. Disposable PostgreSQL/HRB705 and release evidence remain absent.",
+        "resume_condition": "Run the exact candidate against disposable PostgreSQL for active/disabled/suspended users across Tenant A/B and current membership rows; obtain exact-head green CI and independent approval, reconcile 17 canonical commits, restore upstream, then pass task-24 guarded release."
       }
     ],
     "counts": {
@@ -1293,10 +1301,10 @@
       "task_number": 6,
       "local_hour": 13,
       "title": "العزل والصلاحيات",
-      "state": "PASS_CODE_STALE_TENANT_SCOPE_STRIPPED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "4b17bb94f16581a69808da8079f41f89e5c929cd",
-      "evidence": "docs/operations/evidence/HRB_TASK06_STALE_TENANT_SCOPE_STRIPPING_20261027.json",
-      "finding": "Legacy tenantId and tenantRole no longer survive an unavailable, missing, ambiguous or empty current-membership lookup; PostgreSQL Tenant A/B, CI, review, canonical reconciliation, upstream and deployment acceptance remain open."
+      "state": "PASS_CODE_CANONICAL_SESSION_ACCOUNT_STATUS_FAIL_CLOSED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "e0530ecae705a3c70d631c1189a2593ffb70805d",
+      "evidence": "docs/operations/evidence/HRB_TASK06_CANONICAL_SESSION_ACCOUNT_STATUS_20261029.json",
+      "finding": "Canonical-cookie authentication now requires the exact active stored account state before lastSignedIn persistence and tenant membership attachment; PostgreSQL, CI/review, canonical reconciliation, upstream and deployment remain blocked."
     },
     {
       "task_number": 7,
@@ -2346,11 +2354,25 @@
         "statuses": 0,
         "reviews": 0
       }
+    },
+    "task_6_canonical_session_account_status": {
+      "pre_fix_reproduction": "1/1 PASS: disabled stored user accepted by prior canonical-session decision",
+      "initial_incomplete_checkout": "6/17 PASS; missing contract sources and unavailable vitest",
+      "first_dependency_complete_repair": "17/18 PASS; assertion selected first OAuth upsert",
+      "corrected_focused_tests": "18/18 PASS",
+      "javascript_syntax": "2/2 PASS",
+      "typescript_transform_parse": "3/3 PASS",
+      "exact_blobs": "4/4 MATCH",
+      "postgresql": "NOT_RUN_NO_DATABASE_URL_PSQL_DOCKER_OR_PODMAN",
+      "workflow_runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "artifact": "docs/operations/evidence/HRB_TASK06_CANONICAL_SESSION_ACCOUNT_STATUS_20261029.json"
     }
   },
-  "status": "PASS_CODE_MICROSOFT_APP_AND_REDIRECT_READINESS_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 6; return task 5 at the acceptance tail.",
-  "current_head": "7616372e07748ea25db53666814c4210d5d2855d",
+  "status": "PASS_CODE_CANONICAL_SESSION_ACCOUNT_STATUS_FAIL_CLOSED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 9; return task 6 at the acceptance tail.",
+  "current_head": "e7a729aa2bd6131fe01202048c27f39f9f354c75",
   "round_history": [
     {
       "round": 2,
@@ -4300,6 +4322,22 @@
         "Microsoft-scoped contracts and TypeScript parser fallback yielded 20/20 tests, 2/2 isolated, 4/4 parsers and 4/4 exact blobs; live callback/CI/release remain blocked."
       ],
       "production_deployed": false
+    },
+    {
+      "round": 138,
+      "task": 6,
+      "scheduled_task": 6,
+      "started_from": "66bba0a57de9caa248070097b7c09e1fc9482115",
+      "code_candidate": "e0530ecae705a3c70d631c1189a2593ffb70805d",
+      "evidence_commit": "5254f31ddc4ad1286a1248695154aad0c8d0d1f8",
+      "status": "PASS_CODE_CANONICAL_SESSION_ACCOUNT_STATUS_FAIL_CLOSED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK06_CANONICAL_SESSION_ACCOUNT_STATUS_20261029.json",
+      "attempts": [
+        "Disabled canonical-session acceptance reproduced.",
+        "Status gate added; incomplete fixture and test-runner corrected.",
+        "Final 18/18 tests, 2/2 JS syntax, 3/3 TS parse and 4/4 blobs pass; runtime/release remain blocked."
+      ],
+      "production_deployed": false
     }
   ],
   "content_workstream": {
@@ -4411,12 +4449,12 @@
     }
   },
   "evidence": {
-    "task": 21,
-    "candidate_sha": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
+    "task": 6,
+    "candidate_sha": "e0530ecae705a3c70d631c1189a2593ffb70805d",
     "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
-    "evidence_commit": "e07b49311238adc0797656cb8298c84ba1a2d7f4",
-    "ledger_commit": "1b5509b3346399096343c6505b35513645e93d89",
-    "evidence_file": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json",
+    "evidence_commit": "5254f31ddc4ad1286a1248695154aad0c8d0d1f8",
+    "ledger_commit": "e7a729aa2bd6131fe01202048c27f39f9f354c75",
+    "evidence_file": "docs/operations/evidence/HRB_TASK06_CANONICAL_SESSION_ACCOUNT_STATUS_20261029.json",
     "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
     "production_deployed": false,
     "task_3_runtime_snapshot_digest": {
@@ -4586,6 +4624,13 @@
       "evidence_commit": "d121609bb709521904e78f0e17c497b32b6ce310",
       "ledger_commit": "7616372e07748ea25db53666814c4210d5d2855d",
       "evidence_file": "docs/operations/evidence/HRB_TASK05_MICROSOFT_APP_REDIRECT_READINESS_20261029.json",
+      "exact_blobs": 4
+    },
+    "task_6_canonical_session_account_status": {
+      "candidate_sha": "e0530ecae705a3c70d631c1189a2593ffb70805d",
+      "evidence_commit": "5254f31ddc4ad1286a1248695154aad0c8d0d1f8",
+      "ledger_commit": "e7a729aa2bd6131fe01202048c27f39f9f354c75",
+      "evidence_file": "docs/operations/evidence/HRB_TASK06_CANONICAL_SESSION_ACCOUNT_STATUS_20261029.json",
       "exact_blobs": 4
     }
   },
@@ -9516,6 +9561,63 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-29T04:07:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T06-R9",
+      "round": 138,
+      "scheduled_task": 6,
+      "base_sha": "66bba0a57de9caa248070097b7c09e1fc9482115",
+      "reason": "Canonical-cookie authentication reloaded the stored user but did not reject a non-active account before current tenant membership was attached.",
+      "hypothesis": "An exact-active gate aligned with bearer-token verification closes the disabled-session authorization path.",
+      "attempts": [
+        {
+          "layer": "pre-fix mounted decision",
+          "action": "Run disabled stored-user model against exact sdk boundary.",
+          "result": "1/1 reproduced acceptance without an active gate."
+        },
+        {
+          "layer": "isolated repair and focused tests",
+          "action": "Add pure status gate, SDK enforcement and source contracts; repair missing fixture/test-runner and assertion selection.",
+          "result": "18/18 focused, 2/2 JS syntax and 3/3 TS parse pass."
+        },
+        {
+          "layer": "runtime/release acceptance",
+          "action": "Inspect managed/local runtime and probe public endpoints read-only.",
+          "result": "No PostgreSQL/HRB705; five public endpoints return 503 text/plain."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/auth/accountStatus.ts",
+          "server/auth/accountStatus.test.ts",
+          "server/_core/sdk.ts",
+          "scripts/verify-tenant-rbac-boundaries.test.mjs"
+        ],
+        "summary": "Require exact active account state on canonical-cookie authentication before tenant authorization."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "e0530ecae705a3c70d631c1189a2593ffb70805d",
+        "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+        "focused_tests": "1/1 pre-fix; first 6/17; dependency-complete 17/18; corrected 18/18; JS 2/2; TS parse 3/3; blobs 4/4",
+        "evidence_file": "docs/operations/evidence/HRB_TASK06_CANONICAL_SESSION_ACCOUNT_STATUS_20261029.json",
+        "evidence_commit": "5254f31ddc4ad1286a1248695154aad0c8d0d1f8",
+        "ledger_commit": "e7a729aa2bd6131fe01202048c27f39f9f354c75",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "branch_comparison": "diverged; 1168 ahead and 17 behind canonical at candidate",
+        "postgresql": "NOT_RUN",
+        "deployment": "NOT_ATTEMPTED",
+        "production": "home, ready, provider discovery, robots and sitemap returned 503 text/plain; not deployed"
+      },
+      "status": "PASS_CODE_CANONICAL_SESSION_ACCOUNT_STATUS_FAIL_CLOSED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Disposable PostgreSQL disabled-session Tenant A/B acceptance, exact-head Canonical CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 9; return task 6 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-29T07:06:00+03:00"
     }
   ],
   "task_runs": [
@@ -15488,6 +15590,51 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-29T04:07:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T06-R9",
+      "round": 138,
+      "scheduled_task": 6,
+      "reason": "Canonical-cookie authentication did not reject a disabled stored account before tenant attachment.",
+      "hypothesis": "Exact-active status enforcement prevents a valid old cookie from retaining tenant authority after account revocation.",
+      "attempts": [
+        {
+          "layer": "pre-fix reproduction",
+          "action": "Inspect and execute exact boundary model.",
+          "result": "1/1 reproduced."
+        },
+        {
+          "layer": "repair and regression",
+          "action": "Add gate and tests; repair dependency/test-runner/assertion issues.",
+          "result": "18/18 plus syntax/parser/blob gates pass."
+        },
+        {
+          "layer": "runtime acceptance",
+          "action": "Inspect PostgreSQL/HRB705 availability and public endpoints.",
+          "result": "Runtime unavailable; five endpoints 503."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/auth/accountStatus.ts",
+          "server/auth/accountStatus.test.ts",
+          "server/_core/sdk.ts",
+          "scripts/verify-tenant-rbac-boundaries.test.mjs"
+        ],
+        "summary": "Fail closed for non-active canonical sessions before tenant scope."
+      },
+      "evidence": {
+        "code_candidate": "e0530ecae705a3c70d631c1189a2593ffb70805d",
+        "evidence_file": "docs/operations/evidence/HRB_TASK06_CANONICAL_SESSION_ACCOUNT_STATUS_20261029.json",
+        "evidence_commit": "5254f31ddc4ad1286a1248695154aad0c8d0d1f8",
+        "ledger_commit": "e7a729aa2bd6131fe01202048c27f39f9f354c75"
+      },
+      "status": "PASS_CODE_CANONICAL_SESSION_ACCOUNT_STATUS_FAIL_CLOSED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Disposable PostgreSQL, exact-head CI/review, canonical reconciliation, upstream recovery and guarded release.",
+      "next_action": "Proceed to task 9; return task 6 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-29T07:06:00+03:00"
     }
   ],
   "workspace_lease_state": {

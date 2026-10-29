@@ -7,6 +7,9 @@ const [router, adapters, accountLinking] = await Promise.all([
   readFile(new URL("../server/auth/oauth-adapters.ts", import.meta.url), "utf8"),
   readFile(new URL("../server/auth/oauthAccountLinking.ts", import.meta.url), "utf8"),
 ]);
+const microsoftAdapter =
+  adapters.match(/export class MicrosoftOAuth[\s\S]*?\/\/ APPLE Sign In/)?.[0]
+  ?? "";
 
 test("email fallback cannot replace a provider binding and claims it atomically", () => {
   assert.match(router, /isEligibleForVerifiedOAuthLink\(candidate\)/);
@@ -37,9 +40,18 @@ test("Microsoft authorization and callback carry the same nonce", () => {
 });
 
 test("Microsoft configuration fails closed without an exact tenant", () => {
-  assert.match(adapters, /normalizeMicrosoftTenantId\(process\.env\.MICROSOFT_TENANT_ID\) \|\| ""/);
-  assert.match(adapters, /this\.config\.clientSecret && this\.tenantId/);
-  assert.doesNotMatch(adapters, /MICROSOFT_TENANT_ID \|\| "common"/);
+  assert.match(microsoftAdapter, /normalizeMicrosoftTenantId\(process\.env\.MICROSOFT_TENANT_ID\) \|\| ""/);
+  assert.match(microsoftAdapter, /this\.config\.clientSecret[\s\S]*&& this\.tenantId/);
+  assert.doesNotMatch(microsoftAdapter, /MICROSOFT_TENANT_ID \|\| "common"/);
+});
+
+test("Microsoft configuration fails closed without an Entra app id and exact HTTPS callback origin", () => {
+  assert.match(microsoftAdapter, /normalizeMicrosoftClientId\(process\.env\.MICROSOFT_CLIENT_ID\)/);
+  assert.match(microsoftAdapter, /normalizeMicrosoftRedirectUri\(process\.env\.APP_URL\)/);
+  assert.match(microsoftAdapter, /clientId: clientId \|\| ""/);
+  assert.match(microsoftAdapter, /redirectUri: redirectUri \|\| ""/);
+  assert.match(microsoftAdapter, /this\.config\.redirectUri/);
+  assert.doesNotMatch(microsoftAdapter, /redirectUri: `\$\{process\.env\.APP_URL \|\| ""\}/);
 });
 
 test("the ID token and Graph object are cryptographically and structurally joined", () => {
@@ -59,5 +71,6 @@ test("Microsoft identity anchors and email fallback fail closed structurally", (
   assert.match(adapters, /!email/);
   assert.match(adapters, /profileObjectId !== identity\.objectId/);
 });
+
 
 

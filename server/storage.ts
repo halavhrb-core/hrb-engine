@@ -370,14 +370,20 @@ export async function createPresignedMultipartPart(input: {
   key: string;
   providerUploadId: string;
   partNumber: number;
+  expiresInSeconds?: number;
 }): Promise<{ uploadUrl: string; expiresInSeconds: number }> {
   const { client, bucket } = getStorageConfig();
   const key = normalizeKey(input.key);
+  const expiresInSeconds =
+    input.expiresInSeconds ?? PRESIGNED_UPLOAD_TTL_SECONDS;
   if (
     !input.providerUploadId ||
     !Number.isInteger(input.partNumber) ||
     input.partNumber < 1 ||
-    input.partNumber > 10000
+    input.partNumber > 10000 ||
+    !Number.isInteger(expiresInSeconds) ||
+    expiresInSeconds < 1 ||
+    expiresInSeconds > PRESIGNED_UPLOAD_TTL_SECONDS
   ) {
     throw new Error("STORAGE_MULTIPART_PART_INVALID");
   }
@@ -389,11 +395,11 @@ export async function createPresignedMultipartPart(input: {
       UploadId: input.providerUploadId,
       PartNumber: input.partNumber,
     }),
-    { expiresIn: PRESIGNED_UPLOAD_TTL_SECONDS },
+    { expiresIn: expiresInSeconds },
   );
   return {
     uploadUrl,
-    expiresInSeconds: PRESIGNED_UPLOAD_TTL_SECONDS,
+    expiresInSeconds,
   };
 }
 
@@ -579,4 +585,5 @@ export async function verifyStoredObject(
 
   return { contentType, size };
 }
+
 

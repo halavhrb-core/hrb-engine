@@ -1,12 +1,17 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261029T0755+03",
   "task_id": "HRB-24-TASK-20261029-T09-R10",
   "purpose": "Resume task 9 QR and Smart Capture boundary hardening",
   "expected_head": "5a333a14015249ece8e96f25ed35d165213abade",
   "acquired_at": "2026-10-29T07:55:00+03:00",
-  "heartbeat_at": "2026-10-29T07:55:00+03:00",
-  "expires_at": "2026-10-29T08:55:00+03:00",
-  "round": 139
+  "heartbeat_at": "2026-10-29T08:08:00+03:00",
+  "released_at": "2026-10-29T08:10:00+03:00",
+  "round": 139,
+  "candidate_sha": "d32f85af8f0282f3f4181c51b215cf7ead035f51",
+  "evidence_commit": "63a2c31f32fb155bb9760213b176ae8b39a5fe43",
+  "ledger_commit": "3a36c65c88ff687ea04190fedeb1bd1344c60cb5",
+  "state_commit": "d53293cab0c72c61748b4465d6ca919f291efb2d",
+  "next_task": 10
 }

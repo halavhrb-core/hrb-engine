@@ -73,11 +73,18 @@ test("Canonical CI runs the current-zone registration contract", () => {
   );
 });
 
-test("mounted inventory fails closed for invalid or future verification timestamps", () => {
+test("mounted inventory fails closed for expired, invalid or future verification timestamps", () => {
+  assert.match(
+    router,
+    /d\.protocol_verified_at >= now\(\)-interval '24 hours'/,
+  );
   assert.match(
     router,
     /d\.protocol_verified_at <= now\(\)\+interval '5 minutes'/,
   );
+  assert.match(postgres, /now\(\)-interval '24 hours 1 second'/);
+  assert.match(postgres, /protocolStatus: "UNVERIFIED"/);
+  assert.match(postgres, /capabilitiesVerified: false/);
   assert.match(router, /AS "capabilitiesVerified"/);
   assert.match(router, /capabilitiesVerified: boolean/);
   assert.match(ui, /d\.capabilitiesVerified/);

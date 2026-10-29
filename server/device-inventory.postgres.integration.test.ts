@@ -426,6 +426,25 @@ suite("tenant/site/zone device inventory PostgreSQL acceptance", () => {
         )
       `),
     ).rejects.toThrow();
+
+    const staleProbeId = randomUUID();
+    await db.execute(sql`
+      INSERT INTO tenant_devices(
+        id,tenant_id,branch_id,name,device_type,protocol_status,
+        capability_source,protocol_verified_at,created_by
+      ) VALUES(
+        ${staleProbeId},${tenantA},${siteA.id},'Expired protocol probe','IP_CAMERA',
+        'VERIFIED','PROBED',now()-interval '24 hours 1 second',${userIds.get(tenantA)!}
+      )
+    `);
+    const staleProbe = (await callerA.listDevices({ siteId: siteA.id }))
+      .find(device => device.id === staleProbeId);
+    expect(staleProbe).toMatchObject({
+      protocolStatus: "UNVERIFIED",
+      protocolVerifiedAt: null,
+      capabilitiesVerified: false,
+    });
+
     await expect(
       db.execute(sql`
         INSERT INTO tenant_devices(

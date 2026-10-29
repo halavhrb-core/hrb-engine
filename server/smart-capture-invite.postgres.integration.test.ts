@@ -18,14 +18,17 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
   const activeOpenId = `sci-active-${suffix}`.slice(0, 63);
   const revokedOpenId = `sci-revoked-${suffix}`.slice(0, 63);
   const issuerOpenId = `sci-issuer-${suffix}`.slice(0, 63);
+  const disabledOpenId = `sci-disabled-${suffix}`.slice(0, 63);
   const sessionId = randomUUID();
   const validToken = `valid-${randomUUID()}`;
   const expiredToken = `expired-${randomUUID()}`;
   const revokedToken = `revoked-${randomUUID()}`;
+  const disabledToken = `disabled-${randomUUID()}`;
   let db: Database | null = null;
   let activeUserId = 0;
   let revokedUserId = 0;
   let issuerUserId = 0;
+  let disabledUserId = 0;
 
   const database = (): Database => {
     if (!db) throw new Error("PostgreSQL fixture is not initialized");
@@ -42,25 +45,30 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
         (${tenantB}, 'Smart Capture Invite B', 'starter', true)
     `);
     const users = await database().execute(sql`
-      INSERT INTO users (openid, name, role)
+      INSERT INTO users (openid, name, role, status)
       VALUES
-        (${activeOpenId}, 'Smart Capture Active Member', 'user'),
-        (${revokedOpenId}, 'Smart Capture Revoked Member', 'user'),
-        (${issuerOpenId}, 'Smart Capture Tenant Admin', 'admin')
+        (${activeOpenId}, 'Smart Capture Active Member', 'user', 'active'),
+        (${revokedOpenId}, 'Smart Capture Revoked Member', 'user', 'active'),
+        (${issuerOpenId}, 'Smart Capture Tenant Admin', 'admin', 'active'),
+        (${disabledOpenId}, 'Smart Capture Disabled Admin', 'admin', 'disabled')
       RETURNING id, openid
     `);
     for (const row of users.rows as Array<{ id: number; openid: string }>) {
       if (row.openid === activeOpenId) activeUserId = Number(row.id);
       if (row.openid === revokedOpenId) revokedUserId = Number(row.id);
       if (row.openid === issuerOpenId) issuerUserId = Number(row.id);
+      if (row.openid === disabledOpenId) disabledUserId = Number(row.id);
     }
-    if (!activeUserId || !revokedUserId || !issuerUserId) throw new Error("Synthetic invite users were not created");
+    if (!activeUserId || !revokedUserId || !issuerUserId || !disabledUserId) {
+      throw new Error("Synthetic invite users were not created");
+    }
     await database().execute(sql`
       INSERT INTO tenant_memberships (user_open_id, tenant_id, tenant_role, status)
       VALUES
         (${activeOpenId}, ${tenantA}, 'member', 'active'),
         (${revokedOpenId}, ${tenantA}, 'member', 'revoked'),
-        (${issuerOpenId}, ${tenantA}, 'tenant_admin', 'active')
+        (${issuerOpenId}, ${tenantA}, 'tenant_admin', 'active'),
+        (${disabledOpenId}, ${tenantA}, 'tenant_admin', 'active')
     `);
     await database().execute(sql`
       INSERT INTO smart_capture_sessions (
@@ -92,6 +100,11 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
           ${randomUUID()}::uuid, ${tenantA}, ${sessionId}::uuid,
           ${hashSmartCaptureInviteToken(revokedToken)}, now() + interval '15 minutes',
           ${activeUserId}, now()
+        ),
+        (
+          ${randomUUID()}::uuid, ${tenantA}, ${sessionId}::uuid,
+          ${hashSmartCaptureInviteToken(disabledToken)}, now() + interval '15 minutes',
+          ${activeUserId}, now()
         )
     `);
   });
@@ -100,8 +113,8 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
     if (!db) return;
     await database().execute(sql`DELETE FROM smart_capture_invites WHERE tenant_id IN (${tenantA}, ${tenantB})`);
     await database().execute(sql`DELETE FROM smart_capture_sessions WHERE tenant_id IN (${tenantA}, ${tenantB})`);
-    await database().execute(sql`DELETE FROM tenant_memberships WHERE user_open_id IN (${activeOpenId}, ${revokedOpenId}, ${issuerOpenId})`);
-    await database().execute(sql`DELETE FROM users WHERE openid IN (${activeOpenId}, ${revokedOpenId}, ${issuerOpenId})`);
+    await database().execute(sql`DELETE FROM tenant_memberships WHERE user_open_id IN (${activeOpenId}, ${revokedOpenId}, ${issuerOpenId}, ${disabledOpenId})`);
+    await database().execute(sql`DELETE FROM users WHERE openid IN (${activeOpenId}, ${revokedOpenId}, ${issuerOpenId}, ${disabledOpenId})`);
     await database().execute(sql`DELETE FROM tenants WHERE id IN (${tenantA}, ${tenantB})`);
   });
 
@@ -138,6 +151,16 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
     ).resolves.toBeNull();
   });
 
+  it("rejects a disabled redeeming account even when its tenant membership is active", async () => {
+    await expect(
+      consumeSmartCaptureInvite(database(), {
+        tenantId: tenantA,
+        userId: disabledUserId,
+        token: disabledToken,
+      }),
+    ).resolves.toBeNull();
+  });
+
   it("locks an active elevated tenant issuer and rejects an ordinary member", async () => {
     await database().transaction(async tx => {
       await expect(
@@ -145,6 +168,17 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
       ).resolves.toBe(true);
       await expect(
         lockActiveSmartCaptureInviteIssuer(tx, { tenantId: tenantA, userId: activeUserId }),
+      ).resolves.toBe(false);
+    });
+  });
+
+  it("rejects a disabled issuer even when its elevated tenant membership is active", async () => {
+    await database().transaction(async tx => {
+      await expect(
+        lockActiveSmartCaptureInviteIssuer(tx, {
+          tenantId: tenantA,
+          userId: disabledUserId,
+        }),
       ).resolves.toBe(false);
     });
   });
@@ -164,3 +198,4 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
     expect(stored).not.toContain(revokedToken);
   });
 });
+

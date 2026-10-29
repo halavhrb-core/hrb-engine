@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-29T13:09:00+03:00",
+  "updated_at": "2026-10-29T14:05:28+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -6805,6 +6805,57 @@
       "risk_recommendation": "hold_for_disposable_postgresql_physical_ar_lidar_exact_head_ci_review_canonical_reconciliation_upstream_recovery_and_guarded_release",
       "dependency": "Disposable PostgreSQL dimension-mutation acceptance, authorized physical AR/LiDAR reference comparison, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 12; return task 11 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T12-R10",
+      "idempotency_key": "hrb-24-task12-persisted-dimension-consistency-20261029-r142",
+      "objective": "Reject absent, non-finite or internally inconsistent persisted site-map dimensions before projecting a zone as MEASURED.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node tests; direct public HRB browser inspection",
+      "status": "PASS_CODE_PERSISTED_DIMENSION_CONSISTENCY_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 142,
+      "scheduled_task": 12,
+      "base_sha": "dee09253d6e2a0c57805dc21d939349732da5162",
+      "lock_sha": "01c39c6a31882dcf6bba354fc92177eeaf864873",
+      "candidate_sha": "7ae3606422510317dfa730422e581543e26647f8",
+      "evidence_commit": "5c2c2b74d41123ea70a8de96501ce69171422b2b",
+      "state_commit": "82b16820980cd4a02fffc01ac403e1be61ae7f66",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-29T14:05:28+03:00",
+      "hypothesis": "A universal finite normalized length/width/area consistency gate prevents direct-source LASER/TAPE/PLAN records from bypassing the sensor-only calibration validator with a stale or tampered area.",
+      "attempts": [
+        "Reproduced 1/1 that the previous model projected length=4,width=3,area=999 as MEASURED for LASER.",
+        "Added the universal dimension gate and ran model/source/receipt verification; 14 passed and one source check exposed a missing isolated UI fixture.",
+        "Fetched the exact mounted UI blob and reran the complete focused contract: 24/24 passed; all 6 uploaded blobs matched."
+      ],
+      "completed_steps": [
+        "Require finite normalized persisted length, width and area.",
+        "Require deterministic rectangular area equality before MEASURED.",
+        "Add a post-reopen PostgreSQL area_m2 tamper fixture and restore path.",
+        "Bind the site-map receipt to persistedDimensionConsistency.",
+        "Verify 6 exact uploaded GitHub blobs and confirm zero production/customer/finance/message/Maps actions."
+      ],
+      "blockers": [
+        "No disposable PostgreSQL runtime, psql, Docker or Podman tooling.",
+        "No authorized physical site/device or HRB705 runtime path.",
+        "Zero exact-candidate Actions, statuses and independent reviews.",
+        "PR #76 is draft, dirty/non-mergeable and the candidate is 17 canonical commits behind.",
+        "Public home/readiness/robots/sitemap fail upstream before headers."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK12_PERSISTED_DIMENSION_CONSISTENCY_20261029.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/7ae3606422510317dfa730422e581543e26647f8",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "A persisted length/width record cannot expose a different stored area as measured truth.",
+      "risk_recommendation": "hold_for_disposable_postgresql_physical_site_exact_head_ci_review_canonical_reconciliation_upstream_recovery_and_guarded_release",
+      "dependency": "Disposable PostgreSQL post-reopen dimension-tamper acceptance, authorized physical site/device comparison, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 13; return task 12 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

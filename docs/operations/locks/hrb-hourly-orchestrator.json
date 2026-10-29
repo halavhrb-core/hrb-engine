@@ -1,18 +1,12 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261029T0857+03",
-  "task_id": "HRB-24-TASK-20261029-T10-R10",
-  "purpose": "Resume task 10 resumable media upload boundary hardening",
-  "expected_head": "3fd7fe2e8efaf05f51e60ed21006b4e3ff48e32c",
-  "acquired_at": "2026-10-29T08:57:00+03:00",
-  "heartbeat_at": "2026-10-29T09:07:00+03:00",
-  "expires_at": "2026-10-29T09:57:00+03:00",
-  "round": 140,
-  "released_at": "2026-10-29T09:07:00+03:00",
-  "result": "PASS_CODE_MULTIPART_PART_URL_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "candidate_head": "62b87805457d8f454b59b0b0b36a46e8beedd537",
-  "evidence_commit": "c5d777e6c7636663f88f1aeca577514acf92fc3f",
-  "state_commit": "91b119c030d66fbdc3e56ce88044ecfde3ba0792",
-  "next_task": 11
+  "status": "ACQUIRED",
+  "owner": "codex-hourly-orchestrator-20261029T0958+03",
+  "task_id": "HRB-24-TASK-20261029-T11-R10",
+  "purpose": "Resume task 11 measurement and area acceptance hardening",
+  "expected_head": "4dcd1784ec7ae96ec19c3dd479c6f4c868e7a5ee",
+  "acquired_at": "2026-10-29T09:58:00+03:00",
+  "heartbeat_at": "2026-10-29T09:58:00+03:00",
+  "expires_at": "2026-10-29T10:58:00+03:00",
+  "round": 141
 }

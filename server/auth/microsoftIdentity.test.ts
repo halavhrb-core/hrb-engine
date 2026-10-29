@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   normalizeMicrosoftAccountEmail,
+  normalizeMicrosoftClientId,
   normalizeMicrosoftObjectId,
+  normalizeMicrosoftRedirectUri,
   normalizeMicrosoftTenantId,
   validateMicrosoftIdentityClaims,
 } from "./microsoftIdentity.ts";
 
 const tenantId = "11111111-2222-3333-4444-555555555555";
-const clientId = "hrb-client";
+const clientId = "99999999-8888-4777-8666-555555555555";
 const nonce = "browser-transaction-nonce";
 const claims = {
   tid: tenantId,
@@ -25,10 +27,39 @@ test("requires a concrete Entra tenant UUID", () => {
   assert.equal(normalizeMicrosoftTenantId(` ${tenantId.toUpperCase()} `), tenantId);
 });
 
+test("requires a canonical Entra application UUID and exact HTTPS callback origin", () => {
+  assert.equal(normalizeMicrosoftClientId("not-an-entra-app-id"), null);
+  assert.equal(
+    normalizeMicrosoftClientId(` ${clientId.toUpperCase()} `),
+    clientId,
+  );
+  assert.equal(
+    normalizeMicrosoftRedirectUri("https://hrb.it.com/"),
+    "https://hrb.it.com/api/auth/callback/microsoft",
+  );
+  assert.equal(normalizeMicrosoftRedirectUri("http://hrb.it.com/"), null);
+  assert.equal(normalizeMicrosoftRedirectUri("https://hrb.it.com/path"), null);
+  assert.equal(normalizeMicrosoftRedirectUri("https://hrb.it.com/?next=evil"), null);
+  assert.equal(normalizeMicrosoftRedirectUri("https://user@hrb.it.com/"), null);
+  assert.equal(normalizeMicrosoftRedirectUri(""), null);
+});
+
 test("accepts claims bound to tenant, issuer, audience, nonce and object id", () => {
   assert.deepEqual(
     validateMicrosoftIdentityClaims(claims, tenantId, clientId, nonce),
     { tenantId, subject: "pairwise-subject", objectId: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" },
+  );
+});
+
+test("rejects an audience that is not an Entra application UUID", () => {
+  assert.equal(
+    validateMicrosoftIdentityClaims(
+      { ...claims, aud: "not-an-entra-app-id" },
+      tenantId,
+      "not-an-entra-app-id",
+      nonce,
+    ),
+    null,
   );
 });
 
@@ -68,4 +99,5 @@ test("accepts a strict account email and rejects guest routing aliases", () => {
   );
   assert.equal(normalizeMicrosoftAccountEmail(null, "missing-domain@"), null);
 });
+
 

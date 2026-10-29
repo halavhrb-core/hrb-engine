@@ -1,19 +1,20 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261029-T10-R10",
-  "idempotency_key": "hrb-24-task10-multipart-part-url-ttl-20261029-r140",
-  "generated_at": "2026-10-29T09:06:00+03:00",
+  "task_id": "HRB-24-TASK-20261029-T11-R10",
+  "idempotency_key": "hrb-24-task11-dimension-bound-calibration-20261029-r141",
+  "generated_at": "2026-10-29T13:09:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 140,
-  "selected_task": 10,
-  "selected_local_hour": 9,
-  "objective": "Prevent provider multipart part write URLs from outliving the durable HRB upload session.",
-  "start_head": "3fd7fe2e8efaf05f51e60ed21006b4e3ff48e32c",
+  "round": 141,
+  "selected_task": 11,
+  "selected_local_hour": 13,
+  "objective": "Bind sensor calibration acceptance to the exact persisted dimensions used by readiness and site maps.",
+  "start_head": "4e64b078468b50a6749efba3b60ae578a4a3b22b",
   "live_observation": {
-    "observed_at": "2026-10-29T09:05:00+03:00",
-    "method": "web lookup + managed proxy HTTPS + cloud browser",
+    "observed_at": "2026-10-29T13:08:00+03:00",
+    "method": "web lookup + direct cloud-browser inspection",
     "endpoints": {
+      "https://hrb.it.com/": "upstream remote connection failure before headers",
       "https://hrb.it.com/ready": "upstream remote connection failure before headers",
       "https://hrb.it.com/robots.txt": "upstream remote connection failure before headers",
       "https://hrb.it.com/sitemap.xml": "upstream remote connection failure before headers"
@@ -326,7 +327,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
+    "pr_head": "c6591ff4af8ec2d3588bdc04ea0e3705a896ebf3",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -826,6 +827,19 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_PART_URL_TTL_BOUND_20261029.json"
+    },
+    "pr_76_mergeable_state": "dirty",
+    "task_11_dimension_binding_exact_head_ci": {
+      "head": "c6591ff4af8ec2d3588bdc04ea0e3705a896ebf3",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW"
+    },
+    "comparison": {
+      "status": "diverged",
+      "ahead_by": 1203,
+      "behind_by": 17
     }
   },
   "non_overlap": {
@@ -879,12 +893,11 @@
       23,
       24
     ],
-    "next_task": 11,
-    "next_task_title": "المقاسات والمساحة",
-    "next_expected_local_hour": 10,
-    "oldest_pending_task": 11,
+    "next_task": 12,
+    "next_task_title": "خريطة الموقع",
+    "next_expected_local_hour": 19,
+    "oldest_pending_task": 12,
     "pending_tasks": [
-      11,
       12,
       13,
       14,
@@ -904,10 +917,11 @@
       5,
       6,
       9,
-      10
+      10,
+      11
     ],
-    "pending_reason": "Task 10 part URLs are now bounded to the floored remaining durable session lifetime. Code gates pass, but PostgreSQL, approved MinIO, physical mobile, exact-head CI/review, canonical reconciliation, upstream and deployment remain blocked; resume task 11 and return task 10 at the acceptance tail.",
-    "current_candidate": "62b87805457d8f454b59b0b0b36a46e8beedd537",
+    "pending_reason": "Task 11 sensor receipts are now bound to exact persisted dimensions. Code gates pass; PostgreSQL, authorized physical AR/LiDAR, exact-head CI/review, canonical reconciliation, upstream recovery and deployment remain blocked. Resume task 12 and return task 11 at the acceptance tail.",
+    "current_candidate": "c6591ff4af8ec2d3588bdc04ea0e3705a896ebf3",
     "displaced_rounds": [
       {
         "round": 4,
@@ -1125,9 +1139,9 @@
       },
       {
         "task": 11,
-        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_PHYSICAL_DEVICE_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
-        "reason": "The measurement acceptance receipt now requires the exact checked-out PostgreSQL suite digest. 7/7 focused tests, syntax, CLI exact-suite verification and byte-drift rejection pass; PostgreSQL, physical device, CI/review, upstream and deployment evidence remain absent.",
-        "resume_condition": "Run exact-head Canonical CI with the disposable PostgreSQL suite and bound receipt, capture an authorized AR/LiDAR reference comparison, obtain independent approval, reconcile canonical, restore upstream and pass task-24 controlled release gates."
+        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_PHYSICAL_AR_LIDAR_UPSTREAM_RECOVERY_CANONICAL_RECONCILIATION_AND_DEPLOYMENT",
+        "reason": "Sensor calibration receipts are bound to normalized persisted length, width, height and area; readiness and site maps reject changed or internally inconsistent dimensions. Pre-fix bypass reproduced 1/1 and post-fix focused/source/receipt gates pass 25/25. Runtime and release evidence remain absent.",
+        "resume_condition": "Run exact-head Canonical CI with disposable PostgreSQL and the dimensionReceiptBound gate, compare an authorized physical AR/LiDAR reference, obtain independent approval, reconcile canonical, restore upstream and pass task-24 controlled release."
       },
       {
         "task": 12,
@@ -1257,7 +1271,7 @@
       "in_progress": 0,
       "blocked_acceptance": 21,
       "blocked": 21,
-      "evidence": "completed_tasks length=1; pending_tasks length=21; task 10 moved to queue tail; lock release follows state update"
+      "evidence": "completed_tasks length=1; pending_tasks length=21; task 11 moved to queue tail; lock release follows state update"
     }
   },
   "schedule": [
@@ -1351,10 +1365,10 @@
       "task_number": 11,
       "local_hour": 18,
       "title": "المقاسات والمساحة",
-      "state": "PASS_CODE_MEASUREMENT_RECEIPT_SUITE_DIGEST_BOUND_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "3b81b2b7cbc3481017cc558cbc002243aea2a975",
-      "evidence": "docs/operations/evidence/HRB_TASK11_ACCEPTANCE_SUITE_DIGEST_BINDING_20261027.json",
-      "finding": "A stale or substituted well-formed suite digest can no longer certify the current measurement acceptance suite; runtime gates remain blocked."
+      "state": "PASS_CODE_DIMENSION_BOUND_CALIBRATION_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "c6591ff4af8ec2d3588bdc04ea0e3705a896ebf3",
+      "evidence": "docs/operations/evidence/HRB_TASK11_DIMENSION_BOUND_CALIBRATION_20261029.json",
+      "finding": "Sensor calibration evidence now includes normalized exact dimensions and all readiness/site-map consumers reject changed or internally inconsistent values; PostgreSQL, physical AR/LiDAR, CI/review and release remain blocked."
     },
     {
       "task_number": 12,
@@ -1756,675 +1770,22 @@
     }
   ],
   "test_results": {
-    "pre_fix_race": {
-      "social_save_requires_awaiting_authorization": false,
-      "verification_checks_conditional_update_result": false,
-      "stale_authorization_code": false
+    "pre_fix": {
+      "command": "node --test pre-fix-dimension-bypass.test.mjs",
+      "passed": 1,
+      "failed": 0,
+      "result": "reproduced acceptance after dimension mutation"
     },
-    "post_fix_race": {
-      "social_save_requires_awaiting_authorization": true,
-      "verification_checks_conditional_update_result": true,
-      "stale_authorization_code": true
+    "post_fix": {
+      "command": "node --test post-fix-dimension-binding.test.mjs node-tests/siteMapModel.test.ts scripts/verify-smart-capture-measurement-race.test.mjs scripts/verify-smart-capture-measurement-receipt.test.mjs",
+      "passed": 25,
+      "failed": 0
     },
-    "vitest": "10/10 PASS",
-    "dependency_free_node": "10/10 PASS",
-    "typescript_transpile": "2/2 PASS",
-    "javascript_syntax": "1/1 PASS",
-    "postgresql": "1/1 SKIPPED: DATABASE_URL and HRB_SOCIAL_LIFECYCLE_POSTGRES_TEST absent",
-    "exact_blobs": "4/4 MATCH",
-    "exact_candidate": {
-      "runs": 0,
-      "statuses": 0,
-      "reviews": 0
-    },
-    "task_19_tenant_admin_authority": {
-      "test": "Task 19 commerce current tenant-admin authority",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "value": "5/5 dependency-free tests and 3/3 TypeScript transpiles pass; PostgreSQL, Salla callback, exact-head CI, review and deployment remain blocked.",
-      "artifact": "docs/operations/evidence/HRB_TASK19_TENANT_ADMIN_AUTHORITY_20261024.json"
-    },
-    "task_20_canonical_endpoint_ssrf": {
-      "test": "Task 20 canonical connector endpoint SSRF guard",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "value": "19/19 Node, 31/31 Vitest and 4/4 TypeScript transpiles pass after correcting a first over-escaped regex patch; provider/live/CI/review/deployment remain blocked.",
-      "artifact": "docs/operations/evidence/HRB_TASK20_CANONICAL_ENDPOINT_SSRF_20261024.json"
-    },
-    "task_21_ai_action_canonicalization": {
-      "test": "Task 21 AI denied-action canonicalization",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "value": "Pre-fix 5/5 prohibited variants bypassed; post-fix 30/30 unittests, 6/6 exact-content exploit variants, 1/1 allowed canonicalization and compilation pass. CI/review/upstream/deployment remain blocked.",
-      "artifact": "docs/operations/evidence/HRB_TASK21_AI_ACTION_CANONICALIZATION_20261024.json"
-    },
-    "task_22_otlp_localhost_pin": {
-      "test": "Task 22 OTLP localhost numeric pin",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "value": "Pre-fix required name resolution; post-fix local and exact GitHub Vitest 10/10, transport pin 1/1 and TypeScript transpile 2/2 pass. Live collector/CI/review/upstream/deployment remain blocked.",
-      "artifact": "docs/operations/evidence/HRB_TASK22_OTLP_LOCALHOST_PIN_20261024.json"
-    },
-    "task_23_canonical_identifier_integrity": {
-      "local_node": "11/11 PASS",
-      "local_vitest": "10/10 PASS",
-      "local_transpile": "3/3 PASS",
-      "exact_github_node": "11/11 PASS",
-      "exact_github_vitest": "10/10 PASS",
-      "exact_github_transpile": "3/3 PASS",
-      "exact_compare": {
-        "ahead_by": 3,
-        "behind_by": 0,
-        "changed_files": 3
-      },
-      "exact_candidate_gates": {
-        "workflow_runs": 0,
-        "statuses": 0,
-        "reviews": 0
-      }
-    },
-    "task_24_candidate_receipt_binding": {
-      "pre_fix_stale_receipt_exploit": "CONFIRMED: preDeployAllowed=true",
-      "local_behavior": "13/13 PASS",
-      "local_syntax": "2/2 PASS",
-      "exact_github_behavior": "13/13 PASS",
-      "exact_github_syntax": "2/2 PASS",
-      "exact_blobs": "2/2 MATCH",
-      "exact_compare": {
-        "ahead_by": 2,
-        "behind_by": 0,
-        "changed_files": 2
-      },
-      "current_decision": "DEPLOY_BLOCKED",
-      "exact_candidate_gates": {
-        "workflow_runs": 0,
-        "statuses": 0,
-        "reviews": 0
-      }
-    },
-    "task_2_source_database_expectation_binding": {
-      "pre_fix_expected_source_mismatch": "CONFIRMED: pass=true",
-      "local_behavior": "17/17 PASS",
-      "local_syntax": "2/2 PASS",
-      "workflow_yaml": "PASS",
-      "exact_github_behavior": "17/17 PASS",
-      "exact_github_syntax": "2/2 PASS",
-      "exact_blobs": "3/3 MATCH",
-      "exact_compare": {
-        "ahead_by": 3,
-        "behind_by": 0,
-        "changed_files": 3
-      },
-      "actual_postgresql": "NOT_RUN",
-      "exact_candidate_gates": {
-        "workflow_runs": 0,
-        "statuses": 0,
-        "reviews": 0
-      }
-    },
-    "task_3_expected_lock_digest_binding": {
-      "test": "Task 3 independent pnpm lock digest binding",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "value": "Pre-fix co-forged inventory/SBOM passed; post-fix mismatch and multiple active locks fail. 20/20 tests, 2/2 syntax and two exact blobs pass; HRB705 runtime, CI, review and deployment remain blocked.",
-      "artifact": "docs/operations/evidence/HRB_TASK03_EXPECTED_LOCK_DIGEST_BINDING_20261024.json"
-    },
-    "task_4_restart_event_freshness": {
-      "test": "Task 4 restart-event freshness binding",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "value": "Pre-fix 29-day-old restart passed behind fresh observedAt; post-fix identical exploit fails RESTART_EVENT_STALE. 20/20 tests, 2/2 syntax and two exact blobs pass; live HRB705, CI, review and deployment remain blocked.",
-      "artifact": "docs/operations/evidence/HRB_TASK04_RESTART_EVENT_FRESHNESS_20261025.json"
-    },
-    "task_5_oauth_account_link_atomicity": {
-      "test": "Task 5 OAuth account link atomicity",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "value": "Cross-provider replacement reproduced pre-fix; post-fix 16/16 tests, 2/2 syntax and four exact blobs pass. Microsoft callback, PostgreSQL race, CI, review, upstream recovery and deployment remain blocked.",
-      "artifact": "docs/operations/evidence/HRB_TASK05_OAUTH_ACCOUNT_LINK_ATOMICITY_20261025.json"
-    },
-    "task_6_express_current_membership_authorization": {
-      "pre_fix_bypass": "CONFIRMED: global admin token role received all modules without current membership authority",
-      "local_source_contract": "9/9 PASS",
-      "local_behavior": "4/4 PASS",
-      "typescript_parse": "6/6 PASS",
-      "exact_blobs": "8/8 MATCH",
-      "actual_postgresql": "NOT_RUN: DATABASE_URL, psql, Docker and Podman absent",
-      "exact_compare": {
-        "ahead_by": 8,
-        "behind_by": 0,
-        "changed_files": 8
-      },
-      "exact_candidate_gates": {
-        "workflow_runs": 0,
-        "statuses": 0,
-        "reviews": 0
-      }
-    },
-    "task_9_qr_bearer_url_hygiene": {
-      "pre_fix_exposure": "CONFIRMED: issueInvite emitted ?invite=<bearer> and cleanup occurred only after successful async redemption",
-      "behavior": "5/5 PASS",
-      "source_contract": "12/12 PASS",
-      "typescript_syntax": "4/4 PASS",
-      "exact_blobs": "6/6 MATCH",
-      "actual_postgresql": "NOT_REQUIRED_FOR_URL_HELPER; END_TO_END BLOCKED: DATABASE_URL, psql, Docker and Podman absent",
-      "physical_qr": "NOT_RUN",
-      "exact_compare": {
-        "ahead_by": 7,
-        "behind_by": 0,
-        "changed_files": 6
-      },
-      "exact_candidate_gates": {
-        "workflow_runs": 0,
-        "statuses": 0,
-        "reviews": 0
-      }
-    },
-    "task_10_multipart_object_key_isolation": {
-      "pre_fix_collision": "CONFIRMED: same tenant/capture/zone/task/type produced the same object key across sessions",
-      "post_fix_collision": "REJECTED: uploadSessionId is part of the key before provider creation",
-      "behavior": "4/4 PASS",
-      "source_contract": "10/10 PASS",
-      "typescript_syntax": "5/5 PASS",
-      "workflow_yaml": "PASS",
-      "exact_blobs": "6/6 MATCH",
-      "actual_postgresql": "NOT_RUN: DATABASE_URL, psql, Docker and Podman absent",
-      "live_minio": "NOT_RUN",
-      "physical_mobile": "NOT_RUN",
-      "exact_compare": {
-        "ahead_by": 6,
-        "behind_by": 0,
-        "changed_files": 6
-      },
-      "exact_candidate_gates": {
-        "workflow_runs": 0,
-        "statuses": 0,
-        "reviews": 0
-      }
-    },
-    "task_11_calibration_scope_binding": {
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "source_contract": "8/8",
-      "behavior": "4/4",
-      "module_import": "PASS",
-      "javascript_syntax": "PASS",
-      "exact_blobs": "5/5",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "postgresql": "NOT_RUN",
-      "physical_device": "NOT_RUN"
-    },
-    "task_12_map_measurement_truth": {
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "source_contract": "9/9",
-      "behavior": "4/4",
-      "typescript_parse": "4/4",
-      "javascript_syntax": "1/1",
-      "exact_blobs": "4/4",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "postgresql": "NOT_RUN",
-      "physical_site_device": "NOT_RUN"
-    },
-    "task_14_tenant_admin_archive_authority": {
-      "test": "Task 14 recording archive current tenant-admin authority",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "value": "14/14 focused tests, workflow YAML and 3/3 exact blobs pass; PostgreSQL, MinIO, TypeScript compiler, exact-head CI, review, physical device, upstream and deployment remain blocked.",
-      "artifact": "docs/operations/evidence/HRB_TASK14_TENANT_ADMIN_ARCHIVE_AUTHORITY_20261025.json"
-    },
-    "task_15_active_tenant_site_scope": {
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "unittest": "26 total: 22 PASS, 4 PostgreSQL SKIPPED, 0 FAIL",
-      "python_compile": "PASS",
-      "shell_syntax": "PASS",
-      "migration_source_gates": "PASS",
-      "exact_blobs": "6/6 MATCH",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "postgresql": "NOT_RUN",
-      "nats": "NOT_RUN",
-      "physical_sensor": "NOT_RUN",
-      "artifact": "docs/operations/evidence/HRB_TASK15_ACTIVE_TENANT_SITE_SENSOR_SCOPE_20261026.json"
-    },
-    "task_16_disposable_nats_loopback_manifest_binding": {
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "offline_spool_unittest": "15/15 PASS",
-      "combined_sensor_offline_unittest": "28/28 PASS",
-      "receipt_verifier": "7/7 PASS",
-      "python_compile": "PASS",
-      "node_syntax": "PASS",
-      "exact_blobs": "5/5 MATCH",
-      "integration": "1/1 SKIPPED after dependency/import recovery; no PostgreSQL/NATS runtime pass claimed",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "artifact": "docs/operations/evidence/HRB_TASK16_DISPOSABLE_NATS_LOOPBACK_RECEIPT_BINDING_20261026.json"
-    },
-    "task_17_whatsapp_loopback_manifest_binding": {
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "endpoint_safety": "2/2 PASS",
-      "source_and_receipt": "11/11 PASS",
-      "node_syntax": "PASS",
-      "type_strip_execution": "PASS",
-      "exact_blobs": "5/5 MATCH",
-      "integration": "FAILED_BEFORE_COLLECTION: drizzle-orm and vitest absent; PostgreSQL not contacted",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "artifact": "docs/operations/evidence/HRB_TASK17_WHATSAPP_LOOPBACK_MANIFEST_BINDING_20261026.json"
-    },
-    "task_18_social_credential_commit_gate": {
-      "pre_fix_false_positive": "1/1 CONFIRMED",
-      "behavioral": "3/3 PASS",
-      "dependency_free_source": "10/10 PASS",
-      "typescript_vm_parse": "2/2 PASS",
-      "javascript_syntax": "1/1 PASS",
-      "exact_blobs": "2/2 MATCH",
-      "postgresql": "NOT_RUN: DATABASE_URL, psql, Docker, Podman, drizzle-orm and Vitest absent",
-      "provider_api": "NOT_CONTACTED",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "artifact": "docs/operations/evidence/HRB_TASK18_SOCIAL_CREDENTIAL_COMMIT_GATE_20261026.json"
-    },
-    "task_19_commerce_receipt_manifest_binding": {
-      "test": "Task 19 commerce receipt manifest and member gate binding",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "value": "Pre-fix exploit confirmed; 8/8 focused Node, post-fix exploit rejection, 2/2 JavaScript syntax, 1/1 TypeScript VM parse and 3/3 exact blobs pass; PostgreSQL, Salla, exact-head CI, review, upstream and deployment remain blocked.",
-      "artifact": "docs/operations/evidence/HRB_TASK19_COMMERCE_RECEIPT_MANIFEST_BINDING_20261026.json"
-    },
-    "task_20_secret_reference_scope": {
-      "test": "Task 20 connector secret-reference scope",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "value": "Pre-fix exploit confirmed; 30/30 focused dependency-free tests, 2/2 JavaScript syntax, 4/4 TypeScript VM parse and 6/6 exact blobs pass; provider, full CI, review, upstream and deployment remain blocked.",
-      "artifact": "docs/operations/evidence/HRB_TASK20_SECRET_REFERENCE_SCOPE_20261026.json"
-    },
-    "task_21_component_link_origin": {
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "pre_fix_exploit": "1/1 CONFIRMED",
-      "exact_candidate_selected_workspace": "16/16 PASS",
-      "post_fix_origin_variants": "9/9 REJECTED",
-      "python_compile": "2/2 PASS",
-      "exact_blobs": "2/2 MATCH",
-      "omitted_linked_fixture_tests": "2 NOT_RUN in isolated checkout",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "artifact": "docs/operations/evidence/HRB_TASK21_COMPONENT_LINK_ORIGIN_20261026.json"
-    },
-    "task_22_path_privacy_route_bound": {
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "pre_fix_reproduction": "1/1 CONFIRMED: opaque/encoded paths visible and 51 series retained",
-      "exact_candidate_behavior": "12/12 PASS",
-      "typescript_source_import": "PASS",
-      "exact_blobs": "2/2 MATCH",
-      "local_vitest": "NOT_RUN_NO_PROJECT_PACKAGE",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "artifact": "docs/operations/evidence/HRB_TASK22_PATH_PRIVACY_ROUTE_BOUND_20261026.json"
-    },
-    "task_23_runtime_gate_unit_integrity": {
-      "pre_fix_reproduction": "PASS: forged retail/manufacturing payloads returned PROVED_SYNTHETIC before repair",
-      "exact_candidate_behavior": {
-        "passed": 12,
-        "failed": 0
-      },
-      "exact_blob_matches": {
-        "passed": 3,
-        "failed": 0
-      },
-      "local_vitest": "NOT_RUN_NO_PROJECT_DEPENDENCIES",
-      "typescript_runtime_import": "PASS"
-    },
-    "task_24_canonical_head_binding": {
-      "pre_fix_exploit": "1/1 reproduced: noncanonical candidate was accepted when candidateSha equaled prHeadSha but differed from canonicalHeadSha",
-      "exact_candidate_behavior": "15/15 PASS",
-      "syntax": "2/2 PASS",
-      "exact_blobs": "2/2 PASS",
-      "source_blob": "33d825da0ff38ba329cdf903b83badca6328ee80",
-      "test_blob": "78e6cc16ba5ff091cc0ef32611dd8b13882f6da3",
-      "post_fix": "DEPLOY_BLOCKED with failure canonicalCandidateHead",
-      "candidate": "b0a95f03cb9032dc8480d6910d39951deaf34187"
-    },
-    "task_2_full_data_fingerprint": {
-      "pre_fix_exploit": "1/1 reproduced: schema-v2 receipt passed with both data fingerprints absent",
-      "exact_candidate_behavior": "22/22 PASS",
-      "javascript_syntax": "2/2 PASS",
-      "workflow_yaml": "PASS",
-      "workflow_shell_syntax": "PASS",
-      "workflow_markers": "7/7 PASS",
-      "exact_blobs": "3/3 PASS",
-      "source_blob": "db81afd055424d98d7f70a330889598a3dc9ed36",
-      "test_blob": "07ffae9c0243cb6199ac5671144edab85a3557f1",
-      "workflow_blob": "7215fdc714cdc70b52e13f7e545333928b956f87",
-      "actual_postgresql": "NOT_RUN_NO_PSQL_PG_DUMP_DOCKER_OR_PODMAN",
-      "candidate": "9170d571d232b222cb54ddc036ea4b28b24d8f52"
-    },
-    "task_3_runtime_snapshot_digest_binding": {
-      "pre_fix_reproduction": "1/1 CONFIRMED: a coherent evil/miner:latest inventory passed",
-      "exact_candidate_behavior": "22/22 PASS",
-      "javascript_syntax": "2/2 PASS",
-      "exact_blobs": "2/2 MATCH",
-      "source_blob": "f1e690fcb2f7b4429590726efe72bb4dd38620e8",
-      "test_blob": "4facd96c4ac7eb0608c4d7a6c1aa9e292ff37978",
-      "hrb705_runtime": "NOT_RUN_NO_AUTHORIZED_CONNECTED_DEVICE",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "candidate": "dc460ebac64c3bd04be00364ec6d210a0d008b61"
-    },
-    "task_4_catch_up_evidence_digest": {
-      "pre_fix_arbitrary_digest": "CONFIRMED: PASS with f*64",
-      "first_post_fix": "21/22 PASS; fixture digest stale after timestamp mutation",
-      "corrected_behavior": "22/22 PASS",
-      "syntax": "2/2 PASS",
-      "exact_blobs": "2/2 MATCH",
-      "exact_candidate": {
-        "runs": 0,
-        "statuses": 0,
-        "reviews": 0
-      }
-    },
-    "task_5_microsoft_object_id_email_link_hardening": {
-      "pre_fix_malformed_oid": "1/1 CONFIRMED: not-a-directory-object-guid accepted",
-      "focused_tests": "17/17 PASS",
-      "parser_checks": "4/4 PASS",
-      "exact_blobs": "4/4 MATCH",
-      "workflow_runs": 1,
-      "workflow_conclusion": "startup_failure",
-      "statuses": 0,
-      "reviews": 0,
-      "authorized_callback": "NOT_RUN",
-      "postgresql_race": "NOT_RUN",
-      "artifact": "docs/operations/evidence/HRB_TASK05_MICROSOFT_OBJECT_ID_EMAIL_LINK_HARDENING_20261027.json"
-    },
-    "task_6_stale_tenant_scope_stripping": {
-      "pre_fix_reproduction": "1/1 CONFIRMED: zero membership preserved tenant-victim",
-      "first_post_fix": "13/14 PASS; direct Node ESM required explicit .ts extension",
-      "corrected_focused_tests": "15/15 PASS",
-      "typescript_parse": "3/3 PASS",
-      "javascript_syntax": "2/2 PASS",
-      "exact_blobs": "4/4 MATCH",
-      "postgresql": "NOT_RUN_NO_DATABASE_URL_PSQL_PG_DUMP_DOCKER_OR_PODMAN",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "artifact": "docs/operations/evidence/HRB_TASK06_STALE_TENANT_SCOPE_STRIPPING_20261027.json"
-    },
-    "task_9_qr_scrub_same_origin": {
-      "pre_fix_reproduction": "5/6 PASS: cleanPath=//evil.example resolved to https://evil.example",
-      "corrected_focused_tests": "6/6 PASS",
-      "typescript_parse": "1/1 PASS",
-      "javascript_syntax": "1/1 PASS",
-      "exact_blobs": "2/2 MATCH",
-      "physical_qr": "NOT_RUN",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "artifact": "docs/operations/evidence/HRB_TASK09_QR_SCRUB_SAME_ORIGIN_20261027.json"
-    },
-    "task_10_content_bound_explicit_resume": {
-      "pre_fix_collision": "CONFIRMED: different bytes with equal name/type/size/lastModified shared one checkpoint fingerprint",
-      "source_contract": "15/15 PASS",
-      "fingerprint_behavior": "3/3 PASS",
-      "typescript_parse": "5/5 PASS",
-      "exact_blobs": "6/6 MATCH",
-      "postgresql": "NOT_RUN_NO_DATABASE_URL_PSQL_PG_DUMP_DOCKER_OR_PODMAN",
-      "minio": "NOT_RUN",
-      "physical_mobile": "NOT_RUN",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "artifact": "docs/operations/evidence/HRB_TASK10_MULTIPART_CONTENT_BOUND_RESUME_20261027.json"
-    },
-    "task_11_acceptance_suite_digest_binding": {
-      "pre_fix": "1/1 shape-only wrong-digest replay accepted",
-      "node_tests": "7/7 PASS",
-      "cli_exact_suite": "PASS",
-      "cli_byte_drift": "EXPECTED_FAIL",
-      "syntax": "PASS",
-      "exact_blobs": "3/3 PASS",
-      "postgresql": "NOT_RUN_NO_DATABASE_URL_RUNTIME"
-    },
-    "task_12_acceptance_suite_digest_binding": {
-      "pre_fix": "1/1 shape-only wrong-digest replay accepted",
-      "node_tests": "7/7 PASS",
-      "cli_exact_suite": "PASS",
-      "cli_byte_drift": "EXPECTED_FAIL",
-      "syntax": "PASS",
-      "exact_blobs": "3/3 PASS",
-      "postgresql": "NOT_RUN_NO_DATABASE_URL_RUNTIME"
-    },
-    "task_13_verification_timestamp_truth": {
-      "pre_fix": "2/2 invalid/future timestamps accepted",
-      "domain_tests": "5/5 PASS",
-      "mounted_source_tests": "8/8 PASS",
-      "typescript_parse": "3/3 PASS after two parser-path corrections",
-      "exact_blobs": "7/7 PASS",
-      "postgresql": "NOT_RUN_NO_DATABASE_URL_RUNTIME"
-    },
-    "task_14_playback_retention_capability": {
-      "pre_fix_exploit": "EXPECTED_FAIL 0/1: 300-second capability exceeded 12-second remaining retention",
-      "focused_tests": "27/27 PASS",
-      "helper_execution": "PASS",
-      "workflow_yaml": "PASS",
-      "exact_blobs": "5/5 MATCH",
-      "exact_candidate": {
-        "runs": 0,
-        "statuses": 0,
-        "reviews": 0
-      }
-    },
-    "task_15_active_scope_receipt_manifest_binding": {
-      "pre_fix_exploit": "1/1 FALSE_POSITIVE_REPRODUCED",
-      "python": "22 PASS / 4 POSTGRESQL SKIP / 0 FAIL",
-      "receipt_validator": "9/9 PASS",
-      "syntax": "7/7 PASS",
-      "cli_exact": "PASS",
-      "cli_mutation": "EXPECTED_FAIL",
-      "exact_blobs": "2/2 MATCH"
-    },
-    "task_16_offline_claim_bounds": {
-      "pre_fix_exploit": "1/1 REPRODUCED",
-      "focused": "16/16 PASS",
-      "combined": "44/44 PASS after fixture recovery",
-      "python_compile": "8/8 PASS",
-      "exact_blobs": "2/2 MATCH"
-    },
-    "task_17_outbound_exact_approval": {
-      "pre_fix_exploit": "1/1 REPRODUCED",
-      "post_fix_behavior": "3/3 PASS",
-      "type_strip_module_parse": "2/2 PASS",
-      "existing_whatsapp_gates": "11/11 PASS",
-      "exact_blobs": "2/2 MATCH"
-    },
-    "task_18_provider_identity_binding": {
-      "pre_fix_identity_gap": "1/1 REPRODUCED",
-      "post_fix_behavior": "5/5 PASS",
-      "source_contracts": "11/11 PASS after two assertion repairs",
-      "type_strip_and_syntax": "3/3 PASS",
-      "exact_blobs": "4/4 MATCH"
-    },
-    "task_19_ci_run_receipt_binding": {
-      "pre_fix_cross_run_replay": "1/1 REPRODUCED",
-      "focused_node": "10/10 PASS",
-      "javascript_syntax": "2/2 PASS",
-      "typescript_parse": "1/1 PASS",
-      "exact_blobs": "3/3 MATCH",
-      "postgresql": "NOT_RUN_NO_DATABASE_URL_RUNTIME",
-      "salla": "NOT_CONTACTED",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "artifact": "docs/operations/evidence/HRB_TASK19_CI_RUN_RECEIPT_BINDING_20261028.json"
-    },
-    "task_20_provider_id_canonical_boundary": {
-      "pre_fix_deferred_bypass": "1/1 REPRODUCED",
-      "post_fix_behavior": "5/5 PASS",
-      "dependency_free_source": "23/23 PASS",
-      "javascript_syntax": "2/2 PASS",
-      "typescript_parse": "4/4 PASS",
-      "exact_blobs": "6/6 MATCH",
-      "provider_api": "NOT_CONTACTED",
-      "google_maps": "DEFERRED",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "artifact": "docs/operations/evidence/HRB_TASK20_PROVIDER_ID_CANONICAL_DEFERRED_BOUNDARY_20261028.json"
-    },
-    "task_21_nonfinite_lease_poison": {
-      "pre_fix_poison": "1/1 REPRODUCED",
-      "workspace_unittest": "19/19 PASS",
-      "python_compile": "2/2 PASS",
-      "exact_blobs": "2/2 MATCH",
-      "live_coordinator": "NOT_RUN",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "artifact": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json"
-    },
-    "task_22_exporter_generation_isolation": {
-      "pre_fix_race": "1/1 REPRODUCED_EXPECTED_FAILURE",
-      "node_runtime_regression": "10/10 PASS",
-      "post_fix_isolated_race": "1/1 PASS",
-      "typescript_runtime_parse": "1/1 PASS_AS_PART_OF_NODE_RUNTIME",
-      "exact_bytes": "2/2 MATCH",
-      "live_collector": "NOT_RUN",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "artifact": "docs/operations/evidence/HRB_TASK22_OTLP_EXPORTER_GENERATION_ISOLATION_20261028.json"
-    },
-    "task_23_scale_timestamp_truth": {
-      "pre_fix_bypass": "2/2 REPRODUCED",
-      "exact_candidate_behavior": "13/13 PASS",
-      "post_fix_isolated_rejection": "2/2 PASS",
-      "typescript_runtime_import": "1/1 PASS",
-      "executable_byte_matches": "2/2 MATCH",
-      "github_content_shas": "3/3 VERIFIED",
-      "local_vitest": "NOT_RUN_NO_PROJECT_DEPENDENCIES",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "artifact": "docs/operations/evidence/HRB_TASK23_SCALE_TIMESTAMP_TRUTH_20261028.json"
-    },
-    "task_24_release_identity_acceptance": {
-      "pre_fix_degraded_identity": "1/1 REPRODUCED",
-      "exact_candidate_behavior": "17/17 PASS",
-      "isolated_release_identity": "3/3 PASS",
-      "syntax": "2/2 PASS",
-      "exact_bytes": "2/2 MATCH",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "artifact": "docs/operations/evidence/HRB_TASK24_RELEASE_IDENTITY_ACCEPTANCE_20261028.json"
-    },
-    "task_2_ci_run_attempt_binding": {
-      "pre_fix_cross_run_replay": "CONFIRMED: pass=true with different run and attempt",
-      "local_behavior": "28/28 PASS",
-      "local_syntax": "2/2 PASS",
-      "workflow_yaml": "PASS",
-      "workflow_shell_syntax": "PASS",
-      "exact_github_behavior": "28/28 PASS",
-      "exact_github_syntax": "2/2 PASS",
-      "post_fix_cross_run_replay": "REJECTED: exactCiRunId + exactCiRunAttempt",
-      "exact_blobs": "3/3 MATCH",
-      "actual_postgresql": "NOT_RUN",
-      "exact_candidate_gates": {
-        "workflow_runs": 0,
-        "statuses": 0,
-        "reviews": 0
-      }
-    },
-    "task_3_one_time_probe_challenge": {
-      "pre_fix_challenge_free_replay": "CONFIRMED: fresh challenge-free receipt accepted",
-      "local_behavior": "28/28 PASS",
-      "isolated_replay_rejection": "1/1 PASS",
-      "javascript_syntax": "4/4 PASS",
-      "exact_blobs": "4/4 MATCH",
-      "post_fix_missing_challenge": "PROBE_CHALLENGE_INVALID",
-      "post_fix_mismatched_replay": "PROBE_CHALLENGE_MISMATCH",
-      "actual_hrb705_probe": "NOT_RUN",
-      "exact_candidate_gates": {
-        "workflow_runs": 0,
-        "statuses": 0,
-        "reviews": 0
-      }
-    },
-    "task_4_timer_schedule_drift_bounds": {
-      "pre_fix_distant_next_activation": "1/1 REPRODUCED_PASS",
-      "first_post_fix": "22/23 PASS; restart diagnostic intercepted",
-      "corrected_behavior": "23/23 PASS",
-      "isolated_drift_cases": "2/2 PASS",
-      "syntax": "2/2 PASS",
-      "exact_blobs": "2/2 MATCH",
-      "actual_hrb705_restart": "NOT_RUN",
-      "exact_candidate_gates": {
-        "workflow_runs": 0,
-        "statuses": 0,
-        "reviews": 0
-      }
-    },
-    "task_5_microsoft_app_redirect_readiness": {
-      "pre_fix_false_readiness": "1/1 REPRODUCED",
-      "first_post_fix": "18/20 PASS; stale source-contract regexes",
-      "corrected_behavior": "20/20 PASS",
-      "isolated_app_redirect_audience": "2/2 PASS",
-      "typescript_check": "node --check unsupported; parser fallback used",
-      "parser_checks": "4/4 PASS",
-      "exact_blobs": "4/4 MATCH",
-      "authorized_callback": "NOT_RUN",
-      "postgresql_race": "NOT_RUN",
-      "exact_candidate_gates": {
-        "workflow_runs": 0,
-        "statuses": 0,
-        "reviews": 0
-      }
-    },
-    "task_6_canonical_session_account_status": {
-      "pre_fix_reproduction": "1/1 PASS: disabled stored user accepted by prior canonical-session decision",
-      "initial_incomplete_checkout": "6/17 PASS; missing contract sources and unavailable vitest",
-      "first_dependency_complete_repair": "17/18 PASS; assertion selected first OAuth upsert",
-      "corrected_focused_tests": "18/18 PASS",
-      "javascript_syntax": "2/2 PASS",
-      "typescript_transform_parse": "3/3 PASS",
-      "exact_blobs": "4/4 MATCH",
-      "postgresql": "NOT_RUN_NO_DATABASE_URL_PSQL_DOCKER_OR_PODMAN",
-      "workflow_runs": 0,
-      "statuses": 0,
-      "reviews": 0,
-      "artifact": "docs/operations/evidence/HRB_TASK06_CANONICAL_SESSION_ACCOUNT_STATUS_20261029.json"
-    },
-    "task_9_invite_account_status": {
-      "pre_fix_contract": "0/3 PASS",
-      "corrected_contract": "3/3 PASS",
-      "combined_qr_regression": "9/9 PASS",
-      "javascript_syntax": "2/2 PASS",
-      "typescript_parser": "2/2 PASS",
-      "exact_blobs": "3/3 MATCH",
-      "postgresql": "NOT_RUN",
-      "physical_qr": "NOT_RUN",
-      "exact_candidate_gates": {
-        "workflow_runs": 0,
-        "statuses": 0,
-        "reviews": 0
-      }
-    },
-    "task_10_part_url_ttl_bound": {
-      "fixed_ttl_gap": "CONFIRMED: 900-second provider URL could outlive near-expiry durable session",
-      "focused_runtime_and_source": "19/19 PASS",
-      "exact_blobs": "6/6 MATCH",
-      "postgresql": "NOT_RUN",
-      "minio": "NOT_RUN",
-      "physical_mobile": "NOT_RUN",
-      "exact_candidate_gates": {
-        "workflow_runs": 0,
-        "statuses": 0,
-        "reviews": 0
-      },
-      "artifact": "docs/operations/evidence/HRB_TASK10_MULTIPART_PART_URL_TTL_BOUND_20261029.json"
-    }
+    "postgresql_runtime": "NOT_RUN_NO_DISPOSABLE_POSTGRESQL_OR_CONTAINER_TOOLING"
   },
-  "status": "PASS_CODE_MULTIPART_PART_URL_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 11; return task 10 at the acceptance tail.",
-  "current_head": "c5d777e6c7636663f88f1aeca577514acf92fc3f",
+  "status": "PASS_CODE_DIMENSION_BOUND_CALIBRATION_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 12; return task 11 at the acceptance tail.",
+  "current_head": "3e0139e9820e41da0993d6e962629baac5133873",
   "round_history": [
     {
       "round": 2,
@@ -4502,6 +3863,24 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-29T09:06:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T11-R10",
+      "idempotency_key": "hrb-24-task11-dimension-bound-calibration-20261029-r141",
+      "round": 141,
+      "scheduled_task": 11,
+      "base_sha": "4e64b078468b50a6749efba3b60ae578a4a3b22b",
+      "candidate_sha": "c6591ff4af8ec2d3588bdc04ea0e3705a896ebf3",
+      "evidence_commit": "3e0139e9820e41da0993d6e962629baac5133873",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "status": "PASS_CODE_DIMENSION_BOUND_CALIBRATION_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "updated_at": "2026-10-29T13:09:00+03:00",
+      "next_action": "Proceed to task 12; return task 11 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
     }
   ],
   "content_workstream": {
@@ -4612,207 +3991,9 @@
       "status": "PASS_CODE_REPEATABLE_READ_SITE_MAP_SNAPSHOT_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED"
     }
   },
-  "evidence": {
-    "task": 10,
-    "candidate_sha": "62b87805457d8f454b59b0b0b36a46e8beedd537",
-    "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
-    "evidence_commit": "c5d777e6c7636663f88f1aeca577514acf92fc3f",
-    "ledger_commit": "3a36c65c88ff687ea04190fedeb1bd1344c60cb5",
-    "evidence_file": "docs/operations/evidence/HRB_TASK10_MULTIPART_PART_URL_TTL_BOUND_20261029.json",
-    "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
-    "production_deployed": false,
-    "task_3_runtime_snapshot_digest": {
-      "file": "docs/operations/evidence/HRB_TASK03_RUNTIME_SNAPSHOT_DIGEST_BINDING_20261026.json",
-      "candidate": "dc460ebac64c3bd04be00364ec6d210a0d008b61",
-      "evidence_commit": "b0a46f9850badd31d15e74ecaecedf839a5ce402",
-      "ledger_commit": "a7523633c9b1d2712d1fc803343d93edc7ea6d5c",
-      "result": "PASS_CODE_RUNTIME_SNAPSHOT_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
-    },
-    "task_5_microsoft_object_id_email_link_hardening": {
-      "file": "docs/operations/evidence/HRB_TASK05_MICROSOFT_OBJECT_ID_EMAIL_LINK_HARDENING_20261027.json",
-      "candidate": "b10c38d823be79b9edff37070389ca1265a3e439",
-      "evidence_commit": "c14e65012e31687ce4d632f093905a682e7e47f6",
-      "ledger_commit": "73cdfb7e97749e21b36e443cbec933dfadfee840",
-      "tests": "1/1 exploit, 17/17 focused, 4/4 parser, 4/4 exact blobs",
-      "result": "PASS_CODE_MICROSOFT_OBJECT_ID_AND_GUEST_ALIAS_HARDENING_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
-    },
-    "task_6_stale_tenant_scope_stripping": {
-      "file": "docs/operations/evidence/HRB_TASK06_STALE_TENANT_SCOPE_STRIPPING_20261027.json",
-      "candidate": "4b17bb94f16581a69808da8079f41f89e5c929cd",
-      "evidence_commit": "2c9d6163e7513cd4a284460da7c9000590754a75",
-      "ledger_commit": "fc14d5e3e0816521561d32765a19a1c1d8df1e8e",
-      "tests": "1/1 exploit, 15/15 focused, 3/3 TypeScript parser, 2/2 JavaScript syntax, 4/4 exact bytes",
-      "result": "PASS_CODE_STALE_TENANT_SCOPE_STRIPPED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
-    },
-    "task_9_qr_scrub_same_origin": {
-      "file": "docs/operations/evidence/HRB_TASK09_QR_SCRUB_SAME_ORIGIN_20261027.json",
-      "candidate": "a6003ca519d3b68745e272ec976ca752f4ee740e",
-      "evidence_commit": "633da7858470c22261226599343691d71efb92e3",
-      "ledger_commit": "b4cbd155334b0c3d5663105d193483218b3de224",
-      "tests": "5/6 pre-fix, 6/6 post-fix, 1/1 TS parser, 1/1 JS syntax, 2/2 exact bytes",
-      "result": "PASS_CODE_QR_SCRUB_SAME_ORIGIN_BOUNDARY_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED"
-    },
-    "task_10_content_bound_explicit_resume": {
-      "file": "docs/operations/evidence/HRB_TASK10_MULTIPART_CONTENT_BOUND_RESUME_20261027.json",
-      "candidate": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
-      "evidence_commit": "d7e44093fefec12edcdc01313f369defc1df60b4",
-      "ledger_commit": "892a859f3c5eedb5132f9b779df5c8634cab155d",
-      "tests": "1/1 exploit, 15/15 source, 3/3 behavior, 5/5 parse, 6/6 exact blobs",
-      "result": "PASS_CODE_MULTIPART_CONTENT_BOUND_EXPLICIT_RESUME_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
-    },
-    "task_11_acceptance_suite_digest_binding": {
-      "file": "docs/operations/evidence/HRB_TASK11_ACCEPTANCE_SUITE_DIGEST_BINDING_20261027.json",
-      "candidate": "3b81b2b7cbc3481017cc558cbc002243aea2a975",
-      "evidence_commit": "2d41f513a3be803136759422bbe5d94b2e8dbae0",
-      "ledger_commit": "f27ecbcbdc0954968247b74c1ea18757357e4049",
-      "tests": "1/1 exploit; 7/7 focused; exact CLI PASS; drift EXPECTED_FAIL; syntax PASS; 3/3 exact blobs",
-      "result": "PASS_CODE_MEASUREMENT_RECEIPT_SUITE_DIGEST_BOUND_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
-    },
-    "task_12_acceptance_suite_digest_binding": {
-      "file": "docs/operations/evidence/HRB_TASK12_ACCEPTANCE_SUITE_DIGEST_BINDING_20261027.json",
-      "candidate": "58bcd46b5b0e6004a0ea42a57e1e9845e9e571eb",
-      "evidence_commit": "16e1594c264ee76515691fe49cba8eba22e55ba1",
-      "ledger_commit": "2b83bed15d1f4a418cb6a1c5d7e096d8aadb65e8",
-      "tests": "1/1 exploit; 7/7 focused; exact CLI PASS; drift EXPECTED_FAIL; syntax PASS; 3/3 exact blobs",
-      "result": "PASS_CODE_SITE_MAP_RECEIPT_SUITE_DIGEST_BOUND_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
-    },
-    "task_13_verification_timestamp_truth": {
-      "file": "docs/operations/evidence/HRB_TASK13_VERIFICATION_TIMESTAMP_TRUTH_20261027.json",
-      "candidate": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
-      "evidence_commit": "6282bc98aea627946d011c89961f6ea860082942",
-      "ledger_commit": "a979826ca69e5751d2d047bc2dbd3cdf7adb8ebc",
-      "tests": "2/2 exploit; 5/5 domain; 8/8 mounted; 3/3 parse; 7/7 exact blobs",
-      "result": "PASS_CODE_DEVICE_VERIFICATION_TIMESTAMP_TRUTH_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
-    },
-    "task_14_playback_retention_capability": {
-      "file": "docs/operations/evidence/HRB_TASK14_PLAYBACK_RETENTION_CAPABILITY_BOUND_20261027.json",
-      "candidate": "deca80295b5445de1067c959cd0938015051befe",
-      "evidence_commit": "be808fe17c5b15ffebe54e546aae38f3d3c37226",
-      "ledger_commit": "708dfe89b0fbc7f9fe66d241591b27b571b7d9a9",
-      "tests": "1/1 expected pre-fix failure; 27/27 post-fix; YAML/helper PASS; 5/5 exact blobs",
-      "result": "PASS_CODE_PLAYBACK_CAPABILITY_RETENTION_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
-    },
-    "task_15_active_scope_receipt_manifest_binding": {
-      "candidate_sha": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
-      "evidence_commit": "ddf15cf0d02a323933852de89d21d986e0f77401",
-      "ledger_commit": "07ba6adc0dbb4027c6013ee31fa6c8b109dbfe53",
-      "evidence_file": "docs/operations/evidence/HRB_TASK15_ACTIVE_SCOPE_RECEIPT_MANIFEST_BINDING_20261028.json",
-      "exact_blobs": 2
-    },
-    "task_16_offline_claim_bounds": {
-      "candidate_sha": "a33eccbd6de14ccea087ab0d0e0c4527bc8c576c",
-      "evidence_commit": "841c1ad9b0b9294a9df6f485c9b43e068ac2d3ed",
-      "ledger_commit": "41ffd38ef923cc9d3a8fbf2016519be65b977b11",
-      "evidence_file": "docs/operations/evidence/HRB_TASK16_OFFLINE_CLAIM_BOUNDS_20261028.json",
-      "exact_blobs": 2
-    },
-    "task_17_outbound_exact_approval": {
-      "candidate_sha": "7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
-      "evidence_commit": "f841b92028c3ba23a6f925b54024deeaf726731d",
-      "ledger_commit": "b384c327cf4b54f0f62fb48d08bf44257ddc6abb",
-      "evidence_file": "docs/operations/evidence/HRB_TASK17_OUTBOUND_EXACT_APPROVAL_20261028.json",
-      "exact_blobs": 2
-    },
-    "task_18_provider_identity_binding": {
-      "candidate_sha": "fe7597fe4ca4737b83121abb1255df75d75e87c2",
-      "evidence_commit": "f943fb26b39ea2ea4689b09ccfb5bb3278cc8357",
-      "ledger_commit": "15928858b03a63db3fb40b712e0ecf817a5262c1",
-      "evidence_file": "docs/operations/evidence/HRB_TASK18_PROVIDER_IDENTITY_BINDING_20261028.json",
-      "exact_blobs": 4
-    },
-    "task_19_ci_run_receipt_binding": {
-      "candidate_sha": "d71189520d192c1bc2b47cd327c0470295af46db",
-      "evidence_commit": "dd0544c1fe9a3a2ff5729b1b5e0e91b926712b6f",
-      "ledger_commit": "c207f5feace22aa57a25607ebadf49e2897a3690",
-      "evidence_file": "docs/operations/evidence/HRB_TASK19_CI_RUN_RECEIPT_BINDING_20261028.json",
-      "exact_blobs": 3
-    },
-    "task_20_provider_id_canonical_boundary": {
-      "candidate_sha": "aac48d21c6805f8069aa2d0f9f36c2b2f938f90e",
-      "evidence_commit": "a0b238936e5040133b454ee685347f09983158bd",
-      "ledger_commit": "135bfa41a4eaa395edb1d3be1217e9872aa1262d",
-      "evidence_file": "docs/operations/evidence/HRB_TASK20_PROVIDER_ID_CANONICAL_DEFERRED_BOUNDARY_20261028.json",
-      "exact_blobs": 6
-    },
-    "task_21_nonfinite_lease_poison": {
-      "candidate_sha": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
-      "evidence_commit": "e07b49311238adc0797656cb8298c84ba1a2d7f4",
-      "ledger_commit": "1b5509b3346399096343c6505b35513645e93d89",
-      "evidence_file": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json",
-      "exact_blobs": 2
-    },
-    "task_22_exporter_generation_isolation": {
-      "candidate_sha": "bc463b3248db3ff59c8c7691257f408f8f8e4787",
-      "evidence_commit": "77800fb27e6c1b9a42c58931d03dc71672c5800d",
-      "ledger_commit": "ad0ce56b131019a1076ca786c311122155cd5fb0",
-      "evidence_file": "docs/operations/evidence/HRB_TASK22_OTLP_EXPORTER_GENERATION_ISOLATION_20261028.json",
-      "exact_bytes": 2
-    },
-    "task_23_scale_timestamp_truth": {
-      "candidate_sha": "691e01b243fbd51ee567fe56cb056d6ed77816e2",
-      "evidence_commit": "55591b8cd2e644538bf5d6f6e03a926f5290b8ff",
-      "ledger_commit": "1c87cc69c37ae4c2163d4afc45818772125d06b3",
-      "evidence_file": "docs/operations/evidence/HRB_TASK23_SCALE_TIMESTAMP_TRUTH_20261028.json",
-      "github_content_shas": 3
-    },
-    "task_24_release_identity_acceptance": {
-      "candidate_sha": "be26f427babe84672ee35846e95243ae2ac6b729",
-      "evidence_commit": "b9584c715e31c3e267e65a8a1461b94b39afb45a",
-      "ledger_commit": "d4b08a374889c53802a2e6e7906f89aaca04645b",
-      "evidence_file": "docs/operations/evidence/HRB_TASK24_RELEASE_IDENTITY_ACCEPTANCE_20261028.json",
-      "exact_bytes": 2
-    },
-    "task_2_ci_run_attempt_binding": {
-      "candidate_sha": "807063b7bcf01fb8f177cf8403affe7abe647c74",
-      "evidence_commit": "0aa73d908278d26bff2e0c0461306138105ffc6f",
-      "ledger_commit": "fe71d782f4eb68454e401a4dae915de4e7b43286",
-      "evidence_file": "docs/operations/evidence/HRB_TASK02_CI_RUN_ATTEMPT_BINDING_20261029.json",
-      "exact_blobs": 3
-    },
-    "task_3_one_time_probe_challenge": {
-      "candidate_sha": "db06976fdcbb2795a5109d2674a25db8339c6a59",
-      "evidence_commit": "c8ab24fa9200385e67378ff7f71023947505b174",
-      "ledger_commit": "09036bada471fbc34d4baf215818766e28b3fe82",
-      "evidence_file": "docs/operations/evidence/HRB_TASK03_ONE_TIME_PROBE_CHALLENGE_20261029.json",
-      "exact_blobs": 4
-    },
-    "task_4_timer_schedule_drift_bounds": {
-      "candidate_sha": "2053ffbf9c908ca958bd416f7e0e606081f84596",
-      "evidence_commit": "16b3367b68c755c6f48f647df97fb2896a5706d8",
-      "ledger_commit": "7f5d423f38ac38b512f3c839888f3901a04a36b9",
-      "evidence_file": "docs/operations/evidence/HRB_TASK04_TIMER_SCHEDULE_DRIFT_BOUNDS_20261029.json",
-      "exact_blobs": 2
-    },
-    "task_5_microsoft_app_redirect_readiness": {
-      "candidate_sha": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
-      "evidence_commit": "d121609bb709521904e78f0e17c497b32b6ce310",
-      "ledger_commit": "7616372e07748ea25db53666814c4210d5d2855d",
-      "evidence_file": "docs/operations/evidence/HRB_TASK05_MICROSOFT_APP_REDIRECT_READINESS_20261029.json",
-      "exact_blobs": 4
-    },
-    "task_6_canonical_session_account_status": {
-      "candidate_sha": "e0530ecae705a3c70d631c1189a2593ffb70805d",
-      "evidence_commit": "5254f31ddc4ad1286a1248695154aad0c8d0d1f8",
-      "ledger_commit": "e7a729aa2bd6131fe01202048c27f39f9f354c75",
-      "evidence_file": "docs/operations/evidence/HRB_TASK06_CANONICAL_SESSION_ACCOUNT_STATUS_20261029.json",
-      "exact_blobs": 4
-    },
-    "task_9_invite_account_status": {
-      "candidate_sha": "d32f85af8f0282f3f4181c51b215cf7ead035f51",
-      "evidence_commit": "63a2c31f32fb155bb9760213b176ae8b39a5fe43",
-      "ledger_commit": "3a36c65c88ff687ea04190fedeb1bd1344c60cb5",
-      "evidence_file": "docs/operations/evidence/HRB_TASK09_INVITE_ACCOUNT_STATUS_20261029.json",
-      "exact_blobs": 3
-    },
-    "task_10_part_url_ttl_bound": {
-      "candidate_sha": "62b87805457d8f454b59b0b0b36a46e8beedd537",
-      "evidence_commit": "c5d777e6c7636663f88f1aeca577514acf92fc3f",
-      "evidence_file": "docs/operations/evidence/HRB_TASK10_MULTIPART_PART_URL_TTL_BOUND_20261029.json",
-      "exact_blobs": 6,
-      "tests": "19/19 PASS",
-      "result": "PASS_CODE_MULTIPART_PART_URL_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
-    }
-  },
+  "evidence": [
+    "docs/operations/evidence/HRB_TASK11_DIMENSION_BOUND_CALIBRATION_20261029.json"
+  ],
   "executionRounds": [
     {
       "task_id": "HRB-24-TASK-20261016-T12",
@@ -9909,6 +9090,24 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-29T09:06:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T11-R10",
+      "idempotency_key": "hrb-24-task11-dimension-bound-calibration-20261029-r141",
+      "round": 141,
+      "scheduled_task": 11,
+      "base_sha": "4e64b078468b50a6749efba3b60ae578a4a3b22b",
+      "candidate_sha": "c6591ff4af8ec2d3588bdc04ea0e3705a896ebf3",
+      "evidence_commit": "3e0139e9820e41da0993d6e962629baac5133873",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "status": "PASS_CODE_DIMENSION_BOUND_CALIBRATION_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "updated_at": "2026-10-29T13:09:00+03:00",
+      "next_action": "Proceed to task 12; return task 11 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
     }
   ],
   "task_runs": [
@@ -16038,6 +15237,24 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-29T09:06:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T11-R10",
+      "idempotency_key": "hrb-24-task11-dimension-bound-calibration-20261029-r141",
+      "round": 141,
+      "scheduled_task": 11,
+      "base_sha": "4e64b078468b50a6749efba3b60ae578a4a3b22b",
+      "candidate_sha": "c6591ff4af8ec2d3588bdc04ea0e3705a896ebf3",
+      "evidence_commit": "3e0139e9820e41da0993d6e962629baac5133873",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "status": "PASS_CODE_DIMENSION_BOUND_CALIBRATION_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "updated_at": "2026-10-29T13:09:00+03:00",
+      "next_action": "Proceed to task 12; return task 11 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
     }
   ],
   "workspace_lease_state": {

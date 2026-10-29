@@ -63,7 +63,32 @@ export function calculateMeasurementAccuracy(
 export type MeasurementCalibrationContext = {
   sessionId: string;
   zoneId: string;
+  dimensions: MeasurementDimensions;
 };
+
+export type MeasurementDimensions = {
+  lengthM: number;
+  widthM: number;
+  heightM: number | null;
+  areaM2: number;
+};
+
+export function normalizeMeasurementDimensions(
+  dimensions: MeasurementDimensions,
+): MeasurementDimensions {
+  requirePositiveFinite(dimensions.lengthM, "lengthM");
+  requirePositiveFinite(dimensions.widthM, "widthM");
+  requirePositiveFinite(dimensions.areaM2, "areaM2");
+  if (dimensions.heightM !== null) {
+    requirePositiveFinite(dimensions.heightM, "heightM");
+  }
+  return {
+    lengthM: round(dimensions.lengthM, 3),
+    widthM: round(dimensions.widthM, 3),
+    heightM: dimensions.heightM === null ? null : round(dimensions.heightM, 3),
+    areaM2: round(dimensions.areaM2, 3),
+  };
+}
 
 export function isPersistedMeasurementCalibrationValid(
   source: unknown,
@@ -93,21 +118,33 @@ export function isPersistedMeasurementCalibrationValid(
 
   const referenceLengthM = calibration.referenceLengthM;
   const observedLengthM = calibration.observedLengthM;
+  const dimensions = calibration.dimensions;
   if (
     typeof referenceLengthM !== "number" ||
-    typeof observedLengthM !== "number"
+    typeof observedLengthM !== "number" ||
+    !isRecord(dimensions)
   ) {
     return false;
   }
 
   try {
     const expected = calculateMeasurementAccuracy(referenceLengthM, observedLengthM);
+    const expectedDimensions = normalizeMeasurementDimensions(context.dimensions);
+    const expectedAreaM2 = calculateRectangularAreaM2(
+      expectedDimensions.lengthM,
+      expectedDimensions.widthM,
+    );
     return (
       expected.withinTolerance &&
       calibration.referenceLengthM === expected.referenceLengthM &&
       calibration.observedLengthM === expected.observedLengthM &&
       calibration.absoluteErrorM === expected.absoluteErrorM &&
-      calibration.relativeErrorPercent === expected.relativeErrorPercent
+      calibration.relativeErrorPercent === expected.relativeErrorPercent &&
+      dimensions.lengthM === expectedDimensions.lengthM &&
+      dimensions.widthM === expectedDimensions.widthM &&
+      dimensions.heightM === expectedDimensions.heightM &&
+      dimensions.areaM2 === expectedDimensions.areaM2 &&
+      expectedDimensions.areaM2 === expectedAreaM2
     );
   } catch {
     return false;
@@ -119,3 +156,4 @@ export function calculateRectangularAreaM2(lengthM: number, widthM: number): num
   requirePositiveFinite(widthM, "widthM");
   return round(lengthM * widthM, 3);
 }
+

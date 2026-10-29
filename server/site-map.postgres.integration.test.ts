@@ -131,10 +131,11 @@ suite("tenant-scoped local site map PostgreSQL projection", () => {
     await db.execute(sql`
       INSERT INTO smart_capture_zones(
         zone_id,tenant_id,session_id,floor_no,zone_type,name_ar,
-        area_m2,measurement_source,measurement_confirmed,coverage_percent,audit_status
+        length_m,width_m,height_m,area_m2,
+        measurement_source,measurement_confirmed,coverage_percent,audit_status
       ) VALUES(
         ${measuredZone}::uuid,${tenantA},${latest.sessionId}::uuid,0,'PRODUCTION',
-        'الإنتاج',50,'LASER',true,100,'PASS'
+        'الإنتاج',10,5,3,50,'LASER',true,100,'PASS'
       )
     `);
     await db.execute(sql`
@@ -227,6 +228,27 @@ suite("tenant-scoped local site map PostgreSQL projection", () => {
     const reopened = await siteOperationsRouter.createCaller(context(tenantA)).siteMap();
     expect(reopened).toEqual(first);
 
+    await db.execute(sql`
+      UPDATE smart_capture_zones
+      SET area_m2=55
+      WHERE tenant_id=${tenantA} AND zone_id=${measuredZone}::uuid
+    `);
+    const inconsistent = await callerA.siteMap();
+    expect(inconsistent[0].floors[0].zones[0]).toMatchObject({
+      zoneId: measuredZone,
+      areaM2: null,
+      measurementState: "NOT_MEASURED",
+    });
+    expect(inconsistent[0].summary).toMatchObject({
+      measuredZones: 0,
+      notMeasuredZones: 2,
+    });
+    await db.execute(sql`
+      UPDATE smart_capture_zones
+      SET area_m2=50
+      WHERE tenant_id=${tenantA} AND zone_id=${measuredZone}::uuid
+    `);
+
     const otherSite = await callerB.saveSite({
       code: "SITE-MAP-B",
       name: "Synthetic site map B",
@@ -258,4 +280,5 @@ suite("tenant-scoped local site map PostgreSQL projection", () => {
     expect(otherProjection.some(candidate => candidate.id === site.id)).toBe(false);
   });
 });
+
 

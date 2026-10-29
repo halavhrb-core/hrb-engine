@@ -135,3 +135,23 @@ test("Express RBAC resolves current membership before granting token permissions
   );
 });
 
+test("canonical cookie authentication rejects non-active stored accounts before tenant attachment", () => {
+  const sdk = source("server/_core/sdk.ts");
+  const context = source("server/_core/context.ts");
+  const accountStatus = source("server/auth/accountStatus.ts");
+  const start = sdk.indexOf("async authenticateRequest");
+  const end = sdk.indexOf("\n  }\n}", start);
+  assert.ok(start > 0 && end > start);
+  const boundary = sdk.slice(start, end);
+  const activeGate = boundary.indexOf("isActiveAccountStatus(user.status)");
+  const lastSignedInWrite = boundary.lastIndexOf("await db.upsertUser");
+
+  assert.match(sdk, /import \{ isActiveAccountStatus \} from "\.\.\/auth\/accountStatus"/);
+  assert.ok(activeGate > 0);
+  assert.ok(lastSignedInWrite > activeGate);
+  assert.match(boundary, /throw ForbiddenError\("Account disabled"\)/);
+  assert.match(accountStatus, /return status === "active"/);
+  assert.match(context, /user = await attachTenantMembership\(user\)/);
+});
+
+

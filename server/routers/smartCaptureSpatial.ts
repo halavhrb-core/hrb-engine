@@ -19,6 +19,7 @@ import {
   calculateRectangularAreaM2,
   isPersistedMeasurementCalibrationValid,
   MEASUREMENT_SOURCES,
+  normalizeMeasurementDimensions,
   requiresSensorCalibration,
 } from "../../shared/measurementAccuracy";
 
@@ -286,7 +287,7 @@ async function refreshReadiness(
   const measureResult = await db.execute(sql`
     SELECT
       session_id, zone_id, indoor, measurement_confirmed,
-      length_m, width_m, height_m, measurement_source, audit_report
+      length_m, width_m, height_m, area_m2, measurement_source, audit_report
     FROM smart_capture_zones
     WHERE tenant_id = ${tenantId}
       AND session_id = ${sessionId}::uuid
@@ -305,6 +306,12 @@ async function refreshReadiness(
       {
         sessionId: String(row.session_id),
         zoneId: String(row.zone_id),
+        dimensions: {
+          lengthM: Number(row.length_m),
+          widthM: Number(row.width_m),
+          heightM: row.height_m == null ? null : Number(row.height_m),
+          areaM2: Number(row.area_m2),
+        },
       },
     )
   ).length;
@@ -818,12 +825,19 @@ export const smartCaptureSpatialRouter = router({
       }
 
       const area = calculateRectangularAreaM2(input.lengthM, input.widthM);
+      const persistedDimensions = normalizeMeasurementDimensions({
+        lengthM: input.lengthM,
+        widthM: input.widthM,
+        heightM: input.heightM ?? null,
+        areaM2: area,
+      });
       const calibrationJson = measurementAccuracy
         ? JSON.stringify({
             source: input.source,
             unit: "m",
             sessionId: input.sessionId.toLowerCase(),
             zoneId: input.zoneId.toLowerCase(),
+            dimensions: persistedDimensions,
             ...measurementAccuracy,
             verifiedAt: new Date().toISOString(),
           })
@@ -1837,4 +1851,5 @@ export const smartCaptureSpatialRouter = router({
       }
     }),
 });
+
 

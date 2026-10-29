@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-29T14:05:28+03:00",
+  "updated_at": "2026-10-29T18:02:21+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -6856,6 +6856,57 @@
       "risk_recommendation": "hold_for_disposable_postgresql_physical_site_exact_head_ci_review_canonical_reconciliation_upstream_recovery_and_guarded_release",
       "dependency": "Disposable PostgreSQL post-reopen dimension-tamper acceptance, authorized physical site/device comparison, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 13; return task 12 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261029-T13-R10",
+      "idempotency_key": "hrb-24-task13-verification-freshness-20261029-r143",
+      "objective": "Expire stale device protocol/capability probe evidence instead of presenting it indefinitely as current verified truth.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node tests; direct public HRB browser inspection",
+      "status": "PASS_CODE_DEVICE_VERIFICATION_FRESHNESS_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 143,
+      "scheduled_task": 13,
+      "base_sha": "594376833cd0d1547ffe29e5200f137f93373f18",
+      "lock_sha": "4a9e81c47a4aed6d84e07330453c566f67e27b6b",
+      "candidate_sha": "bf84231fa6023d7ad332d9895d84d39181eb2b28",
+      "evidence_commit": "5d27603b33555fcd5dee77fc82e965f6ea11bc40",
+      "state_commit": "759302c9604a4b1497740dfe133568bea86fa053",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-10-29T18:02:21+03:00",
+      "hypothesis": "A lower freshness bound paired with the existing future-skew bound prevents indefinitely old probe evidence from remaining VERIFIED.",
+      "attempts": [
+        "Reproduced 1/1 that a 30-day-old PROBED timestamp remained VERIFIED with verified capabilities.",
+        "Initial combined run passed 5 and failed 2 because the old test used ambient time and the isolated workspace lacked the exact workflow blob.",
+        "Fixed the test clock, fetched the exact workflow blob and ran uploaded GitHub content: 14/14 plus JavaScript syntax and 5/5 exact content matches."
+      ],
+      "completed_steps": [
+        "Add a 24-hour maximum protocol-verification age in the shared truth model.",
+        "Apply the identical lower and upper bounds to mounted SQL status, timestamp and capability projections.",
+        "Add a PostgreSQL now-24h-1s stale-probe fixture.",
+        "Verify exact uploaded GitHub contents.",
+        "Confirm no deployment, customer, finance, messaging or Maps action occurred."
+      ],
+      "blockers": [
+        "No DATABASE_URL, PostgreSQL client, Docker or Podman runtime.",
+        "No authorized physical ONVIF/RTSP device or HRB705 execution path.",
+        "Zero exact-candidate Actions, statuses and independent reviews.",
+        "PR #76 is draft, dirty/non-mergeable and the candidate is 17 canonical commits behind.",
+        "Public home/readiness/robots/sitemap fail upstream before headers."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK13_VERIFICATION_FRESHNESS_20261029.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/bf84231fa6023d7ad332d9895d84d39181eb2b28",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Expired protocol and capability probes can no longer project as current verified device truth.",
+      "risk_recommendation": "hold_for_disposable_postgresql_physical_device_exact_head_ci_review_canonical_reconciliation_upstream_recovery_and_guarded_release",
+      "dependency": "Disposable PostgreSQL expiry-bound acceptance, one authorized physical ONVIF/RTSP device, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 14; return task 13 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

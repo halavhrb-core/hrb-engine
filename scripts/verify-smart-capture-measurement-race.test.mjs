@@ -6,6 +6,14 @@ const router = readFileSync(
   new URL("../server/routers/smartCaptureSpatial.ts", import.meta.url),
   "utf8",
 );
+const siteMapModel = readFileSync(
+  new URL("../shared/siteMapModel.ts", import.meta.url),
+  "utf8",
+);
+const siteOperations = readFileSync(
+  new URL("../server/routers/siteOperations.ts", import.meta.url),
+  "utf8",
+);
 
 function between(start, end) {
   const from = router.indexOf(start);
@@ -24,9 +32,12 @@ test("readiness requires valid persisted calibration for sensor measurements", (
   const refresh = between("async function refreshReadiness", "async function zoneImages");
   assert.match(refresh, /session_id, zone_id, indoor/);
   assert.match(refresh, /measurement_source, audit_report/);
+  assert.match(refresh, /length_m, width_m, height_m, area_m2/);
   assert.match(refresh, /isPersistedMeasurementCalibrationValid\(/);
   assert.match(refresh, /sessionId: String\(row\.session_id\)/);
   assert.match(refresh, /zoneId: String\(row\.zone_id\)/);
+  assert.match(refresh, /dimensions:/);
+  assert.match(refresh, /areaM2: Number\(row\.area_m2\)/);
   assert.ok(
     refresh.indexOf("isPersistedMeasurementCalibrationValid(") <
       refresh.indexOf("const measurementPercent"),
@@ -38,11 +49,22 @@ test("sensor calibration receipt is bound to the submitted session and zone", ()
   const save = between("saveMeasurements:", "beginMultipartTask:");
   assert.match(save, /sessionId: input\.sessionId\.toLowerCase\(\)/);
   assert.match(save, /zoneId: input\.zoneId\.toLowerCase\(\)/);
+  assert.match(save, /dimensions: persistedDimensions/);
   assert.ok(
     save.indexOf("sessionId: input.sessionId.toLowerCase()") <
       save.indexOf("UPDATE smart_capture_zones"),
     "scope binding must be created before persistence",
   );
+});
+
+test("site-map truth consumes the exact persisted measurement dimensions", () => {
+  assert.match(siteMapModel, /dimensions:\s*\{/);
+  assert.match(siteMapModel, /lengthM: Number\(zone\.lengthM\)/);
+  assert.match(siteMapModel, /areaM2: Number\(zone\.areaM2\)/);
+  assert.match(siteOperations, /z\.length_m AS "lengthM"/);
+  assert.match(siteOperations, /z\.width_m AS "widthM"/);
+  assert.match(siteOperations, /z\.height_m AS "heightM"/);
+  assert.match(siteOperations, /lengthM: row\.lengthM == null \? null : Number\(row\.lengthM\)/);
 });
 
 test("measurement update serializes on the session before changing a zone", () => {
@@ -92,3 +114,4 @@ test("PostgreSQL acceptance covers immutable analyzed dimensions", () => {
   assert.match(integration, /SET status = 'READY_FOR_ANALYSIS', final_report = '\{"synthetic":true\}'::jsonb/);
   assert.match(integration, /SMART_CAPTURE_MEASUREMENTS_LOCKED_FOR_ANALYSIS/);
 });
+

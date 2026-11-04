@@ -13,6 +13,7 @@ import { requireDb } from "./_helpers";
 import { siteRecordingDeleteLeaseCutoff } from "../siteRecordingDeletionLease";
 import { siteRecordingPlaybackTtlSeconds } from "../siteRecordingPlaybackLease";
 import { isTenantAdminRole } from "../auth/tenantAdminRole";
+import { siteRecordingUploadTtlSeconds } from "../siteRecordingUploadLease";
 
 const access = admittedEnterpriseProcedure("monitoring", "monitoring");
 const VIDEO_CONTENT_TYPE =
@@ -122,7 +123,10 @@ export const siteRecordingArchiveRouter = router({
       return db.transaction(async tx => {
         await assertCurrentTenantAdmin(tx, ctx.tenantId, ctx.user.id);
         const link = await tx.execute(sql`
-          SELECT id, branch_id
+          SELECT
+            id,
+            branch_id,
+            session_expires_at AS "sessionExpiresAt"
           FROM site_live_links
           WHERE tenant_id=${ctx.tenantId}
             AND id=${input.linkId}::uuid
@@ -133,6 +137,11 @@ export const siteRecordingArchiveRouter = router({
           FOR SHARE
         `);
         if (!link.rows[0]) notFound();
+        const expiresInSeconds = siteRecordingUploadTtlSeconds(
+          link.rows[0].sessionExpiresAt as Date | string | null | undefined,
+          new Date(),
+        );
+        if (expiresInSeconds < 1) notFound();
 
         const id = randomUUID();
         const extension = input.contentType.toLowerCase().includes("mp4")
@@ -144,6 +153,7 @@ export const siteRecordingArchiveRouter = router({
             `${id}.${extension}`,
           contentType: input.contentType,
           contentLength: input.contentLength,
+          expiresInSeconds,
         });
 
         try {
@@ -398,5 +408,6 @@ export const siteRecordingArchiveRouter = router({
       return { claimed: claimed.length, deleted, failed };
     }),
 });
+
 
 

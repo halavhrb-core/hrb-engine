@@ -258,6 +258,8 @@ export interface PresignedUploadRequest {
   contentType: string;
   /** Declared byte length, checked against the stored object afterwards. */
   contentLength?: number;
+  /** Optional caller-requested lifetime, never allowed above the storage cap. */
+  expiresInSeconds?: number;
 }
 
 export interface PresignedUploadResult {
@@ -291,6 +293,15 @@ export async function createPresignedUpload(
 ): Promise<PresignedUploadResult> {
   const { client, bucket } = getStorageConfig();
   const key = appendHashSuffix(normalizeKey(request.key));
+  const expiresInSeconds =
+    request.expiresInSeconds ?? PRESIGNED_UPLOAD_TTL_SECONDS;
+  if (
+    !Number.isInteger(expiresInSeconds) ||
+    expiresInSeconds < 1 ||
+    expiresInSeconds > PRESIGNED_UPLOAD_TTL_SECONDS
+  ) {
+    throw new Error("STORAGE_PRESIGNED_UPLOAD_TTL_INVALID");
+  }
 
   // ContentType is part of the signature, so the URL cannot be used to store a
   // different kind of object than the one declared. ContentLength is included
@@ -306,7 +317,7 @@ export async function createPresignedUpload(
   });
 
   const uploadUrl = await getSignedUrl(client, command, {
-    expiresIn: PRESIGNED_UPLOAD_TTL_SECONDS,
+    expiresIn: expiresInSeconds,
   });
 
   const requiredHeaders: Record<string, string> = {
@@ -321,7 +332,7 @@ export async function createPresignedUpload(
     key,
     url: publicUrlFor(key),
     requiredHeaders,
-    expiresInSeconds: PRESIGNED_UPLOAD_TTL_SECONDS,
+    expiresInSeconds,
   };
 }
 
@@ -585,5 +596,6 @@ export async function verifyStoredObject(
 
   return { contentType, size };
 }
+
 
 

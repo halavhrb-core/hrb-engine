@@ -1,23 +1,23 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261029-T13-R10",
-  "idempotency_key": "hrb-24-task13-verification-freshness-20261029-r143",
-  "generated_at": "2026-10-29T18:02:21+03:00",
+  "task_id": "HRB-24-TASK-20261104-T14-R11",
+  "idempotency_key": "hrb-24-task14-upload-session-lifetime-20261104-r144",
+  "generated_at": "2026-11-04T10:06:52.390+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 143,
-  "selected_task": 13,
-  "selected_local_hour": 20,
-  "objective": "Expire stale device protocol/capability probe evidence before it can project as current verified truth.",
-  "start_head": "594376833cd0d1547ffe29e5200f137f93373f18",
+  "round": 144,
+  "selected_task": 14,
+  "selected_local_hour": 10,
+  "objective": "Prevent a presigned recording-archive write capability from outliving the active live-stream session that authorized it.",
+  "start_head": "7b628ffc740fc196d4fc64bee6876677bfc99b14",
   "live_observation": {
-    "observed_at": "2026-10-29T18:02:21+03:00",
-    "method": "direct cloud-browser inspection",
+    "observed_at": "2026-11-04T10:06:52.390+03:00",
+    "method": "search connector then direct cloud-browser inspection",
     "endpoints": {
-      "https://hrb.it.com/": "upstream remote connection failure before headers",
-      "https://hrb.it.com/ready": "upstream remote connection failure before headers",
-      "https://hrb.it.com/robots.txt": "upstream remote connection failure before headers; public asset content not authenticated",
-      "https://hrb.it.com/sitemap.xml": "upstream remote connection failure before headers; public asset content not authenticated"
+      "https://hrb.it.com/": "upstream connection timeout before headers",
+      "https://hrb.it.com/ready": "upstream connection timeout before headers",
+      "https://hrb.it.com/robots.txt": "upstream connection timeout before headers; asset content not authenticated",
+      "https://hrb.it.com/sitemap.xml": "upstream connection timeout before headers; asset content not authenticated"
     },
     "release_identity": "NOT_OBSERVABLE_UPSTREAM_UNAVAILABLE",
     "physical_mobile_acceptance": "NOT_RUN_NO_AUTHORIZED_DEVICE_OR_HRB705",
@@ -856,6 +856,19 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK13_VERIFICATION_FRESHNESS_20261029.json"
+    },
+    "task_14_round_144_exact_head_ci": {
+      "sha": "dac88fcd821bfa31bdc6393aa535193469681ab6",
+      "runs": [],
+      "statuses": [],
+      "reviews": [],
+      "result": "NO_RUN_OR_STATUS_OR_REVIEW_OBSERVED"
+    },
+    "current_compare": {
+      "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "ahead_by": 1235,
+      "behind_by": 17,
+      "status": "diverged"
     }
   },
   "non_overlap": {
@@ -910,12 +923,11 @@
       23,
       24
     ],
-    "next_task": 14,
-    "next_task_title": "البث والتسجيل",
-    "next_expected_local_hour": 19,
-    "oldest_pending_task": 14,
+    "next_task": 15,
+    "next_task_title": "الحساسات والأحداث",
+    "next_expected_local_hour": 22,
+    "oldest_pending_task": 15,
     "pending_tasks": [
-      14,
       15,
       16,
       17,
@@ -935,10 +947,11 @@
       10,
       11,
       12,
-      13
+      13,
+      14
     ],
-    "pending_reason": "Task 13 protocol and capability verification now expires after 24 hours and remains bounded by five minutes of future skew. Focused code/source gates pass; PostgreSQL, authorized physical device, exact-head CI/review, canonical reconciliation, upstream recovery and deployment remain blocked. Resume task 14 and return task 13 at the acceptance tail.",
-    "current_candidate": "bf84231fa6023d7ad332d9895d84d39181eb2b28",
+    "pending_reason": "Task 14 archive upload capabilities now expire no later than the authorizing live session minus a five-second signing margin. Focused/existing gates pass; PostgreSQL, MinIO, authorized physical recording, exact-head CI/review, canonical reconciliation, upstream recovery and deployment remain blocked. Resume task 15 and return task 14 at the acceptance tail.",
+    "current_candidate": "dac88fcd821bfa31bdc6393aa535193469681ab6",
     "displaced_rounds": [
       {
         "round": 4,
@@ -1161,12 +1174,6 @@
         "resume_condition": "Run exact-head Canonical CI with disposable PostgreSQL and the dimensionReceiptBound gate, compare an authorized physical AR/LiDAR reference, obtain independent approval, reconcile canonical, restore upstream and pass task-24 controlled release."
       },
       {
-        "task": 14,
-        "status": "BLOCKED_POSTGRESQL_MINIO_PHYSICAL_TYPECHECK_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
-        "reason": "A near-expiry archive can no longer receive a fixed five-minute playback capability. Pre-fix exploit failed as expected; 27/27 focused/existing tests, workflow YAML and 5/5 exact blobs pass. Runtime and release gates remain absent.",
-        "resume_condition": "Run exact-head Canonical CI/typecheck/build, disposable PostgreSQL and MinIO playback-expiry acceptance, one authorized physical recording, independent review, canonical reconciliation, upstream recovery and task-24 guarded release."
-      },
-      {
         "task": 15,
         "status": "BLOCKED_POSTGRESQL_NATS_CONTAINER_RETENTION_PHYSICAL_DEVICE_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "A substituted or stale manifest can no longer certify active tenant/site sensor admission. 1/1 pre-fix false-positive reproduced; 22 Python pass, 4 PostgreSQL skip, 9/9 receipt tests, syntax/CLI mutation and 2/2 exact blobs pass. Runtime and release evidence remains absent.",
@@ -1273,6 +1280,12 @@
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_EXACT_HEAD_CI_REVIEW_CANONICAL_RECONCILIATION_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Protocol/capability probes now expire after 24 hours and future skew remains capped at five minutes. A 30-day-old false verification was reproduced 1/1; final domain/source gates pass 14/14 and exact uploaded blobs match 5/5. PostgreSQL, physical and release evidence remain absent.",
         "resume_condition": "Run the exact candidate against disposable PostgreSQL including the now-24h-1s fixture, verify one authorized physical ONVIF/RTSP device within the freshness window, obtain exact-head green CI and independent review, reconcile canonical, restore upstream and pass task-24 controlled release."
+      },
+      {
+        "task": 14,
+        "status": "PASS_CODE_ARCHIVE_UPLOAD_SESSION_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+        "reason": "A fixed 900-second archive upload capability can no longer outlive a near-expiry authorized site-live session. Pre-fix gap reproduced 1/1; 14/14 focused/existing tests, 3/3 isolated TypeScript parses and 5/5 exact blobs pass. Runtime and release gates remain absent.",
+        "resume_condition": "Run exact candidate with disposable PostgreSQL and MinIO near-expiry upload acceptance, one authorized physical recording, exact-head CI/typecheck/build, independent review, canonical reconciliation, upstream recovery and task-24 guarded release."
       }
     ],
     "counts": {
@@ -1409,10 +1422,10 @@
       "task_number": 14,
       "local_hour": 21,
       "title": "البث والتسجيل",
-      "state": "PASS_CODE_PLAYBACK_CAPABILITY_RETENTION_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-      "resume_from": "deca80295b5445de1067c959cd0938015051befe",
-      "finding": "A near-expiry archive can no longer receive a fixed five-minute playback capability; TTL is bounded by remaining retention with a signing margin and storage rejects TTL expansion.",
-      "evidence": "docs/operations/evidence/HRB_TASK14_PLAYBACK_RETENTION_CAPABILITY_BOUND_20261027.json"
+      "state": "PASS_CODE_ARCHIVE_UPLOAD_SESSION_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "dac88fcd821bfa31bdc6393aa535193469681ab6",
+      "finding": "A presigned archive upload capability is now bounded by durable live-session expiry with a five-second signing margin; storage rejects TTL expansion.",
+      "evidence": "docs/operations/evidence/HRB_TASK14_UPLOAD_SESSION_LIFETIME_20261104.json"
     },
     {
       "task_number": 15,
@@ -1506,330 +1519,20 @@
     }
   ],
   "interventions": [
-    {
-      "layer": "direct exact-source replay inspection",
-      "action": "Inspect duplicate SELECT, sameEvent and the PostgreSQL fixture.",
-      "result": "The store ignored payload_sha256 and the fixture expected a changed digest to deduplicate."
-    },
-    {
-      "layer": "replay identity repair",
-      "action": "Select and compare payload_sha256; preserve same-digest dedupe and reject changed-digest reuse.",
-      "result": "The post-fix probe shows exact dedupe and WHATSAPP_EVENT_CONFLICT for an altered payload."
-    },
-    {
-      "layer": "focused, collection and exact-branch gate",
-      "action": "Run source/receipt contracts, syntax/transpile, PostgreSQL collection, exact blobs and candidate gates.",
-      "result": "9/9 focused, 4/4 syntax, 2/2 transpile and 3/3 blobs pass; one PostgreSQL case skipped; zero runs/statuses/reviews."
-    },
-    {
-      "task": 3,
-      "action": "expected_lock_digest_binding",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "candidate": "50729985fb27a6521003e4126b82a940720e8afa",
-      "evidence": "docs/operations/evidence/HRB_TASK03_EXPECTED_LOCK_DIGEST_BINDING_20261024.json",
-      "recorded_at": "2026-10-24T21:08:00+03:00"
-    },
-    {
-      "task": 4,
-      "action": "restart_event_freshness_binding",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "candidate": "66cf73ffab9cb0e2e80554065c16b53f43d74439",
-      "evidence": "docs/operations/evidence/HRB_TASK04_RESTART_EVENT_FRESHNESS_20261025.json",
-      "recorded_at": "2026-10-25T04:03:00+03:00"
-    },
-    {
-      "task": 5,
-      "action": "oauth_account_link_atomicity",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "candidate": "18345729e7e528a50333318e8d794613f5467740",
-      "evidence": "docs/operations/evidence/HRB_TASK05_OAUTH_ACCOUNT_LINK_ATOMICITY_20261025.json",
-      "recorded_at": "2026-10-25T10:06:00+03:00"
-    },
-    {
-      "task": 6,
-      "action": "express_current_membership_authorization",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "candidate": "967f53d04495a38a3cc41633856f9526ec21a53e",
-      "evidence": "docs/operations/evidence/HRB_TASK06_EXPRESS_MEMBERSHIP_AUTHORIZATION_20261025.json",
-      "recorded_at": "2026-10-25T11:06:25+03:00"
-    },
-    {
-      "task": 9,
-      "action": "qr_bearer_fragment_and_early_scrub",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "candidate": "6324c57b179501c53d0ff54003ce18c52e81a035",
-      "evidence": "docs/operations/evidence/HRB_TASK09_QR_BEARER_URL_HYGIENE_20261025.json",
-      "recorded_at": "2026-10-25T12:07:52+03:00"
-    },
-    {
-      "task": 10,
-      "action": "multipart_object_key_session_isolation",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "candidate": "111435d663719ff03f553b6d576e6f0f0c2747b8",
-      "evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_OBJECT_KEY_ISOLATION_20261025.json",
-      "recorded_at": "2026-10-25T16:09:00+03:00"
-    },
-    {
-      "task": 11,
-      "action": "sensor_calibration_scope_binding",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "candidate": "c549c221b93d14da4719e22b1ebbed78047f7950",
-      "evidence": "docs/operations/evidence/HRB_TASK11_CALIBRATION_SCOPE_BINDING_20261025.json",
-      "recorded_at": "2026-10-25T17:17:00+03:00"
-    },
-    {
-      "task": 12,
-      "action": "site_map_measurement_truth_gate",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "candidate": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
-      "evidence": "docs/operations/evidence/HRB_TASK12_MAP_MEASUREMENT_TRUTH_20261025.json",
-      "recorded_at": "2026-10-25T18:18:00+03:00"
-    },
-    {
-      "task": 14,
-      "action": "recording_archive_current_tenant_admin_authority",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "candidate": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
-      "evidence": "docs/operations/evidence/HRB_TASK14_TENANT_ADMIN_ARCHIVE_AUTHORITY_20261025.json",
-      "recorded_at": "2026-10-25T21:20:00+03:00"
-    },
-    {
-      "task": 16,
-      "action": "offline_replay_loopback_and_manifest_binding",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "candidate": "ea000b4cf98515232404cd4d6e005230f4c24ab7",
-      "evidence": "docs/operations/evidence/HRB_TASK16_DISPOSABLE_NATS_LOOPBACK_RECEIPT_BINDING_20261026.json",
-      "recorded_at": "2026-10-26T03:13:10+03:00"
-    },
-    {
-      "task": 17,
-      "action": "whatsapp_loopback_database_and_manifest_binding",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "candidate": "f6287ed793fad8cfae864cc02ce0684f9f0d5c44",
-      "evidence": "docs/operations/evidence/HRB_TASK17_WHATSAPP_LOOPBACK_MANIFEST_BINDING_20261026.json",
-      "recorded_at": "2026-10-26T07:02:00+03:00"
-    },
-    {
-      "task": 21,
-      "action": "orchestration_component_link_origin_binding",
-      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
-      "candidate": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
-      "evidence": "docs/operations/evidence/HRB_TASK21_COMPONENT_LINK_ORIGIN_20261026.json",
-      "recorded_at": "2026-10-26T11:18:00+03:00"
-    },
-    {
-      "task": 24,
-      "action": "canonical_head_release_binding",
-      "result": "PASS_CODE_HOLD_FOR_RECONCILIATION_AND_ACCEPTANCE",
-      "candidate": "b0a95f03cb9032dc8480d6910d39951deaf34187",
-      "evidence": "docs/operations/evidence/HRB_TASK24_CANONICAL_HEAD_BINDING_20261026.json",
-      "recorded_at": "2026-10-26T20:17:00+03:00"
-    },
-    {
-      "task": 2,
-      "action": "full_data_restore_fingerprint_binding",
-      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_CI_AND_REVIEW",
-      "candidate": "9170d571d232b222cb54ddc036ea4b28b24d8f52",
-      "evidence": "docs/operations/evidence/HRB_TASK02_FULL_DATA_FINGERPRINT_20261026.json",
-      "recorded_at": "2026-10-26T21:17:00+03:00"
-    },
-    {
-      "task": 3,
-      "action": "runtime_snapshot_digest_binding",
-      "result": "PASS_CODE_HOLD_FOR_HRB705_CI_AND_REVIEW",
-      "candidate": "dc460ebac64c3bd04be00364ec6d210a0d008b61",
-      "evidence": "docs/operations/evidence/HRB_TASK03_RUNTIME_SNAPSHOT_DIGEST_BINDING_20261026.json",
-      "recorded_at": "2026-10-27T01:08:00+03:00"
-    },
-    {
-      "task": 4,
-      "action": "catch_up_evidence_digest_binding",
-      "result": "PASS_CODE_HOLD_FOR_HRB705_CI_AND_REVIEW",
-      "candidate": "c6dcf0e7ebf214fe69d30b2e66543eb9c757f045",
-      "evidence": "docs/operations/evidence/HRB_TASK04_CATCH_UP_EVIDENCE_DIGEST_BINDING_20261027.json",
-      "recorded_at": "2026-10-27T02:22:00+03:00"
-    },
-    {
-      "task": 5,
-      "action": "microsoft_object_id_email_link_hardening",
-      "result": "PASS_CODE_HOLD_FOR_MICROSOFT_POSTGRESQL_CI_AND_REVIEW",
-      "candidate": "b10c38d823be79b9edff37070389ca1265a3e439",
-      "evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_OBJECT_ID_EMAIL_LINK_HARDENING_20261027.json",
-      "recorded_at": "2026-10-27T03:04:00+03:00"
-    },
-    {
-      "task": 11,
-      "action": "measurement_acceptance_suite_digest_binding",
-      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_PHYSICAL_CI_AND_REVIEW",
-      "candidate": "3b81b2b7cbc3481017cc558cbc002243aea2a975",
-      "evidence": "docs/operations/evidence/HRB_TASK11_ACCEPTANCE_SUITE_DIGEST_BINDING_20261027.json",
-      "recorded_at": "2026-10-27T12:06:00+03:00"
-    },
-    {
-      "task": 12,
-      "action": "site_map_acceptance_suite_digest_binding",
-      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_PHYSICAL_CI_AND_REVIEW",
-      "candidate": "58bcd46b5b0e6004a0ea42a57e1e9845e9e571eb",
-      "evidence": "docs/operations/evidence/HRB_TASK12_ACCEPTANCE_SUITE_DIGEST_BINDING_20261027.json",
-      "recorded_at": "2026-10-27T13:00:00+03:00"
-    },
-    {
-      "task": 13,
-      "action": "device_verification_timestamp_truth",
-      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_PHYSICAL_TYPECHECK_CI_AND_REVIEW",
-      "candidate": "5d3d0c0fcaa4a502cb0954b71a1b9f4e9bdebeda",
-      "evidence": "docs/operations/evidence/HRB_TASK13_VERIFICATION_TIMESTAMP_TRUTH_20261027.json",
-      "recorded_at": "2026-10-27T14:09:00+03:00"
-    },
-    {
-      "task": 14,
-      "action": "recording_playback_retention_capability_bound",
-      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_MINIO_PHYSICAL_CI_AND_REVIEW",
-      "candidate": "deca80295b5445de1067c959cd0938015051befe",
-      "evidence": "docs/operations/evidence/HRB_TASK14_PLAYBACK_RETENTION_CAPABILITY_BOUND_20261027.json",
-      "recorded_at": "2026-10-27T17:04:00+03:00"
-    },
-    {
-      "task": 15,
-      "action": "sensor_active_scope_receipt_manifest_bound",
-      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_NATS_PHYSICAL_CI_AND_REVIEW",
-      "candidate": "57be1e6053f4284e1c4cabe558ca6c86fae9cbda",
-      "evidence": "docs/operations/evidence/HRB_TASK15_ACTIVE_SCOPE_RECEIPT_MANIFEST_BINDING_20261028.json",
-      "recorded_at": "2026-10-28T10:10:00+03:00"
-    },
-    {
-      "task": 16,
-      "action": "offline_replay_claim_bounds",
-      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_NATS_PHYSICAL_POWER_VOLUME_RETENTION_CI_AND_REVIEW",
-      "candidate": "a33eccbd6de14ccea087ab0d0e0c4527bc8c576c",
-      "evidence": "docs/operations/evidence/HRB_TASK16_OFFLINE_CLAIM_BOUNDS_20261028.json",
-      "recorded_at": "2026-10-28T11:16:00+03:00"
-    },
-    {
-      "task": 17,
-      "action": "whatsapp_exact_outbound_approval",
-      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_META_RECIPIENT_TEMPLATE_PAYLOAD_CI_AND_REVIEW",
-      "candidate": "7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
-      "evidence": "docs/operations/evidence/HRB_TASK17_OUTBOUND_EXACT_APPROVAL_20261028.json",
-      "recorded_at": "2026-10-28T12:07:00+03:00"
-    },
-    {
-      "task": 18,
-      "action": "social_provider_identity_binding",
-      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_PROVIDER_CALLBACK_IDENTITY_SCOPE_CI_AND_REVIEW",
-      "candidate": "fe7597fe4ca4737b83121abb1255df75d75e87c2",
-      "evidence": "docs/operations/evidence/HRB_TASK18_PROVIDER_IDENTITY_BINDING_20261028.json",
-      "recorded_at": "2026-10-28T15:19:00+03:00"
-    },
-    {
-      "task": 19,
-      "action": "commerce_ci_run_receipt_binding",
-      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_SALLA_CI_AND_REVIEW",
-      "candidate": "d71189520d192c1bc2b47cd327c0470295af46db",
-      "evidence": "docs/operations/evidence/HRB_TASK19_CI_RUN_RECEIPT_BINDING_20261028.json",
-      "recorded_at": "2026-10-28T16:22:00+03:00"
-    },
-    {
-      "task": 20,
-      "action": "connector_provider_id_canonical_boundary",
-      "result": "PASS_CODE_HOLD_FOR_AUTHORIZED_NON_MAPS_PROVIDER_CI_AND_REVIEW",
-      "candidate": "aac48d21c6805f8069aa2d0f9f36c2b2f938f90e",
-      "evidence": "docs/operations/evidence/HRB_TASK20_PROVIDER_ID_CANONICAL_DEFERRED_BOUNDARY_20261028.json",
-      "recorded_at": "2026-10-28T17:24:00+03:00"
-    },
-    {
-      "task": 21,
-      "action": "orchestration_nonfinite_lease_poison_rejection",
-      "result": "PASS_CODE_HOLD_FOR_LIVE_COORDINATOR_CI_AND_REVIEW",
-      "candidate": "0ef80f336bc9098e0640f3fce07bac67e355e0f7",
-      "evidence": "docs/operations/evidence/HRB_TASK21_NONFINITE_LEASE_POISON_20261028.json",
-      "recorded_at": "2026-10-28T18:22:00+03:00"
-    },
-    {
-      "task": 3,
-      "action": "runtime_probe_one_time_challenge_binding",
-      "result": "PASS_CODE_HOLD_FOR_AUTHORIZED_HRB705_CHALLENGE_RECEIPT_CI_AND_REVIEW",
-      "candidate": "db06976fdcbb2795a5109d2674a25db8339c6a59",
-      "evidence": "docs/operations/evidence/HRB_TASK03_ONE_TIME_PROBE_CHALLENGE_20261029.json",
-      "recorded_at": "2026-10-29T02:14:00+03:00"
-    },
-    {
-      "task": 4,
-      "action": "scheduler_timer_schedule_drift_bounds",
-      "result": "PASS_CODE_HOLD_FOR_AUTHORIZED_HRB705_BOUNDED_CADENCE_RECEIPT_CI_AND_REVIEW",
-      "candidate": "2053ffbf9c908ca958bd416f7e0e606081f84596",
-      "evidence": "docs/operations/evidence/HRB_TASK04_TIMER_SCHEDULE_DRIFT_BOUNDS_20261029.json",
-      "recorded_at": "2026-10-29T03:07:00+03:00"
-    },
-    {
-      "task": 5,
-      "action": "microsoft_app_id_and_redirect_readiness",
-      "result": "PASS_CODE_HOLD_FOR_ENTRA_REGISTRATION_CALLBACK_POSTGRESQL_CI_AND_REVIEW",
-      "candidate": "9b681e2ed7b80f8260a22d58554e8d18661e1f56",
-      "evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_APP_REDIRECT_READINESS_20261029.json",
-      "recorded_at": "2026-10-29T04:07:00+03:00"
-    },
-    {
-      "task": 9,
-      "action": "qr_invite_active_account_boundary",
-      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_PHYSICAL_QR_CI_AND_REVIEW",
-      "candidate": "d32f85af8f0282f3f4181c51b215cf7ead035f51",
-      "evidence": "docs/operations/evidence/HRB_TASK09_INVITE_ACCOUNT_STATUS_20261029.json",
-      "recorded_at": "2026-10-29T08:07:00+03:00"
-    },
-    {
-      "task": 10,
-      "action": "multipart_part_url_ttl_bound",
-      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_MINIO_PHYSICAL_CI_AND_REVIEW",
-      "candidate": "62b87805457d8f454b59b0b0b36a46e8beedd537",
-      "evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_PART_URL_TTL_BOUND_20261029.json",
-      "recorded_at": "2026-10-29T09:06:00+03:00"
-    },
-    {
-      "task": 12,
-      "action": "persisted_dimension_consistency_gate",
-      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_PHYSICAL_CI_REVIEW_AND_RELEASE",
-      "candidate": "7ae3606422510317dfa730422e581543e26647f8",
-      "evidence": "docs/operations/evidence/HRB_TASK12_PERSISTED_DIMENSION_CONSISTENCY_20261029.json",
-      "recorded_at": "2026-10-29T14:05:28+03:00"
-    },
-    {
-      "task": 13,
-      "action": "device_verification_freshness_bound",
-      "result": "PASS_CODE_HOLD_FOR_POSTGRESQL_PHYSICAL_CI_REVIEW_AND_RELEASE",
-      "candidate": "bf84231fa6023d7ad332d9895d84d39181eb2b28",
-      "evidence": "docs/operations/evidence/HRB_TASK13_VERIFICATION_FRESHNESS_20261029.json",
-      "recorded_at": "2026-10-29T18:02:21+03:00"
-    }
+    "Reproduced the fixed-900-second near-expiry session gap with a mounted-source test.",
+    "Added a pure session-bound upload lease and storage TTL validation.",
+    "Ran new plus existing archive/playback tests and exact GitHub byte comparison.",
+    "Inspected managed runtime, exact-head CI/reviews/canonical divergence and public endpoints without deployment."
   ],
   "test_results": {
-    "pre_fix": {
-      "command": "node --test pre-fix-stale-verification.test.mjs",
-      "passed": 1,
-      "failed": 0,
-      "result": "reproduced 30-day-old PROBED record as VERIFIED"
-    },
-    "intermediate": {
-      "command": "node --test shared/deviceInventoryModel.test.ts scripts/verify-device-current-zone-registration.test.mjs",
-      "passed": 5,
-      "failed": 2,
-      "result": "old test used ambient time; isolated workspace lacked exact workflow blob"
-    },
-    "post_fix": {
-      "command": "node --test shared/deviceInventoryModel.test.ts scripts/verify-device-current-zone-registration.test.mjs",
-      "passed": 14,
-      "failed": 0
-    },
-    "javascript_syntax": "PASS",
-    "exact_remote_blobs": {
-      "passed": 5,
-      "failed": 0
-    },
-    "postgresql_runtime": "NOT_RUN_NO_DATABASE_URL_POSTGRESQL_OR_CONTAINER_TOOLING"
+    "pre_fix_exploit": "1/1 PASS",
+    "focused_and_existing": "14/14 PASS",
+    "typescript_module_parse": "3/3 PASS after node --check TypeScript-mode limitation",
+    "exact_github_blobs": "5/5 PASS"
   },
-  "status": "PASS_CODE_DEVICE_VERIFICATION_FRESHNESS_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 14; return task 13 at the acceptance tail after PostgreSQL, physical-device, CI, review, canonical, upstream and deployment gates.",
-  "current_head": "5d27603b33555fcd5dee77fc82e965f6ea11bc40",
+  "status": "PASS_CODE_ARCHIVE_UPLOAD_SESSION_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 15; return task 14 at the acceptance tail after PostgreSQL/MinIO/physical/CI/review/canonical/upstream gates recover.",
+  "current_head": "29a68641fd7190d0228bbf332917dc7f1779e1e3",
   "round_history": [
     {
       "round": 2,
@@ -3961,6 +3664,24 @@
       "customer_data_writes": 0,
       "financial_operations": 0,
       "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261104-T14-R11",
+      "idempotency_key": "hrb-24-task14-upload-session-lifetime-20261104-r144",
+      "round": 144,
+      "scheduled_task": 14,
+      "base_sha": "7b628ffc740fc196d4fc64bee6876677bfc99b14",
+      "candidate_sha": "dac88fcd821bfa31bdc6393aa535193469681ab6",
+      "evidence_commit": "29a68641fd7190d0228bbf332917dc7f1779e1e3",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "status": "PASS_CODE_ARCHIVE_UPLOAD_SESSION_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "updated_at": "2026-11-04T10:06:52.390+03:00",
+      "next_action": "Proceed to task 15; return task 14 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
     }
   ],
   "content_workstream": {
@@ -4071,9 +3792,15 @@
       "status": "PASS_CODE_REPEATABLE_READ_SITE_MAP_SNAPSHOT_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED"
     }
   },
-  "evidence": [
-    "docs/operations/evidence/HRB_TASK13_VERIFICATION_FRESHNESS_20261029.json"
-  ],
+  "evidence": {
+    "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+    "code_candidate": "dac88fcd821bfa31bdc6393aa535193469681ab6",
+    "evidence_commit": "29a68641fd7190d0228bbf332917dc7f1779e1e3",
+    "evidence_file": "docs/operations/evidence/HRB_TASK14_UPLOAD_SESSION_LIFETIME_20261104.json",
+    "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "production_changed": false,
+    "deployed": false
+  },
   "executionRounds": [
     {
       "task_id": "HRB-24-TASK-20261016-T12",
@@ -9224,6 +8951,77 @@
       "customer_data_writes": 0,
       "financial_operations": 0,
       "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261104-T14-R11",
+      "round": 144,
+      "scheduled_task": 14,
+      "base_sha": "7b628ffc740fc196d4fc64bee6876677bfc99b14",
+      "pr_head_before": "7b628ffc740fc196d4fc64bee6876677bfc99b14",
+      "reason": "A fixed archive-upload URL remained writable after a near-expiry live session ended.",
+      "hypothesis": "A fixed 900-second archive upload capability remains writable after a near-expiry site-live session; bounding it to the selected durable session expiry closes that authority gap.",
+      "attempts": [
+        {
+          "layer": "pre-fix mounted-source exploit",
+          "command": "node --test scripts/site-recording-upload-session-bound.exploit.test.mjs",
+          "result": "PASS 1/1: current router omitted session_expires_at and storage always signed 900 seconds."
+        },
+        {
+          "layer": "bounded lease implementation and focused regression",
+          "command": "node --experimental-strip-types --test scripts/site-recording-upload-session-bound.test.mjs",
+          "result": "PASS 6/6: 900-second cap, near-expiry shortening, invalid/expired rejection, mounted router binding, storage enforcement and CI registration."
+        },
+        {
+          "layer": "existing archive/playback compatibility",
+          "command": "node --experimental-strip-types --test scripts/site-recording-upload-session-bound.test.mjs scripts/site-recording-playback-retention.test.mjs scripts/site-recording-archive-upload.test.mjs",
+          "result": "PASS 14/14."
+        },
+        {
+          "layer": "syntax verification route correction",
+          "command": "node --experimental-strip-types --check ... then node:module stripTypeScriptTypes + vm.SourceTextModule",
+          "result": "First route failed because node --check did not strip TypeScript in this mode; distinct parser route passed 3/3 source modules."
+        },
+        {
+          "layer": "exact GitHub blob verification",
+          "command": "fetch_file at dac88fcd821bfa31bdc6393aa535193469681ab6 and byte-compare",
+          "result": "PASS 5/5 exact blobs."
+        },
+        {
+          "layer": "managed runtime acceptance",
+          "command": "inspect DATABASE_URL and psql/pg_isready/docker/podman",
+          "result": "BLOCKED: DATABASE_URL unset and all four tools absent; host 3f4a1d546057 is not established as HRB705."
+        },
+        {
+          "layer": "public release inspection",
+          "command": "web open then direct cloud-browser navigation to /, /ready, /robots.txt and /sitemap.xml",
+          "result": "Search connector could not access the URLs; browser returned upstream connection timeout before headers for all four paths."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/siteRecordingUploadLease.ts",
+          "server/storage.ts",
+          "server/routers/siteRecordingArchive.ts",
+          "scripts/site-recording-upload-session-bound.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Bound archive write capability lifetime to selected live session and reject storage TTL expansion."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "dac88fcd821bfa31bdc6393aa535193469681ab6",
+        "focused_tests": "14 passed, 0 failed",
+        "exact_content_checks": "5 passed, 0 failed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK14_UPLOAD_SESSION_LIFETIME_20261104.json",
+        "exact_head_ci": "no run/status/review observed",
+        "live_sha": "not observable; upstream timeout before headers"
+      },
+      "status": "PASS_CODE_ARCHIVE_UPLOAD_SESSION_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Run exact candidate with disposable PostgreSQL and MinIO near-expiry upload acceptance, one authorized physical recording, exact-head CI/typecheck/build, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 15; return task 14 for acceptance.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-11-04T10:06:52.390+03:00"
     }
   ],
   "task_runs": [
@@ -15402,6 +15200,24 @@
       "status": "PASS_CODE_DEVICE_VERIFICATION_FRESHNESS_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
       "updated_at": "2026-10-29T18:02:21+03:00",
       "next_action": "Proceed to task 14; return task 13 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261104-T14-R11",
+      "idempotency_key": "hrb-24-task14-upload-session-lifetime-20261104-r144",
+      "round": 144,
+      "scheduled_task": 14,
+      "base_sha": "7b628ffc740fc196d4fc64bee6876677bfc99b14",
+      "candidate_sha": "dac88fcd821bfa31bdc6393aa535193469681ab6",
+      "evidence_commit": "29a68641fd7190d0228bbf332917dc7f1779e1e3",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "status": "PASS_CODE_ARCHIVE_UPLOAD_SESSION_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "updated_at": "2026-11-04T10:06:52.390+03:00",
+      "next_action": "Proceed to task 15; return task 14 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

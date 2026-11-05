@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-29T18:02:21+03:00",
+  "updated_at": "2026-11-04T10:06:52.390+03:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -6907,6 +6907,57 @@
       "risk_recommendation": "hold_for_disposable_postgresql_physical_device_exact_head_ci_review_canonical_reconciliation_upstream_recovery_and_guarded_release",
       "dependency": "Disposable PostgreSQL expiry-bound acceptance, one authorized physical ONVIF/RTSP device, exact-head CI, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
       "next_action": "Proceed to task 14; return task 13 at the acceptance tail.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261104-T14-R11",
+      "idempotency_key": "hrb-24-task14-upload-session-lifetime-20261104-r144",
+      "objective": "Prevent a presigned recording-archive write capability from outliving the active live-stream session that authorized it.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; isolated Node tests; direct public HRB browser inspection",
+      "status": "PASS_CODE_ARCHIVE_UPLOAD_SESSION_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "round": 144,
+      "scheduled_task": 14,
+      "base_sha": "7b628ffc740fc196d4fc64bee6876677bfc99b14",
+      "lock_sha": "d6ec27e438f7a46b343b4a44fa3cff43281c4923",
+      "candidate_sha": "dac88fcd821bfa31bdc6393aa535193469681ab6",
+      "evidence_commit": "29a68641fd7190d0228bbf332917dc7f1779e1e3",
+      "state_commit": "0e1e5760bdb599536d4c2fd7a610b68745c2c1eb",
+      "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "updated_at": "2026-11-04T10:06:52.390+03:00",
+      "hypothesis": "A fixed 900-second archive upload capability remains writable after a near-expiry site-live session; bounding it to the selected durable session expiry closes that authority gap.",
+      "attempts": [
+        "Reproduced 1/1 that the previous mounted route issued a fixed 900-second URL without selecting the live-session expiry.",
+        "Implemented a session-bound TTL with five-second signing margin; focused contract passed 6/6.",
+        "Ran the combined existing upload/playback suite 14/14; after node --check could not strip TypeScript, a distinct isolated parser passed 3/3 and GitHub blobs matched 5/5."
+      ],
+      "completed_steps": [
+        "Bound archive upload capability to durable live-session expiry.",
+        "Reject expired and near-expiry signing requests.",
+        "Reject storage upload TTLs outside 1..900 seconds.",
+        "Register exact regression in Canonical CI.",
+        "Verify exact GitHub blobs and confirm zero production/customer/finance/message/Maps actions."
+      ],
+      "blockers": [
+        "No DATABASE_URL, PostgreSQL client, Docker, Podman, MinIO or authorized HRB705 runtime.",
+        "No authorized physical recording acceptance.",
+        "Zero exact-candidate Actions, statuses and independent reviews.",
+        "PR #76 is draft/non-mergeable and 17 canonical commits behind.",
+        "Public home/readiness/robots/sitemap fail upstream before headers."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK14_UPLOAD_SESSION_LIFETIME_20261104.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/dac88fcd821bfa31bdc6393aa535193469681ab6",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "A recording archive write URL can no longer outlive the live session that authorized it.",
+      "risk_recommendation": "hold_for_disposable_postgresql_minio_physical_recording_exact_head_ci_review_canonical_reconciliation_upstream_recovery_and_guarded_release",
+      "dependency": "Run exact candidate with disposable PostgreSQL and MinIO near-expiry upload acceptance, one authorized physical recording, exact-head CI/typecheck/build, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 15; return task 14 at the acceptance tail.",
       "production_changed": false,
       "deployed": false,
       "customer_data_writes": 0,

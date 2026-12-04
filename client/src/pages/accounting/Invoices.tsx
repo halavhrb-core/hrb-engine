@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { SandboxInvoicePanel } from "./SandboxInvoicePanel";
 import { Search, FileText } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
@@ -18,6 +19,8 @@ export default function InvoicesPage() {
           <h1 className="text-2xl font-bold text-foreground">إدارة الفواتير</h1>
           <p className="text-muted-foreground text-sm mt-1">{data?.total || 0} فاتورة إجمالاً</p>
         </div>
+
+        <SandboxInvoicePanel />
 
         <div className="hrb-card p-4 flex gap-3 flex-wrap">
           <div className="relative flex-1 min-w-48">

@@ -1,9 +1,9 @@
 /**
  * HRB ENGINE V5.6 — i18n Localization System
- * Supports 8 languages: Arabic, English, Urdu, Hindi, Bengali, Nepali, Filipino, Indonesian
+ * Supports 10 languages: Arabic, English, Urdu, Hindi, Bengali, Nepali, Filipino, Indonesian, Pashto, Korean
  */
 
-export type Language = 'ar' | 'en' | 'ur' | 'hi' | 'bn' | 'ne' | 'tl' | 'id'
+export type Language = 'ar' | 'en' | 'ur' | 'hi' | 'bn' | 'ne' | 'tl' | 'id' | 'ps' | 'ko'
 
 export const languages: { code: Language; name: string; nativeName: string; dir: 'rtl' | 'ltr' }[] = [
   { code: 'ar', name: 'Arabic', nativeName: 'العربية', dir: 'rtl' },
@@ -12,8 +12,10 @@ export const languages: { code: Language; name: string; nativeName: string; dir:
   { code: 'hi', name: 'Hindi', nativeName: 'हिंदी', dir: 'ltr' },
   { code: 'bn', name: 'Bengali', nativeName: 'বাংলা', dir: 'ltr' },
   { code: 'ne', name: 'Nepali', nativeName: 'नेपाली', dir: 'ltr' },
-  { code: 'tl', name: 'Filipino', nativeName: 'Tagalog', dir: 'ltr' },
+  { code: 'tl', name: 'Filipino', nativeName: 'Filipino / Tagalog', dir: 'ltr' },
   { code: 'id', name: 'Indonesian', nativeName: 'Bahasa Indonesia', dir: 'ltr' },
+  { code: 'ps', name: 'Pashto', nativeName: 'پښتو', dir: 'rtl' },
+  { code: 'ko', name: 'Korean', nativeName: '한국어', dir: 'ltr' },
 ]
 
 type TranslationKeys = 
@@ -24,7 +26,7 @@ type TranslationKeys =
   | 'loading' | 'error' | 'success' | 'welcome' | 'otp_sent' | 'verify_code'
   | 'enter_otp' | 'voice_command' | 'listening' | 'portal_admin' | 'portal_tenant'
   | 'portal_client' | 'onboarding' | 'select_template' | 'business_info'
-  | 'tax_settings' | 'complete' | 'next' | 'previous' | 'total' | 'amount'
+  | 'tax_settings' | 'complete' | 'next' | 'previous' | 'total' | 'amount' | 'change_language'
 
 const translations: Record<Language, Record<TranslationKeys, string>> = {
   ar: {
@@ -74,6 +76,7 @@ const translations: Record<Language, Record<TranslationKeys, string>> = {
     previous: 'السابق',
     total: 'الإجمالي',
     amount: 'المبلغ',
+    change_language: "تغيير اللغة",
   },
   en: {
     app_name: 'HRB ENGINE',
@@ -122,6 +125,7 @@ const translations: Record<Language, Record<TranslationKeys, string>> = {
     previous: 'Previous',
     total: 'Total',
     amount: 'Amount',
+    change_language: "Change language",
   },
   ur: {
     app_name: 'HRB ENGINE',
@@ -170,6 +174,7 @@ const translations: Record<Language, Record<TranslationKeys, string>> = {
     previous: 'پچھلا',
     total: 'کل',
     amount: 'رقم',
+    change_language: "زبان تبدیل کریں",
   },
   hi: {
     app_name: 'HRB ENGINE',
@@ -218,6 +223,7 @@ const translations: Record<Language, Record<TranslationKeys, string>> = {
     previous: 'पिछला',
     total: 'कुल',
     amount: 'राशि',
+    change_language: "भाषा बदलें",
   },
   bn: {
     app_name: 'HRB ENGINE',
@@ -266,6 +272,7 @@ const translations: Record<Language, Record<TranslationKeys, string>> = {
     previous: 'পূর্ববর্তী',
     total: 'মোট',
     amount: 'পরিমাণ',
+    change_language: "ভাষা পরিবর্তন করুন",
   },
   ne: {
     app_name: 'HRB ENGINE',
@@ -314,6 +321,7 @@ const translations: Record<Language, Record<TranslationKeys, string>> = {
     previous: 'अघिल्लो',
     total: 'जम्मा',
     amount: 'रकम',
+    change_language: "भाषा परिवर्तन गर्नुहोस्",
   },
   tl: {
     app_name: 'HRB ENGINE',
@@ -362,6 +370,7 @@ const translations: Record<Language, Record<TranslationKeys, string>> = {
     previous: 'Nakaraan',
     total: 'Kabuuan',
     amount: 'Halaga',
+    change_language: "Baguhin ang wika",
   },
   id: {
     app_name: 'HRB ENGINE',
@@ -410,21 +419,139 @@ const translations: Record<Language, Record<TranslationKeys, string>> = {
     previous: 'Sebelumnya',
     total: 'Total',
     amount: 'Jumlah',
+    change_language: "Ubah bahasa",
+  },
+  ps: {
+    app_name: "HRB ENGINE",
+    login: "ننوتل",
+    logout: "وتل",
+    dashboard: "ډشبورډ",
+    fleet: "د وسایطو ټولګه",
+    shipments: "لېږدونې",
+    trips: "سفرونه",
+    drivers: "موټر چلوونکي",
+    customers: "پېرودونکي",
+    finance: "مالي چارې",
+    settings: "امستنې",
+    inventory: "زېرمه",
+    reports: "راپورونه",
+    notifications: "خبرتیاوې",
+    search: "لټون",
+    add_new: "نوی ورزیات کړئ",
+    save: "خوندي کړئ",
+    cancel: "لغوه کړئ",
+    confirm: "تایید کړئ",
+    delete: "ړنګ کړئ",
+    edit: "سمون",
+    view: "وګورئ",
+    status: "حالت",
+    active: "فعال",
+    inactive: "غیرفعال",
+    loading: "د بارېدو په حال کې...",
+    error: "تېروتنه رامنځته شوه",
+    success: "عملیات په بریالیتوب ترسره شول",
+    welcome: "ښه راغلاست",
+    otp_sent: "د تایید کوډ واستول شو",
+    verify_code: "کوډ تایید کړئ",
+    enter_otp: "د تایید کوډ ولیکئ",
+    voice_command: "غږیز امر",
+    listening: "اورېدل کېږي...",
+    portal_admin: "د ادارې پورټل",
+    portal_tenant: "د ګډونوال پورټل",
+    portal_client: "د پېرودونکي پورټل",
+    onboarding: "د پیل چارې",
+    select_template: "قالب وټاکئ",
+    business_info: "د سوداګرۍ معلومات",
+    tax_settings: "د مالیې امستنې",
+    complete: "بشپړ کړئ",
+    next: "بل",
+    previous: "مخکینی",
+    total: "ټول",
+    amount: "اندازه",
+    change_language: "ژبه بدله کړئ",
+  },
+  ko: {
+    app_name: "HRB ENGINE",
+    login: "로그인",
+    logout: "로그아웃",
+    dashboard: "대시보드",
+    fleet: "차량 관리",
+    shipments: "배송",
+    trips: "운행",
+    drivers: "운전자",
+    customers: "고객",
+    finance: "재무",
+    settings: "설정",
+    inventory: "재고",
+    reports: "보고서",
+    notifications: "알림",
+    search: "검색",
+    add_new: "새로 추가",
+    save: "저장",
+    cancel: "취소",
+    confirm: "확인",
+    delete: "삭제",
+    edit: "편집",
+    view: "보기",
+    status: "상태",
+    active: "활성",
+    inactive: "비활성",
+    loading: "불러오는 중...",
+    error: "오류가 발생했습니다",
+    success: "작업이 완료되었습니다",
+    welcome: "환영합니다",
+    otp_sent: "인증 코드가 전송되었습니다",
+    verify_code: "코드 확인",
+    enter_otp: "인증 코드 입력",
+    voice_command: "음성 명령",
+    listening: "듣는 중...",
+    portal_admin: "관리자 포털",
+    portal_tenant: "구독자 포털",
+    portal_client: "고객 포털",
+    onboarding: "시작 설정",
+    select_template: "템플릿 선택",
+    business_info: "사업체 정보",
+    tax_settings: "세금 설정",
+    complete: "완료",
+    next: "다음",
+    previous: "이전",
+    total: "합계",
+    amount: "금액",
+    change_language: "언어 변경",
   },
 }
 
 // Current language state
 let currentLang: Language = 'ar'
 
+export function isLanguage(value: unknown): value is Language {
+  return languages.some(language => language.code === value)
+}
+
 export function setLanguage(lang: Language) {
+  if (!isLanguage(lang)) return
   currentLang = lang
-  document.documentElement.lang = lang
-  document.documentElement.dir = languages.find(l => l.code === lang)?.dir || 'rtl'
-  localStorage.setItem('hrb_lang', lang)
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = lang
+    document.documentElement.dir = languages.find(l => l.code === lang)!.dir
+  }
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem('hrb_lang', lang)
+  } catch {
+    // Keep the in-memory selection if storage is blocked.
+  }
 }
 
 export function getLanguage(): Language {
-  return (localStorage.getItem('hrb_lang') as Language) || 'ar'
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const saved = localStorage.getItem('hrb_lang')
+      if (isLanguage(saved)) return saved
+    }
+  } catch {
+    // Fall back to the in-memory selection.
+  }
+  return currentLang
 }
 
 export function t(key: TranslationKeys): string {
@@ -432,10 +559,7 @@ export function t(key: TranslationKeys): string {
 }
 
 export function initI18n() {
-  const saved = localStorage.getItem('hrb_lang') as Language
-  if (saved && translations[saved]) {
-    setLanguage(saved)
-  }
+  setLanguage(getLanguage())
 }
 
 export default { t, setLanguage, getLanguage, initI18n, languages, translations }

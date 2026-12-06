@@ -1,3 +1,4 @@
+import ResidentInvestmentReadiness from "./ResidentInvestmentReadiness";
 import { useMemo, useState } from "react";
 import { FileCheck2, ExternalLink, Search, ClipboardList } from "lucide-react";
 import { SERVICES, GROUPS, searchServices, attachmentCheck, planCase, buildDraft, reviewReceipt } from "@shared/office-services.mjs";
@@ -50,5 +51,6 @@ export default function GovernmentServicesPanel(){
  <label className="block text-sm">حالة صرّح بها المستخدم<select className={choiceClass} value={receiptStatus} onChange={e=>setReceiptStatus(e.target.value)}><option value="PENDING">قيد المعالجة</option><option value="SUBMITTED">تم التقديم بحسب المستخدم</option><option value="REJECTED">مرفوض بحسب المستخدم</option><option value="ACCEPTED">مقبول بحسب المستخدم</option></select></label>
  <p className="text-xs text-muted-foreground">{receipt.valid?"صيغة الرقم مقبولة شكلياً؛ لا يوجد تحقق حكومي أو حفظ دائم.":"أدخل رقم مرجع صالح شكلياً عند وجوده."}</p>
  <p className="text-xs font-medium">فتح البوابة أو اختيار حالة لا يعني قبول الطلب، ولا ينتج عنه دفع أو إعفاء.</p></div></div>
+ {selected === "investment" && <ResidentInvestmentReadiness />}
  </section>;
 }

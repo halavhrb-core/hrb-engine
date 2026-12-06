@@ -14,7 +14,8 @@
       "completed_steps": [
         "27 catalog entries and 5 groups with explicit source classifications.",
         "Mounted candidate on existing CRM dashboard with office_services and CRM permission; no new route.",
-        "42/42 exact helper cases pass in JS runtime; same Vitest bodies. Renewal, visitor, old/new birth and duplicate request paths corrected."
+        "42/42 exact helper cases pass in JS runtime; same Vitest bodies. Renewal, visitor, old/new birth and duplicate request paths corrected.",
+        "Resident founder investment preparation: 6 review items with activity/ownership dependencies in the existing CRM panel. All 64 combinations checked in Node. No persistent state or government operations."
       ],
       "blockers": [
         "Exact first-candidate CI startup_failure before tests; full TypeScript/build/Vitest/browser/route authorization unverified.",

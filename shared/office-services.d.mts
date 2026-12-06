@@ -1,5 +1,5 @@
 export type Group = "civil"|"passport"|"labor"|"business"|"justice";
-export type Service = {readonly id:string; readonly group:Group; readonly title:string; readonly portal:string; readonly route:string; readonly audience:string; readonly source:string; readonly verification:"GUIDE"|"OBSERVED"|"PORTAL_ONLY"; readonly note:string; readonly docs:readonly string[]; readonly mode:"PORTAL_HANDOFF"; readonly verifiedOn:string};
+export type Service = {readonly id:string; readonly group:Group; readonly title:string; readonly portal:string; readonly route:string; readonly audience:string; readonly source:string; readonly verification:"GUIDE"|"OBSERVED"|"PORTAL_ONLY"; readonly note:string; readonly docs:readonly string[]; readonly mode:"PORTAL_HANDOFF"; readonly reviewedOn:string};
 export const SERVICES: readonly Service[];
 export const GROUPS: Readonly<Record<Group,string>>;
 export type Answer="yes"|"no"|"unknown";

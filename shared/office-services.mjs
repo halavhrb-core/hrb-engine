@@ -6,7 +6,7 @@ const H="https://www.hrsd.gov.sa/";
 const Q="https://www.qiwa.sa/";
 const S="https://spa.gov.sa/N2734192";
 const transferSource=H+"ministry-services/services/طلب-نقل-العمالة-الوافدة";
-const entry=(id,group,title,portal,route,audience,source,verification,note,docs=[])=>Object.freeze({id,group,title,portal,route,audience,source,verification,note,docs:Object.freeze(docs),mode:"PORTAL_HANDOFF",verifiedOn:"2026-12-06"});
+const entry=(id,group,title,portal,route,audience,source,verification,note,docs=[])=>Object.freeze({id,group,title,portal,route,audience,source,verification,note,docs:Object.freeze(docs),mode:"PORTAL_HANDOFF",reviewedOn:"2026-12-06"});
 export const SERVICES=Object.freeze([
 entry("birth-legacy","civil","إصدار شهادة ميلاد غير مسجلة إلكترونياً",A,"خدماتي ← الأحوال المدنية ← خدمات شهادة الميلاد","المواطن حسب الدليل المنشور","https://my.gov.sa/ar/services/2845616","GUIDE","القيد السابق موجود ولم تصدر شهادته رقمياً. أهلية المقيم غير مؤكدة؛ لا تعِد تسجيل الولادة.",["شهادة الميلاد القديمة إن وجدت"]),
 entry("birth-new","civil","تسجيل المواليد",A,"خدماتي ← الأحوال المدنية ← تسجيل المواليد","المواطن والمقيم",C,"GUIDE","للولادة الحديثة وإشعار الولادة المسجل؛ تحقق من المهلة والأهلية في أبشر.",["إشعار الولادة"]),
@@ -14,11 +14,12 @@ entry("birth-check","civil","التحقق من شهادة ميلاد",A,"است�
 entry("family-link","civil","ربط سجلات الأبناء بسجلات والديهم",A,"الأحوال المدنية ← تواصل / ربط سجلات الأبناء","المواطن والمقيم وفق ظهور الخدمة",C,"GUIDE","لا يفترض الربط إنشاء إقامة أو إسقاط رسوم. إذا غابت الخدمة، راجع المكتب الافتراضي.",["شهادة الميلاد","ما يثبت العلاقة"]),
 entry("civil-improve","civil","تحسين الأحوال المدنية",A,"خدماتي ← الأحوال المدنية ← تحسين","صاحب الحساب",C,"OBSERVED","مسار متابعة واستفسار. في الشاشة التي تم رصدها: مرفق واحد حتى 1 MB. تحقق من الحد الحالي.",["الشهادة أو مستند المعاملة"]),
 entry("civil-virtual","civil","المكتب الافتراضي للأحوال المدنية",A,"خدماتي ← الأحوال المدنية ← المكتب الافتراضي","وفق الخدمات الظاهرة",C,"GUIDE","اتصال مرئي مع المختص لتحديد إمكانية معالجة القيد القديم."),
-entry("dependent-add","passport","إضافة مولود داخل المملكة",A,"الجوازات ← خدمات المقيمين / إضافة مولود","رب الأسرة المقيم",A,"GUIDE","تحقق من القيد والهوية والمستندات اللازمة لدى الجوازات؛ رقمنة الشهادة وحدها ليست قبولاً.",["شهادة الميلاد","مستندات المولود بحسب الخدمة"]),
-entry("dependent-remove","passport","إلغاء سجل تابع خرج ولم يعد",A,"الجوازات ← إلغاء سجل تابع","رب الأسرة المقيم",A,"GUIDE","فقط للحالة المطابقة؛ لا تستخدم الخدمة لإلغاء تابع موجود داخل المملكة."),
+entry("dependent-add","passport","إضافة مولود داخل المملكة",A,"الجوازات ← خدمات المقيمين / إضافة مولود","رب الأسرة المقيم",A,"PORTAL_ONLY","تحقق من القيد والهوية والمستندات اللازمة لدى الجوازات؛ رقمنة الشهادة وحدها ليست قبولاً.",["شهادة الميلاد","مستندات المولود بحسب الخدمة"]),
+entry("dependent-remove","passport","إلغاء سجل تابع خرج ولم يعد",A,"الجوازات ← إلغاء سجل تابع","رب الأسرة المقيم",A,"PORTAL_ONLY","فقط للحالة المطابقة؛ لا تستخدم الخدمة لإلغاء تابع موجود داخل المملكة."),
 entry("passport-contact","passport","تواصل الجوازات",A,"خدماتي ← الجوازات ← تواصل","صاحب الصفة",A,"OBSERVED","اختر القسم المختص والمستفيد الحقيقي؛ احتفظ بالرد والرقم المرجعي.",["المستند الداعم"]),
 entry("yemen-correction","passport","تصحيح أوضاع الأشقاء اليمنيين 1448هـ",A,"الجوازات ← تواصل ← تصحيح وضع الأشقاء اليمنيين","الحالات المؤهلة وفق المبادرة",S,"GUIDE","إعلان 23 نوفمبر: بدأت 11 أكتوبر لمدة 60 يوماً؛ تحقق من استمرارها قبل كل طلب. لا ضمان للإعفاء أو حفظ الحق بمجرد التقديم.",["وثائق الجنسية والحالة بحسب الجهة"]),
 entry("iqama-renew","passport","تجديد الإقامة", "https://muqeem.sa/","مقيم / أبشر أعمال","صاحب العمل المفوض",A,"PORTAL_ONLY","تحقق من الأهلية والرسوم والقيود من البوابة؛ لا تنفذ الدفع من HRB."),
+entry("iqama-renew-individual","passport","تجديد الإقامة عبر أبشر",A,"أبشر ← خدمات الجوازات","صاحب العمل أو رب الأسرة بحسب الحالة",A,"PORTAL_ONLY","تحقق من الأهلية والرسوم ونطاق الحساب؛ لا تفترض إتاحة التجديد الاستثنائي."),
 entry("iqama-issue","passport","إصدار هوية مقيم","https://muqeem.sa/","مقيم / أبشر أعمال","صاحب العمل المفوض",A,"PORTAL_ONLY","إصدار مستقل يخضع لتوافر المتطلبات النظامية."),
 entry("sponsor-final","passport","استكمال نقل الخدمات لدى الجوازات",A,"أبشر أعمال / مقيم ← نقل الخدمات","صاحب العمل الجديد",A,"PORTAL_ONLY","تحقق من حالة النقل في قوى ومبلغ الرسوم وأثره على التابعين؛ لا يوجد إرسال تلقائي."),
 entry("passport-update","passport","تحديث معلومات جواز السفر",A,"الجوازات ← تحديث معلومات الجواز","صاحب الصفة",A,"PORTAL_ONLY","تحقق من نوع الوثيقة وأهلية الحساب قبل التقديم."),
@@ -73,23 +74,33 @@ export function planCase(f){
   else warnings.push("التحقق من شهادة الميلاد برقم الأب وتاريخ ميلاد المولود ليس بديلاً عن هوية صاحب الشهادة.");
  }
  if(f.goal==="new-birth"){
-  if(f.paperBirth==="yes"){add("civil-virtual","NOW","الشهادة موجودة؛ تحقق من القيد قبل إعادة التسجيل.");warnings.push("لا تعِد تسجيل واقعة ميلاد مسجلة.");}
-  else if(f.newBirthNotice==="yes"&&f.newbornWindow==="yes")add("birth-new","NOW","تحقق من شروط التسجيل الحالي في البوابة.");
+  if(f.paperBirth==="yes"||f.digitalBirth==="yes"){add("civil-virtual","NOW","الشهادة أو القيد موجود؛ تحقق من القيد قبل إعادة التسجيل.");warnings.push("لا تعِد تسجيل واقعة ميلاد مسجلة.");}
+  else if(f.paperBirth==="no"&&f.digitalBirth==="no"&&f.newBirthNotice==="yes"&&f.newbornWindow==="yes"&&(f.person==="citizen"||f.person==="resident"))add("birth-new","NOW","تحقق من شروط التسجيل الحالي في البوابة.");
   else add("civil-virtual","NOW","البلاغ أو المهلة غير متحقق؛ اطلب تحديد المسار الصحيح.");
  }
- if(f.goal==="transfer"||f.goal==="correction"||f.goal==="renewal"){
-  if(f.employer==="company")add("labor-transfer","NOW","بدء/فحص نقل موظف بواسطة المنشأة عند الحاجة.");
-  else if(f.employer==="household")add("musaned-transfer","NOW","مسار العمالة المنزلية عند الحاجة.");
-  else add("hrsd-ticket","NOW","تحقق من نوع صاحب العمل والأهلية قبل بدء النقل.");
-  if(f.goal==="renewal")add("iqama-renew","PARALLEL","تحقق من أهلية التجديد والقيود الفعلية.");
-  else add("sponsor-final","REVIEW","لا يتم الاستكمال النهائي إلا في البوابة بعد الموافقات.");
-  if(f.dependentPending==="yes"){add("dependent-add","PARALLEL","افحص إضافة التابع دون انتظار انتهاء المسارات الأخرى.");warnings.push("تحقق عاجلاً من أثر توقيت النقل على التابع؛ لا تفترض الإعفاء ولا تؤخر المهلة تلقائياً.");}
+ if(f.goal==="renewal"){
+  if(f.person==="resident"){
+   if(f.employer==="company"){add("iqama-renew","NOW","افحص التجديد بواسطة المنشأة؛ تحقق من رخصة العمل إذا كانت لازمة.");add("work-permit","REVIEW","تحقق من رخصة العمل عند انطباقها، دون بدء نقل خدمات تلقائياً.");}
+   else add("iqama-renew-individual","NOW","تحقق من خدمة التجديد لدى صاحب الصفة ونوع الكفالة.");
+  }else{add("passport-contact","NOW","تحقق من نوع الوثيقة والأهلية قبل اختيار تجديد الإقامة.");}
  }
- if(f.goal==="correction"||f.campaign==="yes"){
+ if(f.goal==="transfer"||f.goal==="correction"){
+  if(f.person==="resident"){
+   if(f.employer==="company"){add("labor-transfer","NOW","بدء/فحص نقل موظف بواسطة المنشأة عند الحاجة.");add("sponsor-final","REVIEW","الاستكمال النهائي في البوابة بعد الموافقات.");}
+   else if(f.employer==="household"){add("musaned-transfer","NOW","مسار العمالة المنزلية عند الحاجة.");add("sponsor-final","REVIEW","تحقق من الإجراء النهائي الذي يطلبه مساند والجوازات.");}
+   else add("hrsd-ticket","NOW","تحقق من نوع صاحب العمل والأهلية قبل بدء النقل.");
+  }else if(f.person==="visitor"){
+   add("hrsd-ticket","NOW","تحقق من أهلية التحويل إلى إقامة عمل أو التصريح؛ الزيارة ليست إقامة عمل.");
+   warnings.push("لا تستخدم نقل خدمات مقيم لحامل زيارة دون تأكيد رسمي لأهلية المسار.");
+  }else if(f.person==="unknown"){add("hrsd-ticket","NOW","تحقق من صفة المستفيد ونوع صاحب العمل.");}
+  else warnings.push("خدمات نقل الوافد وتصحيح الإقامة ليست مسار المواطن.");
+  if(f.person==="resident"&&f.dependentPending==="yes"){add("dependent-add","PARALLEL","افحص إضافة التابع دون انتظار انتهاء المسارات الأخرى.");warnings.push("تحقق عاجلاً من أثر توقيت النقل على التابع؛ لا تفترض الإعفاء ولا تؤخر المهلة تلقائياً.");}
+ }
+ if((f.goal==="correction"||f.campaign==="yes")&&f.person!=="citizen"){
   add("yemen-correction","PARALLEL","اطلب إفادة الجهة بالأهلية والمهلة الحالية.");
   warnings.push("مجرد تقديم الطلب لا يضمن حفظ الاستحقاق أو إسقاط الرسوم. أكد المهلة والنتيجة مع الجهة.");
  }
- if(f.pendingCivil==="yes")warnings.push("تحقق من الطلب القائم قبل رفع طلب مماثل؛ قد تمنع خدمة تواصل الطلب المتزامن.");
+ if(f.pendingCivil==="yes"){for(const s of steps){if(s.id==="civil-improve"||s.id==="family-link"||s.id==="birth-legacy"){s.reason="تابع الطلب القائم أولاً ولا ترفع طلباً مكرراً قبل التحقق من سماح الجهة.";}}warnings.push("تحقق من الطلب القائم قبل رفع طلب مماثل؛ قد تمنع خدمة تواصل الطلب المتزامن.");}
  if(f.goal==="other")warnings.push("اختر الخدمة من الدليل وتحقق من المتطلبات مباشرة.");
  return {steps,warnings,governmentSubmission:false,feeWaiverVerified:false};
 }

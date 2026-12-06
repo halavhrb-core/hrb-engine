@@ -39,4 +39,11 @@ it("manual receipt never verified",()=>{const r=reviewReceipt("MCP12345","ACCEPT
 it("invalid status denied",()=>{ok(!reviewReceipt("MCP12345","AUTO_VERIFIED").valid);});
 it("invalid ref denied",()=>{ok(!reviewReceipt("12","PENDING").valid);});
 it("plan unique and known",()=>{const p=planCase({...B,goal:"correction",employer:"company",dependentPending:"yes",campaign:"yes"});ok(new Set(p.steps.map(s=>s.id)).size===p.steps.length&&p.steps.every(s=>SERVICES.some(x=>x.id===s.id)));});
+it("ordinary renewal does not initiate transfer",()=>{const p=planCase({...B,goal:"renewal",employer:"company"});ok(p.steps.some(s=>s.id==="iqama-renew")&&!p.steps.some(s=>s.id==="labor-transfer"||s.id==="sponsor-final"));});
+it("individual renewal uses Absher",()=>{ok(planCase({...B,goal:"renewal",employer:"household"}).steps.some(s=>s.id==="iqama-renew-individual"));});
+it("visitor correction never assumes resident transfer",()=>{const p=planCase({...B,goal:"correction",person:"visitor",employer:"company"});ok(p.steps.some(s=>s.id==="yemen-correction")&&!p.steps.some(s=>s.id==="labor-transfer"||s.id==="sponsor-final"));});
+it("citizen never receives Yemen correction",()=>{ok(!planCase({...B,goal:"correction",person:"citizen",campaign:"yes"}).steps.some(s=>s.id==="yemen-correction"||s.id==="labor-transfer"));});
+it("unknown paper status blocks newborn registration",()=>{ok(!planCase({...B,goal:"new-birth",paperBirth:"unknown",newBirthNotice:"yes",newbornWindow:"yes"}).steps.some(s=>s.id==="birth-new"));});
+it("digital certificate prevents duplicate registration",()=>{ok(!planCase({...B,goal:"new-birth",paperBirth:"no",digitalBirth:"yes",newBirthNotice:"yes",newbornWindow:"yes"}).steps.some(s=>s.id==="birth-new"));});
+it("pending civil case prioritizes existing receipt",()=>{ok(planCase({...B,pendingCivil:"yes"}).steps.find(s=>s.id==="civil-improve")?.reason.includes("الطلب القائم"));});
 });

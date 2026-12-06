@@ -1,6 +1,6 @@
 # Latest checkpoint: 2026-12-06 government services office preparation candidate
 
-Reuses existing office_services CRM surface. 26 categorized public service entries, Arabic search, eligibility/parallel plan, draft and local attachment checks, manual unverified receipt review. 35/35 exact helper cases pass in JS runtime; full CI/typecheck/build/Vitest/browser and authorization checks pending. No provider connection, persistent case storage, production deployment or real-data operation. See checkpoints/2026-12-06-government-services-office.md.
+Reuses existing office_services CRM surface. 27 categorized public service entries, Arabic search, eligibility/parallel plan, draft and local attachment checks, manual unverified receipt review. 42/42 exact helper cases pass in JS runtime; ordinary renewal, visitors and duplicate civil cases are separately gated. full CI/typecheck/build/Vitest/browser and authorization checks pending. No provider connection, persistent case storage, production deployment or real-data operation. See checkpoints/2026-12-06-government-services-office.md.
 
 # Latest checkpoint: 2026-12-06 contract service source candidate
 

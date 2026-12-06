@@ -12,18 +12,19 @@
       "base_sha": "63a07a5925dd7600277d2e3bbf2a48ac04b3c469",
       "updated_at": "2026-12-06",
       "completed_steps": [
-        "26 catalog entries and 5 groups with official public sources / observed paths / portal-only classification.",
+        "27 catalog entries and 5 groups with explicit source classifications.",
         "Mounted candidate on existing CRM dashboard with office_services and CRM permission; no new route.",
-        "35/35 exact helper checks pass; same Vitest test bodies."
+        "42/42 exact helper cases pass in JS runtime; same Vitest bodies. Renewal, visitor, old/new birth and duplicate request paths corrected."
       ],
       "blockers": [
-        "Full TypeScript/build/Vitest/browser/route authorization unverified; baseline CI startup_failure.",
+        "Exact first-candidate CI startup_failure before tests; full TypeScript/build/Vitest/browser/route authorization unverified.",
         "No persistent case tracking or government integration; needs existing CRM/tasks/documents binding and approved provider contract."
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-12-06-government-services-office.md",
         "shared/office-services.test.ts",
-        "https://github.com/halavhrb-core/hrb-engine/actions/runs/47622439946"
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/47622439946",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/47665836749"
       ],
       "remaining_steps": [
         "Full exact-SHA tests, independent review, mobile browser acceptance and permission isolation.",

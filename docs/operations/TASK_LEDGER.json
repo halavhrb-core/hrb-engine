@@ -3,6 +3,37 @@
   "updated_at": "2026-12-06",
   "tasks": [
     {
+      "task_id": "HRB-OFFICE-GOV-SERVICES-20261206",
+      "idempotency_key": "hrb-office-government-services-20261206",
+      "objective": "Extend existing office_services CRM with source-bound Saudi government service catalog and safe case preparation",
+      "assigned_executor": "ChatGPT/GitHub + existing coordinator",
+      "connector": "GitHub; existing CRM and module access",
+      "status": "FOCUSED_HELPER_TESTS_PASS_FULL_CI_PENDING",
+      "base_sha": "63a07a5925dd7600277d2e3bbf2a48ac04b3c469",
+      "updated_at": "2026-12-06",
+      "completed_steps": [
+        "26 catalog entries and 5 groups with official public sources / observed paths / portal-only classification.",
+        "Mounted candidate on existing CRM dashboard with office_services and CRM permission; no new route.",
+        "35/35 exact helper checks pass; same Vitest test bodies."
+      ],
+      "blockers": [
+        "Full TypeScript/build/Vitest/browser/route authorization unverified; baseline CI startup_failure.",
+        "No persistent case tracking or government integration; needs existing CRM/tasks/documents binding and approved provider contract."
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-12-06-government-services-office.md",
+        "shared/office-services.test.ts",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/47622439946"
+      ],
+      "remaining_steps": [
+        "Full exact-SHA tests, independent review, mobile browser acceptance and permission isolation.",
+        "Reuse existing case/task/document infrastructure for durable authorized tracking; validate retention and consent.",
+        "Only authorized government APIs after contracts and explicit approval; no production deploy before gates."
+      ],
+      "production_changed": false,
+      "real_data_writes": 0
+    },
+    {
       "task_id": "HRB-SERVICE-EVOLUTION-20261206",
       "idempotency_key": "hrb-service-evolution-20261206",
       "objective": "Extend HRB existing services with contract-backed accounting opening-balance preview and support/device SLA workspace; continue remaining issue #92 scope",

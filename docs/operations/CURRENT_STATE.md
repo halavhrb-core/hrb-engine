@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-12-06 government services office preparation candidate
+
+Reuses existing office_services CRM surface. 26 categorized public service entries, Arabic search, eligibility/parallel plan, draft and local attachment checks, manual unverified receipt review. 35/35 exact helper cases pass in JS runtime; full CI/typecheck/build/Vitest/browser and authorization checks pending. No provider connection, persistent case storage, production deployment or real-data operation. See checkpoints/2026-12-06-government-services-office.md.
+
 # Latest checkpoint: 2026-12-06 contract service source candidate
 
 Issue #92 continued using existing supportBridge and accountingBaseline. Added explicit-calendar SLA/heartbeat preview and exact-halalas tenant opening-balance preview. 24 deterministic helper tests pass in JS runtime; full typecheck/build/Vitest/DB/browser and production acceptance pending. Desktop offline, n8n internal error and base CI startup_failure. No production change, actual device connection or real-data operations. See checkpoints/2026-12-06-contract-services.md.

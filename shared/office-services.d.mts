@@ -1,0 +1,12 @@
+export type Group = "civil"|"passport"|"labor"|"business"|"justice";
+export type Service = {readonly id:string; readonly group:Group; readonly title:string; readonly portal:string; readonly route:string; readonly audience:string; readonly source:string; readonly verification:"GUIDE"|"OBSERVED"|"PORTAL_ONLY"; readonly note:string; readonly docs:readonly string[]; readonly mode:"PORTAL_HANDOFF"; readonly verifiedOn:string};
+export const SERVICES: readonly Service[];
+export const GROUPS: Readonly<Record<Group,string>>;
+export type Answer="yes"|"no"|"unknown";
+export type Facts={goal:"legacy-birth"|"new-birth"|"dependent"|"transfer"|"correction"|"renewal"|"other";person:"citizen"|"resident"|"visitor"|"unknown";employer:"company"|"household"|"unknown";paperBirth:Answer;digitalBirth:Answer;newBirthNotice:Answer;newbornWindow:Answer;hasChildId:Answer;pendingCivil:Answer;dependentPending:Answer;campaign:Answer};
+export type Plan={steps:{id:string;phase:"NOW"|"PARALLEL"|"REVIEW";reason:string}[];warnings:string[];governmentSubmission:false;feeWaiverVerified:false};
+export function searchServices(query?:string,group?:Group|"all"):Service[];
+export function attachmentCheck(file?:{name:string;size:number;type?:string}|null):{ok:boolean;errors:string[];safeName:string|null};
+export function planCase(f:Facts):Plan;
+export function buildDraft(id:string,reference?:string):string;
+export function reviewReceipt(reference:string,status:string):{valid:boolean;origin:"MANUAL_USER_ENTRY";governmentVerified:false};

@@ -8,29 +8,34 @@
       "objective": "Extend existing office_services CRM with source-bound Saudi government service catalog and safe case preparation",
       "assigned_executor": "ChatGPT/GitHub + existing coordinator",
       "connector": "GitHub; existing CRM and module access",
-      "status": "FOCUSED_HELPER_TESTS_PASS_FULL_CI_PENDING",
+      "status": "P0_LOCAL_READINESS_HELPERS_PASS_FULL_CI_PENDING",
       "base_sha": "63a07a5925dd7600277d2e3bbf2a48ac04b3c469",
       "updated_at": "2026-12-06",
       "completed_steps": [
         "27 catalog entries and 5 groups with explicit source classifications.",
         "Mounted candidate on existing CRM dashboard with office_services and CRM permission; no new route.",
         "42/42 exact helper cases pass in JS runtime; same Vitest bodies. Renewal, visitor, old/new birth and duplicate request paths corrected.",
-        "Resident founder investment preparation: 6 review items with activity/ownership dependencies in the existing CRM panel. All 64 combinations checked in Node. No persistent state or government operations."
+        "Resident founder investment preparation: 6 review items with activity/ownership dependencies in the existing CRM panel. All 64 combinations checked in Node. No persistent state or government operations.",
+        "40 services, 9 additional service readiness templates plus existing resident founder checklist, quote and explicit deadline previews. 47/47 exact source checks pass in JS runtime; preserved concurrent resident founder change."
       ],
       "blockers": [
-        "Exact first-candidate CI startup_failure before tests; full TypeScript/build/Vitest/browser/route authorization unverified.",
-        "No persistent case tracking or government integration; needs existing CRM/tasks/documents binding and approved provider contract."
+        "CI startup_failure on earlier exact candidate; full build, TypeScript, Vitest, browser, tenant and database acceptance pending.",
+        "Persistent case/receipt, scheduled alerts, offline outbox and authorized government connections remain."
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-12-06-government-services-office.md",
         "shared/office-services.test.ts",
         "https://github.com/halavhrb-core/hrb-engine/actions/runs/47622439946",
-        "https://github.com/halavhrb-core/hrb-engine/actions/runs/47665836749"
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/47665836749",
+        "docs/operations/checkpoints/2026-12-06-office-p0-readiness.md",
+        "shared/office-readiness.test.ts",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/47667127287"
       ],
       "remaining_steps": [
-        "Full exact-SHA tests, independent review, mobile browser acceptance and permission isolation.",
-        "Reuse existing case/task/document infrastructure for durable authorized tracking; validate retention and consent.",
-        "Only authorized government APIs after contracts and explicit approval; no production deploy before gates."
+        "Full exact candidate checks and independent tenant authorization review.",
+        "P0: durable cases and receipt/fee/deadline linkage to existing CRM/documents/tasks, with two-tenant and replay tests.",
+        "P1: secure offline outbox with reconnect authorization checks and conflict handling; no persistent browser PII before security acceptance.",
+        "P2: risk/efficiency and profitability evidence from actual authorized data. No deployment until required gates."
       ],
       "production_changed": false,
       "real_data_writes": 0

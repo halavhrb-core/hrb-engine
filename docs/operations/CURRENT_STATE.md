@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-12-06 office P0 local readiness candidate
+
+40 services, nine additional readiness templates, existing resident founder checklist preserved, local exact-halalas fee and date alerts. 47/47 focused helper assertions PASS in JS runtime, full CI/build/Vitest/browser/tenant/storage pending. No external connection, persistent data, payment, or production change. Next P0: durable authorized cases and deadline/receipt records. See checkpoints/2026-12-06-office-p0-readiness.md.
+
 # Resident founder investment preparation — 2026-12-06
 
 Existing CRM investment entry now offers a dependency-aware internal checklist. All 64 review combinations passed in Node; browser, full CI, persistence, and authorized provider integration pending. No production release.

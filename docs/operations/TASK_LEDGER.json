@@ -1,7 +1,38 @@
 {
   "version": 1,
-  "updated_at": "2026-10-19T06:53:39.685Z",
+  "updated_at": "2026-12-06",
   "tasks": [
+    {
+      "task_id": "HRB-SERVICE-EVOLUTION-20261206",
+      "idempotency_key": "hrb-service-evolution-20261206",
+      "objective": "Extend HRB existing services with contract-backed accounting opening-balance preview and support/device SLA workspace; continue remaining issue #92 scope",
+      "assigned_executor": "ChatGPT/GitHub + existing coordinator",
+      "connector": "GitHub; existing supportBridge and accountingBaseline",
+      "status": "FOCUSED_HELPER_TESTS_PASS_FULL_CI_PENDING",
+      "base_sha": "4dbce54221a26889870f3abf9d0b0792a6397205",
+      "updated_at": "2026-12-06",
+      "completed_steps": [
+        "Reused existing support device registration and tenant support cases; implemented explicit Riyadh working-calendar deadline and heartbeat freshness preview.",
+        "Reused existing accounting and tenant chart; implemented exact-halalas opening-balance validation without posting.",
+        "24 deterministic helper cases passed in JS tool runtime; same test bodies included in Vitest test file."
+      ],
+      "blockers": [
+        "Canonical push CI previously returned startup_failure; complete new candidate typecheck/build/DB/browser tests not run.",
+        "Desktop Commander registered desktop offline; HRB705 runtime access not proven; n8n internal error.",
+        "No actual device or financial provider connection or contract enforcement."
+      ],
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/issues/92",
+        "docs/operations/checkpoints/2026-12-06-contract-services.md"
+      ],
+      "remaining_steps": [
+        "Run exact candidate full typecheck/build/Vitest and PostgreSQL authorization tests; review endpoint access and add frontend wiring in existing support/accounting screens.",
+        "Continue ZATCA sandbox, installation/onboarding, training, subscription, backups and existing integrations under existing issue; no duplicate work.",
+        "No deployment until gates pass."
+      ],
+      "production_changed": false,
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
       "idempotency_key": "hrb-public-homepage-seo-geo-20261014",

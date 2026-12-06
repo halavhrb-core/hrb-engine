@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-12-06 contract service source candidate
+
+Issue #92 continued using existing supportBridge and accountingBaseline. Added explicit-calendar SLA/heartbeat preview and exact-halalas tenant opening-balance preview. 24 deterministic helper tests pass in JS runtime; full typecheck/build/Vitest/DB/browser and production acceptance pending. Desktop offline, n8n internal error and base CI startup_failure. No production change, actual device connection or real-data operations. See checkpoints/2026-12-06-contract-services.md.
+
 # Latest checkpoint: 2026-10-19 merchant advisor policy candidate
 
 Merchant topic recognition and integration-first advisory guidance updated; 29 native policy/source-contract checks PASS, four TypeScript files parse. Full typecheck/build, 28 Vitest policy cases and six new router cases remain unexecuted. Existing hourly evolution task updated in place. No production deployment, new execution commands, device connection or permanent label service claimed. See checkpoints/2026-10-19-merchant-advisor-policy.md.

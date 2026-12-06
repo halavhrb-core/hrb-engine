@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { validDay, validCalendar, supportTiming, deviceHeartbeat } from "../services/contractServiceHelpers.mjs";
 import { TRPCError } from "@trpc/server";
 import { sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
@@ -251,6 +252,44 @@ export const supportBridgeRouter = router({
         WHERE a.tenant_id = ${ctx.tenantId} AND (${canManageAll} OR c.requested_by = ${Number(ctx.user.id)}) ORDER BY a.requested_at DESC LIMIT 100`),
     ]);
     return { devices, cases, sessions, actions };
+  }),
+
+  // Preview only: explicit owner/user-selected business calendar; no external calls or writes.
+  slaWorkspace: tenantProcedure.input(z.object({
+    workingDays: z.array(z.number().int().min(0).max(6)).min(1).max(7),
+    startMinute: z.number().int().min(0).max(1439),
+    endMinute: z.number().int().min(1).max(1440),
+    targetMinutes: z.number().int().min(1).max(10080).default(1440),
+    holidays: z.array(z.string().refine(validDay)).max(90).default([]),
+    heartbeatFreshnessMinutes: z.number().int().min(1).max(1440).default(15),
+  })).query(async ({ ctx, input }) => {
+    if (!validCalendar(input)) fail("BAD_REQUEST", "INVALID_SUPPORT_CALENDAR");
+    const now = Date.now();
+    const canManageAll = ctx.user.role === "admin";
+    const cases = await rows<{
+      case_id: string; device_id: string | null; severity: string; status: string;
+      created_ms: string | number | null; trust_state: string | null;
+      last_seen_ms: string | number | null;
+    }>(sql`
+      SELECT c.case_id, c.device_id, c.severity, c.status,
+        (EXTRACT(EPOCH FROM c.created_at) * 1000)::bigint AS created_ms,
+        d.trust_state, (EXTRACT(EPOCH FROM d.last_seen_at) * 1000)::bigint AS last_seen_ms
+      FROM support_cases c
+      LEFT JOIN support_devices d ON d.device_id = c.device_id AND d.tenant_id = c.tenant_id
+      WHERE c.tenant_id = ${ctx.tenantId} AND (${canManageAll} OR c.requested_by = ${Number(ctx.user.id)})
+        AND c.status NOT IN ('CLOSED','RESOLVED')
+      ORDER BY c.created_at, c.case_id LIMIT 101
+    `);
+    return {
+      asOf: new Date(now).toISOString(), timezone: "Asia/Riyadh" as const,
+      policySource: "REQUEST_PREVIEW_NOT_CONTRACT_ENFORCEMENT" as const,
+      truncated: cases.length > 100,
+      cases: cases.slice(0, 100).map(c => ({
+        caseId: c.case_id, severity: c.severity, status: c.status, deviceId: c.device_id,
+        timing: supportTiming(c.created_ms, now, input),
+        device: deviceHeartbeat(c.device_id !== null, c.trust_state, c.last_seen_ms, now, input.heartbeatFreshnessMinutes),
+      })),
+    };
   }),
 
   supportQueue: platformSupportProcedure.query(async () => ({

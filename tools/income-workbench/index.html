@@ -1,0 +1,632 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>HRB — مكتب أعمال مستقل</title><style>
+:root{color-scheme:light dark;font-family:system-ui,-apple-system,sans-serif;line-height:1.6}body{max-width:1100px;margin:auto;padding:16px;background:light-dark(#f3f6fa,#111827);color:light-dark(#142034,#e5e7eb)}header{padding:18px;border-radius:16px;background:#193754;color:white}h1{font-size:1.5rem;margin:0}h2{font-size:1.1rem}p{margin:.5rem 0}small{color:light-dark(#49596a,#bdc6d0)}nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}button,select,input,textarea{font:inherit;padding:9px;border:1px solid #8192a3;border-radius:8px;background:light-dark(white,#1f2937);color:inherit}button{cursor:pointer}button.active,button.primary{background:#205e75;color:#fff;border-color:#205e75}button:disabled{opacity:.5;cursor:default}section{border:1px solid #8694a440;background:light-dark(white,#192333);padding:16px;border-radius:12px;margin:12px 0}label{display:grid;gap:5px;font-size:.9rem}input,select,textarea{min-width:0;box-sizing:border-box;width:100%}textarea{min-height:130px;direction:ltr;text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere;direction:rtl;text-align:right;background:light-dark(#f3f6fa,#111827);padding:12px;border-radius:8px;font:inherit;font-size:.9rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.warn{color:light-dark(#92400e,#fbbf24)}a{color:light-dark(#155b88,#93c5fd)}[hidden]{display:none!important}.card{border:1px solid #8694a440;padding:10px;border-radius:8px;margin:8px 0}.scroll{overflow:auto;max-height:420px}td,th{padding:8px;border-bottom:1px solid #8694a440;white-space:nowrap}table{border-collapse:collapse;width:100%}</style></head><body>
+<header><h1>مكتب الأعمال المستقل — HRB</h1><p>الخدمات الحكومية · البحث التجاري والتوريد · تصميم الأتمتة</p><small style="color:#dbeafe">نسخة محلية خاصة. لا تسجيل دخول أو دفع أو إرسال تلقائي. البيانات في الذاكرة حتى تغلق الصفحة؛ لا تخزين دائم ولا ادعاء اتصال حكومي.</small></header>
+<nav id="nav"><button data-page="office" class="active">مكتب الخدمات</button><button data-page="supplier">التوريد والأسعار</button><button data-page="market">البحث التجاري</button><button data-page="automation">الأتمتة</button><button data-page="catalog">دليل الخدمات</button></nav>
+<main>
+<section id="office"><h2>مكتب الخدمات الحكومية</h2><div class="grid"><label>بحث في 40 خدمة<input id="serviceQuery" placeholder="إقامة، سجل، رخصة..."></label><label>الخدمة<select id="service"></select></label><label>المرحلة<select id="phase"><option value="prepare">تحضير</option><option value="final">مراجعة الاستكمال</option></select></label><label>المهلة من المصدر الرسمي<input id="due" type="date"></label></div><p id="svcinfo"></p><div id="svclinks" class="row"></div><div id="checks" class="grid"></div><h3>عرض رسوم مبدئي (ريال)</h3><div class="grid"><label>رسوم حكومية<input id="govFee" inputmode="decimal"></label><label>أتعاب المكتب<input id="officeFee" inputmode="decimal"></label><label>ضريبة الأتعاب المعلومة<input id="officeTax" inputmode="decimal"></label><label>مرجع الإفادة<input id="quoteSource" maxlength="120"></label><label>تاريخ الإفادة<input id="quotedOn" type="date"></label><label>نهاية الصلاحية<input id="validUntil" type="date"></label></div><div class="row"><button class="primary" id="officeRun">إنشاء خطة العمل</button><button data-export="office" disabled>تنزيل الخطة</button></div><pre id="officeOut">اختر خدمة.</pre></section>
+<section id="supplier" hidden><h2>مقارنة الموردين والأسعار</h2><p>أدخل عروضًا حقيقية متطابقة في المواصفات والكمية. الضريبة والشحن إجمالي العرض، والصفر فقط إذا ثبت. لا يتحول العرض إلى طلب شراء.</p><div class="grid"><label>المواصفة الموحدة<input id="spec" maxlength="120"></label><label>الكمية المطلوبة<input id="qty" type="number" min="1"></label><label>أقصى مهلة بالأيام (اختياري)<input id="maxDays" type="number" min="0"></label></div><label>جدول عروض مفصول بعلامة تبويب (يمكن اللصق من جدول)<textarea id="offers"></textarea></label><small>ref مرجع، supplier مورد، spec مواصفة، quantity كمية، unit_sar سعر الوحدة، tax_sar الضريبة الكلية، shipping_sar الشحن، lead_days مهلة، quoted_on تاريخ العرض، valid_until نهاية الصلاحية، source مرجع الدليل.</small><div class="row"><button id="supplierRun" class="primary">حساب ومقارنة</button><button data-export="supplier" disabled>تنزيل المقارنة</button></div><div id="offerTable" class="scroll"></div><pre id="supplierOut">أدخل العروض.</pre></section>
+<section id="market" hidden><h2>إعداد تقرير البحث التجاري</h2><label>هدف الدراسة<input id="objective" maxlength="500"></label><label>موضوع عام للبحث<select id="topic"></select></label><div id="sources" class="grid"></div><p><small>البحث يفتح المتصفح فقط. لا يرسل بيانات الدراسة أو العميل. النتائج تدخل يدويًا مع دليلها؛ إكس للاكتشاف، وليس مرجعًا نظاميًا نهائيًا.</small></p><label>الأدلة والملاحظات (جدول TSV)<textarea id="observations"></textarea></label><small>ref مرجع، claim ملاحظة، source مصدر، observed_on تاريخ، kind أحد official / supplier / market / social.</small><div class="row"><button id="marketRun" class="primary">إعداد مسودة التقرير</button><button data-export="market" disabled>تنزيل التقرير</button></div><pre id="marketOut">لا توجد أدلة بعد.</pre></section>
+<section id="automation" hidden><h2>تصميم أتمتة المؤسسات</h2><p>ارسم خطوات العملية والاعتماديات. التنفيذ الخارجي والمعاملات الحكومية والمالية تتطلب اعتمادًا مستقلاً. هذا مصمم سير عمل وليس مشغّلًا خارجيًا.</p><label>الخطوات في جدول TSV<textarea id="flow"></textarea></label><small>id معرف، task مهمة، depends_on معرفات مفصولة بفاصلة أو فارغ، effect أحد read / local / external / regulated.</small><div class="grid"><label>عدد العمليات شهريًا<input id="runs" type="number" min="0"></label><label>دقائق العملية قبل<input id="beforeMinutes" type="number" min="0"></label><label>دقائق العملية بعد<input id="afterMinutes" type="number" min="0"></label><label>تكلفة الساعة (ريال)<input id="hourlySar" inputmode="decimal"></label><label>تكلفة التشغيل الشهرية (ريال)<input id="monthlySar" inputmode="decimal"></label></div><div class="row"><button id="automationRun" class="primary">تحقق وتصميم الخطة</button><button data-export="automation" disabled>تنزيل الخطة</button></div><pre id="automationOut">أدخل خطوات العمل.</pre></section>
+<section id="catalog" hidden><h2>16 خدمة مختارة قابلة للتطوير التجاري</h2><p>هذه تعريفات خدمات معاد استخدامها، لا إثبات أن كل خدمة نُشرت أو تباع الآن.</p><div id="catalogRows"></div></section>
+</main><footer><small>النسخة المحلية لا تستخدم خادم HRB أو مفاتيح أو مكتبات خارجية. لا تتضمن سجلات عملاء. احفظ الملفات الناتجة في موقع مصرح به.</small></footer>
+<script>const office=(()=>{
+// HRB office_services: source-bound, read-only government service preparation.
+// Public portal handoff only. Never assert government authorization, fee waiver or submission.
+const A="https://www.absher.sa/";
+const C="https://www.absher.sa/wps/wcm/connect/individuals/contents/individuals%2BAR/eServices%2BUser%2BGuide/eServices/Civil-Affairs-Services/";
+const H="https://www.hrsd.gov.sa/";
+const Q="https://www.qiwa.sa/";
+const S="https://spa.gov.sa/N2734192";
+const transferSource=H+"ministry-services/services/طلب-نقل-العمالة-الوافدة";
+const entry=(id,group,title,portal,route,audience,source,verification,note,docs=[])=>Object.freeze({id,group,title,portal,route,audience,source,verification,note,docs:Object.freeze(docs),mode:"PORTAL_HANDOFF",reviewedOn:"2026-12-06"});
+const SERVICES=Object.freeze([
+entry("birth-legacy","civil","إصدار شهادة ميلاد غير مسجلة إلكترونياً",A,"خدماتي ← الأحوال المدنية ← خدمات شهادة الميلاد","المواطن حسب الدليل المنشور","https://my.gov.sa/ar/services/2845616","GUIDE","القيد السابق موجود ولم تصدر شهادته رقمياً. أهلية المقيم غير مؤكدة؛ لا تعِد تسجيل الولادة.",["شهادة الميلاد القديمة إن وجدت"]),
+entry("birth-new","civil","تسجيل المواليد",A,"خدماتي ← الأحوال المدنية ← تسجيل المواليد","المواطن والمقيم",C,"GUIDE","للولادة الحديثة وإشعار الولادة المسجل؛ تحقق من المهلة والأهلية في أبشر.",["إشعار الولادة"]),
+entry("birth-check","civil","التحقق من شهادة ميلاد",A,"استعلامات ← الأحوال المدنية ← التحقق من شهادة ميلاد","المواطن والمقيم",C,"GUIDE","هوية صاحب الشهادة وتاريخ ميلاده المتطابقان؛ لا تستخدم رقم الأب مع تاريخ ميلاد الابن."),
+entry("family-link","civil","ربط سجلات الأبناء بسجلات والديهم",A,"الأحوال المدنية ← تواصل / ربط سجلات الأبناء","المواطن والمقيم وفق ظهور الخدمة",C,"GUIDE","لا يفترض الربط إنشاء إقامة أو إسقاط رسوم. إذا غابت الخدمة، راجع المكتب الافتراضي.",["شهادة الميلاد","ما يثبت العلاقة"]),
+entry("civil-improve","civil","تحسين الأحوال المدنية",A,"خدماتي ← الأحوال المدنية ← تحسين","صاحب الحساب",C,"OBSERVED","مسار متابعة واستفسار. في الشاشة التي تم رصدها: مرفق واحد حتى 1 MB. تحقق من الحد الحالي.",["الشهادة أو مستند المعاملة"]),
+entry("civil-virtual","civil","المكتب الافتراضي للأحوال المدنية",A,"خدماتي ← الأحوال المدنية ← المكتب الافتراضي","وفق الخدمات الظاهرة",C,"GUIDE","اتصال مرئي مع المختص لتحديد إمكانية معالجة القيد القديم."),
+entry("dependent-add","passport","إضافة مولود داخل المملكة",A,"الجوازات ← خدمات المقيمين / إضافة مولود","رب الأسرة المقيم",A,"PORTAL_ONLY","تحقق من القيد والهوية والمستندات اللازمة لدى الجوازات؛ رقمنة الشهادة وحدها ليست قبولاً.",["شهادة الميلاد","مستندات المولود بحسب الخدمة"]),
+entry("dependent-remove","passport","إلغاء سجل تابع خرج ولم يعد",A,"الجوازات ← إلغاء سجل تابع","رب الأسرة المقيم",A,"PORTAL_ONLY","فقط للحالة المطابقة؛ لا تستخدم الخدمة لإلغاء تابع موجود داخل المملكة."),
+entry("passport-contact","passport","تواصل الجوازات",A,"خدماتي ← الجوازات ← تواصل","صاحب الصفة",A,"OBSERVED","اختر القسم المختص والمستفيد الحقيقي؛ احتفظ بالرد والرقم المرجعي.",["المستند الداعم"]),
+entry("yemen-correction","passport","تصحيح أوضاع الأشقاء اليمنيين 1448هـ",A,"الجوازات ← تواصل ← تصحيح وضع الأشقاء اليمنيين","الحالات المؤهلة وفق المبادرة",S,"GUIDE","إعلان 23 نوفمبر: بدأت 11 أكتوبر لمدة 60 يوماً؛ تحقق من استمرارها قبل كل طلب. لا ضمان للإعفاء أو حفظ الحق بمجرد التقديم.",["وثائق الجنسية والحالة بحسب الجهة"]),
+entry("iqama-renew","passport","تجديد الإقامة", "https://muqeem.sa/","مقيم / أبشر أعمال","صاحب العمل المفوض",A,"PORTAL_ONLY","تحقق من الأهلية والرسوم والقيود من البوابة؛ لا تنفذ الدفع من HRB."),
+entry("iqama-renew-individual","passport","تجديد الإقامة عبر أبشر",A,"أبشر ← خدمات الجوازات","صاحب العمل أو رب الأسرة بحسب الحالة",A,"PORTAL_ONLY","تحقق من الأهلية والرسوم ونطاق الحساب؛ لا تفترض إتاحة التجديد الاستثنائي."),
+entry("iqama-issue","passport","إصدار هوية مقيم","https://muqeem.sa/","مقيم / أبشر أعمال","صاحب العمل المفوض",A,"PORTAL_ONLY","إصدار مستقل يخضع لتوافر المتطلبات النظامية."),
+entry("sponsor-final","passport","استكمال نقل الخدمات لدى الجوازات",A,"أبشر أعمال / مقيم ← نقل الخدمات","صاحب العمل الجديد",A,"PORTAL_ONLY","تحقق من حالة النقل في قوى ومبلغ الرسوم وأثره على التابعين؛ لا يوجد إرسال تلقائي."),
+entry("passport-update","passport","تحديث معلومات جواز السفر",A,"الجوازات ← تحديث معلومات الجواز","صاحب الصفة",A,"PORTAL_ONLY","تحقق من نوع الوثيقة وأهلية الحساب قبل التقديم."),
+entry("labor-transfer","labor","نقل خدمات موظف وافد",Q,"قوى أعمال ← نقل خدمات موظف","المنشأة المستقبلة",transferSource,"GUIDE","يتحقق صاحب العمل من حالة المنشأة والرخص وحماية الأجور والنطاق والرصيد؛ الإرسال والقبول عبر القناة الرسمية."),
+entry("work-permit","labor","إصدار وتجديد رخصة العمل",Q,"قوى أعمال ← رخص العمل","المنشأة",Q,"PORTAL_ONLY","راجع أهلية المنشأة والمهنة والمقابل المالي الفعلي."),
+entry("hrsd-ticket","labor","طلب معالجة عوائق النقل",H,"وزارة الموارد البشرية ← صفحة المستفيد","المستفيد أو المفوض",H,"PORTAL_ONLY","اطلب التحقق من العائق المحدد؛ لا تصف الطلب كموافقة على النقل."),
+entry("musaned-transfer","labor","نقل خدمات العمالة المنزلية","https://www.musaned.com.sa/","مساند ← نقل خدمات","صاحب العمل المؤهل","https://www.musaned.com.sa/","GUIDE","مسار مستقل عن نقل موظف المنشأة عبر قوى."),
+entry("ajeer","labor","تصاريح أجير","https://ajeer.qiwa.sa/","أجير ← خدمات التصاريح","بحسب نوع التصريح",H+"ministry-services/services/إصدار-تصاريح-أجير","GUIDE","تصريح عمل مؤقت ليس إقامة؛ لا تفترض أهلية حامل الزيارة قبل التحقق."),
+entry("business-setup","business","تأسيس وتعديل الشركات","https://business.sa/","المركز السعودي للأعمال ← خدمات الشركات","صاحب الصفة","https://business.sa/","PORTAL_ONLY","تحقق من نوع الكيان والملكية والتسجيل الاستثماري إن لزم."),
+entry("investment","business","التسجيل الاستثماري","https://investsaudi.sa/","وزارة الاستثمار ← الخدمات","المستثمر المؤهل","https://investsaudi.sa/","PORTAL_ONLY","الأهلية والنشاط والرسوم تحتاج إفادة الوزارة."),
+entry("municipal","business","الرخص البلدية","https://balady.gov.sa/","بلدي ← الرخص","صاحب الصفة","https://balady.gov.sa/","PORTAL_ONLY","تحقق من النشاط والموقع ومتطلبات الرخصة."),
+entry("industrial","business","التراخيص الصناعية","https://mim.gov.sa/","وزارة الصناعة ← الخدمات الإلكترونية","صاحب المنشأة","https://mim.gov.sa/","PORTAL_ONLY","تحقق من مرحلة الترخيص ومن الموافقات اللازمة قبل التشغيل."),
+entry("tax","business","الزكاة والضريبة والفوترة الإلكترونية","https://zatca.gov.sa/","زاتكا ← الخدمات الإلكترونية","المكلف أو المفوض","https://zatca.gov.sa/","PORTAL_ONLY","بيئة الاختبار منفصلة عن الإنتاج؛ لا ترسل بيانات مالية حقيقية من هذه الوحدة."),
+entry("justice","justice","الخدمات العدلية","https://najiz.sa/","ناجز ← الخدمات الإلكترونية","صاحب الصفة أو الوكيل","https://najiz.sa/","PORTAL_ONLY","تحقق من الصفة والاختصاص والمواعيد؛ لا تقدم طلباً باسم الغير دون تفويض."),
+entry("administrative-justice","justice","معين وديوان المظالم","https://www.bog.gov.sa/","ديوان المظالم ← معين","صاحب الصفة أو الوكيل","https://www.bog.gov.sa/","PORTAL_ONLY","المواعيد القضائية تحتاج تحققاً مستقلاً ولا يعد فتح الرابط قيداً للدعوى."),
+entry("labor-contract","labor","إنشاء وتوثيق عقود العمل","https://www.qiwa.sa/","قوى ← إدارة العقود","المنشأة والموظف","https://www.hrsd.gov.sa/ministry-services/services/إدارة-العقود","GUIDE","توثيق العقد بعد موافقة الطرفين."),
+entry("profession-change","labor","تغيير أو تصحيح المهنة","https://www.qiwa.sa/","قوى ← إدارة المهن","المنشأة المفوضة","https://www.hrsd.gov.sa/ministry-services/services/إدارة-المهن","GUIDE","تحقق من المهنة الفعلية والنطاق والتراخيص."),
+entry("work-visa","labor","إصدار تأشيرات العمل","https://www.qiwa.sa/","قوى ← تأشيرات العمل","المنشأة","https://www.hrsd.gov.sa/ministry-services/services/طلب-إصدار-التأشيرات","GUIDE","تحقق من نوع التأشيرة والأهلية والرصيد؛ رسوم الخدمة ليست إجمالي التكلفة."),
+entry("wage-protection","labor","رفع ملف حماية الأجور","https://mudad.com.sa/","مدد ← رفع ملفات حماية الأجور","المنشأة المفوضة","https://www.hrsd.gov.sa/ministry-services/services/رفع-ملف-حماية-الأجور","GUIDE","ملف البنك والفترة الصحيحة؛ لا رفع حقيقي من هذه الوحدة."),
+entry("gosi-employer","labor","خدمات التأمينات الاجتماعية لأصحاب العمل","https://www.gosi.gov.sa/","التأمينات ← خدمات الأعمال","المنشأة المفوضة","https://www.gosi.gov.sa/","PORTAL_ONLY","تحقق من الخدمة والاشتراكات في البوابة."),
+entry("annual-cr-company","business","التأكيد السنوي لسجل شركة","https://business.sa/","المركز السعودي للأعمال ← التأكيد السنوي","ممثل الشركة","https://mc.gov.sa/ar/mediacenter/News/Pages/22-05-25-03.aspx","GUIDE","راجع السجل النشط وموعد التأكيد والتسجيل الاستثماري عند انطباقه."),
+entry("annual-cr-individual","business","التأكيد السنوي لسجل مؤسسة فردية","https://business.sa/","المركز السعودي للأعمال ← التأكيد السنوي","مالك المؤسسة أو المفوض","https://mc.gov.sa/ar/mediacenter/News/Pages/22-05-25-02.aspx","GUIDE","شروط المؤسسة تختلف عن الشركة؛ تحقق من الموعد الفعلي."),
+entry("trade-name","business","حجز اسم تجاري","https://business.sa/","المركز السعودي للأعمال ← الأسماء التجارية","صاحب الصفة","https://business.sa/","PORTAL_ONLY","تحقق من توفر الاسم والمتطلبات والرسوم."),
+entry("company-amend","business","تعديل عقد تأسيس شركة","https://business.sa/","المركز السعودي للأعمال ← خدمات الشركات","الشركاء أو المفوض","https://business.sa/","PORTAL_ONLY","مراجعة القرار والموافقات والملكية قبل الإرسال."),
+entry("investment-entrepreneur","business","التسجيل الاستثماري للمنشآت الريادية","https://investsaudi.sa/ar/login","وزارة الاستثمار ← التسجيل الريادي","المؤسس أو الشركة المؤهلة","https://misa.gov.sa/ar/frequently-asked-questions/","GUIDE","خطاب دعم معتمد ومتطلبات صفة المتقدم؛ الموافقة من الوزارة فقط."),
+entry("premium-residency","business","طلب الإقامة المميزة","https://pr.gov.sa/Select-products","مركز الإقامة المميزة ← اختيار المنتج","المتقدم المؤهل","https://pr.gov.sa/premium-residency-regulations","GUIDE","اختر المنتج المطابق وراجع شروطه؛ ليس التسجيل الاستثماري."),
+entry("saber","business","شهادات مطابقة المنتجات عبر سابر","https://saber.sa/","سابر ← خدمات المنتجات والشهادات","المستورد أو المصنع حسب النشاط","https://saber.sa/","PORTAL_ONLY","تحقق من متطلبات المنتج واللائحة الفنية."),
+entry("najiz-agency","justice","الوكالات الإلكترونية","https://najiz.sa/","ناجز ← الوكالات","صاحب الصفة","https://najiz.sa/","PORTAL_ONLY","تحقق من نطاق الوكالة وصلاحية التمثيل.")
+]);
+const GROUPS=Object.freeze({civil:"الأحوال المدنية",passport:"الجوازات والإقامة",labor:"العمل ونقل الخدمات",business:"المنشآت والتراخيص",justice:"الخدمات العدلية"});
+const find=id=>SERVICES.find(s=>s.id===id);
+const step=(id,phase,reason)=>({id,phase,reason});
+function searchServices(query="",group="all"){
+ const q=String(query).trim().toLowerCase().replace(/[أإآ]/g,"ا");
+ return SERVICES.filter(s=>(group==="all"||s.group===group)&&(!q||[s.title,s.route,s.note,GROUPS[s.group]].join(" ").toLowerCase().replace(/[أإآ]/g,"ا").includes(q)));
+}
+function attachmentCheck(file){
+ if(!file)return {ok:false,errors:["لم يُختر مرفق."],safeName:null};
+ const errors=[];
+ if(!/^[A-Za-z0-9]+\.(pdf|jpg|jpeg|png)$/i.test(file.name))errors.push("اسم المرفق: حروف إنجليزية وأرقام ونقطة واحدة قبل الامتداد.");
+ if(!Number.isSafeInteger(file.size)||file.size<=0||file.size>1000000)errors.push("الحجم يجب أن يكون أكبر من صفر وأقل من أو يساوي 1,000,000 بايت.");
+ const ext=String(file.name).split(".").pop()?.toLowerCase();
+ const expected={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png"}[ext];
+ if(!expected||(file.type&&file.type!==expected))errors.push("نوع المرفق لا يطابق PDF أو JPG أو PNG.");
+ return {ok:errors.length===0,errors,safeName:expected?"Document."+ext:null};
+}
+function planCase(f){
+ const steps=[],warnings=[];
+ const add=(id,phase,reason)=>{if(find(id)&&!steps.some(s=>s.id===id))steps.push(step(id,phase,reason));};
+ if(f.goal==="legacy-birth"||f.goal==="dependent"){
+  if(f.digitalBirth==="yes"){
+   add("family-link","NOW","تحقق من الربط بالسجل الصحيح.");
+  }else if(f.paperBirth==="yes"){
+   if(f.person==="citizen")add("birth-legacy","NOW","شهادة سابقة غير رقمية؛ تحقق من الأهلية.");
+   else{add("civil-virtual","NOW","اطلب معالجة القيد القديم؛ خدمة الإصدار القديمة المنشورة موجهة للمواطن.");add("civil-improve","NOW","جهز الشهادة وطلب الرقمنة.");}
+   warnings.push("لا تعِد تسجيل ولادة قديمة كمولود حديث.");
+  }else{
+   add("civil-virtual","NOW","استفسر عن القيد والمستندات المتوفرة قبل اختيار التسجيل.");
+  }
+  if(f.person==="resident"){
+   add("dependent-add","PARALLEL","اطلب فحص إضافة التابع لدى الجوازات بالتوازي.");
+   add("passport-contact","PARALLEL","عالج أي عائق يثبت من الرد الرسمي.");
+  }
+  if(f.hasChildId==="yes")add("birth-check","NOW","استخدم رقم صاحب الشهادة مع تاريخ ميلاده.");
+  else warnings.push("التحقق من شهادة الميلاد برقم الأب وتاريخ ميلاد المولود ليس بديلاً عن هوية صاحب الشهادة.");
+ }
+ if(f.goal==="new-birth"){
+  if(f.paperBirth==="yes"||f.digitalBirth==="yes"){add("civil-virtual","NOW","الشهادة أو القيد موجود؛ تحقق من القيد قبل إعادة التسجيل.");warnings.push("لا تعِد تسجيل واقعة ميلاد مسجلة.");}
+  else if(f.paperBirth==="no"&&f.digitalBirth==="no"&&f.newBirthNotice==="yes"&&f.newbornWindow==="yes"&&(f.person==="citizen"||f.person==="resident"))add("birth-new","NOW","تحقق من شروط التسجيل الحالي في البوابة.");
+  else add("civil-virtual","NOW","البلاغ أو المهلة غير متحقق؛ اطلب تحديد المسار الصحيح.");
+ }
+ if(f.goal==="renewal"){
+  if(f.person==="resident"){
+   if(f.employer==="company"){add("iqama-renew","NOW","افحص التجديد بواسطة المنشأة؛ تحقق من رخصة العمل إذا كانت لازمة.");add("work-permit","REVIEW","تحقق من رخصة العمل عند انطباقها، دون بدء نقل خدمات تلقائياً.");}
+   else add("iqama-renew-individual","NOW","تحقق من خدمة التجديد لدى صاحب الصفة ونوع الكفالة.");
+  }else{add("passport-contact","NOW","تحقق من نوع الوثيقة والأهلية قبل اختيار تجديد الإقامة.");}
+ }
+ if(f.goal==="transfer"||f.goal==="correction"){
+  if(f.person==="resident"){
+   if(f.employer==="company"){add("labor-transfer","NOW","بدء/فحص نقل موظف بواسطة المنشأة عند الحاجة.");add("sponsor-final","REVIEW","الاستكمال النهائي في البوابة بعد الموافقات.");}
+   else if(f.employer==="household"){add("musaned-transfer","NOW","مسار العمالة المنزلية عند الحاجة.");add("sponsor-final","REVIEW","تحقق من الإجراء النهائي الذي يطلبه مساند والجوازات.");}
+   else add("hrsd-ticket","NOW","تحقق من نوع صاحب العمل والأهلية قبل بدء النقل.");
+  }else if(f.person==="visitor"){
+   add("hrsd-ticket","NOW","تحقق من أهلية التحويل إلى إقامة عمل أو التصريح؛ الزيارة ليست إقامة عمل.");
+   warnings.push("لا تستخدم نقل خدمات مقيم لحامل زيارة دون تأكيد رسمي لأهلية المسار.");
+  }else if(f.person==="unknown"){add("hrsd-ticket","NOW","تحقق من صفة المستفيد ونوع صاحب العمل.");}
+  else warnings.push("خدمات نقل الوافد وتصحيح الإقامة ليست مسار المواطن.");
+  if(f.person==="resident"&&f.dependentPending==="yes"){add("dependent-add","PARALLEL","افحص إضافة التابع دون انتظار انتهاء المسارات الأخرى.");warnings.push("تحقق عاجلاً من أثر توقيت النقل على التابع؛ لا تفترض الإعفاء ولا تؤخر المهلة تلقائياً.");}
+ }
+ if((f.goal==="correction"||f.campaign==="yes")&&f.person!=="citizen"){
+  add("yemen-correction","PARALLEL","اطلب إفادة الجهة بالأهلية والمهلة الحالية.");
+  warnings.push("مجرد تقديم الطلب لا يضمن حفظ الاستحقاق أو إسقاط الرسوم. أكد المهلة والنتيجة مع الجهة.");
+ }
+ if(f.pendingCivil==="yes"){for(const s of steps){if(s.id==="civil-improve"||s.id==="family-link"||s.id==="birth-legacy"){s.reason="تابع الطلب القائم أولاً ولا ترفع طلباً مكرراً قبل التحقق من سماح الجهة.";}}warnings.push("تحقق من الطلب القائم قبل رفع طلب مماثل؛ قد تمنع خدمة تواصل الطلب المتزامن.");}
+ if(f.goal==="other")warnings.push("اختر الخدمة من الدليل وتحقق من المتطلبات مباشرة.");
+ return {steps,warnings,governmentSubmission:false,feeWaiverVerified:false};
+}
+const DRAFTS={
+ "birth-legacy":"أطلب إصدار شهادة ميلاد إلكترونية للقيد المسجل سابقاً، والتحقق من البيانات والمرفقات دون إعادة تسجيل الواقعة.",
+ "family-link":"أطلب التحقق من ربط سجل المولود بسجل والديه، ومعالجة أي نقص في القيد وفق المتطلبات النظامية.",
+ "civil-improve":"أطلب التحقق من واقعة الميلاد المسجلة سابقاً ورقمنة الشهادة المرفقة، وإفادتي بالإجراء المطلوب.",
+ "dependent-add":"أطلب استكمال إضافة المولود داخل المملكة والتحقق من المستندات والقيد الإلكتروني، وإفادتي بأي متطلبات إضافية.",
+ "yemen-correction":"أطلب التحقق من أهلية الاستفادة من مبادرة تصحيح أوضاع اليمنيين، وإضافة التابع ومعالجة الرسوم وفق الضوابط إن انطبقت.",
+ "hrsd-ticket":"أطلب التحقق من عوائق نقل الخدمات وتحديد الإجراء النظامي المطلوب، والتنسيق مع الجهة المختصة عند الحاجة.",
+ "passport-contact":"أطلب معالجة العائق المثبت في المعاملة وإفادتي بالمستندات أو الإجراء المطلوب من الجهة المختصة."
+};
+function buildDraft(id,reference=""){
+ const svc=find(id); if(!svc)return "";
+ const ref=String(reference).trim();
+ const safe=/^[A-Za-z0-9]{5,32}$/.test(ref)?ref:"";
+ const main=DRAFTS[id]||("أطلب الإفادة بمتطلبات خدمة "+svc.title+" والتحقق من أهلية الحالة قبل استكمال الإجراءات.");
+ return main+(safe?" إلحاقاً بالطلب رقم "+safe+".":"");
+}
+function reviewReceipt(reference,status){
+ const r=String(reference).trim();
+ const permitted=["SUBMITTED","PENDING","REJECTED","ACCEPTED"].includes(status);
+ return {valid:permitted&&/^[A-Za-z0-9]{5,32}$/.test(r),origin:"MANUAL_USER_ENTRY",governmentVerified:false};
+}
+
+return {SERVICES,GROUPS,searchServices,buildDraft};
+})();
+const readiness=(()=>{
+// Office P0: deterministic local previews; operator declarations only.
+const H="https://www.hrsd.gov.sa/ministry-services/services/";
+const A="https://www.absher.sa/wps/wcm/connect/business/business%2Bportal/eservices%2Buser%2Bguide%2Bar/electronic%2Bservices/services_2_ar";
+const MC="https://mc.gov.sa/ar/mediacenter/News/Pages/22-05-25-03.aspx";
+const MI="https://mc.gov.sa/ar/mediacenter/News/Pages/22-05-25-02.aspx";
+const g=(id,label,source=null,when=null,finalOnly=false)=>({id,label,source,when,finalOnly});
+const scope=(id,label)=>({id,label});
+const rule=(id,title,source,contexts,gates)=>({id,title,source,reviewedOn:"2026-12-06",contexts,gates});
+const WORK=H+"إصدار-و-تجديد-رخص-العمل", TRANS=H+"طلب-نقل-العمالة-الوافدة", CONTRACT=H+"إدارة-العقود", PROF=H+"إدارة-المهن", VISA=H+"طلب-إصدار-التأشيرات", WAGE=H+"رفع-ملف-حماية-الأجور";
+const RULES=[
+rule("iqama-renew","تجديد إقامة عامل لدى منشأة",A,[scope("permitRequired","هل رخصة العمل مطلوبة لهذه الوظيفة؟")],[
+g("inside","العامل داخل المملكة",A),g("passport","جواز السفر ساري",A),g("notAbsent","العامل غير مسجل متغيباً عن العمل",A),g("insurance","التأمين الطبي للعامل وأسرته مستوفى حسب الحالة",A),g("biometrics","البصمة والصورة مستوفيتان حسب الحالة",A),g("medical","الفحص الطبي مستوفى بحسب متطلبات الخدمة",A),g("permit","رخصة العمل سارية",A,"permitRequired"),g("traffic","المخالفات المرورية المطلوبة مسددة أو لا توجد",A),g("fees","رسوم الإقامة والغرامات المستحقة مسددة",A,null,true)]),
+rule("work-permit","إصدار أو تجديد رخصة عمل",WORK,[scope("renewing","هل المعاملة تجديد رخصة قائمة؟")],[g("notRed","المنشأة ليست في النطاق الأحمر",WORK),g("renewalWindow","التجديد ضمن النافذة المسموحة للحالة",WORK,"renewing"),g("workerEligibility","أهلية العامل لهذه الرخصة متحققة في قوى"),g("fees","مبلغ سداد الرخصة الفعلي مسدد",WORK,null,true)]),
+rule("labor-transfer","نقل خدمات موظف وافد",TRANS,[],[g("path","مسار قوى مطابق لحالة العامل والمنشأة"),g("offer","عرض العمل أو مستندات المسار جاهزة"),g("eligibility","القيود والأهلية للمسار متحققة في قوى"),g("consent","موافقة العامل وأي موافقات أو إشعار لازمة للمسار مستوفاة",null,null,true),g("decision","نتيجة قوى المطلوبة للاستكمال لدى الجهة التالية مثبتة",null,null,true)]),
+rule("labor-contract","إنشاء وتوثيق عقد عمل",CONTRACT,[],[g("draft","مسودة العقد والبيانات الحقيقية مراجعة"),g("employerConsent","موافقة المنشأة مثبتة في قوى",CONTRACT,null,true),g("employeeConsent","موافقة الموظف مثبتة في قوى",CONTRACT,null,true)]),
+rule("profession-change","تغيير أو تصحيح مهنة",PROF,[scope("licenseRequired","هل المهنة تتطلب شهادة مزاولة؟")],[g("entity","المنشأة قائمة وتراخيصها سارية",PROF),g("band","الكيان أخضر أو بلاتيني",PROF),g("occupation","المهنة مطابقة للعمل الفعلي وغير مقصورة على السعوديين",PROF),g("license","شهادة المزاولة المطلوبة سارية",PROF,"licenseRequired"),g("notTransferring","العامل ليس بانتظار نقل الخدمة",PROF),g("noDuplicate","لا يوجد طلب تغيير مهنة تحت التنفيذ للعامل",PROF),g("noExit","لا توجد تأشيرة خروج نهائي صادرة للعامل",PROF)]),
+rule("work-visa","إصدار تأشيرة عمل",VISA,[scope("crRequired","هل النشاط يستوجب سجلاً تجارياً؟")],[g("active","المنشأة قائمة",VISA),g("cr","السجل التجاري نشط",VISA,"crRequired"),g("permits","رخص العمل بمنشآت الرقم الموحد مستوفاة",VISA),g("wages","الالتزام بحماية الأجور مستوفى",VISA),g("activity","النشاط مؤهل لنوع التأشيرة المختار",VISA),g("balance","الرصيد المتاح والرسوم ونوع التأشيرة مراجعة في قوى")]),
+rule("wage-protection","رفع ملف حماية الأجور",WAGE,[],[g("file","ملف الأجور للفترة الصحيحة جاهز وفق مدد والبنك",WAGE),g("reviewed","مطابقة الأجور والموظفين والفترة"),g("noDuplicate","تم التحقق من عدم تكرار رفع الملف للفترة")]),
+rule("annual-cr-company","التأكيد السنوي لسجل شركة",MC,[scope("foreign","هل الشركة أجنبية وينطبق شرط التسجيل الاستثماري؟")],[g("active","السجل التجاري نشط",MC),g("investment30","التسجيل الاستثماري ساري لمدة لا تقل عن 30 يوماً وفق دليل الخدمة",MC,"foreign"),g("due","موعد التأكيد ومتطلبات تحديث البيانات تحققت من منصة الأعمال")]),
+rule("annual-cr-individual","التأكيد السنوي لسجل مؤسسة فردية",MI,[scope("foreign","هل المؤسسة أجنبية وينطبق شرط التسجيل الاستثماري؟")],[g("active","السجل التجاري نشط",MI),g("age","العمر لا يقل عن 18 سنة",MI),g("notGovernmentEmployee","المالك ليس موظفاً حكومياً",MI),g("investment90","التسجيل الاستثماري ساري لمدة لا تقل عن 90 يوماً وفق دليل الخدمة",MI,"foreign"),g("due","موعد التأكيد ومتطلبات الصفة الخاصة تحققت من منصة الأعمال")])
+];
+const tri=v=>v==="yes"||v==="no"?v:"unknown";
+const auth=g("authorized","الصفة والتفويض لهذه الخدمة موثقان لدى المشغل");
+const finalReview=g("portalReview","المتطلبات الحالية للمعاملة تمت مراجعتها في البوابة المختصة",null,null,true);
+function evaluateReadiness(id,phase="prepare",facts={},applicability={}){
+ const base={governmentVerified:false,governmentSubmission:false,paymentAuthorized:false};
+ const r=RULES.find(x=>x.id===id);
+ if(!r||!["prepare","final"].includes(phase))return {...base,status:"NOT_COVERED",checks:[],missing:[],blocked:[],deferred:[]};
+ const checks=[auth,...r.gates,finalReview].map(x=>{
+ let status;
+ if(x.finalOnly&&phase==="prepare")status="DEFERRED";
+ else if(x.when&&tri(applicability?.[x.when])==="no")status="NOT_APPLICABLE_DECLARED";
+ else if(x.when&&tri(applicability?.[x.when])==="unknown")status="SCOPE_UNKNOWN";
+ else status={yes:"DECLARED_MET",no:"MISSING",unknown:"UNKNOWN"}[tri(facts?.[x.id])];
+ return {...x,status,kind:x.source?"OFFICIAL_GUIDE":"OFFICE_CONTROL"};
+ });
+ const blocked=checks.filter(x=>x.status==="MISSING"),missing=checks.filter(x=>["UNKNOWN","SCOPE_UNKNOWN"].includes(x.status)),deferred=checks.filter(x=>x.status==="DEFERRED");
+ return {...base,status:blocked.length?"BLOCKED":missing.length?"NEEDS_REVIEW":"LOCAL_CHECKLIST_COMPLETE",checks,missing,blocked,deferred};
+}
+// Gregorian dates from a stated source; no inference of legal deadlines.
+function dayNumber(s){
+ if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;
+ const [y,m,d]=s.split("-").map(Number);if(y<1900||y>9999)return null;
+ const dt=new Date(Date.UTC(y,m-1,d));
+ return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?Math.floor(dt.getTime()/86400000):null;
+}
+function deadlineAlert(due,asOf){
+ const a=dayNumber(due),b=dayNumber(asOf);if(a===null||b===null)return {status:"UNKNOWN",days:null,automaticNotice:false};
+ const days=a-b;
+ return {status:days<0?"OVERDUE":days===0?"TODAY":days<=7?"URGENT":days<=30?"UPCOMING":"LATER",days,automaticNotice:false};
+}
+function sarToHalalas(s){
+ if(typeof s!=="string"||!/^\d{1,12}(\.\d{1,2})?$/.test(s.trim()))return null;
+ const [w,f=""]=s.trim().split(".");const n=Number(w)*100+Number(f.padEnd(2,"0"));
+ return Number.isSafeInteger(n)&&n>=0?n:null;
+}
+function calculateOfficeQuote(input,asOf){
+ const governmentHalalas=sarToHalalas(input?.government),officeHalalas=sarToHalalas(input?.office),officeTaxHalalas=sarToHalalas(input?.officeTax);
+ const amounts=[governmentHalalas,officeHalalas,officeTaxHalalas];
+ const totalHalalas=amounts.every(x=>x!==null)?amounts.reduce((s,x)=>s+x,0):null;
+ const a=dayNumber(asOf),i=dayNumber(input?.quotedOn),e=dayNumber(input?.validUntil);
+ const source=typeof input?.sourceNote==="string"&&input.sourceNote.trim().length>=3&&input.sourceNote.trim().length<=120;
+ let quoteStatus="UNCONFIRMED";
+ if(a!==null&&i!==null&&e!==null&&i<=a&&e>=i&&source&&governmentHalalas!==null)quoteStatus=e<a?"EXPIRED":"OPERATOR_DECLARED_CURRENT";
+ return {governmentHalalas,officeHalalas,officeTaxHalalas,totalHalalas:Number.isSafeInteger(totalHalalas)?totalHalalas:null,quoteStatus,governmentVerified:false,paymentAuthorized:false};
+}
+function formatHalalas(n){return Number.isSafeInteger(n)&&n>=0?Math.floor(n/100)+"."+String(n%100).padStart(2,"0"):"غير متحقق";}
+
+return {RULES,evaluateReadiness,calculateOfficeQuote,deadlineAlert,formatHalalas};
+})();
+const agent=(()=>{
+// Reusable work units for existing private agent identities. No external calls by default.
+const PROFILES={
+  "ledger": {
+    "agentId": "accounting",
+    "support": [
+      "inventory",
+      "smart-capture",
+      "integrations",
+      "quality-review"
+    ],
+    "mode": "WORK_NOT_CHAT",
+    "references": [
+      "docs/integrations/ACCOUNTING_INTEGRATION_CONTRACT.md",
+      "shared/accounting-decision-gates.ts"
+    ]
+  },
+  "office": {
+    "agentId": "saudi-compliance",
+    "support": [
+      "customer-onboarding",
+      "integrations",
+      "market-research",
+      "quality-review",
+      "coordinator"
+    ],
+    "mode": "WORK_NOT_CHAT",
+    "references": [
+      "shared/office-services.mjs",
+      "shared/office-readiness.mjs",
+      "docs/compliance/SAUDI_REAL_DATA_GO_LIVE_GATE.md"
+    ]
+  }
+};
+const TOPICS={
+  "accounting": "المعايير المحاسبية المنشآت الصغيرة والمتوسطة",
+  "tax": "الزكاة ضريبة القيمة المضافة اللوائح والأدلة",
+  "invoice": "الفوترة الإلكترونية المواصفات الفنية",
+  "laws": "الأنظمة واللوائح والقرارات",
+  "trade": "السجل التجاري التأكيد السنوي",
+  "labor": "رخص العمل نقل الخدمات العقود",
+  "customs": "التعرفة الجمركية الاستيراد التصدير",
+  "brokers": "دليل المخلصين الجمركيين الرخص المنافذ",
+  "investment": "التسجيل الاستثماري ريادة الأعمال",
+  "residency": "خدمات المقيمين والجوازات",
+  "licensing": "التراخيص التجارية البلدية",
+  "procurement": "المنافسات والمشتريات الحكومية",
+  "privacy": "حماية البيانات الشخصية"
+};
+const SOURCES=[
+  {
+    "id": "gazette",
+    "label": "أم القرى",
+    "url": "https://uqn.gov.sa/",
+    "host": "uqn.gov.sa",
+    "topics": [
+      "laws",
+      "tax",
+      "trade",
+      "labor",
+      "customs",
+      "investment"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "boe",
+    "label": "هيئة الخبراء – الأنظمة السعودية",
+    "url": "https://laws.boe.gov.sa/",
+    "host": "laws.boe.gov.sa",
+    "topics": [
+      "laws",
+      "tax",
+      "trade",
+      "labor",
+      "customs",
+      "investment",
+      "privacy"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "zatca",
+    "label": "هيئة الزكاة والضريبة والجمارك",
+    "url": "https://zatca.gov.sa/ar/Pages/default.aspx",
+    "host": "zatca.gov.sa",
+    "topics": [
+      "tax",
+      "invoice",
+      "customs",
+      "brokers"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "vat",
+    "label": "لائحة ضريبة القيمة المضافة",
+    "url": "https://zatca.gov.sa/ar/RulesRegulations/Taxes/Pages/VATImplementingRegulations.aspx",
+    "host": "zatca.gov.sa",
+    "topics": [
+      "tax",
+      "invoice"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "invoice",
+    "label": "أدلة الفوترة الإلكترونية",
+    "url": "https://zatca.gov.sa/ar/E-Invoicing/Introduction/Guidelines/Pages/default.aspx",
+    "host": "zatca.gov.sa",
+    "topics": [
+      "invoice"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "guides",
+    "label": "الأدلة الإرشادية للهيئة",
+    "url": "https://zatca.gov.sa/ar/HelpCenter/Guidelines/Pages/default.aspx",
+    "host": "zatca.gov.sa",
+    "topics": [
+      "tax",
+      "invoice",
+      "customs"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "brokers",
+    "label": "دليل المخلصين الجمركيين",
+    "url": "https://fasah.zatca.gov.sa/CustomsBrokersDirectory/",
+    "host": "fasah.zatca.gov.sa",
+    "topics": [
+      "customs",
+      "brokers"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "fasah",
+    "label": "فسح",
+    "url": "https://www.fasah.sa/",
+    "host": "www.fasah.sa",
+    "topics": [
+      "customs",
+      "brokers"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "socpa",
+    "label": "الهيئة السعودية للمراجعين والمحاسبين",
+    "url": "https://socpa.org.sa/",
+    "host": "socpa.org.sa",
+    "topics": [
+      "accounting",
+      "invoice"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "government",
+    "label": "المنصة الوطنية للخدمات",
+    "url": "https://my.gov.sa/",
+    "host": "my.gov.sa",
+    "topics": [
+      "laws",
+      "trade",
+      "labor",
+      "customs",
+      "investment",
+      "residency",
+      "licensing",
+      "procurement"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "business",
+    "label": "المركز السعودي للأعمال",
+    "url": "https://business.sa/",
+    "host": "business.sa",
+    "topics": [
+      "trade",
+      "investment",
+      "licensing"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "commerce",
+    "label": "وزارة التجارة",
+    "url": "https://mc.gov.sa/",
+    "host": "mc.gov.sa",
+    "topics": [
+      "trade",
+      "licensing"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "hrsd",
+    "label": "الموارد البشرية والتنمية الاجتماعية",
+    "url": "https://www.hrsd.gov.sa/",
+    "host": "www.hrsd.gov.sa",
+    "topics": [
+      "labor",
+      "residency"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "qiwa",
+    "label": "قوى",
+    "url": "https://www.qiwa.sa/",
+    "host": "www.qiwa.sa",
+    "topics": [
+      "labor",
+      "residency"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "musaned",
+    "label": "مساند",
+    "url": "https://www.musaned.com.sa/",
+    "host": "www.musaned.com.sa",
+    "topics": [
+      "labor"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "absher",
+    "label": "أبشر",
+    "url": "https://www.absher.sa/",
+    "host": "www.absher.sa",
+    "topics": [
+      "residency"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "muqeem",
+    "label": "مقيم",
+    "url": "https://muqeem.sa/",
+    "host": "muqeem.sa",
+    "topics": [
+      "residency"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "misa",
+    "label": "وزارة الاستثمار",
+    "url": "https://misa.gov.sa/",
+    "host": "misa.gov.sa",
+    "topics": [
+      "investment"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "balady",
+    "label": "بلدي",
+    "url": "https://balady.gov.sa/",
+    "host": "balady.gov.sa",
+    "topics": [
+      "licensing"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "gosi",
+    "label": "التأمينات الاجتماعية",
+    "url": "https://www.gosi.gov.sa/",
+    "host": "www.gosi.gov.sa",
+    "topics": [
+      "labor"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "etimad",
+    "label": "اعتماد",
+    "url": "https://portal.etimad.sa/",
+    "host": "portal.etimad.sa",
+    "topics": [
+      "procurement"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "monshaat",
+    "label": "منشآت",
+    "url": "https://www.monshaat.gov.sa/",
+    "host": "www.monshaat.gov.sa",
+    "topics": [
+      "trade",
+      "investment"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "sdaia",
+    "label": "سدايا",
+    "url": "https://sdaia.gov.sa/",
+    "host": "sdaia.gov.sa",
+    "topics": [
+      "privacy",
+      "accounting"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "najiz",
+    "label": "ناجز",
+    "url": "https://najiz.sa/",
+    "host": "najiz.sa",
+    "topics": [
+      "laws"
+    ],
+    "authority": "REFERENCE_CANDIDATE"
+  },
+  {
+    "id": "x",
+    "label": "إكس",
+    "url": "https://x.com/",
+    "host": "x.com",
+    "topics": [
+      "laws",
+      "tax",
+      "invoice",
+      "trade",
+      "labor",
+      "customs",
+      "brokers",
+      "investment",
+      "residency",
+      "licensing",
+      "procurement",
+      "accounting",
+      "privacy"
+    ],
+    "authority": "DISCOVERY_ONLY"
+  }
+];
+function day(s){if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const n=Date.parse(s+"T00:00:00Z");return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===s;}
+function halalas(x){const s=String(x??"").trim().replace(/[٠-٩]/g,c=>String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g,c=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(c))).replace("٫",".");if(!/^\d{1,10}(\.\d{1,2})?$/.test(s))return null;const [a,b=""]=s.split(".");const v=Number(a)*100+Number(b.padEnd(2,"0"));return v>0&&Number.isSafeInteger(v)?v:null;}
+function parseTsv(s){if(typeof s!=="string"||s.length>200000)return {rows:[],errors:["FILE_LIMIT"]};const lines=s.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x.trim());if(!lines.length)return {rows:[],errors:[]};if(lines[0].trim()!=="id\tcustomer\tkind\tamount\tdate\tdue")return {rows:[],errors:["HEADER_REQUIRED"]};if(lines.length>501)return {rows:[],errors:["ROW_LIMIT"]};const rows=[],errors=[];lines.slice(1).forEach((line,i)=>{const p=line.split("\t").map(x=>x.trim());if(p.length!==6){errors.push("COLUMN_COUNT:"+(i+2));return;}const [id,customer,kind,amount,date,due]=p;rows.push({id,customer,kind,amount,date,due});});return {rows,errors};}
+function analyzeLedger(rows,asOf){const totals={debt:0,collection:0,income:0,expense:0,outstanding:0,unallocated:0,cashNet:0};if(!Array.isArray(rows)||rows.length>500||!day(asOf))return {status:"BLOCKED",accepted:[],customers:[],issues:["INVALID_SCOPE"],tasks:[],totals,posted:false};const issues=[],map=new Map(),tasks=[];for(let i=0;i<rows.length;i++){const r=rows[i]??{},id=String(r.id??"").trim(),customer=String(r.customer??"").trim(),kind=r.kind,amount=halalas(r.amount),date=r.date,due=r.due||"";if(!/^[A-Za-z0-9_-]{1,64}$/.test(id)||customer.length>80||!["debt","collection","income","expense"].includes(kind)||amount===null||!day(date)||date>asOf||(due&&(!day(due)||due<date))||(["debt","collection"].includes(kind)&&!customer)){issues.push("INVALID_ROW:"+(i+1));continue;}const value={id,customer,kind,halalas:amount,date,due},prev=map.get(id);if(!prev)map.set(id,{value,conflict:false});else if(JSON.stringify(prev.value)===JSON.stringify(value))issues.push("REPLAY:"+id);else{prev.conflict=true;issues.push("CONFLICT:"+id);}}
+const accepted=[...map.values()].filter(x=>!x.conflict).map(x=>x.value),clients=new Map();for(const r of accepted){totals[r.kind]+=r.halalas;if(["debt","collection"].includes(r.kind)){const c=clients.get(r.customer)??{customer:r.customer,debt:0,collection:0,outstanding:0,unallocated:0,possibleOverdue:0};c[r.kind]+=r.halalas;if(r.kind==="debt"&&r.due&&r.due<asOf)c.possibleOverdue++;clients.set(r.customer,c);}}
+for(const c of clients.values()){c.outstanding=Math.max(0,c.debt-c.collection);c.unallocated=Math.max(0,c.collection-c.debt);totals.outstanding+=c.outstanding;totals.unallocated+=c.unallocated;if(c.outstanding&&c.possibleOverdue)tasks.push({id:"due:"+c.customer,priority:"HIGH",label:"راجع استحقاقات "+c.customer+" وخصص التحصيل على المستندات قبل المطالبة"});if(c.unallocated)tasks.push({id:"credit:"+c.customer,priority:"REVIEW",label:"راجع المقبوضات الزائدة أو الرصيد الافتتاحي: "+c.customer});}totals.cashNet=totals.income+totals.collection-totals.expense;const blocked=issues.some(x=>!x.startsWith("REPLAY:"));if(blocked)tasks.unshift({id:"repair",priority:"HIGH",label:"صحح السجلات المرفوضة والتعارضات قبل الاعتماد"});return {status:blocked?"BLOCKED":accepted.length?"DRAFT_READY":"EMPTY",accepted,customers:[...clients.values()].sort((a,b)=>b.outstanding-a.outstanding),issues,tasks,totals,posted:false};}
+function officeQueue(service,readiness,quote,alert){const tasks=[];const result={status:"PREPARE",tasks,governmentSubmitted:false,paymentAuthorized:false};if(!service?.id)return {...result,status:"BLOCKED"};const add=(id,priority,label,source=service.source,dependsOn=["source"])=>tasks.push({id,priority,label,source,dependsOn});if(["OVERDUE","TODAY","URGENT"].includes(alert?.status))add("deadline","URGENT","تحقق من المهلة المدخلة فوراً لدى الجهة المختصة",service.source,[]);add("source","HIGH","تحقق من أحدث الشروط وأهلية صاحب الصفة",service.source,[]);if(!readiness||readiness.status==="NOT_COVERED")add("manual","HIGH","أعد قائمة متطلبات خاصة بهذه الخدمة");else for(const c of readiness.checks??[]){if(["UNKNOWN","MISSING","SCOPE_UNKNOWN","DEFERRED"].includes(c.status))add("gate:"+c.id,c.status==="MISSING"?"HIGH":c.status==="DEFERRED"?"FINAL":"REVIEW",c.label,c.source||service.source);}if(service.docs?.length)add("docs","REVIEW","طابق المستندات: "+service.docs.join("، "));if(quote?.quoteStatus!=="OPERATOR_DECLARED_CURRENT"||!Number.isSafeInteger(quote?.totalHalalas))add("quote","HIGH","ثبت الرسوم الحكومية والأتعاب والضريبة من مرجع حديث");add("handoff","FINAL","مراجعة بشرية واستكمال عبر البوابة بصلاحية صاحب الشأن",service.portal,tasks.map(t=>t.id));return result;}
+function sourcePlan(topic){if(!Object.prototype.hasOwnProperty.call(TOPICS,topic))return [];return SOURCES.filter(s=>s.topics.includes(topic)).map(s=>({...s,searchUrl:s.id==="x"?"https://x.com/search?q="+encodeURIComponent(TOPICS[topic]+" السعودية")+"&f=live":"https://www.google.com/search?q="+encodeURIComponent("site:"+s.host+" "+TOPICS[topic])}));}
+function classifyLink(topic,v){if(typeof v!=="string"||v.length>2048||/[\s\\\x00-\x1f\x7f]/.test(v))return "REJECT";const m=/^https:\/\/([a-z0-9.-]+)(?:[/?#]|$)/i.exec(v);if(!m)return "REJECT";const h=m[1].toLowerCase(),s=sourcePlan(topic).find(x=>x.host.replace(/^www\./,"")===h.replace(/^www\./,""));return !s?"REJECT":s.id==="x"?"DISCOVERY_ONLY":"REFERENCE_CANDIDATE";}
+async function research(topic,connector){if(!Object.prototype.hasOwnProperty.call(TOPICS,topic)||connector?.approved!==true||connector?.costMode!=="NO_EXTRA_CHARGE"||typeof connector.search!=="function")return {status:"NOT_AUTHORIZED",results:[],verified:false};const hosts=[...new Set(sourcePlan(topic).filter(s=>s.id!=="x").map(s=>s.host))].slice(0,8);try{const raw=await connector.search({query:TOPICS[topic],hosts,limit:12});const results=[],seen=new Set();for(const x of Array.isArray(raw)?raw.slice(0,40):[]){const url=String(x?.url??""),classification=classifyLink(topic,url);if(classification!=="REFERENCE_CANDIDATE"||seen.has(url))continue;seen.add(url);results.push({url,title:String(x?.title??"").slice(0,180),classification});if(results.length===12)break;}return {status:results.length?"REVIEW_REQUIRED":"NO_RESULTS",results,verified:false};}catch{return {status:"CONNECTOR_FAILED",results:[],verified:false};}}
+
+return {officeQueue,sourcePlan,TOPICS};
+})();
+const commercial=(()=>{
+// Standalone private workbench; all results are local review drafts.
+const OFFER_COLUMNS=["ref","supplier","spec","quantity","unit_sar","tax_sar","shipping_sar","lead_days","quoted_on","valid_until","source"];
+const OBS_COLUMNS=["ref","claim","source","observed_on","kind"];
+const FLOW_COLUMNS=["id","task","depends_on","effect"];
+function day(v){if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=Date.parse(v+"T00:00:00Z");return Number.isFinite(d)&&new Date(d).toISOString().slice(0,10)===v;}
+function money(v){const s=String(v??"").trim().replace(/[٠-٩]/g,c=>String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace("٫",".");if(!/^\d{1,9}(?:\.\d{1,2})?$/.test(s))return null;const [a,b=""]=s.split(".");return Number(a)*100+Number(b.padEnd(2,"0"));}
+function int(v,max=1000000){const s=String(v??"").trim();if(!/^\d{1,9}$/.test(s))return null;const n=Number(s);return Number.isSafeInteger(n)&&n<=max?n:null;}
+function clean(v,max=300){return typeof v==="string"&&v.trim().length>0&&v.trim().length<=max?v.trim():null;}
+function parseTable(text,columns,maxRows=100){if(typeof text!=="string"||text.length>200000)return {rows:[],errors:["FILE_LIMIT"]};const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x.trim());if(!lines.length)return {rows:[],errors:["EMPTY"]};if(lines[0].trim()!==columns.join("\t"))return {rows:[],errors:["HEADER"]};if(lines.length>maxRows+1)return {rows:[],errors:["ROW_LIMIT"]};const rows=[],errors=[];for(let i=1;i<lines.length;i++){const cells=lines[i].split("\t");if(cells.length!==columns.length){errors.push("COLUMN_COUNT:"+(i+1));continue;}rows.push(Object.fromEntries(columns.map((k,j)=>[k,cells[j].trim()])));}return {rows,errors};}
+function compareOffers(rows,request){const result={status:"NEEDS_REVIEW",offers:[],issues:[],currency:"SAR",purchaseAuthorized:false,verifiedBySupplier:false};const spec=clean(request?.spec,120),quantity=int(request?.quantity),asOf=request?.asOf,maxDays=String(request?.maxDays??"").trim()===""?null:int(request.maxDays,3650);if(!spec||!quantity||!day(asOf)||(String(request?.maxDays??"").trim()!==""&&maxDays===null)||!Array.isArray(rows)||rows.length>100)return {...result,status:"BLOCKED",issues:["REQUEST_INVALID"]};const unique=new Map();for(let i=0;i<rows.length;i++){const r=rows[i]??{},ref=clean(r.ref,80),supplier=clean(r.supplier,120),source=clean(r.source,300),qty=int(r.quantity),unit=money(r.unit_sar),tax=money(r.tax_sar),shipping=money(r.shipping_sar),lead=int(r.lead_days,3650);if(!ref||!supplier||!source||clean(r.spec,120)!==spec||qty!==quantity||unit===null||unit<=0||tax===null||shipping===null||lead===null||!day(r.quoted_on)||!day(r.valid_until)||r.quoted_on>asOf||r.valid_until<r.quoted_on){result.issues.push("INVALID_OR_INCOMPARABLE:"+(i+1));continue;}const total=unit*qty+tax+shipping;if(!Number.isSafeInteger(total)){result.issues.push("AMOUNT_LIMIT:"+(i+1));continue;}const offer={ref,supplier,spec,quantity,unitHalalas:unit,taxHalalas:tax,shippingHalalas:shipping,totalHalalas:total,leadDays:lead,quotedOn:r.quoted_on,validUntil:r.valid_until,source,eligible:r.valid_until>=asOf&&(maxDays===null||lead<=maxDays)};const prev=unique.get(ref);if(prev&&JSON.stringify(prev.offer)!==JSON.stringify(offer)){prev.conflict=true;result.issues.push("CONFLICT:"+ref);}else if(prev)result.issues.push("REPLAY:"+ref);else unique.set(ref,{offer,conflict:false});}
+result.offers=[...unique.values()].filter(x=>!x.conflict).map(x=>x.offer).sort((a,b)=>Number(b.eligible)-Number(a.eligible)||a.totalHalalas-b.totalHalalas||a.leadDays-b.leadDays);const eligible=result.offers.filter(x=>x.eligible);result.status=result.issues.some(x=>!x.startsWith("REPLAY:"))?"PARTIAL_REVIEW":eligible.length>=2?"COMPARABLE_DRAFT":eligible.length===1?"SINGLE_OFFER":"NO_ELIGIBLE_OFFERS";return result;}
+function marketBrief(rows,objective,asOf){const result={status:"NEEDS_EVIDENCE",objective:clean(objective,500),evidence:[],issues:[],verified:false,externalMessages:0};if(!result.objective||!day(asOf)||!Array.isArray(rows)||rows.length>100)return {...result,status:"BLOCKED",issues:["INPUT_INVALID"]};const seen=new Map();for(let i=0;i<rows.length;i++){const r=rows[i]??{},ref=clean(r.ref,80),claim=clean(r.claim,500),source=clean(r.source,500);if(!ref||!claim||!source||!day(r.observed_on)||r.observed_on>asOf||!["official","supplier","market","social"].includes(r.kind)){result.issues.push("INVALID_EVIDENCE:"+(i+1));continue;}const v={ref,claim,source,observedOn:r.observed_on,kind:r.kind,review:"UNVERIFIED_OPERATOR_ENTRY"};const old=seen.get(ref);if(old&&JSON.stringify(old.v)!==JSON.stringify(v)){old.conflict=true;result.issues.push("CONFLICT:"+ref);}else if(!old)seen.set(ref,{v,conflict:false});}result.evidence=[...seen.values()].filter(x=>!x.conflict).map(x=>x.v);result.status=result.issues.length?"PARTIAL_REVIEW":result.evidence.length?"REVIEW_DRAFT":"NEEDS_EVIDENCE";return result;}
+function automationPlan(rows,inputs={}){const result={status:"BLOCKED",steps:[],issues:[],executionAuthorized:false,externalCalls:0,savedMinutesPerMonth:null,estimatedNetHalalas:null};if(!Array.isArray(rows)||!rows.length||rows.length>60)return {...result,issues:["STEPS_REQUIRED"]};const nodes=new Map();for(let i=0;i<rows.length;i++){const r=rows[i]??{},id=String(r.id??"").trim(),task=clean(r.task,200),deps=String(r.depends_on??"").split(",").map(x=>x.trim()).filter(Boolean);if(!/^[A-Za-z0-9_-]{1,40}$/.test(id)||!task||!["read","local","external","regulated"].includes(r.effect)||nodes.has(id)||new Set(deps).size!==deps.length){result.issues.push("INVALID_OR_DUPLICATE:"+(i+1));continue;}nodes.set(id,{id,task,dependsOn:deps,effect:r.effect,approvalRequired:["external","regulated"].includes(r.effect),execution:"NOT_EXECUTED"});}for(const n of nodes.values())for(const d of n.dependsOn)if(!nodes.has(d)||d===n.id)result.issues.push("DEPENDENCY:"+n.id+":"+d);if(result.issues.length)return result;const done=new Set();while(done.size<nodes.size){let advanced=false;for(const n of nodes.values())if(!done.has(n.id)&&n.dependsOn.every(d=>done.has(d))){result.steps.push(n);done.add(n.id);advanced=true;}if(!advanced){result.steps=[];result.issues.push("CYCLE");return result;}}
+const count=int(inputs.runs),before=int(inputs.beforeMinutes,100000),after=int(inputs.afterMinutes,100000),hourly=money(inputs.hourlySar),monthly=money(inputs.monthlySar);if(count!==null&&before!==null&&after!==null&&before>=after){const saved=count*(before-after);if(Number.isSafeInteger(saved)){result.savedMinutesPerMonth=saved;if(hourly!==null&&monthly!==null&&Number.isSafeInteger(saved*hourly))result.estimatedNetHalalas=Math.round(saved*hourly/60)-monthly;}}result.status="PLAN_REVIEW";return result;}
+
+return {parseTable,OFFER_COLUMNS,OBS_COLUMNS,FLOW_COLUMNS,compareOffers,marketBrief,automationPlan};
+})();
+const selected=[{"id":"market-area-study","label":"دراسة الحي والمنطقة","description":"تحليل المنطقة والطلب والفرص والعوامل المؤثرة على النشاط من المصادر المتاحة.","category":"MARKET_INTELLIGENCE","tier":"BASIC","executionPolicy":"READ_ONLY_ANALYSIS"},{"id":"customer-study","label":"دراسة العميل","description":"فهم شرائح العملاء والاحتياج وسلوك الشراء والفرص القابلة للاستهداف.","category":"MARKET_INTELLIGENCE","tier":"BASIC","executionPolicy":"READ_ONLY_ANALYSIS"},{"id":"market-competition-study","label":"دراسة السوق والمنافسين","description":"مقارنة السوق والمنافسة والأسعار والفرص والمخاطر دون اختراع بيانات غير مثبتة.","category":"MARKET_INTELLIGENCE","tier":"BASIC","executionPolicy":"READ_ONLY_ANALYSIS"},{"id":"feasibility-study","label":"دراسة جدوى تشغيلية أولية","description":"تجميع فرضيات المشروع والتكاليف والطلب والمخاطر ومؤشرات القرار في دراسة أولية قابلة للمراجعة.","category":"MARKET_INTELLIGENCE","tier":"ADVANCED","executionPolicy":"READ_ONLY_ANALYSIS"},{"id":"expansion-feasibility","label":"دراسة جدوى التوسع","description":"تحليل التوسع لفرع أو منطقة أو قناة جديدة وربط القرار بالطلب والقدرة التشغيلية والمخاطر.","category":"MARKET_INTELLIGENCE","tier":"ADVANCED","executionPolicy":"READ_ONLY_ANALYSIS"},{"id":"dead-stock-recovery","label":"معالجة البضاعة الراكدة","description":"اقتراح تسعير وحزم وتصريف ونقل مخزون بناءً على البيانات الفعلية المتاحة.","category":"SUPPLY_OPTIMIZATION","tier":"BASIC","executionPolicy":"READ_ONLY_ANALYSIS"},{"id":"supplier-price-search","label":"بحث الأسعار والموردين البدلاء","description":"إعداد مقارنة للبدائل والأسعار وشروط التوريد والقرار المقترح من مصادر موثقة.","category":"SUPPLY_OPTIMIZATION","tier":"BASIC","executionPolicy":"READ_ONLY_ANALYSIS"},{"id":"pricing-benchmark","label":"مقارنة الأسعار","description":"مقارنة أسعار السوق والمنافسين والموردين وتقديم نطاقات وقرارات تسعير قابلة للتدقيق.","category":"MARKET_INTELLIGENCE","tier":"BASIC","executionPolicy":"READ_ONLY_ANALYSIS"},{"id":"customer-acquisition","label":"كسب عملاء جدد","description":"تحديد الشرائح والقنوات والعرض وخطة الوصول والقياس.","category":"GROWTH_CUSTOMERS","tier":"BASIC","executionPolicy":"READ_ONLY_ANALYSIS"},{"id":"customer-retention","label":"الاحتفاظ واسترجاع العملاء","description":"تحليل أسباب التراجع وتجهيز خطط الاحتفاظ والاسترجاع والولاء.","category":"GROWTH_CUSTOMERS","tier":"ADVANCED","executionPolicy":"READ_ONLY_ANALYSIS"},{"id":"lead-generation","label":"خطة توليد العملاء المحتملين","description":"بناء قنوات ومصادر وعروض ونظام متابعة لزيادة العملاء المحتملين المؤهلين.","category":"GROWTH_CUSTOMERS","tier":"ADVANCED","executionPolicy":"READ_ONLY_ANALYSIS"},{"id":"growth-plan","label":"خطة تطوير وانتشار","description":"خطة عملية لتطوير النشاط والتوسع وزيادة الحضور والطلب والقدرة التشغيلية.","category":"GROWTH_CUSTOMERS","tier":"BASIC","executionPolicy":"READ_ONLY_ANALYSIS"},{"id":"product-assortment","label":"تطوير تشكيلة البضاعة","description":"اقتراح ما يزيد أو ينقص أو يتبدل في التشكيلة وفق البيانات والسوق والهامش.","category":"SUPPLY_OPTIMIZATION","tier":"BASIC","executionPolicy":"READ_ONLY_ANALYSIS"},{"id":"technology-improvement","label":"تطوير التقنية والعمل","description":"اقتراح تحسينات تقنية وتشغيلية وأتمتة تقلل الجهد وترفع الأداء.","category":"TECHNOLOGY_IMPROVEMENT","tier":"BASIC","executionPolicy":"READ_ONLY_ANALYSIS"},{"id":"automation-design","label":"تصميم أتمتة للعمل","description":"تحويل عملية متكررة إلى خطوات وأحداث وقواعد وموافقات قابلة للتنفيذ داخل HRB/n8n.","category":"TECHNOLOGY_IMPROVEMENT","tier":"ADVANCED","executionPolicy":"INTERNAL_ARTIFACT"},{"id":"customer-survey","label":"استبيان العملاء","description":"تصميم استبيان قصير وعملي لقياس الرضا والاحتياج والأسباب والفرص.","category":"GROWTH_CUSTOMERS","tier":"BASIC","executionPolicy":"INTERNAL_ARTIFACT"}];
+
+"use strict";
+const $=id=>document.getElementById(id),results={},facts={},scope={};
+function today(){const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Riyadh",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());return ["year","month","day"].map(k=>p.find(x=>x.type===k).value).join("-");}
+function node(tag,text,parent,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n;}
+function link(label,url,parent){try{const u=new URL(url);if(u.protocol!=="https:"||u.username||u.password)return;const a=node("a",label,parent);a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";}catch{}}
+function val(id){return $(id).value;}
+function sar(n){return Number.isSafeInteger(n)?(n/100).toFixed(2)+" ريال":"غير متحقق";}
+function output(page,data,lines,canExport=true){results[page]=data;$(page+"Out").textContent=lines.join("\n");document.querySelector('[data-export="'+page+'"]').disabled=!canExport;}
+function clearResult(page){delete results[page];document.querySelector('[data-export="'+page+'"]').disabled=true;$(page+"Out").textContent="تغيرت المدخلات؛ أعد التحليل.";if(page==="supplier")$("offerTable").replaceChildren();}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!==b.dataset.page);document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));}));
+document.querySelectorAll("[data-export]").forEach(b=>b.addEventListener("click",()=>{const r=results[b.dataset.export];if(!r)return;const a=document.createElement("a"),url=URL.createObjectURL(new Blob([JSON.stringify({asOf:today(),localReviewOnly:true,...r},null,2)],{type:"application/json"}));a.href=url;a.download="hrb-"+b.dataset.export+"-draft.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}));
+function choice(label,key,map,parent){const l=node("label",label,parent);const s=node("select",undefined,l);for(const [v,t] of [["unknown","غير متحقق"],["yes","نعم"],["no","لا"]]){const o=node("option",t,s);o.value=v;}s.value=map[key]||"unknown";s.onchange=()=>{map[key]=s.value;if(map===scope){const rule=readiness.RULES.find(x=>x.id===val("service"));for(const g of rule?.gates??[])if(g.when===key)delete facts[g.id];}drawChecks();clearResult("office");};}
+function listServices(){const current=val("service");$("service").replaceChildren();for(const s of office.searchServices(val("serviceQuery"))){const o=node("option",s.title,$("service"));o.value=s.id;}if([...$("service").options].some(o=>o.value===current))$("service").value=current;setService();}
+function drawChecks(){const root=$("checks");root.replaceChildren();const id=val("service"),rule=readiness.RULES.find(x=>x.id===id);if(!rule){node("p","لم يعتمد قالب اعتماديات مفصل لهذه الخدمة؛ تحقق يدويًا.",root);return;}for(const c of rule.contexts)choice(c.label,c.id,scope,root);const r=readiness.evaluateReadiness(id,val("phase"),facts,scope);for(const c of r.checks)if(!["DEFERRED","NOT_APPLICABLE_DECLARED","SCOPE_UNKNOWN"].includes(c.status))choice(c.label,c.id,facts,root);}
+function setService(){for(const k in facts)delete facts[k];for(const k in scope)delete scope[k];for(const k of ["govFee","officeFee","officeTax","quoteSource","quotedOn","validUntil","due"])$(k).value="";const s=office.SERVICES.find(x=>x.id===val("service"));$("svcinfo").textContent=s?s.note+" | "+s.route:"لا توجد خدمة مطابقة";$("svclinks").replaceChildren();if(s){link("البوابة",s.portal,$("svclinks"));link("مرجع الخدمة",s.source,$("svclinks"));}drawChecks();clearResult("office");}
+$("serviceQuery").oninput=listServices;$("service").onchange=setService;$("phase").onchange=()=>{drawChecks();clearResult("office");};listServices();
+$("officeRun").onclick=()=>{const s=office.SERVICES.find(x=>x.id===val("service"));if(!s){clearResult("office");return;}const r=readiness.evaluateReadiness(s.id,val("phase"),facts,scope),q=readiness.calculateOfficeQuote({government:val("govFee"),office:val("officeFee"),officeTax:val("officeTax"),sourceNote:val("quoteSource"),quotedOn:val("quotedOn"),validUntil:val("validUntil")},today()),a=readiness.deadlineAlert(val("due"),today()),plan=agent.officeQueue(s,r,q,a);output("office",{serviceId:s.id,plan,quote:q,deadline:a,draft:office.buildDraft(s.id)},["الخدمة: "+s.title,"إجمالي تقديري: "+sar(q.totalHalalas),"المهلة: "+(a.days===null?"غير متحقق":a.days+" يوم"),"نواقص ومهام:",...plan.tasks.map(t=>t.priority+" — "+t.label),"مسودة: "+office.buildDraft(s.id),"لا تقديم حكومي أو دفع."]);};
+$("offers").value=commercial.OFFER_COLUMNS.join("\t")+"\n";$("observations").value=commercial.OBS_COLUMNS.join("\t")+"\n";$("flow").value=commercial.FLOW_COLUMNS.join("\t")+"\n";
+function parse(id,columns){return commercial.parseTable(val(id),columns);}
+$("supplierRun").onclick=()=>{const p=parse("offers",commercial.OFFER_COLUMNS);$("offerTable").replaceChildren();if(p.errors.length){output("supplier",{issues:p.errors},["أخطاء الجدول",...p.errors],false);return;}const r=commercial.compareOffers(p.rows,{spec:val("spec"),quantity:val("qty"),maxDays:val("maxDays"),asOf:today()});const t=node("table",undefined,$("offerTable")),h=node("tr",undefined,t);for(const x of ["المورد","إجمالي التكلفة","المهلة","مؤهل للمقارنة"])node("th",x,h);for(const o of r.offers){const tr=node("tr",undefined,t);for(const x of [o.supplier,sar(o.totalHalalas),o.leadDays+" يوم",o.eligible?"نعم":"لا"])node("td",x,tr);}output("supplier",r,["حالة المقارنة: "+r.status,...r.issues,"الترتيب حسب التكلفة الكلية المدخلة؛ لا تحقق من المورد أو قرار شراء."],r.offers.length>0&&r.status!=="BLOCKED");};
+const topicLabels={accounting:"المحاسبة",tax:"الضريبة",invoice:"الفوترة",laws:"الأنظمة",trade:"التجارة",labor:"العمل",customs:"الجمارك",brokers:"المخلصون",investment:"الاستثمار",residency:"الإقامات",licensing:"التراخيص",procurement:"المشتريات",privacy:"الخصوصية"};for(const k of Object.keys(agent.TOPICS)){const o=node("option",topicLabels[k]||k,$("topic"));o.value=k;}$("topic").value="trade";function sourceList(){$("sources").replaceChildren();for(const s of agent.sourcePlan(val("topic"))){const c=node("div",undefined,$("sources"),"card");node("strong",s.label,c);node("p",s.id==="x"?"للاكتشاف فقط":"مرجع مرشح يحتاج تحققًا",c);const links=node("div",undefined,c,"row");link("المصدر",s.url,links);link("بحث الآن",s.searchUrl,links);}}$("topic").onchange=sourceList;sourceList();
+$("marketRun").onclick=()=>{const p=parse("observations",commercial.OBS_COLUMNS);if(p.errors.length){output("market",{issues:p.errors},p.errors,false);return;}const r=commercial.marketBrief(p.rows,val("objective"),today());output("market",r,["الهدف: "+(r.objective||"غير محدد"),"الحالة: "+r.status,...r.evidence.map(e=>e.claim+" — "+e.source+" — "+e.observedOn),...r.issues,"جميع الملاحظات مدخلات غير متحققة آليًا."],r.evidence.length>0&&r.status!=="BLOCKED");};
+$("automationRun").onclick=()=>{const p=parse("flow",commercial.FLOW_COLUMNS);if(p.errors.length){output("automation",{issues:p.errors},p.errors,false);return;}const values=Object.fromEntries(["runs","beforeMinutes","afterMinutes","hourlySar","monthlySar"].map(k=>[k,val(k)]));const r=commercial.automationPlan(p.rows,values);output("automation",r,["الحالة: "+r.status,...r.steps.map((s,i)=>(i+1)+". "+s.task+(s.approvalRequired?" — يحتاج اعتمادًا":"")),...r.issues,"الدقائق الشهرية المقدرة: "+(r.savedMinutesPerMonth??"غير متحقق"),"صافي وفر تقديري: "+sar(r.estimatedNetHalalas),"لا تنفيذ خارجي أو مالي."],r.status==="PLAN_REVIEW");};
+for(const [page,ids] of Object.entries({office:["due","govFee","officeFee","officeTax","quoteSource","quotedOn","validUntil"],supplier:["spec","qty","maxDays","offers"],market:["objective","observations"],automation:["flow","runs","beforeMinutes","afterMinutes","hourlySar","monthlySar"]}))for(const id of ids)$(id).addEventListener("input",()=>clearResult(page));
+for(const s of selected){const c=node("div",undefined,$("catalogRows"),"card");node("strong",s.label,c);node("p",s.description,c);}
+</script></body></html>

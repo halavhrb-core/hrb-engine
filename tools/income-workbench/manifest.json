@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "originRepository": "halavhrb-core/hrb-engine",
+  "originCommit": "aeac88af27430b18099a886a0c2d9927cffc7e4b",
+  "created": "2026-12-07",
+  "mode": "PRIVATE_PORTABLE_REUSE",
+  "sources": [
+    {
+      "source": "shared/office-services.mjs",
+      "path": "tools/income-workbench/sources/office-services.mjs",
+      "gitBlobSha": "c3725420798d1411ac5d0077a651d7c866f77897",
+      "copy": "EXACT"
+    },
+    {
+      "source": "shared/office-readiness.mjs",
+      "path": "tools/income-workbench/sources/office-readiness.mjs",
+      "gitBlobSha": "0a1c918a0fe8eb2c851ad142e4e97629d0bf4dbd",
+      "copy": "EXACT"
+    },
+    {
+      "source": "shared/resident-investment-readiness.mjs",
+      "path": "tools/income-workbench/sources/resident-investment-readiness.mjs",
+      "gitBlobSha": "7c968e055b67ca60eeff93bb7c6868ddd65280c2",
+      "copy": "EXACT"
+    },
+    {
+      "source": "shared/private-work-agents.mjs",
+      "path": "tools/income-workbench/sources/private-work-agents.mjs",
+      "gitBlobSha": "04360e99e7f32e7761859e090d65a6c4585a4ebe",
+      "copy": "EXACT"
+    },
+    {
+      "source": "shared/ai-business-services.ts",
+      "path": "tools/income-workbench/sources/ai-business-services.ts",
+      "gitBlobSha": "ed43e0625826b7022222a882e1f0f648052624f9",
+      "copy": "EXACT"
+    }
+  ],
+  "existingOfficeServices": 40,
+  "businessCatalogDefinitions": 37,
+  "selectedServiceDefinitions": 16,
+  "sourceReferences": 25,
+  "selectedServices": [
+    {
+      "id": "market-area-study",
+      "label": "دراسة الحي والمنطقة",
+      "description": "تحليل المنطقة والطلب والفرص والعوامل المؤثرة على النشاط من المصادر المتاحة.",
+      "category": "MARKET_INTELLIGENCE",
+      "tier": "BASIC",
+      "executionPolicy": "READ_ONLY_ANALYSIS"
+    },
+    {
+      "id": "customer-study",
+      "label": "دراسة العميل",
+      "description": "فهم شرائح العملاء والاحتياج وسلوك الشراء والفرص القابلة للاستهداف.",
+      "category": "MARKET_INTELLIGENCE",
+      "tier": "BASIC",
+      "executionPolicy": "READ_ONLY_ANALYSIS"
+    },
+    {
+      "id": "market-competition-study",
+      "label": "دراسة السوق والمنافسين",
+      "description": "مقارنة السوق والمنافسة والأسعار والفرص والمخاطر دون اختراع بيانات غير مثبتة.",
+      "category": "MARKET_INTELLIGENCE",
+      "tier": "BASIC",
+      "executionPolicy": "READ_ONLY_ANALYSIS"
+    },
+    {
+      "id": "feasibility-study",
+      "label": "دراسة جدوى تشغيلية أولية",
+      "description": "تجميع فرضيات المشروع والتكاليف والطلب والمخاطر ومؤشرات القرار في دراسة أولية قابلة للمراجعة.",
+      "category": "MARKET_INTELLIGENCE",
+      "tier": "ADVANCED",
+      "executionPolicy": "READ_ONLY_ANALYSIS"
+    },
+    {
+      "id": "expansion-feasibility",
+      "label": "دراسة جدوى التوسع",
+      "description": "تحليل التوسع لفرع أو منطقة أو قناة جديدة وربط القرار بالطلب والقدرة التشغيلية والمخاطر.",
+      "category": "MARKET_INTELLIGENCE",
+      "tier": "ADVANCED",
+      "executionPolicy": "READ_ONLY_ANALYSIS"
+    },
+    {
+      "id": "dead-stock-recovery",
+      "label": "معالجة البضاعة الراكدة",
+      "description": "اقتراح تسعير وحزم وتصريف ونقل مخزون بناءً على البيانات الفعلية المتاحة.",
+      "category": "SUPPLY_OPTIMIZATION",
+      "tier": "BASIC",
+      "executionPolicy": "READ_ONLY_ANALYSIS"
+    },
+    {
+      "id": "supplier-price-search",
+      "label": "بحث الأسعار والموردين البدلاء",
+      "description": "إعداد مقارنة للبدائل والأسعار وشروط التوريد والقرار المقترح من مصادر موثقة.",
+      "category": "SUPPLY_OPTIMIZATION",
+      "tier": "BASIC",
+      "executionPolicy": "READ_ONLY_ANALYSIS"
+    },
+    {
+      "id": "pricing-benchmark",
+      "label": "مقارنة الأسعار",
+      "description": "مقارنة أسعار السوق والمنافسين والموردين وتقديم نطاقات وقرارات تسعير قابلة للتدقيق.",
+      "category": "MARKET_INTELLIGENCE",
+      "tier": "BASIC",
+      "executionPolicy": "READ_ONLY_ANALYSIS"
+    },
+    {
+      "id": "customer-acquisition",
+      "label": "كسب عملاء جدد",
+      "description": "تحديد الشرائح والقنوات والعرض وخطة الوصول والقياس.",
+      "category": "GROWTH_CUSTOMERS",
+      "tier": "BASIC",
+      "executionPolicy": "READ_ONLY_ANALYSIS"
+    },
+    {
+      "id": "customer-retention",
+      "label": "الاحتفاظ واسترجاع العملاء",
+      "description": "تحليل أسباب التراجع وتجهيز خطط الاحتفاظ والاسترجاع والولاء.",
+      "category": "GROWTH_CUSTOMERS",
+      "tier": "ADVANCED",
+      "executionPolicy": "READ_ONLY_ANALYSIS"
+    },
+    {
+      "id": "lead-generation",
+      "label": "خطة توليد العملاء المحتملين",
+      "description": "بناء قنوات ومصادر وعروض ونظام متابعة لزيادة العملاء المحتملين المؤهلين.",
+      "category": "GROWTH_CUSTOMERS",
+      "tier": "ADVANCED",
+      "executionPolicy": "READ_ONLY_ANALYSIS"
+    },
+    {
+      "id": "growth-plan",
+      "label": "خطة تطوير وانتشار",
+      "description": "خطة عملية لتطوير النشاط والتوسع وزيادة الحضور والطلب والقدرة التشغيلية.",
+      "category": "GROWTH_CUSTOMERS",
+      "tier": "BASIC",
+      "executionPolicy": "READ_ONLY_ANALYSIS"
+    },
+    {
+      "id": "product-assortment",
+      "label": "تطوير تشكيلة البضاعة",
+      "description": "اقتراح ما يزيد أو ينقص أو يتبدل في التشكيلة وفق البيانات والسوق والهامش.",
+      "category": "SUPPLY_OPTIMIZATION",
+      "tier": "BASIC",
+      "executionPolicy": "READ_ONLY_ANALYSIS"
+    },
+    {
+      "id": "technology-improvement",
+      "label": "تطوير التقنية والعمل",
+      "description": "اقتراح تحسينات تقنية وتشغيلية وأتمتة تقلل الجهد وترفع الأداء.",
+      "category": "TECHNOLOGY_IMPROVEMENT",
+      "tier": "BASIC",
+      "executionPolicy": "READ_ONLY_ANALYSIS"
+    },
+    {
+      "id": "automation-design",
+      "label": "تصميم أتمتة للعمل",
+      "description": "تحويل عملية متكررة إلى خطوات وأحداث وقواعد وموافقات قابلة للتنفيذ داخل HRB/n8n.",
+      "category": "TECHNOLOGY_IMPROVEMENT",
+      "tier": "ADVANCED",
+      "executionPolicy": "INTERNAL_ARTIFACT"
+    },
+    {
+      "id": "customer-survey",
+      "label": "استبيان العملاء",
+      "description": "تصميم استبيان قصير وعملي لقياس الرضا والاحتياج والأسباب والفرص.",
+      "category": "GROWTH_CUSTOMERS",
+      "tier": "BASIC",
+      "executionPolicy": "INTERNAL_ARTIFACT"
+    }
+  ],
+  "backendReferences": [
+    {
+      "path": "server/routers/aiBusinessServices.ts",
+      "reuse": "requires authenticated tenant DB and approved AI provider; not copied as live runtime"
+    },
+    {
+      "path": "server/routers/retailPurchaseWorkflow.ts",
+      "reuse": "purchase approval/receipt/invoice matching contract; keep authorization and DB gates"
+    },
+    {
+      "path": "server/routers/ownerExecutionBridge.ts",
+      "reuse": "approval, execution status and receipts; not standalone execution"
+    },
+    {
+      "path": "server/services/tenantCommandExecution.ts",
+      "reuse": "idempotency/consent/tenant enforcement; not bypassed"
+    }
+  ],
+  "evidence": {
+    "checks": [
+      "40 original office services",
+      "office ids unique",
+      "9 readiness rules",
+      "rules matched existing service",
+      "37 original business definitions",
+      "16 selected service definitions",
+      "selected services non-external-effect",
+      "25 reference entries",
+      "broker directory included",
+      "private free text not sent to fixed sources",
+      "deadline",
+      "exact amounts",
+      "office not submitting",
+      "investment helper present",
+      "no paid connector calls"
+    ],
+    "actualProviderCalls": 0,
+    "realDataWrites": 0,
+    "productionChanged": false
+  }
+}

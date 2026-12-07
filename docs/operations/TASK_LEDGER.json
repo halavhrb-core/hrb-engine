@@ -1,22 +1,48 @@
 {
   "version": 1,
-  "updated_at": "2026-12-06",
+  "updated_at": "2026-12-07",
   "tasks": [
+    {
+      "task_id": "HRB-LEDGER-WORK-AGENT-20261207",
+      "idempotency_key": "hrb-ledger-work-agent-20261207",
+      "objective": "Reuse accounting agent as ledger action workspace rather than chat",
+      "assigned_executor": "ChatGPT/GitHub",
+      "status": "FOCUSED_HELPERS_PASS_UI_CANDIDATE_FULL_CI_PENDING",
+      "base_sha": "5bbe0d58726b01a975b39b43d6ef35392b402540",
+      "updated_at": "2026-12-07",
+      "completed_steps": [
+        "Core local ledger and office helper implementation",
+        "29 exact JS focused assertions pass",
+        "Mounted ledger and office work panels on existing routes"
+      ],
+      "blockers": [
+        "Standalone target not identified",
+        "Full CI, browser, durable storage, live search connectors pending"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-12-07-private-work-agents.md",
+        "shared/private-work-agents.mjs",
+        "shared/private-work-agents.test.ts"
+      ],
+      "production_changed": false,
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-OFFICE-GOV-SERVICES-20261206",
       "idempotency_key": "hrb-office-government-services-20261206",
       "objective": "Extend existing office_services CRM with source-bound Saudi government service catalog and safe case preparation",
       "assigned_executor": "ChatGPT/GitHub + existing coordinator",
       "connector": "GitHub; existing CRM and module access",
-      "status": "P0_LOCAL_READINESS_HELPERS_PASS_FULL_CI_PENDING",
+      "status": "P0_LOCAL_WORK_AGENT_CANDIDATE_FULL_CI_PENDING",
       "base_sha": "63a07a5925dd7600277d2e3bbf2a48ac04b3c469",
-      "updated_at": "2026-12-06",
+      "updated_at": "2026-12-07",
       "completed_steps": [
         "27 catalog entries and 5 groups with explicit source classifications.",
         "Mounted candidate on existing CRM dashboard with office_services and CRM permission; no new route.",
         "42/42 exact helper cases pass in JS runtime; same Vitest bodies. Renewal, visitor, old/new birth and duplicate request paths corrected.",
         "Resident founder investment preparation: 6 review items with activity/ownership dependencies in the existing CRM panel. All 64 combinations checked in Node. No persistent state or government operations.",
-        "40 services, 9 additional service readiness templates plus existing resident founder checklist, quote and explicit deadline previews. 47/47 exact source checks pass in JS runtime; preserved concurrent resident founder change."
+        "40 services, 9 additional service readiness templates plus existing resident founder checklist, quote and explicit deadline previews. 47/47 exact source checks pass in JS runtime; preserved concurrent resident founder change.",
+        "2026-12-07: existing readiness panel wired to non-chat task queue with source links."
       ],
       "blockers": [
         "CI startup_failure on earlier exact candidate; full build, TypeScript, Vitest, browser, tenant and database acceptance pending.",
@@ -29,7 +55,9 @@
         "https://github.com/halavhrb-core/hrb-engine/actions/runs/47665836749",
         "docs/operations/checkpoints/2026-12-06-office-p0-readiness.md",
         "shared/office-readiness.test.ts",
-        "https://github.com/halavhrb-core/hrb-engine/actions/runs/47667127287"
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/47667127287",
+        "docs/operations/checkpoints/2026-12-07-private-work-agents.md",
+        "shared/private-work-agents.mjs"
       ],
       "remaining_steps": [
         "Full exact candidate checks and independent tenant authorization review.",

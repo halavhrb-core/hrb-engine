@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-12-07 private work agent candidate
+
+Two existing private role identities reused in local work panels, ledger review and office task queue; 25 reference candidates, 13 fixed public research topics. 29/29 focused JS assertions PASS for core 5bbe0d58726b01a975b39b43d6ef35392b402540. Full UI/build/Vitest/DB and live connectors pending. No production, official submission, financial posting or new subscription. See checkpoints/2026-12-07-private-work-agents.md.
+
 # Latest checkpoint: 2026-12-06 office P0 local readiness candidate
 
 40 services, nine additional readiness templates, existing resident founder checklist preserved, local exact-halalas fee and date alerts. 47/47 focused helper assertions PASS in JS runtime, full CI/build/Vitest/browser/tenant/storage pending. No external connection, persistent data, payment, or production change. Next P0: durable authorized cases and deadline/receipt records. See checkpoints/2026-12-06-office-p0-readiness.md.

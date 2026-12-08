@@ -1,0 +1,36 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { INVENTORY, makeGroupSnapshot } from '../server/platform/groupRegistry.mjs';
+function checks(assert,inventory,make){
+ const s=make(inventory);
+ assert(s.counts.products===4,"four independent products");
+ assert(s.counts.sourceLocated===4,"four located source candidates");
+ assert(s.counts.standaloneVerified===0,"no false standalone claim");
+ assert(s.counts.productionVerified===0&&!s.productionReady,"no false live claim");
+ assert(s.productionFreeze===true,"production frozen");
+ assert(s.runtimeEvidence==="NOT_COLLECTED","no runtime receipt invented");
+ assert(s.products.every(p=>p.releaseRef===null),"no fabricated release");
+ assert(s.products.every(p=>p.gates.every(g=>g.state==="UNVERIFIED"&&g.receipt===null)),"all gates unverified");
+ assert(s.products.every(p=>p.gates.some(g=>g.id==="core-outage-recovery")),"core outage recovery per product");
+ assert(s.products.every(p=>p.gates.some(g=>g.id==="tenant-and-product-isolation")),"isolation per product");
+ assert(s.products.every(p=>p.gates.some(g=>g.id==="independent-subscription")),"separate subscription");
+ assert(s.products.find(p=>p.id==="business").gates.some(g=>g.id==="postgresql-isolation"),"database gate");
+ assert(s.products.find(p=>p.id==="office").gates.some(g=>g.id==="approval-and-payment-handoff"),"approval gate");
+ assert(s.products.find(p=>p.id==="smart-home").gates.some(g=>g.id==="authorized-device-control"),"device authorization");
+ assert(s.products.find(p=>p.id==="sawti").gates.some(g=>g.id==="consent-and-original-preservation"),"consent and originals");
+ assert(s.sharedServices.length===8&&s.sharedServices.every(v=>v.failurePolicy==="ISOLATE_AND_DEGRADE"),"shared failure boundaries");
+ assert(s.sharedServices.every(v=>v.accessPolicy==="PRODUCT_AND_TENANT_SCOPED"),"shared data isolation");
+ assert(s.command.integration==="NOT_CONNECTED_TO_GROUP_SNAPSHOT","no frontend integration claim");
+ assert(s.blockers.some(b=>b.id==="canonical-ci"&&b.state==="OBSERVED_FAILURE"),"CI blocker preserved");
+ assert(make(inventory,{observedAt:"2026-12-06T18:40:00Z"}).generatedAt==="2026-12-06T18:40:00Z","explicit timestamp");
+ const reject=(x,o)=>{try{make(x,o);return false}catch{return true}};
+ assert(reject({...inventory,products:inventory.products.slice(0,3)}),"missing product rejected");
+ assert(reject({...inventory,products:[inventory.products[0],inventory.products[0],...inventory.products.slice(2)]}),"duplicate product rejected");
+ assert(reject({...inventory,productionFreeze:false}),"unapproved production mutation rejected");
+ assert(reject(inventory,{observedAt:"invalid"}),"invalid timestamp rejected");
+ const tampered=JSON.parse(JSON.stringify(inventory));tampered.products[0].sourceRefs[0].commit="unknown";
+ assert(reject(tampered),"unresolved SHA rejected");
+ const clone=make(inventory);clone.products[0].sourceRefs[0].path="mutated";
+ assert(make(inventory).products[0].sourceRefs[0].path!=="mutated","snapshot mutation cannot alter inventory");
+}
+test('group governance contracts',()=>checks((v,m)=>assert.ok(v,m),INVENTORY,makeGroupSnapshot));

@@ -1,0 +1,74 @@
+{
+  "probe_id": "HRB-SVC-PROBE-20261213",
+  "observed_at": "2026-12-13T10:09:35+03:00",
+  "timezone": "Asia/Riyadh",
+  "repository": "halavhrb-core/hrb-engine",
+  "canonical_branch": "hrb-phase3-orchestration",
+  "canonical_sha": "160e7c93db601cb091e06ae06602373aa65aac26",
+  "notion_register": "https://app.notion.com/p/6446f4b37a9942e4a6b44cb254cefafa",
+  "rules": [
+    "A connector reply is not an in-product HRB integration.",
+    "A purchase receipt is not proof the plan renewed after its stated date.",
+    "No cost is recorded unless a receipt names it.",
+    "No new subscription is recommended while an existing tool can do the job."
+  ],
+  "confirmed_receipts": [
+    {
+      "service": "Cursor X Premium",
+      "amount_sar_monthly": 129.99,
+      "purchased_on": "2026-10-18",
+      "announced_renewal": "2026-11-18",
+      "newer_receipt": false,
+      "access_on_probe_day": true
+    },
+    {
+      "service": "Notion Business",
+      "amount_sar_monthly": 99.99,
+      "purchased_on": "2026-10-18",
+      "announced_renewal": "2026-11-18",
+      "newer_receipt": false,
+      "access_on_probe_day": true
+    }
+  ],
+  "live_connectors": [
+    {"service": "Notion", "result": "read_write", "account": "HRB705 Hala workspace"},
+    {"service": "Cursor", "result": "agent_running", "account": "this cloud session"},
+    {"service": "GitHub", "result": "identity", "account": "HRB705"},
+    {"service": "Figma", "result": "identity", "plan_tier": "starter", "seat": "View", "role": "admin"},
+    {"service": "Canva", "result": "identity", "account": "HRB705", "billing_visible": false},
+    {"service": "Linear", "result": "identity", "workspace": "Halavhrb", "role": "admin"},
+    {"service": "Asana", "result": "identity", "duplicate_connectors": 4, "same_account": true},
+    {"service": "Google Drive primary", "result": "list_recent", "hrb_archive": false},
+    {"service": "Google Drive hrb935190", "result": "list_recent", "hrb_archive": true},
+    {"service": "AthenaHQ", "result": "unauthorized"},
+    {"service": "BulkPublish", "result": "needs_auth"}
+  ],
+  "public_https": {
+    "host": "hrb.it.com",
+    "resolved": "203.161.56.94",
+    "tcp_443": "connected",
+    "tls": "timeout",
+    "attempts_seconds": [15, 25],
+    "proves_host_down_from_inside": false
+  },
+  "n8n_same_morning": {
+    "workflow": "zhAq0aTLIA2pM5FI",
+    "manual_execution": 34778,
+    "manual_result": "mapping_only",
+    "t002": "blocked_connection_refused",
+    "published": false,
+    "connector_in_this_session": false
+  },
+  "projects": [
+    {"name": "منصة إدارة الأعمال", "code": "present", "live_today": "public_tls_timeout"},
+    {"name": "الدفتر المالي والمحاسبة والفوترة", "code": "present", "live_today": "real_data_locked"},
+    {"name": "البقالات وقطع الغيار والمستودعات والنقل", "code": "present", "live_today": "unproven"},
+    {"name": "المصانع والمزارع والخدمات المكتبية والعقارات", "code": "present", "live_today": "unproven"},
+    {"name": "الكاميرات والمتاجر وخدمة العملاء", "code": "catalog_only", "live_today": "unproven"},
+    {"name": "الحماية المنزلية المعزولة", "code": "not_found", "live_today": "unproven"}
+  ],
+  "closed_loop_today": {
+    "works": ["owner command", "Cursor inspects and records", "GitHub stores this evidence", "Notion stores the register"],
+    "not_closed": ["Codex as a separate executor", "Claude review handoff", "Sentry", "n8n repair return", "HRB705 hosting"]
+  }
+}

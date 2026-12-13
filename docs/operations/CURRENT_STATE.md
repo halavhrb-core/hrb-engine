@@ -1,3 +1,7 @@
+# 2026-12-13 — service probe, no new subscriptions
+
+Cursor session probes on 2026-12-13 at 10:09 Asia/Riyadh: Notion, GitHub user HRB705, Figma starter/View, Canva, Linear, four identical Asana connectors, and two Google Drive accounts answered. AthenaHQ returned unauthorized and BulkPublish needs auth. Public `hrb.it.com` completed TCP/443 and then timed out during TLS twice; that does not prove the host is down from inside HRB705. Confirmed receipts remain Cursor 129.99 SAR and Notion 99.99 SAR from 2026-10-18, with announced renewal 2026-11-18 and no newer receipt. No in-product integration and no new purchase is claimed. Evidence: [SERVICE_PROBE_20261213.json](evidence/SERVICE_PROBE_20261213.json). Notion register: https://app.notion.com/p/6446f4b37a9942e4a6b44cb254cefafa
+
 # 2026-12-13 — Barq operation guard and task controls
 
 [T-001](../../QUEUE.md) saved an unpublished internal n8n workflow (`zhAq0aTLIA2pM5FI`). Manual execution 34778 verified receipt mapping only. PostgreSQL 16.2 in isolation accepted all 251 distinct operations and one of 12 simultaneous copies. [T-002](../../STATE.md) is blocked by a refused n8n PostgreSQL connection and an unspecified upstream workflow. No live schema install, production deployment, or real data. Live server SHA unverified. See [operation guard](../../integrations/n8n/docs/OPERATION_GUARD.md).

@@ -9,6 +9,7 @@ T-001 | DONE | n8n تنفيذ يدوي 34778 نجح في تحويل المدخل
 T-001 | DONE | operation-guard.test.mjs نجحت 3/3. ربط محلي لكود المسودة بقاعدة تجريبية بصلاحية EXECUTE فقط، من 255 عنصرًا قُبل 252، وتكرر 2، ونقص معرّف 1. الإعادة قبلت 0. | 2026-12-13T08:14:01+03:00
 T-002 | BLOCKED | فشل فحص schemaSearch مرتين برسالة The service refused the connection. لم يُحدّد سير الاستقبال. لم تُثبّت الدالة على الخادم ولم يُنشر الحارس. | 2026-12-13T08:14:01+03:00
 T-003 | DONE | 1/5 أُدرجت المهمة المستقلة في QUEUE.md:5. المصدر AGENTS.md:3-4 عند a6f1f6ffc4f763f50a71929d8887de05b34151ba، فرع المراجعة review/t-003-agri-audit-20261213، عدد مهام T-003 السابقة 0. | 2026-12-13T18:42:06+03:00
+T-003 | DONE | 2/5 طابقت بصمات git hash-object لعدد 21/21 ملفًا عند a6f1f6f. تتبّع 4 إجراءات من client/src/pages/locations/Farms.tsx:6-45 إلى server/routers/agriculture.ts:16-65 ومسار الاستيراد الموازي server/routers/ingestionCore.ts:407-478. | 2026-12-13T18:43:26+03:00
 ```
 
 [تفاصيل الحارس واختباراته](integrations/n8n/docs/OPERATION_GUARD.md)

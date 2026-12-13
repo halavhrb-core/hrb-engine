@@ -11,6 +11,7 @@ T-002 | BLOCKED | فشل فحص schemaSearch مرتين برسالة The service
 T-003 | DONE | 1/5 أُدرجت المهمة المستقلة في QUEUE.md:5. المصدر AGENTS.md:3-4 عند a6f1f6ffc4f763f50a71929d8887de05b34151ba، فرع المراجعة review/t-003-agri-audit-20261213، عدد مهام T-003 السابقة 0. | 2026-12-13T18:42:06+03:00
 T-003 | DONE | 2/5 طابقت بصمات git hash-object لعدد 21/21 ملفًا عند a6f1f6f. تتبّع 4 إجراءات من client/src/pages/locations/Farms.tsx:6-45 إلى server/routers/agriculture.ts:16-65 ومسار الاستيراد الموازي server/routers/ingestionCore.ts:407-478. | 2026-12-13T18:43:26+03:00
 T-003 | DONE | 3/5 docs/operations/evidence/agri-t003-20261213/results.txt سجل 12/12 فحصًا محدودًا على 23 ملفًا مع بدائل محلية. تكررت أربع ملاحظات بينها وصول تاريخي حصاد وزراعة معكوسين إلى حد SQL في دالة الاستيراد فقط. لا خادم ولا أجهزة. | 2026-12-13T18:45:14+03:00
+T-003 | DONE | 4/5 docs/operations/evidence/agri-t003-20261213/README.md يوثّق 12 قدرة و4 ملاحظات ومعايير الإغلاق. تحقّق محلي من 51 نطاق أسطر للنسخة الأساسية. نتائج فحوص المصدر في 370ab5391082c18c222fbcbb3d2a32286328b77e. | 2026-12-13T18:47:38+03:00
 ```
 
 [تفاصيل الحارس واختباراته](integrations/n8n/docs/OPERATION_GUARD.md)

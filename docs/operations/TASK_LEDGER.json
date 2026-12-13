@@ -1,7 +1,35 @@
 {
   "version": 1,
-  "updated_at": "2026-12-07",
+  "updated_at": "2026-12-13",
   "tasks": [
+    {
+      "task_id": "HRB-BARQ-N8N-20261213",
+      "idempotency_key": "hrb-barq-n8n-operation-guard-20261213",
+      "objective": "Track Barq work and guard distinct operations without rejecting operation 251",
+      "assigned_executor": "Codex",
+      "status": "T-001_DRAFT_AND_ISOLATED_TESTS_PASS_T-002_BLOCKED",
+      "base_sha": "868b5046d7a15b8305138863f0f2b9a8172d88c7",
+      "updated_at": "2026-12-13",
+      "completed_steps": [
+        "Created QUEUE.md and STATE.md, saved the internal n8n draft zhAq0aTLIA2pM5FI. Manual mapping execution 34778 succeeded.",
+        "PostgreSQL 16.2 isolated admission tests passed including 12 competing connections, 12 distinct requests, 251+ and rollback. Node mapping tests passed 3/3."
+      ],
+      "blockers": [
+        "n8n Postgres schema lookup refused the connection twice. No live installation or caller execution.",
+        "Target caller not specified. Existing readiness audit unchanged."
+      ],
+      "evidence_links": [
+        "QUEUE.md",
+        "STATE.md",
+        "integrations/n8n/docs/OPERATION_GUARD.md",
+        "integrations/n8n/scripts/operation-guard.sql",
+        "integrations/n8n/scripts/operation-guard.test.mjs",
+        "integrations/n8n/scripts/test-operation-guard.py",
+        "integrations/n8n/workflows/barq-operation-guard.json"
+      ],
+      "production_changed": false,
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-LEDGER-WORK-AGENT-20261207",
       "idempotency_key": "hrb-ledger-work-agent-20261207",

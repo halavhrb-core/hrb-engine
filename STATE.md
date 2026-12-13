@@ -1,0 +1,13 @@
+# سجل تنفيذ برق غيث
+
+```text
+TASK_ID | DONE/BLOCKED/FAILED | الدليل | الوقت
+T-001 | DONE | AGENTS.md وconfig/domains.yaml يحددان hrb-phase3-orchestration، رأس الفحص 868b5046d7a15b8305138863f0f2b9a8172d88c7. سير 4rbB92YI94yFLhlX مخصص للتدقيق. | 2026-12-13T08:08:52+03:00
+T-001 | DONE | PostgreSQL 16.2، test-operation-guard.py، 251/251 مرت، 1/12 للمعرف المكرر و12/12 للمعرفات المستقلة، نجاح اختبار التراجع. | 2026-12-13T08:09:31+03:00
+T-001 | DONE | n8n zhAq0aTLIA2pM5FI، نسخة ac652f64-11f8-4857-a24c-57939c332a86، مسودة داخلية من 7 عقد. | 2026-12-13T08:11:34+03:00
+T-001 | DONE | n8n تنفيذ يدوي 34778 نجح في تحويل المدخلات والإيصالات فقط، database_tested=false. | 2026-12-13T08:11:35+03:00
+T-001 | DONE | operation-guard.test.mjs نجحت 3/3. ربط محلي لكود المسودة بقاعدة تجريبية بصلاحية EXECUTE فقط، من 255 عنصرًا قُبل 252، وتكرر 2، ونقص معرّف 1. الإعادة قبلت 0. | 2026-12-13T08:14:01+03:00
+T-002 | BLOCKED | فشل فحص schemaSearch مرتين برسالة The service refused the connection. لم يُحدّد سير الاستقبال. لم تُثبّت الدالة على الخادم ولم يُنشر الحارس. | 2026-12-13T08:14:01+03:00
+```
+
+[تفاصيل الحارس واختباراته](integrations/n8n/docs/OPERATION_GUARD.md)

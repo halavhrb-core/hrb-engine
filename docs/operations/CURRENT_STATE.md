@@ -1,3 +1,7 @@
+# 2026-12-13 — Barq operation guard and task controls
+
+[T-001](../../QUEUE.md) saved an unpublished internal n8n workflow (`zhAq0aTLIA2pM5FI`). Manual execution 34778 verified receipt mapping only. PostgreSQL 16.2 in isolation accepted all 251 distinct operations and one of 12 simultaneous copies. [T-002](../../STATE.md) is blocked by a refused n8n PostgreSQL connection and an unspecified upstream workflow. No live schema install, production deployment, or real data. Live server SHA unverified. See [operation guard](../../integrations/n8n/docs/OPERATION_GUARD.md).
+
 # Latest checkpoint: 2026-12-07 private work agent candidate
 
 Two existing private role identities reused in local work panels, ledger review and office task queue; 25 reference candidates, 13 fixed public research topics. 29/29 focused JS assertions PASS for core 5bbe0d58726b01a975b39b43d6ef35392b402540. Full UI/build/Vitest/DB and live connectors pending. No production, official submission, financial posting or new subscription. See checkpoints/2026-12-07-private-work-agents.md.

@@ -1,0 +1,28 @@
+{
+  "base": "a6f1f6ffc4f763f50a71929d8887de05b34151ba",
+  "blobs": {
+    "client/src/App.tsx": "5b7c6fd8028ba9b8a004a33e255058c45c324dc9",
+    "client/src/pages/locations/Farms.tsx": "b2e0506240c452b118923628fdcb011288bc961c",
+    "drizzle/0033_manufacturing_agriculture_intake_foundation.sql": "eaf10dc7ed71ed0d1666c66610676b634474490d",
+    "platforms/farm/platform.json": "f0f40408b07acd0a71fb1828dc66316deb44cef7",
+    "server/_core/trpc.ts": "890303a1b72a5654940bb0cf5d0f41234572dd39",
+    "server/auth/rbac.ts": "a8de91250b263072199c202662ebecac70e77160",
+    "server/evidence/service.ts": "e4257e695f06ada6efbd3e30b2442febe8f864e3",
+    "server/ingestion/contracts/agriculture.contract.ts": "aa7eacd651da82a1c15ae7a208cd96fbfae843ac",
+    "server/ingestion/contracts/index.ts": "fbbc9d6ff467484ca4b3943f93675ed50fcc4160",
+    "server/ingestion/contracts/types.ts": "856cb0901d6f2f7711b24901edb930864b90a601",
+    "server/routers.ts": "0786eadf2970e622f0fe888b933e2516a6feedd9",
+    "server/routers/accounting.ts": "9e18fd1700b13bcb30258e184efd1d867e234151",
+    "server/routers/agriculture.ts": "d3914fd84b41e6a2e284cd93d6a76d0c12df6cf1",
+    "server/routers/evidenceOperations.ts": "03f43690131c5d597bca33e944ed8ca99e412842",
+    "server/routers/ingestionCore.ts": "7ac7de175fc5c7b15db4b5eefeb76376b20eb3ec",
+    "server/routers/inventory.ts": "c4a5376b42783d634a520e2d103c858b268b9224",
+    "server/routers/matching.ts": "c41fe33f47da6a041f27e801da1bb4d62a75997a",
+    "server/routers/ownerMaintenance.ts": "af2ac6e43467ecb9da2fde1d543caba207b7d6ab",
+    "server/routers/shipments.ts": "3fae39a7d982100e47a50c09d3ea57a8f97802a0",
+    "server/routers/smartCapture.ts": "0a829745490c66a9ee3e05fee5cb633d49501ae1",
+    "server/routers/smartCaptureSpatial.ts": "75099647e51ff1016e18defa7c487e990929aa69",
+    "server/smartEdge/agent.ts": "e7ae761aec53b16395a761a58c7a278196dba0b6",
+    "server/smartEdge/routes.ts": "2b5f0ddc99144475f52bdb000c1bd972e540b4ef"
+  }
+}

@@ -1,0 +1,25 @@
+T-003 | 2026-12-13T18:45:14+03:00 | Node v24.24.0
+Source a6f1f6ffc4f763f50a71929d8887de05b34151ba
+Command: node --disable-warning=ExperimentalWarning --test --test-reporter=spec docs/operations/evidence/agri-t003-20261213/check.mjs
+Scope: source inspection and isolated function characterization with fixture rows. No network, real data, DB, physical sensor or full platform tests. Passing a "finding" reproduces a gap, not a readiness gate.
+
+✔ source: 23 Git blobs match the dated evidence set (2.672613ms)
+✔ source: farms screen and all four procedures agree on query vs mutation (2.187971ms)
+✔ source: admission chain and tenant predicates present, no live isolation claim (0.81941ms)
+✔ source: PIVOT is an irrigation enum in UI, router and migration (6.395602ms)
+✔ boundary: importer rejects negative area and unknown irrigation before SQL (2.261352ms)
+✔ finding: importer uppercases codes while direct create binds the supplied code (0.423469ms)
+✔ boundary: an import conflict uses the existing tenant and code (0.563578ms)
+✔ boundary: missing field reference stops cycle insertion (0.457116ms)
+✔ finding: import field lookup omits the direct writer's active check (0.708293ms)
+✔ finding: reversed dates reach the SQL boundary of the isolated importer (1.063352ms)
+✔ boundary: observation metrics distinguish relative humidity from soil probes (0.744465ms)
+✔ finding: unavailable edge status stops runOnce before collecting new records (4.908366ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 435.802829

@@ -1,3 +1,7 @@
+# 2026-12-13 — HRB AGRI T-003 source audit
+
+[T-003](../../QUEUE.md) reviewed [12 capabilities](evidence/agri-t003-20261213/README.md) at a6f1f6ffc4f763f50a71929d8887de05b34151ba. [12 local checks](evidence/agri-t003-20261213/results.txt) against 23 pinned source files reproduced four findings: code normalization differs, the importer lookup omits active status, reversed dates reached a captured SQL statement, and the edge agent stopped before collection on an unavailable status request. None of these checks ran against a database or live equipment. No room code, production data, n8n workflow or deployment changed. T-002 retains its [recorded blocker](../../STATE.md).
+
 # 2026-12-13 — service probe, no new subscriptions
 
 Cursor session probes on 2026-12-13 at 10:09 Asia/Riyadh: Notion, GitHub user HRB705, Figma starter/View, Canva, Linear, four identical Asana connectors, and two Google Drive accounts answered. AthenaHQ returned unauthorized and BulkPublish needs auth. Public `hrb.it.com` completed TCP/443 and then timed out during TLS twice; that does not prove the host is down from inside HRB705. Confirmed receipts remain Cursor 129.99 SAR and Notion 99.99 SAR from 2026-10-18, with announced renewal 2026-11-18 and no newer receipt. No in-product integration and no new purchase is claimed. Evidence: [SERVICE_PROBE_20261213.json](evidence/SERVICE_PROBE_20261213.json). Notion register: https://app.notion.com/p/6446f4b37a9942e4a6b44cb254cefafa

@@ -1,7 +1,37 @@
 {
   "version": 1,
-  "updated_at": "2026-12-13T10:09:35+03:00",
+  "updated_at": "2026-12-13T18:48:35+03:00",
   "tasks": [
+    {
+      "task_id": "T-003",
+      "idempotency_key": "hrb-agri-audit-20261213",
+      "objective": "Audit 12 HRB AGRI capabilities against existing source and distinguish gaps from reusable modules",
+      "assigned_executor": "Codex",
+      "status": "DONE",
+      "scope": "Pinned source and isolated function audit only",
+      "base_sha": "a6f1f6ffc4f763f50a71929d8887de05b34151ba",
+      "updated_at": "2026-12-13T18:48:35+03:00",
+      "completed_steps": [
+        "Queued T-003 independently of T-002 on a review branch.",
+        "Traced 4 client calls to the router, SQL schema and separate importer.",
+        "Pinned 23 source blobs and reproduced four findings with 12 local checks.",
+        "Mapped 12 capabilities to source ranges, limitations and proposed acceptance criteria.",
+        "Compared the review branch with the base, read back all 6 files at 531522d1d429e7e240815e5333d0c90114cd69d6 and reran all 12 checks successfully."
+      ],
+      "evidence_links": [
+        "QUEUE.md",
+        "STATE.md",
+        "docs/operations/evidence/agri-t003-20261213/README.md",
+        "docs/operations/evidence/agri-t003-20261213/sources.json",
+        "docs/operations/evidence/agri-t003-20261213/check.mjs",
+        "docs/operations/evidence/agri-t003-20261213/results.txt"
+      ],
+      "out_of_scope": [
+        "Live tenant isolation, PostgreSQL, field equipment, deployment and separate prototype tests remain unverified."
+      ],
+      "production_changed": false,
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-SVC-PROBE-20261213",
       "idempotency_key": "hrb-service-probe-20261213",

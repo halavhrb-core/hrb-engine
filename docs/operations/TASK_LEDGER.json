@@ -1,7 +1,33 @@
 {
   "version": 1,
-  "updated_at": "2026-12-13",
+  "updated_at": "2026-12-13T10:09:35+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-SVC-PROBE-20261213",
+      "idempotency_key": "hrb-service-probe-20261213",
+      "objective": "Inventory named HRB services with a live connector probe and no invented costs",
+      "assigned_executor": "Cursor",
+      "status": "PROBE_RECORDED_LOOP_NOT_CLOSED",
+      "base_sha": "160e7c93db601cb091e06ae06602373aa65aac26",
+      "updated_at": "2026-12-13T10:09:35+03:00",
+      "completed_steps": [
+        "Read Notion subscription register and canonical branch 160e7c93.",
+        "Probed Notion, GitHub, Figma, Canva, Linear, four Asana connectors, two Google Drive accounts, AthenaHQ, and BulkPublish.",
+        "Recorded public TLS timeout for hrb.it.com and the unpublished n8n guard.",
+        "Wrote the result into the Notion register and SERVICE_PROBE_20261213.json."
+      ],
+      "blockers": [
+        "Public HTTPS to hrb.it.com timed out during TLS from this environment.",
+        "Codex, Claude, Sentry, and n8n are not a closed repair loop from this session.",
+        "Cursor and Notion renewal after 2026-11-18 has no newer receipt."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/SERVICE_PROBE_20261213.json",
+        "docs/operations/evidence/service-probe-20261213.test.mjs",
+        "https://app.notion.com/p/6446f4b37a9942e4a6b44cb254cefafa"
+      ],
+      "production_changed": false
+    },
     {
       "task_id": "HRB-BARQ-N8N-20261213",
       "idempotency_key": "hrb-barq-n8n-operation-guard-20261213",

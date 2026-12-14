@@ -1,3 +1,7 @@
+# 2026-12-14 — operational assets register
+
+Migration `0072_operational_assets.sql` adds tenant-scoped `assets` (number, type, plate, status, location) and append-only `asset_movements`. The checked-in CSV is 147 synthetic rows, not customer plates. Import accepts those rows once and rejects a repeated number or plate. List is open to the locations permission; create, update and import require an admin. There is no delete procedure, and the movement trigger rejects UPDATE and DELETE. No production migration was applied. Evidence is the migration, `fixtures/operational-assets-147.csv`, and the operational asset tests.
+
 # 2026-12-13 — service probe, no new subscriptions
 
 Cursor session probes on 2026-12-13 at 10:09 Asia/Riyadh: Notion, GitHub user HRB705, Figma starter/View, Canva, Linear, four identical Asana connectors, and two Google Drive accounts answered. AthenaHQ returned unauthorized and BulkPublish needs auth. Public `hrb.it.com` completed TCP/443 and then timed out during TLS twice; that does not prove the host is down from inside HRB705. Confirmed receipts remain Cursor 129.99 SAR and Notion 99.99 SAR from 2026-10-18, with announced renewal 2026-11-18 and no newer receipt. No in-product integration and no new purchase is claimed. Evidence: [SERVICE_PROBE_20261213.json](evidence/SERVICE_PROBE_20261213.json). Notion register: https://app.notion.com/p/6446f4b37a9942e4a6b44cb254cefafa

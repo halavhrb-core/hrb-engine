@@ -1,7 +1,32 @@
 {
   "version": 1,
-  "updated_at": "2026-12-13T10:09:35+03:00",
+  "updated_at": "2026-12-14T04:34:00+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-ASSETS-20261214",
+      "idempotency_key": "hrb-operational-assets-20261214",
+      "objective": "Add a tenant-scoped asset register, a 147-row CSV import that rejects duplicates, a permissioned API, and an append-only movement log",
+      "assigned_executor": "Cursor",
+      "status": "TESTS_PASS_NOT_DEPLOYED",
+      "base_sha": "a6f1f6ffc4f763f50a71929d8887de05b34151ba",
+      "updated_at": "2026-12-14T04:34:00+03:00",
+      "completed_steps": [
+        "Added drizzle/0072_operational_assets.sql with assets and append-only asset_movements.",
+        "Added a synthetic 147-row CSV and an importer that rejects duplicate numbers and plates.",
+        "Added operationalAssets.list, create, update, importCsv and movements. Writers require admin. No delete."
+      ],
+      "blockers": [
+        "Migration is not applied on HRB705.",
+        "The 147 rows are synthetic. No customer asset file was available."
+      ],
+      "evidence_links": [
+        "drizzle/0072_operational_assets.sql",
+        "fixtures/operational-assets-147.csv",
+        "shared/operationalAssets.test.ts",
+        "server/routers/operationalAssets.contract.test.ts"
+      ],
+      "production_changed": false
+    },
     {
       "task_id": "HRB-SVC-PROBE-20261213",
       "idempotency_key": "hrb-service-probe-20261213",

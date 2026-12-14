@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
+import { cycleDateIssue } from "../ingestion/cycleDateIssue";
 
 const agricultureProcedure = admittedEnterpriseProcedure("agriculture", "agriculture");
 
@@ -53,6 +54,8 @@ export const agricultureRouter = router({
     cropType:z.string().trim().min(2).max(128), cultivationMode:z.enum(["CONTINUOUS","SEASONAL"]),
     plantedAt:z.string().date().optional(), expectedHarvestAt:z.string().date().optional(),
   })).mutation(async ({ctx,input}) => {
+    const dateIssue = cycleDateIssue(input.plantedAt, input.expectedHarvestAt);
+    if (dateIssue) throw new TRPCError({ code: "BAD_REQUEST", message: dateIssue });
     const created=await rows(sql`
       INSERT INTO crop_cycles(tenant_id,cycle_code,field_id,crop_type,cultivation_mode,planted_at,expected_harvest_at)
       SELECT ${ctx.tenantId},${input.code},f.id,${input.cropType},${input.cultivationMode},${input.plantedAt ?? null}::date,${input.expectedHarvestAt ?? null}::date

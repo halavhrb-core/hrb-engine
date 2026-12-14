@@ -1,7 +1,27 @@
 {
   "version": 1,
-  "updated_at": "2026-12-13T18:48:35+03:00",
+  "updated_at": "2026-12-14T09:36:38+03:00",
   "tasks": [
+    {
+      "task_id": "T-004",
+      "idempotency_key": "hrb-agri-cycle-date-order-20261214",
+      "objective": "Reject invalid or reversed crop cycle dates consistently before SQL",
+      "assigned_executor": "ChatGPT",
+      "status": "BLOCKED",
+      "scope": "Review candidate only; isolated logic passed; integration not run",
+      "base_sha": "a94e58f9a609ac06e2397966a7d18fb3cc0f023b",
+      "updated_at": "2026-12-14T09:36:38+03:00",
+      "evidence_links": [
+        "docs/operations/evidence/agri-t004-20261214.md",
+        "server/ingestion/cycleDateIssue.ts",
+        "server/ingestion/cycleDateIssue.test.ts"
+      ],
+      "blockers": [
+        "Canonical push CI startup_failure; Vitest, TypeScript, build, database and tenant acceptance pending"
+      ],
+      "production_changed": false,
+      "real_data_writes": 0
+    },
     {
       "task_id": "T-003",
       "idempotency_key": "hrb-agri-audit-20261213",

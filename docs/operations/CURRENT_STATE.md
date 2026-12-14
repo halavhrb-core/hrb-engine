@@ -1,3 +1,7 @@
+# 2026-12-14 — HRB AGRI T-004 date validation candidate
+
+Shared manual/import validation candidate; 20/20 isolated JS logic cases passed. Vitest, typecheck/build, PostgreSQL and tenant acceptance pending. No release. [Evidence](evidence/agri-t004-20261214.md).
+
 # 2026-12-13 — HRB AGRI T-003 source audit
 
 [T-003](../../QUEUE.md) reviewed [12 capabilities](evidence/agri-t003-20261213/README.md) at a6f1f6ffc4f763f50a71929d8887de05b34151ba. [12 local checks](evidence/agri-t003-20261213/results.txt) against 23 pinned source files reproduced four findings: code normalization differs, the importer lookup omits active status, reversed dates reached a captured SQL statement, and the edge agent stopped before collection on an unavailable status request. None of these checks ran against a database or live equipment. No room code, production data, n8n workflow or deployment changed. T-002 retains its [recorded blocker](../../STATE.md).

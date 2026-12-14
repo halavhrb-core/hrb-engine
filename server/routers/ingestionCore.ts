@@ -9,6 +9,7 @@ import {
 } from "../_core/trpc";
 import { resolveTenantId } from "../_core/tenant";
 import { getDb } from "../db";
+import { cycleDateIssue } from "../ingestion/cycleDateIssue";
 import {
   contractFor,
   contractForEntity,
@@ -440,6 +441,8 @@ async function insertCanonicalRecord(
     };
   }
   if (contract.canonicalWrite.table === "crop_cycles") {
+    const dateIssue = cycleDateIssue(payload.plantedAt, payload.expectedHarvestAt);
+    if (dateIssue) throw new TRPCError({ code: "BAD_REQUEST", message: dateIssue });
     const cycleCode = requireString(
       payload.cycleCode,
       "cycleCode",

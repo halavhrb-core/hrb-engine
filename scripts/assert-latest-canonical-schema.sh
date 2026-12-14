@@ -147,5 +147,11 @@ assert_eq WHATSAPP_PHONE_FOREIGN_KEY 1 "select count(*) from pg_constraint where
 assert_eq WHATSAPP_ENCRYPTED_CONTENT_COLUMN 1 "select count(*) from information_schema.columns where table_schema='public' and table_name='whatsapp_webhook_events' and column_name='content_encrypted' and data_type='text';"
 assert_eq WHATSAPP_INBOX_INDEXES 3 "select count(*) from pg_indexes where schemaname='public' and indexname in ('whatsapp_business_accounts_tenant_idx','whatsapp_webhook_events_inbox_idx','whatsapp_webhook_events_conversation_idx');"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0071\n'
+# 0072: tenant-scoped operational assets and an append-only movement log.
+assert_eq OPERATIONAL_ASSET_TABLES 2 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('assets','asset_movements');"
+assert_eq OPERATIONAL_ASSET_COLUMNS 5 "select count(*) from information_schema.columns where table_schema='public' and table_name='assets' and column_name in ('asset_number','asset_type','plate','status','location');"
+assert_eq OPERATIONAL_ASSET_NUMBER_UNIQUE 1 "select count(*) from pg_constraint where conname='assets_tenant_number_uq';"
+assert_eq OPERATIONAL_ASSET_MOVEMENT_APPEND_ONLY 1 "select count(*) from pg_trigger where not tgisinternal and tgname='asset_movements_append_only_guard' and tgrelid='public.asset_movements'::regclass;";
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0072\n'
 

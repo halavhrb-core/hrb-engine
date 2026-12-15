@@ -1,7 +1,36 @@
 {
   "version": 1,
-  "updated_at": "2026-12-14T04:34:00+03:00",
+  "updated_at": "2026-12-15T05:29:00+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-TEN-TASKS-20261215",
+      "idempotency_key": "hrb-ten-code-tasks-20261215",
+      "objective": "Close ten current-code gaps on an independent branch, each marked done only after its Vitest output",
+      "assigned_executor": "Cursor",
+      "status": "TESTS_PASS_NOT_DEPLOYED",
+      "base_sha": "a855816b31b5a1613f11e335d606883dd5cd8be7",
+      "updated_at": "2026-12-15T05:29:00+03:00",
+      "completed_steps": [
+        "Wrote TASKS.md with ten tasks and acceptance commands before implementation.",
+        "Normalized asset writes, skipped unchanged updates, accepted Arabic CSV headers, and folded Arabic-Indic asset numbers.",
+        "Folded office search, accepted image/jpg, detected synthetic Bearer and private-key text, and required an independent ledger approver.",
+        "Routed merchant text about الأصول and rejected a silent external content provider."
+      ],
+      "blockers": [
+        "Branch is not merged and nothing was deployed.",
+        "Asset migration 0072 is still not applied on HRB705."
+      ],
+      "evidence_links": [
+        "TASKS.md",
+        "shared/operationalAssets.test.ts",
+        "shared/office-services.test.ts",
+        "shared/tenant-commands.test.ts",
+        "shared/accounting-decision-gates.test.ts",
+        "shared/merchant-advisor-policy.test.ts",
+        "shared/content-production.test.ts"
+      ],
+      "production_changed": false
+    },
     {
       "task_id": "HRB-ASSETS-20261214",
       "idempotency_key": "hrb-operational-assets-20261214",

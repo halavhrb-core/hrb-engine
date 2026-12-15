@@ -52,9 +52,12 @@ entry("najiz-agency","justice","الوكالات الإلكترونية","https:
 export const GROUPS=Object.freeze({civil:"الأحوال المدنية",passport:"الجوازات والإقامة",labor:"العمل ونقل الخدمات",business:"المنشآت والتراخيص",justice:"الخدمات العدلية"});
 const find=id=>SERVICES.find(s=>s.id===id);
 const step=(id,phase,reason)=>({id,phase,reason});
+function foldOfficeText(value){
+ return String(value??"").normalize("NFKC").replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ").trim().toLowerCase();
+}
 export function searchServices(query="",group="all"){
- const q=String(query).trim().toLowerCase().replace(/[أإآ]/g,"ا");
- return SERVICES.filter(s=>(group==="all"||s.group===group)&&(!q||[s.title,s.route,s.note,GROUPS[s.group]].join(" ").toLowerCase().replace(/[أإآ]/g,"ا").includes(q)));
+ const q=foldOfficeText(query);
+ return SERVICES.filter(s=>(group==="all"||s.group===group)&&(!q||foldOfficeText([s.title,s.route,s.note,GROUPS[s.group]].join(" ")).includes(q)));
 }
 export function attachmentCheck(file){
  if(!file)return {ok:false,errors:["لم يُختر مرفق."],safeName:null};
@@ -63,7 +66,8 @@ export function attachmentCheck(file){
  if(!Number.isSafeInteger(file.size)||file.size<=0||file.size>1000000)errors.push("الحجم يجب أن يكون أكبر من صفر وأقل من أو يساوي 1,000,000 بايت.");
  const ext=String(file.name).split(".").pop()?.toLowerCase();
  const expected={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png"}[ext];
- if(!expected||(file.type&&file.type!==expected))errors.push("نوع المرفق لا يطابق PDF أو JPG أو PNG.");
+ const type=file.type==="image/jpg"?"image/jpeg":file.type;
+ if(!expected||(type&&type!==expected))errors.push("نوع المرفق لا يطابق PDF أو JPG أو PNG.");
  return {ok:errors.length===0,errors,safeName:expected?"Document."+ext:null};
 }
 export function planCase(f){

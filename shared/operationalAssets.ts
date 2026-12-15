@@ -17,16 +17,21 @@ const STATUS_ALIASES: Record<string, AssetStatus> = {
 
 const HEADER_ALIASES: Record<string, keyof AssetCsvRow> = {
   رقم: "assetNumber",
+  الرقم: "assetNumber",
   number: "assetNumber",
   asset_number: "assetNumber",
   نوع: "assetType",
+  النوع: "assetType",
   type: "assetType",
   asset_type: "assetType",
   لوحة: "plate",
+  اللوحة: "plate",
   plate: "plate",
   حالة: "status",
+  الحالة: "status",
   status: "status",
   موقع: "location",
+  الموقع: "location",
   location: "location",
 };
 
@@ -45,12 +50,73 @@ export class AssetCsvError extends Error {
   }
 }
 
+function foldDigits(value: string): string {
+  return value
+    .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 0x06f0));
+}
+
 export function normalizeAssetNumber(value: string): string {
-  return value.trim().replace(/\s+/g, " ").toUpperCase();
+  return foldDigits(value).trim().replace(/\s+/g, " ").toUpperCase();
 }
 
 export function normalizePlate(value: string): string {
   return value.trim().replace(/\s+/g, " ").toUpperCase();
+}
+
+export function canonicalizeAssetInput(input: {
+  assetNumber: string;
+  assetType: string;
+  plate?: string | null;
+  status: AssetStatus;
+  location: string;
+}): AssetCsvRow {
+  const plate = input.plate ? normalizePlate(input.plate) : null;
+  return {
+    assetNumber: normalizeAssetNumber(input.assetNumber),
+    assetType: input.assetType.trim().replace(/\s+/g, " "),
+    plate: plate || null,
+    status: input.status,
+    location: input.location.trim().replace(/\s+/g, " "),
+  };
+}
+
+export interface AssetUpdateFields {
+  assetType: string;
+  plate: string | null;
+  status: AssetStatus;
+  location: string;
+}
+
+export function assetUpdateDecision(
+  current: AssetUpdateFields,
+  next: AssetUpdateFields,
+): { changed: false } | { changed: true; next: AssetUpdateFields; recordMovement: boolean } {
+  const normalized: AssetUpdateFields = {
+    assetType: next.assetType.trim().replace(/\s+/g, " "),
+    plate: next.plate ? normalizePlate(next.plate) : null,
+    status: next.status,
+    location: next.location.trim().replace(/\s+/g, " "),
+  };
+  const baseline: AssetUpdateFields = {
+    assetType: current.assetType.trim().replace(/\s+/g, " "),
+    plate: current.plate ? normalizePlate(current.plate) : null,
+    status: current.status,
+    location: current.location.trim().replace(/\s+/g, " "),
+  };
+  if (
+    normalized.assetType === baseline.assetType &&
+    normalized.plate === baseline.plate &&
+    normalized.status === baseline.status &&
+    normalized.location === baseline.location
+  ) {
+    return { changed: false };
+  }
+  return {
+    changed: true,
+    next: normalized,
+    recordMovement: normalized.location !== baseline.location || normalized.status !== baseline.status,
+  };
 }
 
 export function canReadAssets(role: string, permissions: readonly string[]): boolean {

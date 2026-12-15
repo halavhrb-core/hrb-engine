@@ -1,3 +1,7 @@
+# 2026-12-15 — ten code tasks, tests only
+
+Ten gaps already in the source are closed on `cursor/ten-code-tasks-e09c`: asset writes use the CSV normalizer, an unchanged asset update does not write, CSV headers accept أل التعريف and a quoted comma, Arabic-Indic digits fold into the asset number, office search folds `ة/ه` and `ى/ي`, `image/jpg` is accepted for a `.jpg` file, command text rejects a synthetic Bearer header and a private-key block, a posted ledger decision is not strong when the author approves their own entry, merchant topic routing recognizes الأصول, and captioning is an internal slot that cannot claim a silent external provider. Acceptance is the focused Vitest output in `TASKS.md` plus 120 passed tests across the seven touched files at 05:29 Asia/Riyadh. No production deploy, no secret, and no payment path was changed.
+
 # 2026-12-14 — operational assets register
 
 Migration `0072_operational_assets.sql` adds tenant-scoped `assets` (number, type, plate, status, location) and append-only `asset_movements`. The checked-in CSV is 147 synthetic rows, not customer plates. Import accepts those rows once and rejects a repeated number or plate. List is open to the locations permission; create, update and import require an admin. There is no delete procedure, and the movement trigger rejects UPDATE and DELETE. No production migration was applied. Evidence is the migration, `fixtures/operational-assets-147.csv`, and the operational asset tests.

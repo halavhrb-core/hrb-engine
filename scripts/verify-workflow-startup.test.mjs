@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -167,4 +167,12 @@ on:
 test("accepts the repository's own workflow definitions", () => {
   const result = spawnSync(process.execPath, [VALIDATOR, ".github/workflows"], { encoding: "utf8" });
   assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+});
+
+test("the TypeScript contract tests run under a compatible Node version", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/hrb-canonical-ci.yml", import.meta.url), "utf8");
+  const job = workflow.match(/^  workflow-definitions:\s*\n([\s\S]*?)(?=^  \S|(?![\s\S]))/m)?.[1];
+  assert.ok(job, "Missing workflow-definitions job");
+  assert.match(job, /node --experimental-strip-types --test scripts\/verify-smart-capture-multipart-storage-key\.test\.mjs/);
+  assert.match(job, /node-version:\s*["']?24["']?\s*$/m, "Use Node 24 for native TypeScript contract tests");
 });

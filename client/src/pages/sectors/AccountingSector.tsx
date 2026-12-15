@@ -1,3 +1,4 @@
+import { LedgerWorkAgentPanel } from "@/components/work-agents/WorkAgentPanels";
 import { useState, useMemo } from 'react';
 import { trpc } from '@/lib/trpc';
 import { useNavigate } from 'react-router-dom';
@@ -152,6 +153,8 @@ export default function AccountingSector({ initialView = 'home' }: AccountingSec
             <strong>الاستيراد والنسخ:</strong> لا يبدأ استيراد مالي مباشر من Excel أو Google Drive أو جهاز آخر قبل ربط موثق ومطابقة أعمدة ومراجعة مسودة. النسخ المحلي متاح عبر حزمة الاسترداد؛ النسخ السحابي يظهر «غير مرتبط» حتى نجاح التفويض.
           </div>
         </section>
+
+        <LedgerWorkAgentPanel />
 
         {/* KPIs */}
         <div className="p-4 grid grid-cols-2 gap-3">

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { previewOpeningBalances } from "../services/contractServiceHelpers.mjs";
 import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { admittedEnterpriseProcedure, router } from "../_core/trpc";
@@ -27,6 +28,25 @@ function assertRange(from?: string, to?: string): void {
 }
 
 export const accountingBaselineRouter = router({
+  // Validate opening balances against the authenticated tenant's active chart.
+  // No journal is created or posted; use the existing reviewed journal workflow afterwards.
+  previewOpeningBalances: accountingProcedure.input(z.object({
+    lines: z.array(z.object({
+      accountCode: z.string().trim().min(1).max(32),
+      debit: z.string().max(15),
+      credit: z.string().max(15),
+    }).strict()).min(2).max(500),
+  }).strict()).mutation(async ({ ctx, input }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    const codes = [...new Set(input.lines.map(line => line.accountCode))];
+    const accounts = await rows<{ id: number; code: string; name: string; type: string }>(sql`
+      SELECT id, code, name, type FROM accounts
+      WHERE tenant_id = ${tenantId} AND is_active = true
+        AND code IN (${sql.join(codes.map(code => sql`${code}`), sql`, `)})
+    `);
+    return previewOpeningBalances(input.lines, accounts);
+  }),
+
   receivablesAging: accountingProcedure.input(z.object({ asOf: accountingDate.optional() }).optional()).query(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     const asOf = input?.asOf ?? new Date().toISOString().slice(0, 10);

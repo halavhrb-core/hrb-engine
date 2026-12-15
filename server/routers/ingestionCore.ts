@@ -9,6 +9,7 @@ import {
 } from "../_core/trpc";
 import { resolveTenantId } from "../_core/tenant";
 import { getDb } from "../db";
+import { normalizeFarmIntake } from "../agricultureInput";
 import {
   contractFor,
   contractForEntity,
@@ -126,6 +127,24 @@ async function requireTenantReference(
   if (result.rows.length === 0) {
     throw new TRPCError({ code: "PRECONDITION_FAILED", message: errorCode });
   }
+}
+
+// Manual entry used to preserve case. Never silently choose one of two
+// legacy aliases, or let a field be deactivated mid-apply.
+async function activeFarmFieldId(executor: SqlExecutor, tenantId: string, code: string) {
+  const matches = await rows<{ id: number; is_active: boolean }>(
+    sql`SELECT id, is_active FROM farm_fields
+        WHERE tenant_id = ${tenantId} AND upper(btrim(field_code)) = ${code}
+        LIMIT 2 FOR SHARE`,
+    executor,
+  );
+  if (matches.length !== 1 || !matches[0]?.is_active) {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: matches.length > 1 ? "AMBIGUOUS_FARM_FIELD" : "FARM_FIELD_REFERENCE_NOT_FOUND",
+    });
+  }
+  return matches[0].id;
 }
 
 async function insertCanonicalRecord(
@@ -404,11 +423,13 @@ async function insertCanonicalRecord(
       created: false,
     };
   }
+  // Existing staged records may have been validated before these rules.
+  if (contract.sectorCode === "AGRICULTURE") {
+    const [issue] = normalizeFarmIntake(contract.entityType, payload);
+    if (issue) throw new TRPCError({ code: "PRECONDITION_FAILED", message: issue.code });
+  }
   if (contract.canonicalWrite.table === "farm_fields") {
-    const fieldCode = requireString(
-      payload.fieldCode,
-      "fieldCode",
-    ).toUpperCase();
+    const fieldCode = requireString(payload.fieldCode, "fieldCode");
     const name = requireString(payload.name, "name");
     const irrigationType =
       typeof payload.irrigationType === "string"
@@ -421,7 +442,10 @@ async function insertCanonicalRecord(
       throw new Error("INVALID_irrigationType");
     const inserted =
       await executor.execute(sql`INSERT INTO farm_fields (tenant_id, field_code, name, region, area_hectares, irrigation_type)
-        VALUES (${tenantId}, ${fieldCode}, ${name}, ${typeof payload.region === "string" ? payload.region : null}, ${optionalNumber(payload.areaHectares, "areaHectares")}, ${irrigationType})
+        SELECT ${tenantId}, ${fieldCode}, ${name}, ${typeof payload.region === "string" ? payload.region : null}, ${optionalNumber(payload.areaHectares, "areaHectares")}, ${irrigationType}
+        WHERE NOT EXISTS (
+          SELECT 1 FROM farm_fields WHERE tenant_id = ${tenantId} AND upper(btrim(field_code)) = ${fieldCode}
+        )
         ON CONFLICT (tenant_id, field_code) DO NOTHING RETURNING id`);
     const targetId = Number((inserted.rows as { id?: number }[])[0]?.id ?? 0);
     if (targetId)
@@ -430,33 +454,16 @@ async function insertCanonicalRecord(
         targetEntityType: contract.canonicalWrite.targetEntityType,
         created: true,
       };
-    const existing = await executor.execute(
-      sql`SELECT id FROM farm_fields WHERE tenant_id = ${tenantId} AND field_code = ${fieldCode}`,
-    );
     return {
-      targetId: Number((existing.rows as { id: number }[])[0]?.id),
+      targetId: await activeFarmFieldId(executor, tenantId, fieldCode),
       targetEntityType: contract.canonicalWrite.targetEntityType,
       created: false,
     };
   }
   if (contract.canonicalWrite.table === "crop_cycles") {
-    const cycleCode = requireString(
-      payload.cycleCode,
-      "cycleCode",
-    ).toUpperCase();
-    const fieldCode = requireString(
-      payload.fieldCode,
-      "fieldCode",
-    ).toUpperCase();
-    const field = await executor.execute(
-      sql`SELECT id FROM farm_fields WHERE tenant_id = ${tenantId} AND field_code = ${fieldCode} LIMIT 1`,
-    );
-    const fieldId = Number((field.rows as { id?: number }[])[0]?.id ?? 0);
-    if (!fieldId)
-      throw new TRPCError({
-        code: "PRECONDITION_FAILED",
-        message: "FARM_FIELD_REFERENCE_NOT_FOUND",
-      });
+    const cycleCode = requireString(payload.cycleCode, "cycleCode");
+    const fieldCode = requireString(payload.fieldCode, "fieldCode");
+    const fieldId = await activeFarmFieldId(executor, tenantId, fieldCode);
     const cultivationMode = requireString(
       payload.cultivationMode,
       "cultivationMode",
@@ -465,7 +472,10 @@ async function insertCanonicalRecord(
       throw new Error("INVALID_cultivationMode");
     const inserted =
       await executor.execute(sql`INSERT INTO crop_cycles (tenant_id, cycle_code, field_id, crop_type, cultivation_mode, planted_at, expected_harvest_at)
-        VALUES (${tenantId}, ${cycleCode}, ${fieldId}, ${requireString(payload.cropType, "cropType")}, ${cultivationMode}, ${typeof payload.plantedAt === "string" ? payload.plantedAt : null}, ${typeof payload.expectedHarvestAt === "string" ? payload.expectedHarvestAt : null})
+        SELECT ${tenantId}, ${cycleCode}, ${fieldId}, ${requireString(payload.cropType, "cropType")}, ${cultivationMode}, ${payload.plantedAt ?? null}::date, ${payload.expectedHarvestAt ?? null}::date
+        WHERE NOT EXISTS (
+          SELECT 1 FROM crop_cycles WHERE tenant_id = ${tenantId} AND upper(btrim(cycle_code)) = ${cycleCode}
+        )
         ON CONFLICT (tenant_id, cycle_code) DO NOTHING RETURNING id`);
     const targetId = Number((inserted.rows as { id?: number }[])[0]?.id ?? 0);
     if (targetId)
@@ -474,11 +484,17 @@ async function insertCanonicalRecord(
         targetEntityType: contract.canonicalWrite.targetEntityType,
         created: true,
       };
-    const existing = await executor.execute(
-      sql`SELECT id FROM crop_cycles WHERE tenant_id = ${tenantId} AND cycle_code = ${cycleCode}`,
+    const existing = await rows<{ id: number; field_id: number }>(
+      sql`SELECT id, field_id FROM crop_cycles
+          WHERE tenant_id = ${tenantId} AND upper(btrim(cycle_code)) = ${cycleCode}
+          LIMIT 2 FOR SHARE`,
+      executor,
     );
+    if (existing.length !== 1 || existing[0]?.field_id !== fieldId) {
+      throw new TRPCError({ code: "CONFLICT", message: "CROP_CYCLE_REFERENCE_CONFLICT" });
+    }
     return {
-      targetId: Number((existing.rows as { id: number }[])[0]?.id),
+      targetId: existing[0].id,
       targetEntityType: contract.canonicalWrite.targetEntityType,
       created: false,
     };
@@ -880,6 +896,9 @@ export const ingestionCoreRouter = router({
                 unknown
               >);
           cursor[targetPath.at(-1)!] = value;
+        }
+        if (batch.sector_code === "AGRICULTURE") {
+          errors.push(...normalizeFarmIntake(record.entity_type, normalized));
         }
         const status = errors.length ? "QUARANTINED" : "VALID";
         await rows(

@@ -57,6 +57,7 @@ const InventoryItems = lazy(() => import("./pages/inventory/InventoryItems"));
 const InventoryMovements = lazy(() => import("./pages/inventory/InventoryMovements"));
 const InventoryStockCount = lazy(() => import("./pages/inventory/InventoryStockCount"));
 const SpareParts = lazy(() => import("./pages/inventory/SpareParts"));
+const SparePartsDispatch = lazy(() => import("./pages/inventory/SparePartsDispatch"));
 const DeadStock = lazy(() => import("./pages/inventory/DeadStock"));
 
 const MonitoringCenter = lazy(() => import("./pages/monitoring/MonitoringCenter"));
@@ -480,6 +481,7 @@ function AppContent() {
             <Route path="inventory/movements" element={<InventoryMovements />} />
             <Route path="inventory/count" element={<InventoryStockCount />} />
             <Route path="inventory/spare-parts" element={<SpareParts />} />
+            <Route path="inventory/spare-parts-dispatch" element={<SparePartsDispatch />} />
             <Route path="inventory/dead-stock" element={<DeadStock />} />
             <Route path="warehouse" element={<WarehouseDashboard />} />
             <Route path="warehouse/items" element={<Items />} />
@@ -623,7 +625,6 @@ function AppContent() {
           <Route element={<RouteGuard moduleCode="inventory" />}>
             <Route path="sectors/inventory" element={<Navigate to="/inventory" replace />} />
             <Route path="sectors/warehouse" element={<Navigate to="/inventory" replace />} />
-            <Route path="inventory/spare-parts-dispatch" element={<Navigate to="/inventory/spare-parts" replace />} />
             <Route path="inventory/spare-parts-list" element={<Navigate to="/inventory/spare-parts" replace />} />
           </Route>
 

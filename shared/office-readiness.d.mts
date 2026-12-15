@@ -1,0 +1,13 @@
+export type Answer="yes"|"no"|"unknown";
+export type Phase="prepare"|"final";
+export type Gate={id:string;label:string;source:string|null;when:string|null;finalOnly:boolean};
+export type Rule={id:string;title:string;source:string;reviewedOn:string;contexts:{id:string;label:string}[];gates:Gate[]};
+export type Check=Gate&{status:"UNKNOWN"|"DEFERRED"|"NOT_APPLICABLE_DECLARED"|"SCOPE_UNKNOWN"|"DECLARED_MET"|"MISSING";kind:"OFFICIAL_GUIDE"|"OFFICE_CONTROL"};
+export const RULES:readonly Rule[];
+export function evaluateReadiness(id:string,phase?:Phase,facts?:Record<string,Answer>,applicability?:Record<string,Answer>):{status:"NOT_COVERED"|"BLOCKED"|"NEEDS_REVIEW"|"LOCAL_CHECKLIST_COMPLETE";checks:Check[];missing:Check[];blocked:Check[];deferred:Check[];governmentVerified:false;governmentSubmission:false;paymentAuthorized:false};
+export function dayNumber(s:unknown):number|null;
+export function deadlineAlert(due:string,asOf:string):{status:"UNKNOWN"|"OVERDUE"|"TODAY"|"URGENT"|"UPCOMING"|"LATER";days:number|null;automaticNotice:false};
+export function sarToHalalas(s:unknown):number|null;
+export type QuoteInput={government:string;office:string;officeTax:string;sourceNote:string;quotedOn:string;validUntil:string};
+export function calculateOfficeQuote(input:QuoteInput,asOf:string):{governmentHalalas:number|null;officeHalalas:number|null;officeTaxHalalas:number|null;totalHalalas:number|null;quoteStatus:"UNCONFIRMED"|"EXPIRED"|"OPERATOR_DECLARED_CURRENT";governmentVerified:false;paymentAuthorized:false};
+export function formatHalalas(n:number|null):string;

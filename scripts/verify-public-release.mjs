@@ -13,19 +13,28 @@ export function assessRelease({ expectedSha, version, health, readiness, pages }
   const findings = [];
   const actualSha = typeof version?.commit === "string" && SHA.test(version.commit)
     ? version.commit.toLowerCase() : null;
-  const expected = expectedSha?.toLowerCase() ?? null;
-  const dbState = readiness?.dependencies?.find(x => x?.name === "database")?.state ?? "unknown";
+  const expected = typeof expectedSha === "string" && SHA.test(expectedSha) ? expectedSha.toLowerCase() : null;
+  const dependencies = Array.isArray(readiness?.dependencies) ? readiness.dependencies : [];
+  const stateOf = name => dependencies.find(item => item?.name === name)?.state;
   const checks = {
     publicAlive: health?.ok === true && health?.service === "hrb-engine",
     publicHome: pages?.home === true,
     publicLogin: pages?.login === true,
+    versionService: version?.service === "hrb-engine",
     actualShaKnown: Boolean(actualSha),
     releaseMatchesExpected: Boolean(actualSha && expected && actualSha === expected),
     assetDigestKnown: typeof version?.assetDigest === "string" &&
       /^[0-9a-f]{64}$/i.test(version.assetDigest),
-    postgres: dbState === "ok",
+    postgres: stateOf("database") === "ok",
+    releaseIdentity: stateOf("release_identity") === "ok",
+    mapsServerDeferred: stateOf("maps_server") === "closed",
+    sameRelease: Boolean(actualSha && readiness?.release?.commit === version.commit &&
+      readiness.release.assetDigest === version.assetDigest &&
+      readiness.release.canonicalHead === version.canonicalHead &&
+      readiness.release.canonicalAligned === true),
     readiness: readiness?.ready === true,
-    embeddedHeadMatchesExpected: Boolean(version?.canonicalHead && expected &&
+    embeddedHeadMatchesExpected: Boolean(typeof version?.canonicalHead === "string" &&
+      version.canonicalAligned === true && expected &&
       version.canonicalHead.toLowerCase() === expected),
   };
   for (const [name, passed] of Object.entries(checks)) {
@@ -76,9 +85,9 @@ export async function inspectRelease({ origin, expectedSha, fetchFn = fetch, tim
     httpStatus: { version: version.status, health: health.status, readiness: ready.status },
     ...assessRelease({
       expectedSha,
-      version: version.data,
+      version: version.status === 200 ? version.data : null,
       health: health.status === 200 ? health.data : null,
-      readiness: ready.data,
+      readiness: ready.status === 200 ? ready.data : null,
       pages: { home, login },
     }),
   };

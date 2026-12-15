@@ -130,7 +130,7 @@ test("canonical CI and guarded deployment include the QR migration and PostgreSQ
   assert.match(workflow, /smart-capture-invite\.postgres\.integration\.test\.ts/);
   assert.match(deploy, /drizzle\/0073_smart_capture_qr_invites\.sql/);
   assert.match(schemaGate, /SMART_CAPTURE_INVITE_TABLE/);
-  const schemaVersion = schemaGate.match(/LATEST_SCHEMA_THROUGH=(\\d{4})/);
+  const schemaVersion = schemaGate.match(/LATEST_SCHEMA_THROUGH=(\d{4})(?!\d)/);
   assert.ok(schemaVersion, "expected a latest-schema version marker");
   assert.ok(Number(schemaVersion[1]) >= 73, "expected canonical schema 0073 or newer");
 });

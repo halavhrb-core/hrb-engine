@@ -66,6 +66,25 @@ describe("advisor readiness without prior health receipt", () => {
     expect(mocks.completion).toHaveBeenCalledOnce();
     expect(mocks.completion.mock.calls[0][0].tenant_id).toBe("tenant-a");
   });
+  it.each(["ألوان الملصقات", "حرارة الثلاجة", "QR", "WhatsApp", "نظافة الأرضيات"])(
+    "routes merchant request %s through the existing provider and guards", async message => {
+      queueContext();
+      const result = await (await caller()).ask({ message, history: [] });
+      expect(result.status).toBe("READY");
+      expect(mocks.legalAssert).toHaveBeenCalledWith("tenant-a");
+      expect(mocks.consentAssert).toHaveBeenCalledWith("tenant-a", 7, "ai_external_processing");
+      const system = mocks.completion.mock.calls[0][0].messages[0].content;
+      expect(system).toContain("وردي غامق للأجهزة");
+      expect(system).toContain("قراءة تحقق");
+    }
+  );
+  it("keeps a QR question local when external consent is absent", async () => {
+    queueContext();
+    mocks.consent.mockResolvedValue({ ai_external_processing: false });
+    const result = await (await caller()).ask({ message: "ألوان الملصقات", history: [] });
+    expect(result.status).toBe("LOCAL_READY");
+    expect(mocks.completion).not.toHaveBeenCalled();
+  });
   it("separates configured/attemptable from healthy in status", async () => {
     queueContext();
     const result = await (await caller()).status();

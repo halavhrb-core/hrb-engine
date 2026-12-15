@@ -5,6 +5,7 @@ import { whatsappInboxRouter } from "./routers/whatsappInbox";
 import { commerceOrdersRouter } from "./routers/commerceOrders";
 import { evidenceOperationsRouter } from "./routers/evidenceOperations";
 import { ownerMaintenanceRouter } from "./routers/ownerMaintenance";
+import { operationalAssetsRouter } from "./routers/operationalAssets";
 import { serviceDevelopmentRouter } from "./routers/serviceDevelopment";
 import { z } from "zod";
 import { COOKIE_NAME } from "@shared/const";
@@ -195,6 +196,7 @@ export const appRouter = router({
   ownerAdmission: ownerAdmissionRouter,
   ownerRenter: ownerRenterRouter,
   ownerMaintenance: ownerMaintenanceRouter,
+  operationalAssets: operationalAssetsRouter,
   serviceDevelopment: serviceDevelopmentRouter,
   ownerExecution: ownerExecutionBridgeRouter,
   subscriptionControl: subscriptionControlRouter,

@@ -29,6 +29,7 @@
  * and the count in sparePartsSummary can never disagree.
  */
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Wrench, Search, AlertTriangle, Plus } from 'lucide-react';
 import { trpc } from '@/lib/trpc';
 import { Input } from '@/components/ui/input';
@@ -110,6 +111,9 @@ export default function SpareParts() {
         <button type="button" onClick={() => setShowCreate(value => !value)} className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white">
           <Plus size={16} /> إضافة صنف
         </button>
+        <Link to="/inventory/spare-parts-dispatch" className="rounded-lg border border-blue-600 px-4 py-2 text-blue-700 dark:text-blue-300">
+          صرف قطع الغيار
+        </Link>
         {summary && (
           <div className="flex gap-4 text-sm">
             <span className="text-muted-foreground">

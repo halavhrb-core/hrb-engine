@@ -1,0 +1,16 @@
+{
+  "htmlMode": "single file, offline, no remote dependencies",
+  "staticChecks": {
+    "originalSourcesEmbedded": true,
+    "noExternalScripts": true,
+    "noRemoteStyles": true,
+    "connectNone": true,
+    "fourWorkspaces": true,
+    "noLocalStorage": true,
+    "safeDOM": true,
+    "exportGuard": true,
+    "catalogCount": 16
+  },
+  "browserRuntime": "NOT_RUN",
+  "actualProviderCalls": 0
+}

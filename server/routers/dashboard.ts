@@ -1,3 +1,4 @@
+import { periodReport } from "./periodReport";
 import { z } from "zod";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import {
@@ -112,7 +113,7 @@ async function buildPermittedSummary(
 /**
  * Status breakdown for the four overview screens.
  *
- * CommandCenter, LiveOperations, ReportsCenter and UnifiedWorkspace all call
+ * CommandCenter, LiveOperations and UnifiedWorkspace all call
  * dashboard.stats, which did not exist — the router exposed kpis, reportSummary,
  * recentShipments and activeIncidents. Every one of those pages casts its group
  * `as any`, so the eleven field errors underneath were suppressed and only the
@@ -216,6 +217,7 @@ async function buildStatusBreakdown(
 }
 
 export const dashboardRouter = router({
+  periodReport,
   /**
    * Status breakdown for the overview screens. Same gate as kpis: the dashboard
    * permission opens the procedure, each group stays behind its domain permission.

@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { recordAuditEvent } from "./auditRecorder";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, desc, eq, gt } from "drizzle-orm";
 import { getDb } from "../db";
 import { otpCodes } from "../../drizzle/schema";
 
@@ -45,6 +45,7 @@ export async function requestOtp(
 ): Promise<{ success: boolean; message: string; code?: string }> {
   const db = await getDb();
   if (!db) return { success: false, message: "Database unavailable" };
+  email = email.trim().toLowerCase();
 
   // IP-based rate limiting
   if (ipAddress && !checkIpRateLimit(ipAddress)) {
@@ -77,7 +78,7 @@ export async function requestOtp(
   // Invalidate previous unused OTPs for this email
   await db
     .update(otpCodes)
-    .set({ used: true })
+    .set({ used: true, usedAt: new Date() })
     .where(and(eq(otpCodes.email, email), eq(otpCodes.used, false)));
 
   const code = generateOtp();
@@ -109,7 +110,10 @@ export async function requestOtp(
 
   if (!sent) {
     // Fail closed: a code that was not delivered must never authorize a login.
-    await db.update(otpCodes).set({ used: true }).where(eq(otpCodes.codeHash, codeHash));
+    await db.update(otpCodes).set({ used: true, usedAt: new Date() }).where(and(
+      eq(otpCodes.email, email), eq(otpCodes.purpose, purpose),
+      eq(otpCodes.codeHash, codeHash), eq(otpCodes.used, false),
+    ));
     return {
       success: false,
       message: "تعذر إرسال رمز التحقق. تحقق من إعدادات البريد ثم أعد المحاولة",
@@ -127,89 +131,98 @@ export async function verifyOtp(
 ): Promise<{ valid: boolean; message: string }> {
   const db = await getDb();
   if (!db) return { valid: false, message: "Database unavailable" };
+  email = email.trim().toLowerCase();
 
   const codeHash = hmacCode(code);
 
-  // Select and consume in one PostgreSQL statement. FOR UPDATE SKIP LOCKED
-  // ensures two concurrent submissions cannot both authorize with one code.
-  // Wrong submissions increment the bounded counter in that same statement.
-  const result = await db.execute(sql`
-    WITH candidate AS (
-      SELECT id
-      FROM otp_codes
-      WHERE lower(email) = ${email.toLowerCase()}
-        AND purpose = ${purpose}
-        AND used = false
-        AND expires_at > now()
-        AND attempts < max_attempts
-      ORDER BY created_at DESC
-      LIMIT 1
-      FOR UPDATE SKIP LOCKED
-    )
-    UPDATE otp_codes AS otp
-    SET attempts = otp.attempts + 1,
-        used = CASE
-          WHEN otp.code_hash = ${codeHash} THEN true
-          WHEN otp.attempts + 1 >= otp.max_attempts THEN true
-          ELSE false
-        END
-    FROM candidate
-    WHERE otp.id = candidate.id
-    RETURNING
-      otp.id,
-      (otp.code_hash = ${codeHash}) AS matched,
-      otp.attempts,
-      otp.max_attempts
-  `);
+  type Outcome = {
+    valid: boolean;
+    message: string;
+    action: string;
+    metadata: Record<string, unknown>;
+    auditStatus: "success" | "failure" | "blocked";
+  };
 
-  const row = result.rows[0] as
-    | { id: number; matched: boolean; attempts: number | string; max_attempts: number | string }
-    | undefined;
+  // Serialize consumption and attempts on the same row. A second verifier must
+  // observe the first commit instead of accepting the same proof twice or
+  // overwriting a concurrent attempt increment.
+  const outcome = await db.transaction(async (tx): Promise<Outcome> => {
+    const records = await tx
+      .select()
+      .from(otpCodes)
+      .where(and(
+        eq(otpCodes.email, email),
+        eq(otpCodes.purpose, purpose),
+        eq(otpCodes.used, false),
+        gt(otpCodes.expiresAt, new Date()),
+      ))
+      .orderBy(desc(otpCodes.createdAt))
+      .limit(1)
+      .for("update");
 
-  if (!row) {
-    await recordAuditEvent({
-      action: "otp_verify_failed",
-      entityType: "otp",
-      ipAddress,
-      metadata: { email, purpose, reason: "no_valid_otp_or_concurrent_consumption" },
-      auditStatus: "failure",
-    });
-    return { valid: false, message: "رمز التحقق منتهي الصلاحية أو غير صالح" };
-  }
-
-  const attempts = Number(row.attempts);
-  const maxAttempts = Number(row.max_attempts);
-  if (!row.matched) {
-    const exhausted = attempts >= maxAttempts;
-    await recordAuditEvent({
-      action: exhausted ? "otp_max_attempts" : "otp_verify_failed",
-      entityType: "otp",
-      ipAddress,
-      metadata: {
-        email,
-        purpose,
-        reason: exhausted ? "max_attempts" : "wrong_code",
-        attempt: attempts,
-      },
-      auditStatus: exhausted ? "blocked" : "failure",
-    });
-    return {
+    const otpRecord = records[0];
+    // A verifier may have waited on the row lock past the expiry deadline.
+    if (!otpRecord || otpRecord.expiresAt.getTime() <= Date.now()) return {
       valid: false,
-      message: exhausted
-        ? "تم تجاوز الحد الأقصى للمحاولات. يرجى طلب رمز جديد"
-        : "رمز التحقق غير صحيح",
+      message: "رمز التحقق منتهي الصلاحية أو غير صالح",
+      action: "otp_verify_failed",
+      metadata: { email, purpose, reason: "no_valid_otp" },
+      auditStatus: "failure",
     };
-  }
 
-  await recordAuditEvent({
-    action: "otp_verified",
-    entityType: "otp",
-    ipAddress,
-    metadata: { email, purpose },
-    auditStatus: "success",
+    if (otpRecord.attempts >= otpRecord.maxAttempts) {
+      await tx.update(otpCodes).set({ used: true, usedAt: new Date() }).where(eq(otpCodes.id, otpRecord.id));
+      return {
+        valid: false,
+        message: "تم تجاوز الحد الأقصى للمحاولات. يرجى طلب رمز جديد",
+        action: "otp_max_attempts",
+        metadata: { email, purpose },
+        auditStatus: "blocked",
+      };
+    }
+
+    const attempts = otpRecord.attempts + 1;
+    const expectedHash = Buffer.from(otpRecord.codeHash);
+    const providedHash = Buffer.from(codeHash);
+    const valid = expectedHash.length === providedHash.length && crypto.timingSafeEqual(expectedHash, providedHash);
+    const consumed = valid || attempts >= otpRecord.maxAttempts;
+    await tx.update(otpCodes).set({
+      attempts,
+      used: consumed,
+      usedAt: consumed ? new Date() : null,
+    }).where(eq(otpCodes.id, otpRecord.id));
+
+    if (!valid && consumed) return {
+      valid: false,
+      message: "تم تجاوز الحد الأقصى للمحاولات. يرجى طلب رمز جديد",
+      action: "otp_max_attempts",
+      metadata: { email, purpose, reason: "max_attempts", attempt: attempts },
+      auditStatus: "blocked",
+    };
+
+    return valid ? {
+      valid: true,
+      message: "تم التحقق بنجاح",
+      action: "otp_verified",
+      metadata: { email, purpose },
+      auditStatus: "success",
+    } : {
+      valid: false,
+      message: "رمز التحقق غير صحيح",
+      action: "otp_verify_failed",
+      metadata: { email, purpose, reason: "wrong_code", attempt: attempts },
+      auditStatus: "failure",
+    };
   });
 
-  return { valid: true, message: "تم التحقق بنجاح" };
+  await recordAuditEvent({
+    action: outcome.action,
+    entityType: "otp",
+    ipAddress,
+    metadata: outcome.metadata,
+    auditStatus: outcome.auditStatus,
+  });
+  return { valid: outcome.valid, message: outcome.message };
 }
 
 async function sendOtpEmail(email: string, code: string): Promise<boolean> {

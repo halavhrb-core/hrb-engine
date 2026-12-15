@@ -1,0 +1,175 @@
+{
+  "name": "برق غيث | حارس العمليات ومنع التكرار",
+  "active": false,
+  "nodes": [
+    {
+      "id": "121c0a23-194e-4f27-943a-72e95bf180f7",
+      "name": "استقبال العمليات",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "b1897424-70da-4fcc-9479-768a9f26c014",
+      "name": "تحديد مفاتيح العمليات",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function token(value) {\n  if (typeof value === 'number' && Number.isSafeInteger(value)) return String(value);\n  if (typeof value !== 'string' || !value.trim() || value.includes('\\u0000')) return null;\n  return value.trim();\n}\nfunction identity(input) {\n  const tenant_id = token(input.tenant_id);\n  const action = token(input.action);\n  const operation_id = token(input.operation_id ?? input.idempotency_key ?? input.request_id ?? input.event_id);\n  if (!tenant_id || !action || !operation_id) return {};\n  return {tenant_id, action, operation_id};\n}\nconst batch = $input.all().map(item => identity(item.json));\nreturn [{json: {batch}}];"
+      }
+    },
+    {
+      "id": "c7bcc6ae-85c8-4699-9cfb-64922ed46aed",
+      "name": "تسجيل العمليات الجديدة وعدّها",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        560,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "SELECT idx, status, daily_count, over_limit FROM hrb_n8n_guard.admit($1::jsonb) ORDER BY idx",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [JSON.stringify($json.batch)] }}"
+        }
+      }
+    },
+    {
+      "id": "9a589747-b6eb-49df-9bc8-b680fddae5fc",
+      "name": "فصل المقبول والمكرر والناقص",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function receipts(items, rows) {\n  if (rows.length !== items.length) throw new Error('Missing admission receipts');\n  const accepted = [], duplicates = [], needs_identity = [];\n  for (let index = 0; index < items.length; index++) {\n    const row = rows[index];\n    if (row.idx !== index) throw new Error('Unexpected receipt index');\n    if (row.status === 'duplicate') duplicates.push(index);\n    else if (row.status === 'needs_identity') needs_identity.push(index);\n    else if (row.status === 'accepted' && Number.isInteger(row.daily_count) &&\n      row.daily_count > 0 && row.over_limit === (row.daily_count > 250)) {\n      accepted.push({index, item: items[index].json, daily_count: row.daily_count, over_limit: row.over_limit});\n    } else throw new Error('Invalid admission receipt');\n  }\n  return {accepted, duplicates, needs_identity};\n}\nconst items = $('استقبال العمليات').all();\nreturn [{json: receipts(items, $input.all().map(r => r.json))}];"
+      }
+    },
+    {
+      "id": "c1a083bc-7387-48e1-a63c-29e39d199a1b",
+      "name": "اختبار التحويل فقط",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        340
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "b74487f4-5219-4e0e-9acd-32c1eedf9912",
+      "name": "اختبار شكل المدخلات والإيصالات",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        340
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function token(value) {\n  if (typeof value === 'number' && Number.isSafeInteger(value)) return String(value);\n  if (typeof value !== 'string' || !value.trim() || value.includes('\\u0000')) return null;\n  return value.trim();\n}\nfunction identity(input) {\n  const tenant_id = token(input.tenant_id);\n  const action = token(input.action);\n  const operation_id = token(input.operation_id ?? input.idempotency_key ?? input.request_id ?? input.event_id);\n  if (!tenant_id || !action || !operation_id) return {};\n  return {tenant_id, action, operation_id};\n}\nfunction receipts(items, rows) {\n  if (rows.length !== items.length) throw new Error('Missing admission receipts');\n  const accepted = [], duplicates = [], needs_identity = [];\n  for (let index = 0; index < items.length; index++) {\n    const row = rows[index];\n    if (row.idx !== index) throw new Error('Unexpected receipt index');\n    if (row.status === 'duplicate') duplicates.push(index);\n    else if (row.status === 'needs_identity') needs_identity.push(index);\n    else if (row.status === 'accepted' && Number.isInteger(row.daily_count) &&\n      row.daily_count > 0 && row.over_limit === (row.daily_count > 250)) {\n      accepted.push({index, item: items[index].json, daily_count: row.daily_count, over_limit: row.over_limit});\n    } else throw new Error('Invalid admission receipt');\n  }\n  return {accepted, duplicates, needs_identity};\n}\nconst a = {tenant_id: 'sample', action: 'create', request_id: 'id-1', label: 'original'};\nconst items = [a, a, {}, {...a, request_id: 'id-2'}].map(json => ({json}));\nconst batch = items.map(item => identity(item.json));\nif (batch[0].operation_id !== 'id-1' || batch[0].label || Object.keys(batch[2]).length) {\n  throw new Error('Identity mapping failed');\n}\nconst rows = [\n  {idx:0, status:'accepted', daily_count:250, over_limit:false},\n  {idx:1, status:'duplicate', daily_count:null, over_limit:false},\n  {idx:2, status:'needs_identity', daily_count:null, over_limit:false},\n  {idx:3, status:'accepted', daily_count:251, over_limit:true}\n];\nconst result = receipts(items, rows);\nif (result.accepted.length !== 2 || result.accepted[0].item.label !== 'original' ||\n    result.accepted[1].index !== 3 || !result.accepted[1].over_limit ||\n    result.duplicates[0] !== 1 || result.needs_identity[0] !== 2) throw new Error('Receipt mapping failed');\nreturn [{json: {test:'mapping_only', accepted:2, duplicates:1, needs_identity:1, passed_251:true, database_tested:false}}];"
+      }
+    },
+    {
+      "id": "02135f81-f7e6-4423-bcdc-db2544a4999c",
+      "name": "Sticky Note c6c78812",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        540,
+        285
+      ],
+      "parameters": {
+        "content": "## حارس العمليات\nمرّر معرّف الجهة المعتمد ونوع العملية ومعرّف الطلب الثابت من سير داخلي موثوق. استخدم Split Out على accepted فقط. أعد العناصر الناقصة إلى المصدر وفق needs_identity. العداد يومي بتوقيت الرياض، وعبور 250 يولّد تنبيهاً فقط. شغّل اختبار التحويل اليدوي دون قاعدة بيانات. يتطلب التشغيل الفعلي تثبيت operation-guard.sql واتصال PostgreSQL مقيّداً.",
+        "color": 5,
+        "width": 520,
+        "height": 280
+      }
+    }
+  ],
+  "connections": {
+    "استقبال العمليات": {
+      "main": [
+        [
+          {
+            "node": "تحديد مفاتيح العمليات",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "تحديد مفاتيح العمليات": {
+      "main": [
+        [
+          {
+            "node": "تسجيل العمليات الجديدة وعدّها",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "تسجيل العمليات الجديدة وعدّها": {
+      "main": [
+        [
+          {
+            "node": "فصل المقبول والمكرر والناقص",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "اختبار التحويل فقط": {
+      "main": [
+        [
+          {
+            "node": "اختبار شكل المدخلات والإيصالات",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [
+    {
+      "id": "44c824fd-b38d-411a-8460-f395fcbe2cc2",
+      "name": "حارس العمليات",
+      "nodeNames": [
+        "تحديد مفاتيح العمليات",
+        "تسجيل العمليات الجديدة وعدّها",
+        "فصل المقبول والمكرر والناقص"
+      ],
+      "description": "يقبل العمليات المستقلة مرة واحدة لكل جهة ونوع ومعرّف ويعيد المقبول في accepted."
+    }
+  ],
+  "settings": {
+    "timezone": "Asia/Riyadh",
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": true,
+    "saveExecutionProgress": false,
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}

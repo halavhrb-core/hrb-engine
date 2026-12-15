@@ -8,8 +8,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from nats.js.api import StreamConfig
-
 from offline_spool import OfflineEventSpool, replay_once, validate_disposable_nats_url
 from sensor_events import OUTPUT_SUBJECT, normalize_sensor_event, sensor_subject_scope
 from sensor_inbox import SensorEventInbox, publish_admitted_event
@@ -73,6 +71,7 @@ class OfflineReplayPostgresNatsTest(unittest.IsolatedAsyncioTestCase):
         )
         import asyncpg
         import nats
+        from nats.js.api import StreamConfig
 
         self.database_url = os.environ["DATABASE_URL"]
         if self.database_url.rsplit("/", 1)[-1].split("?", 1)[0] != "hrb_test":

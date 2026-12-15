@@ -1,3 +1,49 @@
+# 2026-12-15 — PR 76 reconciliation, production blocked
+
+The integrated draft incorporates canonical `a855816b3` into the existing PR work, preserving both 0072 SQL files. Static migration coverage extends through 0080. Local Node and Python checks do not establish live readiness. Five integration cases require PostgreSQL or NATS. The public hostname failed certificate validation and the existing SSH probe timed out. Verify the serving origin and restore the trusted HTTPS route before cutover. Keep customer admission closed. Google Maps remains deferred. No production writes or deployment in this task.
+
+[Readiness evidence and remaining gates](evidence/HRB_RELEASE_RECONCILIATION_20261215.json)
+
+# 2026-12-14 — operational assets register
+
+Migration `0072_operational_assets.sql` adds tenant-scoped `assets` (number, type, plate, status, location) and append-only `asset_movements`. The checked-in CSV is 147 synthetic rows, not customer plates. Import accepts those rows once and rejects a repeated number or plate. List is open to the locations permission; create, update and import require an admin. There is no delete procedure, and the movement trigger rejects UPDATE and DELETE. No production migration was applied. Evidence is the migration, `fixtures/operational-assets-147.csv`, and the operational asset tests.
+
+# 2026-12-13 — service probe, no new subscriptions
+
+Cursor session probes on 2026-12-13 at 10:09 Asia/Riyadh: Notion, GitHub user HRB705, Figma starter/View, Canva, Linear, four identical Asana connectors, and two Google Drive accounts answered. AthenaHQ returned unauthorized and BulkPublish needs auth. Public `hrb.it.com` completed TCP/443 and then timed out during TLS twice; that does not prove the host is down from inside HRB705. Confirmed receipts remain Cursor 129.99 SAR and Notion 99.99 SAR from 2026-10-18, with announced renewal 2026-11-18 and no newer receipt. No in-product integration and no new purchase is claimed. Evidence: [SERVICE_PROBE_20261213.json](evidence/SERVICE_PROBE_20261213.json). Notion register: https://app.notion.com/p/6446f4b37a9942e4a6b44cb254cefafa
+
+# 2026-12-13 — Barq operation guard and task controls
+
+[T-001](../../QUEUE.md) saved an unpublished internal n8n workflow (`zhAq0aTLIA2pM5FI`). Manual execution 34778 verified receipt mapping only. PostgreSQL 16.2 in isolation accepted all 251 distinct operations and one of 12 simultaneous copies. [T-002](../../STATE.md) is blocked by a refused n8n PostgreSQL connection and an unspecified upstream workflow. No live schema install, production deployment, or real data. Live server SHA unverified. See [operation guard](../../integrations/n8n/docs/OPERATION_GUARD.md).
+
+# Latest checkpoint: 2026-12-07 private work agent candidate
+
+Two existing private role identities reused in local work panels, ledger review and office task queue; 25 reference candidates, 13 fixed public research topics. 29/29 focused JS assertions PASS for core 5bbe0d58726b01a975b39b43d6ef35392b402540. Full UI/build/Vitest/DB and live connectors pending. No production, official submission, financial posting or new subscription. See checkpoints/2026-12-07-private-work-agents.md.
+
+# Latest checkpoint: 2026-12-06 office P0 local readiness candidate
+
+40 services, nine additional readiness templates, existing resident founder checklist preserved, local exact-halalas fee and date alerts. 47/47 focused helper assertions PASS in JS runtime, full CI/build/Vitest/browser/tenant/storage pending. No external connection, persistent data, payment, or production change. Next P0: durable authorized cases and deadline/receipt records. See checkpoints/2026-12-06-office-p0-readiness.md.
+
+# Resident founder investment preparation — 2026-12-06
+
+Existing CRM investment entry now offers a dependency-aware internal checklist. All 64 review combinations passed in Node; browser, full CI, persistence, and authorized provider integration pending. No production release.
+
+# Latest checkpoint: 2026-12-06 government services office preparation candidate
+
+Reuses existing office_services CRM surface. 27 categorized public service entries, Arabic search, eligibility/parallel plan, draft and local attachment checks, manual unverified receipt review. 42/42 exact helper cases pass in JS runtime; ordinary renewal, visitors and duplicate civil cases are separately gated. full CI/typecheck/build/Vitest/browser and authorization checks pending. No provider connection, persistent case storage, production deployment or real-data operation. See checkpoints/2026-12-06-government-services-office.md.
+
+# Latest checkpoint: 2026-12-06 contract service source candidate
+
+Issue #92 continued using existing supportBridge and accountingBaseline. Added explicit-calendar SLA/heartbeat preview and exact-halalas tenant opening-balance preview. 24 deterministic helper tests pass in JS runtime; full typecheck/build/Vitest/DB/browser and production acceptance pending. Desktop offline, n8n internal error and base CI startup_failure. No production change, actual device connection or real-data operations. See checkpoints/2026-12-06-contract-services.md.
+
+# Latest checkpoint: 2026-10-19 merchant advisor policy candidate
+
+Merchant topic recognition and integration-first advisory guidance updated; 29 native policy/source-contract checks PASS, four TypeScript files parse. Full typecheck/build, 28 Vitest policy cases and six new router cases remain unexecuted. Existing hourly evolution task updated in place. No production deployment, new execution commands, device connection or permanent label service claimed. See checkpoints/2026-10-19-merchant-advisor-policy.md.
+
+# Latest checkpoint: 2026-10-17 platform audit and OTP repair candidate
+
+Actual host access recovered. Live production is bd02a9cde with canonicalAligned=false. Real PostgreSQL regressions exposed missing OTP consumption timestamps and concurrent attempt/consumption races; the candidate repairs these and identity-scopes failed-delivery invalidation. Six OTP and two verified-subscriber acceptance tests pass; 1301 final regression tests excluding the unchanged volume case, typecheck/build, 24 static release contracts and dependency audit pass. Baseline volume exercised 25000 synthetic records. Synthetic backup/restore passes. All 34 browser cases pass across three engines and mobile WebKit. Code/evidence published at 3c6323ecb. Both fresh push and direct Canonical CI stop at startup_failure before jobs; production was not changed. Default-branch Python/archived-manifest alerts require separate triage. Email OTP and Apple are unconfigured in public readiness; Google/Microsoft configured does not prove authorization. Local n8n health passes; cloud and live business execution remain unverified. No real-customer write or production change. See checkpoints/2026-10-17-platform-audit.md.
+
 # Latest checkpoint: 2026-10-14 public homepage SEO/GEO candidate (CI/deploy pending)
 
 The public HRB landing had rich React UI but a blank server HTML root, no description/canonical/OG/structured data. A bounded change provides genuine Arabic first-response HTML for public /, metadata and 1200x630 image, Organization/SoftwareApplication/FAQPage JSON-LD, four management service headings and five FAQs, all synchronized with the existing React landing. Private app/login/API and sensitive root callbacks preserve their previous HTML; service worker navigation caching was hardened. Source CI on pre-image code cbe044e passed all required gates; final exact-SHA tests and safe production release remain pending. Last observed live SHA f9c4804b; no new deployment or real-data write is claimed. See checkpoints/2026-10-14-public-homepage-seo.md.

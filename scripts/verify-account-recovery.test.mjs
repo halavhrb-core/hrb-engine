@@ -71,13 +71,42 @@ test("the server binds reset to the password-reset purpose and issues the canoni
 });
 
 
-test("OTP verification consumes one code atomically under concurrent submissions", () => {
-  assert.match(otp, /WITH candidate AS \(/);
-  assert.match(otp, /FOR UPDATE SKIP LOCKED/);
-  assert.match(otp, /UPDATE otp_codes AS otp/);
-  assert.match(otp, /WHEN otp\.code_hash = \$\{codeHash\} THEN true/);
-  assert.match(otp, /RETURNING[\s\S]*matched[\s\S]*max_attempts/);
-  assert.doesNotMatch(otp, /const otpRecord = records\[0\]/);
+test("OTP verification locks and consumes the newest matching code in the same transaction", () => {
+  const verification = otp.slice(otp.indexOf("export async function verifyOtp("), otp.indexOf("async function sendOtpEmail("));
+  const transaction = verification.match(/await db\.transaction\(async \(tx\)([\s\S]*?)\n  \}\);/)?.[1];
+  assert.ok(transaction);
+  const body = transaction.replace(/\s+/g, " ");
+  let cursor = 0;
+  for (const step of [
+    "await tx .select() .from(otpCodes)",
+    "eq(otpCodes.email, email)",
+    "eq(otpCodes.purpose, purpose)",
+    "eq(otpCodes.used, false)",
+    "gt(otpCodes.expiresAt, new Date())",
+    '.orderBy(desc(otpCodes.createdAt)) .limit(1) .for("update")',
+    "otpRecord.expiresAt.getTime() <= Date.now()",
+    "otpRecord.attempts >= otpRecord.maxAttempts",
+    "const attempts = otpRecord.attempts + 1",
+    "expectedHash.length === providedHash.length && crypto.timingSafeEqual(expectedHash, providedHash)",
+    "const consumed = valid || attempts >= otpRecord.maxAttempts",
+    "await tx.update(otpCodes).set({ attempts, used: consumed, usedAt: consumed ? new Date() : null, }).where(eq(otpCodes.id, otpRecord.id))",
+    "if (!valid && consumed)",
+    'action: "otp_max_attempts"',
+    'auditStatus: "blocked"',
+  ]) {
+    const index = body.indexOf(step, cursor);
+    assert.notEqual(index, -1, "Missing or out of order in the locked transaction: " + step);
+    cursor = index + step.length;
+  }
+  assert.doesNotMatch(transaction, /\bdb\.(select|update|execute)\b/);
+});
+
+test("undelivered OTPs are timestamped and invalidated only for the intended address, purpose and hash", () => {
+  const failed = otp.slice(otp.indexOf("if (!sent)"), otp.indexOf("export async function verifyOtp("));
+  assert.match(failed, /await db\.update\(otpCodes\)\.set\(\{ used: true, usedAt: new Date\(\) \}\)\.where\(and\(/);
+  assert.match(failed, /eq\(otpCodes\.email, email\), eq\(otpCodes\.purpose, purpose\),/);
+  assert.match(failed, /eq\(otpCodes\.codeHash, codeHash\), eq\(otpCodes\.used, false\),/);
+  assert.doesNotMatch(otp, /\.set\(\{\s*used: true\s*\}\)/);
 });
 
 test("canonical cookies are invalidated by password rotation", () => {

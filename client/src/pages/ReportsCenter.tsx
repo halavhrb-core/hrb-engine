@@ -1,153 +1,134 @@
-/**
- * ReportsCenter — محرك تقارير موحد
- * تقارير على مستوى: مؤسسة، فرع، خدمة، فترة زمنية
- * يشمل المالي والتشغيلي والإداري مع Drill-down
- */
-import { useState } from "react";
-import { useLocation } from "wouter";
-import { trpc } from "@/lib/trpc";
-import {
-  Activity, FileText, Download,
-  Truck, Users, Package, DollarSign,
-  TrendingUp,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Activity, DollarSign, Download, Package, Truck, Users } from "lucide-react";
 import { HRBSectorShell } from "@/components/HRBSectorShell";
-import type { ModuleCode } from "@shared/enterprise-modules";
+import { trpc } from "@/lib/trpc";
+import { downloadReport } from "@/lib/reportDownload";
+import {
+  REPORTS, REPORT_KINDS, REPORT_PERIODS, canReadReport, isMatchingReport,
+  type ReportKind, type ReportPeriod,
+} from "@shared/period-report";
 
-type ReportType = "financial" | "operational" | "hr" | "inventory" | "logistics";
+const icons = { financial: DollarSign, operational: Activity, hr: Users, inventory: Package, logistics: Truck };
+const periods = { week: "الأسبوع", month: "الشهر", quarter: "الربع", year: "السنة" };
 
-const REPORT_TYPES: { value: ReportType; label: string; icon: React.ElementType; description: string; requiredModule: ModuleCode }[] = [
-  { value: "financial", label: "التقرير المالي", icon: DollarSign, description: "الإيرادات، المصروفات، الربحية، الفواتير", requiredModule: "accounting" },
-  { value: "operational", label: "التقرير التشغيلي", icon: Activity, description: "المهام والتنبيهات ومؤشرات التشغيل العامة", requiredModule: "dashboard" },
-  { value: "hr", label: "تقرير الموارد البشرية", icon: Users, description: "الموظفون، الحضور، الإجازات، الرواتب", requiredModule: "hr" },
-  { value: "inventory", label: "تقرير المخزون", icon: Package, description: "الأصناف، الحركات، القيمة، النقص", requiredModule: "inventory" },
-  { value: "logistics", label: "تقرير النقل والتوصيل", icon: Truck, description: "الشحنات، الرحلات، التسليم والتكاليف", requiredModule: "logistics" },
-];
+function ReportPreview({ kind, period, scope }: { kind: ReportKind; period: ReportPeriod; scope: string }) {
+  const [exporting, setExporting] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const active = useRef<AbortController | null>(null);
+  useEffect(() => () => active.current?.abort(), []);
+  const report = REPORTS[kind];
+  const query = trpc.dashboard.periodReport.useQuery({ kind, period, scope }, {
+    retry: false, gcTime: 0, refetchOnMount: "always",
+  });
+
+  if (query.isLoading || query.isFetching) return <p role="status">جارٍ تحميل تقرير الفترة…</p>;
+  if (query.isError || !isMatchingReport(query.data, kind, period, scope)) {
+    return <div role="alert">
+      تعذّر التحقق من التقرير أو الصلاحية.
+      <button type="button" className="mx-2 underline" onClick={() => void query.refetch()}>إعادة المحاولة</button>
+    </div>;
+  }
+  const snapshot = query.data;
+  const formatter = new Intl.NumberFormat("ar-SA-u-nu-latn", {
+    minimumFractionDigits: kind === "financial" ? 2 : 0,
+    maximumFractionDigits: kind === "financial" ? 2 : 0,
+  });
+
+  async function save(format: "pdf" | "xlsx") {
+    if (active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    setFailed(false);
+    setExporting(true);
+    try {
+      // Re-authorize at export time. If the data changed, show the updated
+      // report first rather than silently exporting an unseen result.
+      const fresh = await query.refetch({ throwOnError: true });
+      if (controller.signal.aborted) return;
+      if (!isMatchingReport(fresh.data, kind, period, scope)
+        || fresh.data.dateFrom !== snapshot.dateFrom || fresh.data.dateTo !== snapshot.dateTo
+        || JSON.stringify(fresh.data.metrics) !== JSON.stringify(snapshot.metrics)) {
+        setFailed(true);
+        return;
+      }
+      await downloadReport(fresh.data, report.label, report.description, format, controller.signal);
+    } catch {
+      setFailed(true);
+    } finally {
+      active.current = null;
+      setExporting(false);
+    }
+  }
+
+  return <section className="rounded-2xl border border-white/15 p-4 space-y-3" aria-label={report.label}>
+    <h3 className="text-base font-semibold">{report.label}</h3>
+    <p className="text-sm text-slate-300">
+      من <bdi>{snapshot.dateFrom}</bdi> إلى <bdi>{snapshot.dateTo}</bdi> بتوقيت الرياض
+    </p>
+    <p className="text-sm text-slate-300">{report.description}</p>
+    {!snapshot.metrics.length ? <p role="status">لا توجد سجلات في الفترة المحددة.</p> : <>
+      <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {snapshot.metrics.map(metric => (
+          <div key={metric.label} className="rounded-xl p-3 bg-white/5">
+            <dt className="text-sm text-slate-300">{metric.label}</dt>
+            <dd className="text-lg font-bold"><bdi>{formatter.format(metric.value)}</bdi></dd>
+          </div>
+        ))}
+      </dl>
+      <div className="flex flex-wrap gap-3">
+        {(["pdf", "xlsx"] as const).map(format => (
+          <button key={format} type="button" disabled={exporting} onClick={() => void save(format)}
+            className="rounded-xl bg-indigo-700 px-4 py-3 font-semibold disabled:opacity-60">
+            <Download size={16} className="inline ml-2" />
+            {format === "pdf" ? "تصدير PDF" : "تصدير Excel"}
+          </button>
+        ))}
+      </div>
+    </>}
+    {failed && <p role="alert">تغيّرت البيانات أو تعذّر إنشاء الملف. راجع التقرير الحالي ثم أعد المحاولة.</p>}
+  </section>;
+}
 
 export default function ReportsCenter() {
-  const [, navigate] = useLocation();
-  const [selectedType, setSelectedType] = useState<ReportType | null>(null);
-  const [period, setPeriod] = useState("month");
-
-  const modulesQuery = trpc.modules.current.useQuery(undefined, {
-    retry: 1,
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-  });
-  const enabledModules = modulesQuery.data?.enabledModules ?? [];
-  const availableReportTypes = REPORT_TYPES.filter((report) => enabledModules.includes(report.requiredModule));
-  const selectedReport = selectedType ? availableReportTypes.find((report) => report.value === selectedType) ?? null : null;
-
-  const { data: dashData } = trpc.dashboard.stats.useQuery(undefined, { retry: false });
-  const { data: invValue } = trpc.inventory.summary.useQuery(undefined, {
-    retry: false,
-    enabled: enabledModules.includes("inventory"),
-  });
-  const { data: hrStats } = trpc.hr.getStats.useQuery(undefined, {
-    retry: false,
-    enabled: enabledModules.includes("hr"),
-  });
-
-  const s = dashData?.shipmentStats as any;
-  const inv = dashData?.invoiceStats as any;
-  const hr = hrStats as any;
-  const invVal = invValue as any;
+  const [selected, setSelected] = useState<ReportKind | null>(null);
+  const [period, setPeriod] = useState<ReportPeriod>("month");
+  const modulesQuery = trpc.modules.current.useQuery(undefined, { retry: 1, refetchOnMount: "always" });
+  const config = modulesQuery.data;
+  const scope = config?.tenant.id ?? "";
+  const available = config && !config.access.isPlatformOwner
+    ? REPORT_KINDS.filter(kind => canReadReport(kind, config.enabledModules, config.access.permissions))
+    : [];
+  const current = selected && available.includes(selected) ? selected : available[0];
 
   return (
-    <HRBSectorShell
-      title="مركز التقارير"
-      subtitle="تقارير الخدمات المفعلة لمؤسستك فقط"
-      backHref="/workspace"
-      backLabel="مساحة العمل"
-      headerActions={
-        <div className="flex gap-1 bg-white/5 rounded-lg p-0.5">
-          {[["week", "أسبوع"], ["month", "شهر"], ["quarter", "ربع"], ["year", "سنة"]].map(([key, label]) => (
-            <button key={key} onClick={() => setPeriod(key)}
-              className="px-2 py-1 rounded-md text-xs font-medium transition-colors"
-              style={period === key ? { background: "oklch(0.42 0.22 264)", color: "white" } : { color: "oklch(0.60 0.01 240)" }}>
-              {label}
+    <HRBSectorShell title="مركز التقارير" subtitle="ملخصات المؤسسة للفترة الحالية حتى اليوم"
+      backHref="/workspace" backLabel="مساحة العمل">
+      <div dir="rtl" className="space-y-4 p-4 text-white">
+        <div className="flex flex-wrap gap-2" aria-label="الفترة">
+          {REPORT_PERIODS.map(key => (
+            <button key={key} type="button" onClick={() => setPeriod(key)} aria-pressed={period === key}
+              className="rounded-lg bg-white/10 px-3 py-2 text-sm aria-pressed:bg-indigo-700">
+              {periods[key]}
             </button>
           ))}
         </div>
-      }
-    >
-      {/* Quick Summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 px-4 pt-4">
-        {enabledModules.includes("accounting") && (
-          <div className="rounded-2xl border p-3 text-center" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" }}>
-            <TrendingUp size={16} className="mx-auto mb-1" style={{ color: "oklch(0.55 0.18 145)" }} />
-            <p className="text-lg font-bold text-white">{inv ? `${(Number(inv.paidRevenue || 0) / 1000).toFixed(0)}K` : "—"}</p>
-            <p className="text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>الإيرادات</p>
-          </div>
-        )}
-        {enabledModules.includes("logistics") && (
-          <div className="rounded-2xl border p-3 text-center" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" }}>
-            <Truck size={16} className="mx-auto mb-1" style={{ color: "oklch(0.55 0.20 264)" }} />
-            <p className="text-lg font-bold text-white">{s?.total || 0}</p>
-            <p className="text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>الشحنات</p>
-          </div>
-        )}
-        {enabledModules.includes("hr") && (
-          <div className="rounded-2xl border p-3 text-center" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" }}>
-            <Users size={16} className="mx-auto mb-1" style={{ color: "oklch(0.55 0.15 300)" }} />
-            <p className="text-lg font-bold text-white">{hr?.total || 0}</p>
-            <p className="text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>الموظفون</p>
-          </div>
-        )}
-        {enabledModules.includes("inventory") && (
-          <div className="rounded-2xl border p-3 text-center" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" }}>
-            <Package size={16} className="mx-auto mb-1" style={{ color: "oklch(0.65 0.15 75)" }} />
-            <p className="text-lg font-bold text-white">{invVal ? Number(invVal.inventory_value || 0).toLocaleString() : "—"}</p>
-            <p className="text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>قيمة المخزون</p>
-          </div>
-        )}
-      </div>
-
-      {/* Report Types */}
-      <div className="px-4 py-4 space-y-3">
-        <h3 className="text-sm font-semibold text-white">اختر نوع التقرير</h3>
-        {availableReportTypes.map((rt) => (
-          <button
-            key={rt.value}
-            onClick={() => setSelectedType(rt.value)}
-            className="w-full rounded-2xl border p-4 flex items-center gap-4 transition-all text-right"
-            style={{
-              background: selectedType === rt.value ? "oklch(0.42 0.22 264 / 0.15)" : "oklch(0.13 0.03 255)",
-              borderColor: selectedType === rt.value ? "oklch(0.55 0.20 264)" : "oklch(0.22 0.04 255)",
-            }}
-          >
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-              style={{ background: "oklch(0.42 0.22 264 / 0.2)" }}>
-              <rt.icon size={18} style={{ color: "oklch(0.55 0.20 264)" }} />
+        {period === "week" && <p className="text-sm text-slate-300">يبدأ الأسبوع يوم الأحد.</p>}
+        {modulesQuery.isFetching ? <p role="status">جارٍ التحقق من الصلاحيات…</p>
+          : modulesQuery.isError ? <p role="alert">تعذّر التحقق من صلاحيات المؤسسة.</p>
+          : !current || !scope ? <p role="status">لا توجد تقارير متاحة ضمن صلاحياتك الحالية.</p>
+          : <>
+            <div className="flex flex-wrap gap-2" aria-label="نوع التقرير">
+              {available.map(kind => {
+                const Icon = icons[kind];
+                return <button key={kind} type="button" onClick={() => setSelected(kind)}
+                  aria-pressed={current === kind}
+                  className="rounded-xl border border-white/15 px-3 py-2 text-sm aria-pressed:border-indigo-400 aria-pressed:bg-indigo-700/30">
+                  <Icon size={16} className="inline ml-2" />{REPORTS[kind].label}
+                </button>;
+              })}
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-white">{rt.label}</p>
-              <p className="text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>{rt.description}</p>
-            </div>
-            <FileText size={16} style={{ color: "oklch(0.60 0.01 240)" }} />
-          </button>
-        ))}
-
-        {selectedReport && (
-          <div className="rounded-2xl border p-4 mt-4" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.65 0.15 75 / 0.3)" }}>
-            <p className="text-sm font-medium text-white mb-2">
-              {selectedReport.label} — {period === "week" ? "أسبوعي" : period === "month" ? "شهري" : period === "quarter" ? "ربع سنوي" : "سنوي"}
-            </p>
-            <p className="text-xs mb-3" style={{ color: "oklch(0.60 0.01 240)" }}>
-              التقرير يشمل جميع البيانات المتاحة للفترة المحددة. يمكن تصديره كـ PDF أو Excel.
-            </p>
-            <div className="flex gap-2">
-              <button className="px-4 py-2 rounded-xl text-sm font-bold text-white"
-                style={{ background: "linear-gradient(135deg, oklch(0.42 0.22 264), oklch(0.50 0.22 264))" }}>
-                <Download size={14} className="inline ml-1" />تصدير PDF
-              </button>
-              <button className="px-4 py-2 rounded-xl text-sm font-medium border"
-                style={{ borderColor: "oklch(0.42 0.22 264 / 0.4)", color: "oklch(0.55 0.20 264)" }}>
-                <Download size={14} className="inline ml-1" />تصدير Excel
-              </button>
-            </div>
-          </div>
-        )}
+            <ReportPreview key={scope + "/" + current + "/" + period} scope={scope} kind={current} period={period} />
+          </>}
       </div>
     </HRBSectorShell>
   );

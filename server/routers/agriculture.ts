@@ -3,6 +3,11 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
+import { cropDateIssue, farmCode } from "../agricultureInput";
+
+const codeSchema = z.string().transform((value) => farmCode(value) ?? "").pipe(
+  z.string().min(1, "رمز الحقل أو الدورة مطلوب ولا يزيد على 128 حرفًا"),
+);
 
 const agricultureProcedure = admittedEnterpriseProcedure("agriculture", "agriculture");
 
@@ -25,13 +30,16 @@ export const agricultureRouter = router({
   `)),
 
   createField: agricultureProcedure.input(z.object({
-    code:z.string().trim().min(1).max(128), name:z.string().trim().min(2).max(256),
+    code:codeSchema, name:z.string().trim().min(2).max(256),
     region:z.string().trim().max(128).optional(), areaHectares:z.number().nonnegative().optional(),
     irrigationType:z.enum(["PIVOT","DRIP","FLOOD","OTHER"]).optional(),
   })).mutation(async ({ ctx,input }) => {
     const created=await rows(sql`
       INSERT INTO farm_fields(tenant_id,field_code,name,region,area_hectares,irrigation_type)
-      VALUES(${ctx.tenantId},${input.code},${input.name},${input.region ?? null},${input.areaHectares ?? null},${input.irrigationType ?? null})
+      SELECT ${ctx.tenantId},${input.code},${input.name},${input.region ?? null},${input.areaHectares ?? null},${input.irrigationType ?? null}
+      WHERE NOT EXISTS (
+        SELECT 1 FROM farm_fields WHERE tenant_id=${ctx.tenantId} AND upper(btrim(field_code))=${input.code}
+      )
       ON CONFLICT (tenant_id,field_code) DO NOTHING RETURNING id
     `);
     if(!created[0]) throw new TRPCError({code:"CONFLICT",message:"رمز الحقل مستخدم مسبقًا"});
@@ -49,14 +57,25 @@ export const agricultureRouter = router({
   `)),
 
   createCycle: agricultureProcedure.input(z.object({
-    code:z.string().trim().min(1).max(128), fieldId:z.number().int().positive(),
+    code:codeSchema, fieldId:z.number().int().positive(),
     cropType:z.string().trim().min(2).max(128), cultivationMode:z.enum(["CONTINUOUS","SEASONAL"]),
     plantedAt:z.string().date().optional(), expectedHarvestAt:z.string().date().optional(),
+  }).refine((value) => !cropDateIssue(value), {
+    path: ["expectedHarvestAt"],
+    message: "تحقق من التاريخين. لا يمكن أن يسبق الحصاد تاريخ الزراعة",
   })).mutation(async ({ctx,input}) => {
     const created=await rows(sql`
+      WITH active_field AS (
+        SELECT id FROM farm_fields
+        WHERE tenant_id=${ctx.tenantId} AND id=${input.fieldId} AND is_active=true
+        FOR SHARE
+      )
       INSERT INTO crop_cycles(tenant_id,cycle_code,field_id,crop_type,cultivation_mode,planted_at,expected_harvest_at)
       SELECT ${ctx.tenantId},${input.code},f.id,${input.cropType},${input.cultivationMode},${input.plantedAt ?? null}::date,${input.expectedHarvestAt ?? null}::date
-      FROM farm_fields f WHERE f.tenant_id=${ctx.tenantId} AND f.id=${input.fieldId} AND f.is_active=true
+      FROM active_field f
+      WHERE NOT EXISTS (
+        SELECT 1 FROM crop_cycles WHERE tenant_id=${ctx.tenantId} AND upper(btrim(cycle_code))=${input.code}
+      )
       ON CONFLICT (tenant_id,cycle_code) DO NOTHING RETURNING id
     `);
     if(!created[0]) throw new TRPCError({code:"PRECONDITION_FAILED",message:"تحقق من الحقل ورمز الدورة"});

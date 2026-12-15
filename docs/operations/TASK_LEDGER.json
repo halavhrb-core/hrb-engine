@@ -1,7 +1,212 @@
 {
   "version": 1,
-  "updated_at": "2026-11-04T10:06:52.390+03:00",
+  "updated_at": "2026-12-15T04:32:01+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-20261215-RELEASE-RECONCILIATION",
+      "idempotency_key": "hrb-release-reconciliation-20261215",
+      "objective": "Prepare an integrated draft on existing PR 76 and verify release readiness before any production cutover.",
+      "assigned_executor": "Codex",
+      "status": "BLOCKED",
+      "updated_at": "2026-12-15T04:32:01+03:00",
+      "base_sha": "a855816b31b5a1613f11e335d606883dd5cd8be7",
+      "draft_input": "917eef55062c5c5398a02a2c151d577782352a69",
+      "completed_steps": [
+        "Reconciled canonical router, OTP row locking, schema and deployment guards with PR 76. Retained both distinct 0072 migrations and verified manifest coverage through 0080.",
+        "Fixed local workflow test compatibility, Python discovery, release verification and fail-closed Git freshness checks. Kept Maps deferred.",
+        "Updated tenant-scoped period reports and export, agricultural validation and spare-parts dispatch. Product-level runtime acceptance remains pending."
+      ],
+      "blockers": [
+        "Verify the active server in the owner hosting account. The public TLS hostname check failed and SSH did not complete a handshake.",
+        "Resolve the GitHub Actions startup failure and require successful pinned CI, build and independent review for this integrated draft.",
+        "Run disposable PostgreSQL/NATS tests, tenant A/B and RBAC checks, backup/restore and rollback rehearsal.",
+        "Prove Microsoft login through callback and session, then complete the signed-in first-customer journey with synthetic data and validate uptime before admission."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_RELEASE_RECONCILIATION_20261215.json"
+      ],
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
+    {
+      "task_id": "HRB-ASSETS-20261214",
+      "idempotency_key": "hrb-operational-assets-20261214",
+      "objective": "Add a tenant-scoped asset register, a 147-row CSV import that rejects duplicates, a permissioned API, and an append-only movement log",
+      "assigned_executor": "Cursor",
+      "status": "TESTS_PASS_NOT_DEPLOYED",
+      "base_sha": "a6f1f6ffc4f763f50a71929d8887de05b34151ba",
+      "updated_at": "2026-12-14T04:34:00+03:00",
+      "completed_steps": [
+        "Added drizzle/0072_operational_assets.sql with assets and append-only asset_movements.",
+        "Added a synthetic 147-row CSV and an importer that rejects duplicate numbers and plates.",
+        "Added operationalAssets.list, create, update, importCsv and movements. Writers require admin. No delete."
+      ],
+      "blockers": [
+        "Migration is not applied on HRB705.",
+        "The 147 rows are synthetic. No customer asset file was available."
+      ],
+      "evidence_links": [
+        "drizzle/0072_operational_assets.sql",
+        "fixtures/operational-assets-147.csv",
+        "shared/operationalAssets.test.ts",
+        "server/routers/operationalAssets.contract.test.ts"
+      ],
+      "production_changed": false
+    },
+    {
+      "task_id": "HRB-SVC-PROBE-20261213",
+      "idempotency_key": "hrb-service-probe-20261213",
+      "objective": "Inventory named HRB services with a live connector probe and no invented costs",
+      "assigned_executor": "Cursor",
+      "status": "PROBE_RECORDED_LOOP_NOT_CLOSED",
+      "base_sha": "160e7c93db601cb091e06ae06602373aa65aac26",
+      "updated_at": "2026-12-13T10:09:35+03:00",
+      "completed_steps": [
+        "Read Notion subscription register and canonical branch 160e7c93.",
+        "Probed Notion, GitHub, Figma, Canva, Linear, four Asana connectors, two Google Drive accounts, AthenaHQ, and BulkPublish.",
+        "Recorded public TLS timeout for hrb.it.com and the unpublished n8n guard.",
+        "Wrote the result into the Notion register and SERVICE_PROBE_20261213.json."
+      ],
+      "blockers": [
+        "Public HTTPS to hrb.it.com timed out during TLS from this environment.",
+        "Codex, Claude, Sentry, and n8n are not a closed repair loop from this session.",
+        "Cursor and Notion renewal after 2026-11-18 has no newer receipt."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/SERVICE_PROBE_20261213.json",
+        "docs/operations/evidence/service-probe-20261213.test.mjs",
+        "https://app.notion.com/p/6446f4b37a9942e4a6b44cb254cefafa"
+      ],
+      "production_changed": false
+    },
+    {
+      "task_id": "HRB-BARQ-N8N-20261213",
+      "idempotency_key": "hrb-barq-n8n-operation-guard-20261213",
+      "objective": "Track Barq work and guard distinct operations without rejecting operation 251",
+      "assigned_executor": "Codex",
+      "status": "T-001_DRAFT_AND_ISOLATED_TESTS_PASS_T-002_BLOCKED",
+      "base_sha": "868b5046d7a15b8305138863f0f2b9a8172d88c7",
+      "updated_at": "2026-12-13",
+      "completed_steps": [
+        "Created QUEUE.md and STATE.md, saved the internal n8n draft zhAq0aTLIA2pM5FI. Manual mapping execution 34778 succeeded.",
+        "PostgreSQL 16.2 isolated admission tests passed including 12 competing connections, 12 distinct requests, 251+ and rollback. Node mapping tests passed 3/3."
+      ],
+      "blockers": [
+        "n8n Postgres schema lookup refused the connection twice. No live installation or caller execution.",
+        "Target caller not specified. Existing readiness audit unchanged."
+      ],
+      "evidence_links": [
+        "QUEUE.md",
+        "STATE.md",
+        "integrations/n8n/docs/OPERATION_GUARD.md",
+        "integrations/n8n/scripts/operation-guard.sql",
+        "integrations/n8n/scripts/operation-guard.test.mjs",
+        "integrations/n8n/scripts/test-operation-guard.py",
+        "integrations/n8n/workflows/barq-operation-guard.json"
+      ],
+      "production_changed": false,
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-LEDGER-WORK-AGENT-20261207",
+      "idempotency_key": "hrb-ledger-work-agent-20261207",
+      "objective": "Reuse accounting agent as ledger action workspace rather than chat",
+      "assigned_executor": "ChatGPT/GitHub",
+      "status": "FOCUSED_HELPERS_PASS_UI_CANDIDATE_FULL_CI_PENDING",
+      "base_sha": "5bbe0d58726b01a975b39b43d6ef35392b402540",
+      "updated_at": "2026-12-07",
+      "completed_steps": [
+        "Core local ledger and office helper implementation",
+        "29 exact JS focused assertions pass",
+        "Mounted ledger and office work panels on existing routes"
+      ],
+      "blockers": [
+        "Standalone target not identified",
+        "Full CI, browser, durable storage, live search connectors pending"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-12-07-private-work-agents.md",
+        "shared/private-work-agents.mjs",
+        "shared/private-work-agents.test.ts"
+      ],
+      "production_changed": false,
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-OFFICE-GOV-SERVICES-20261206",
+      "idempotency_key": "hrb-office-government-services-20261206",
+      "objective": "Extend existing office_services CRM with source-bound Saudi government service catalog and safe case preparation",
+      "assigned_executor": "ChatGPT/GitHub + existing coordinator",
+      "connector": "GitHub; existing CRM and module access",
+      "status": "P0_LOCAL_WORK_AGENT_CANDIDATE_FULL_CI_PENDING",
+      "base_sha": "63a07a5925dd7600277d2e3bbf2a48ac04b3c469",
+      "updated_at": "2026-12-07",
+      "completed_steps": [
+        "27 catalog entries and 5 groups with explicit source classifications.",
+        "Mounted candidate on existing CRM dashboard with office_services and CRM permission; no new route.",
+        "42/42 exact helper cases pass in JS runtime; same Vitest bodies. Renewal, visitor, old/new birth and duplicate request paths corrected.",
+        "Resident founder investment preparation: 6 review items with activity/ownership dependencies in the existing CRM panel. All 64 combinations checked in Node. No persistent state or government operations.",
+        "40 services, 9 additional service readiness templates plus existing resident founder checklist, quote and explicit deadline previews. 47/47 exact source checks pass in JS runtime; preserved concurrent resident founder change.",
+        "2026-12-07: existing readiness panel wired to non-chat task queue with source links."
+      ],
+      "blockers": [
+        "CI startup_failure on earlier exact candidate; full build, TypeScript, Vitest, browser, tenant and database acceptance pending.",
+        "Persistent case/receipt, scheduled alerts, offline outbox and authorized government connections remain."
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-12-06-government-services-office.md",
+        "shared/office-services.test.ts",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/47622439946",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/47665836749",
+        "docs/operations/checkpoints/2026-12-06-office-p0-readiness.md",
+        "shared/office-readiness.test.ts",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/47667127287",
+        "docs/operations/checkpoints/2026-12-07-private-work-agents.md",
+        "shared/private-work-agents.mjs"
+      ],
+      "remaining_steps": [
+        "Full exact candidate checks and independent tenant authorization review.",
+        "P0: durable cases and receipt/fee/deadline linkage to existing CRM/documents/tasks, with two-tenant and replay tests.",
+        "P1: secure offline outbox with reconnect authorization checks and conflict handling; no persistent browser PII before security acceptance.",
+        "P2: risk/efficiency and profitability evidence from actual authorized data. No deployment until required gates."
+      ],
+      "production_changed": false,
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-SERVICE-EVOLUTION-20261206",
+      "idempotency_key": "hrb-service-evolution-20261206",
+      "objective": "Extend HRB existing services with contract-backed accounting opening-balance preview and support/device SLA workspace; continue remaining issue #92 scope",
+      "assigned_executor": "ChatGPT/GitHub + existing coordinator",
+      "connector": "GitHub; existing supportBridge and accountingBaseline",
+      "status": "FOCUSED_HELPER_TESTS_PASS_FULL_CI_PENDING",
+      "base_sha": "4dbce54221a26889870f3abf9d0b0792a6397205",
+      "updated_at": "2026-12-06",
+      "completed_steps": [
+        "Reused existing support device registration and tenant support cases; implemented explicit Riyadh working-calendar deadline and heartbeat freshness preview.",
+        "Reused existing accounting and tenant chart; implemented exact-halalas opening-balance validation without posting.",
+        "24 deterministic helper cases passed in JS tool runtime; same test bodies included in Vitest test file."
+      ],
+      "blockers": [
+        "Canonical push CI previously returned startup_failure; complete new candidate typecheck/build/DB/browser tests not run.",
+        "Desktop Commander registered desktop offline; HRB705 runtime access not proven; n8n internal error.",
+        "No actual device or financial provider connection or contract enforcement."
+      ],
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/issues/92",
+        "docs/operations/checkpoints/2026-12-06-contract-services.md"
+      ],
+      "remaining_steps": [
+        "Run exact candidate full typecheck/build/Vitest and PostgreSQL authorization tests; review endpoint access and add frontend wiring in existing support/accounting screens.",
+        "Continue ZATCA sandbox, installation/onboarding, training, subscription, backups and existing integrations under existing issue; no duplicate work.",
+        "No deployment until gates pass."
+      ],
+      "production_changed": false,
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
       "idempotency_key": "hrb-public-homepage-seo-geo-20261014",
@@ -2342,7 +2547,24 @@
         "https://github.com/halavhrb-core/hrb-engine/commit/ce3136b712aa9cae7f09884aba1f4934591eb0fc",
         "https://github.com/halavhrb-core/hrb-engine/commit/9ed523e50215def84180bee7208da1a92cdef624"
       ],
-      "rollback_reference": "Revert commits 9ed523e5, ce3136b7, and 2be0d21d"
+      "rollback_reference": "Revert commits 9ed523e5, ce3136b7, and 2be0d21d",
+      "audit_runs": [
+        {
+          "date": "2026-10-17",
+          "status": "CANONICAL_SOURCE_PUBLISHED_PRODUCTION_BLOCKED_CI_STARTUP",
+          "checkpoint": "docs/operations/checkpoints/2026-10-17-platform-audit.md",
+          "evidence": "docs/operations/evidence/HRB_PLATFORM_AUDIT_20261017.json",
+          "base_sha": "586c5f1d2e02aec676d465b5471139b9e8e43aa3",
+          "real_customer_writes": 0,
+          "production_changed": false,
+          "code_sha": "3c6323ecb094f870c503f4f8f54c2c930c6a7106",
+          "ci_runs": [
+            39000540896,
+            39000596181
+          ],
+          "next_action": "Recover exact-SHA Actions startup; triage applicable runtime Python alerts; run canonical release gates before production publication."
+        }
+      ]
     },
     {
       "task_id": "HRB-AUTO-20260805-005",
@@ -3380,7 +3602,31 @@
       "real_customer_writes": 0,
       "deployed_sha": "990db164f1aab0bec5aaeba76be26fed4142553d",
       "verified_at": "2026-10-12T12:02:31.062754Z",
-      "canonical_ci_run": 38245080722
+      "canonical_ci_run": 38245080722,
+      "continuations": [
+        {
+          "date": "2026-10-19",
+          "idempotency_key": "hrb-merchant-advisor-policy-20261019",
+          "scope": "Merchant request topic recognition and integration-first advisory policy; no new execution command or permanent label endpoint",
+          "status": "LOCAL_POLICY_TESTS_PASS_FULL_CI_AND_DEPLOYMENT_PENDING",
+          "base_sha": "7bc65c2f092daae69ec05238d5f1d077327e978d",
+          "tests": {
+            "node_policy_smoke": "29/29 PASS on Node 24.19.0",
+            "typescript_syntax": "4 files parsed; not typecheck",
+            "vitest_router_behavior": "6 new cases written; not executed",
+            "full_typecheck_build_database": "NOT_RUN"
+          },
+          "automation_id": "6a99d199880081919e026278482b8139",
+          "production_changed": false,
+          "real_customer_writes": 0,
+          "evidence": "docs/operations/evidence/MERCHANT_ADVISOR_POLICY_20261019.json",
+          "remaining_steps": [
+            "Run full canonical typecheck/build and existing/new Vitest router/consent tests when execution is available.",
+            "Implement permanent item labels through existing authorized entity APIs; do not reuse transient invitations.",
+            "Verify authenticated merchant interaction and deploy only after applicable release gates and authorization."
+          ]
+        }
+      ]
     },
     {
       "task_id": "HRB-24-TASK-20261013-T08",

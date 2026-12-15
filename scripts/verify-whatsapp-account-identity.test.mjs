@@ -55,6 +55,7 @@ test("requires the exact raw payload digest for webhook replay deduplication", (
 test("canonical schema gate requires both validated constraints", () => {
   assert.match(schemaGate, /WHATSAPP_EVENT_IDENTITY_FOREIGN_KEY/);
   assert.match(schemaGate, /WHATSAPP_EVENT_PAYLOAD_DIGEST/);
-  assert.match(schemaGate, /LATEST_SCHEMA_THROUGH=0079/);
+  const latest = schemaGate.match(/LATEST_SCHEMA_THROUGH=(\d{4})\b/);
+  assert.ok(latest && Number(latest[1]) >= 78, "schema must include migration 0078");
 });
 

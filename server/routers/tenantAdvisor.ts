@@ -1,3 +1,4 @@
+import { businessScope, MERCHANT_ADVISOR_POLICY } from "../../shared/merchant-advisor-policy";
 import { businessRoomReport } from "../services/businessRoomReport";
 import { accountingBaselineRouter } from "./accountingBaseline";
 import { sql } from "drizzle-orm";
@@ -62,28 +63,6 @@ function managedTextAiConfigured(): boolean {
       && (configured("OPENAI_API_KEY") || configured("DEEPSEEK_API_KEY")));
 }
 
-function businessScope(text: string): boolean {
-  const normalized = text.trim().toLocaleLowerCase("ar");
-  if (!normalized) return false;
-
-  const greetings = [
-    "السلام", "مرحبا", "هلا", "صباح", "مساء", "من أنت", "ماذا تستطيع",
-    "وش تقدر", "ساعدني", "ابدأ", "الخطوة التالية",
-  ];
-  if (greetings.some((term) => normalized.includes(term))) return true;
-
-  const terms = [
-    "مصنع", "مؤسسة", "شركة", "بخور", "انتاج", "إنتاج", "تشغيل", "ادارة", "إدارة",
-    "مخزون", "مستودع", "مادة", "مواد", "خام", "عبوة", "تعبئة", "جودة", "صيانة",
-    "آلة", "الات", "آلات", "معدات", "موظف", "عامل", "عمال", "دوام", "راتب", "موارد",
-    "مورد", "توريد", "شراء", "مشتريات", "عميل", "عملاء", "بيع", "مبيعات", "تسويق",
-    "فاتورة", "محاسبة", "تكلفة", "ربح", "سعر", "ضريبة", "زاتكا", "نقد", "ميزانية",
-    "كاميرا", "كاميرات", "تصوير", "موقع", "سلامة", "حريق", "مخرج", "شبكة", "راوتر",
-    "ترخيص", "سجل", "امتثال", "مهمة", "طلب", "تقرير", "تنبيه", "ربط", "تكامل",
-    "hrb", "inventory", "factory", "warehouse", "accounting", "camera", "sales",
-  ];
-  return terms.some((term) => normalized.includes(term));
-}
 
 async function dbOrThrow() {
   const db = await getDb();
@@ -542,6 +521,7 @@ export const tenantAdvisorRouter = router({
               "لا تخترع بيانات المؤسسة أو الأرقام أو حالة ربط لم يثبتها السياق. اكتب «غير متحقق» عندما لا توجد معلومة مؤكدة.",
               "لا تطلب كلمات مرور أو رموز OTP أو مفاتيح سرية. لا تنفذ أثراً خارجياً أو دفعاً أو إرسالاً أو نشراً.",
               "قدّم إجابة عربية عملية قصيرة تبدأ بالخطوة التالية الأكثر فائدة. لا تصف خدمة بأنها جاهزة أو متصلة إلا إذا أثبت السياق ذلك، وإذا احتاجت ربطاً وجّه المستخدم إلى مركز الربط بدلاً من صفحة فارغة.",
+              ...MERCHANT_ADVISOR_POLICY,
               "حقائق تشغيلية من قاعدة البيانات بحسب صلاحياتك (UNAVAILABLE تعني غير متحقق): " + JSON.stringify(operationalFacts),
               `حالة المؤسسة: تهيئة الخدمات=${serviceConfigurationState}، اكتمال التصوير=${capturePercent}، خطوات الإعداد=${steps || "لا توجد خطوات مسجلة"}.`,
             ].join("\n"),

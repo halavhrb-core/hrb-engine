@@ -8,7 +8,7 @@ const base = {
   captureSessionId: "11111111-1111-4111-8111-111111111111",
   zoneId: "22222222-2222-4222-8222-222222222222",
   taskKey: "overview",
-  extension: "jpg" as const,
+  extension: "jpg",
 };
 
 test("successive sessions for the same task cannot reuse an existing object key", () => {

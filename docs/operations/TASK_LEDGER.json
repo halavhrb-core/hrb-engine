@@ -1,7 +1,27 @@
 {
   "version": 1,
-  "updated_at": "2026-12-14T09:36:38+03:00",
+  "updated_at": "2026-12-15T06:22:48+03:00",
   "tasks": [
+    {
+      "task_id": "T-005",
+      "idempotency_key": "hrb-agri-active-field-import-20261215",
+      "objective": "Require active same-tenant field for imported crop cycle",
+      "assigned_executor": "ChatGPT",
+      "status": "BLOCKED",
+      "scope": "Review candidate; isolated SQL-boundary checks only",
+      "base_sha": "bc4d82ae0faceec4fe0dcdabd48e16041a0afe14",
+      "updated_at": "2026-12-15T06:22:48+03:00",
+      "evidence_links": [
+        "docs/operations/evidence/agri-t005-20261215/README.md",
+        "docs/operations/evidence/agri-t005-20261215/check.mjs",
+        "server/routers/ingestionCore.ts"
+      ],
+      "blockers": [
+        "Disposable PostgreSQL A/B, concurrent deactivation, full typecheck/build and integration tests not run"
+      ],
+      "production_changed": false,
+      "real_data_writes": 0
+    },
     {
       "task_id": "T-004",
       "idempotency_key": "hrb-agri-cycle-date-order-20261214",

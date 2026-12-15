@@ -1,3 +1,7 @@
+# 2026-12-15 — HRB AGRI T-005 active field import candidate
+
+Existing review branch; one lookup adds active predicate and FOR SHARE; 7/10 baseline, 10/10 candidate isolated SQL boundary checks. Actual PostgreSQL and CI gates pending; T-004 remains blocked. No merge/deploy. Evidence: docs/operations/evidence/agri-t005-20261215/README.md.
+
 # 2026-12-14 — HRB AGRI T-004 date validation candidate
 
 Shared manual/import validation candidate; 20/20 isolated JS logic cases passed. Vitest, typecheck/build, PostgreSQL and tenant acceptance pending. No release. [Evidence](evidence/agri-t004-20261214.md).

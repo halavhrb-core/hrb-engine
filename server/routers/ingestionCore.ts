@@ -452,7 +452,7 @@ async function insertCanonicalRecord(
       "fieldCode",
     ).toUpperCase();
     const field = await executor.execute(
-      sql`SELECT id FROM farm_fields WHERE tenant_id = ${tenantId} AND field_code = ${fieldCode} LIMIT 1`,
+      sql`SELECT id FROM farm_fields WHERE tenant_id = ${tenantId} AND field_code = ${fieldCode} AND is_active = true LIMIT 1 FOR SHARE`,
     );
     const fieldId = Number((field.rows as { id?: number }[])[0]?.id ?? 0);
     if (!fieldId)

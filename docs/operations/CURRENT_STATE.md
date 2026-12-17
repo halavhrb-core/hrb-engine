@@ -1,3 +1,9 @@
+# 2026-12-17 — HRB705 R5 local CI recheck on draft PR 76
+
+Commit `cd56979ca3dd5113ee3754c6a9d61905901e9e21` passed 148 Python and five Node checks. The source archive matched all 2,487 included Git blobs. The runner now records a blocked broker step and continues with the seven remaining quality checks. Receipt verification also checks local command hashes, log hashes, broker version and step totals.
+
+Local canonical CI passed 3 of 5 jobs. It executed 32 of 33 commands, up from 25. Of those, 12 passed and 20 failed. Quality step 17 requires NATS 2.10.24. The available version is 2.14.0. The migration checks passed and the disposable restore matched. The pnpm store lacks 757 of 1,133 indexes. The Python 3.12 wheel for psycopg2-binary 2.9.10 and the pinned production audit remain unavailable. The packer rejected the shallow Git history. No release archive, merge, workflow dispatch or production change. [Verified results and blockers](evidence/hrb705/HRB705-R5-CI-recheck.json).
+
 # 2026-12-17 — HRB705 R5 on draft PR 76
 
 The code commit `cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5` passed 142 Python and five Node checks. The archive matched 2,486 included paths, with 1,365 historical, physical or generated entries excluded. Offline release packaging stopped at FULL_HISTORY_REQUIRED. The daily loopback test produced 841 admissions for 29 agents and rejected 841 cross-tenant attempts. A same-day read added zero dispatches. Production acceptance remains 0/73.

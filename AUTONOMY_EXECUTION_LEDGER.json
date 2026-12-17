@@ -900,7 +900,7 @@
   "consecutive_zero_progress_loops": 3,
   "manifest_sha256": "2f4946bcca868661c013945e5bd9777c43fd53689099215e3b98b002624d9e2e",
   "runtime_build": "4c6979d3543f68797bc9dc48500c6207addab891f8c1f492d99ffb4bb6fc19de",
-  "code_head": "cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5",
+  "code_head": "cd56979ca3dd5113ee3754c6a9d61905901e9e21",
   "release": false,
   "location": {
     "ledger": "repository and library",
@@ -1092,6 +1092,21 @@
     "ci_steps_passed": 12,
     "ci_steps_failed": 13,
     "ci_steps_not_run": 8,
+    "new_production_closures": 0,
+    "package_built": false
+  },
+  "R5_CI_recheck": {
+    "code_sha": "cd56979ca3dd5113ee3754c6a9d61905901e9e21",
+    "artifact": "docs/operations/evidence/hrb705/HRB705-R5-CI-recheck.json",
+    "sha256": "c3b00995d7af677f47550900bd98d24acd94ac3e6b54f231b829d4b863ef3d3f",
+    "isolated_python": 148,
+    "isolated_node": 5,
+    "ci_jobs_passed": 3,
+    "ci_jobs_required": 5,
+    "ci_steps_passed": 12,
+    "ci_steps_failed": 20,
+    "ci_steps_not_run": 1,
+    "new_autonomy_loops": 0,
     "new_production_closures": 0,
     "package_built": false
   }

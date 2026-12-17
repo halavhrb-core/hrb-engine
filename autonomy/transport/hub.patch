@@ -1,15 +1,27 @@
 diff --git a/worker/jobs.js b/worker/jobs.js
 --- a/worker/jobs.js
 +++ b/worker/jobs.js
-@@ -47,6 +47,5 @@
+@@ -5,5 +5,7 @@
+ function services(env){
+  const channels=(env.HRB_PROVIDERS||'probe,github,gemini,claude').split(',');
+- const ready=Object.fromEntries(['probe','github','openai','gemini','claude'].map(p=>[p,!!env.HRB_ROUTE&&channels.includes(p)]));
++ let routed=false;
++ try{routed=Boolean(checkedGateway(env))}catch{ /* A missing or invalid origin disables all gateway services. */ }
++ const ready=Object.fromEntries(['probe','github','openai','gemini','claude'].map(p=>[p,routed&&channels.includes(p)]));
+  return {...ready,gemini:directGoogle(env)||ready.gemini,site:true,cursor:!!env.CURSOR_API_KEY,grok:!!env.XAI_API_KEY,codex:env.HRB_RUNNER==='active'}
+ }
+@@ -44,9 +46,8 @@
+ }
+ async function viaGateway(env,job,p){
++ const url=checkedGateway(env);
+  const db=env.DB,ticket=randomHex();
   const started=await db.prepare("UPDATE answers SET ticket=?,expires=? WHERE job=? AND provider=? AND ticket IS NULL AND claimed IS NULL AND state='running' RETURNING job").bind(await digest(ticket),Date.now()+60000,job.id,p).first();
   if(!started)throw Error('DUPLICATE');
 - const url=new URL(String(env.HRB_ROUTE).trim());
 - if(url.protocol!=='https:'||!url.hostname.endsWith('.n8n.cloud')||!url.pathname.startsWith('/webhook/'))throw Error('CONFIG');
-+ const url=checkedGateway(env);
   const abort=new AbortController();
   const timer=setTimeout(()=>abort.abort(),24000);
-@@ -205,2 +204,72 @@
+@@ -205,2 +206,73 @@
   await db.prepare("UPDATE jobs SET stage='blocked',summary=?,finished=? WHERE stage='taken' AND taken<?").bind('انتهت مهلة التنفيذ دون نتيجة مؤكدة. تحقّق من الإصدار قبل إعادة الطلب.',now,now-14400000).run();
  }
 +
@@ -22,21 +34,22 @@ diff --git a/worker/jobs.js b/worker/jobs.js
 +    && ['request_id','agent_id','execution_id'].every(k =>
 +      value.receipts.every(r => id(r?.[k])) && new Set(value.receipts.map(r => r[k])).size === 29)
 +}
-+// Operator configuration only. Once pinned, never try a cloud endpoint on failure.
++// The operator must pin a self-hosted HTTPS origin for both interactive and daily dispatch.
 +function pinnedN8n(env){
-+ if(!env.HRB_N8N_ORIGIN)return null;
++ if(!env.HRB_N8N_ORIGIN)throw Error('CONFIG');
 + const value=String(env.HRB_N8N_ORIGIN).trim();
 + const url=new URL(value);
-+ if(url.protocol!=='https:'||url.hostname==='n8n.cloud'||url.hostname.endsWith('.n8n.cloud')
++ if(url.protocol!=='https:'||url.hostname.endsWith('.')||url.hostname==='n8n.cloud'||url.hostname.endsWith('.n8n.cloud')
 +    ||url.origin!==value||url.username||url.password||url.search||url.hash)throw Error('CONFIG');
 + return url.origin
 +}
 +function checkedGateway(env){
-+ const url=new URL(String(env.HRB_ROUTE).trim());
 + const origin=pinnedN8n(env);
++ const raw=String(env.HRB_ROUTE).trim();
++ const url=new URL(raw);
 + if(url.protocol!=='https:'||url.username||url.password||url.hash||url.search||
 +   !/^\/webhook\/[\w.-]+(?:\/[\w.-]+)*$/.test(url.pathname)||
-+   (origin?url.origin!==origin:!url.hostname.endsWith('.n8n.cloud')))throw Error('CONFIG');
++   url.origin!==origin||raw!==origin+url.pathname)throw Error('CONFIG');
 + return url
 +}
 +function workflowHome(env){
@@ -114,7 +127,7 @@ diff --git a/tests/autonomy.test.mjs b/tests/autonomy.test.mjs
 new file mode 100644
 --- /dev/null
 +++ b/tests/autonomy.test.mjs
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,64 @@
 +import {test} from 'node:test'
 +import assert from 'node:assert/strict'
 +import {readFileSync} from 'node:fs'
@@ -160,4 +173,62 @@ new file mode 100644
 +  assert.equal(status.state,count===29?'verified':'unconfirmed')
 +  assert.equal(calls,1)
 + })
++}
++test('gateway readiness and dispatch require explicit self-host pin, including before ticket reservation',async()=>{
++ const {services,viaGateway}=Function('directGoogle',files+';return {services,viaGateway}')(()=>false)
++ assert.equal(services({HRB_N8N_ORIGIN:origin,HRB_ROUTE:origin+'/webhook/ready'}).probe,true)
++ const denied=[{HRB_ROUTE:origin+'/webhook/ready'},{HRB_ROUTE:'https://tenant.n8n.cloud/webhook/run'},
++   {HRB_N8N_ORIGIN:origin,HRB_ROUTE:origin+'/webhook/a/../b'},
++   {HRB_N8N_ORIGIN:origin,HRB_ROUTE:origin+'/webhook/a?'}]
++ for(const env of denied){
++   assert.equal(services(env).probe,false)
++   await assert.rejects(viaGateway(env,{},'probe'),/CONFIG/)
++ }
++})
++test('daily and interactive dispatch deny cloud apex, tenant, alternate port and trailing dot',async()=>{
++ for(const pin of ['https://n8n.cloud','https://x.n8n.cloud','https://x.n8n.cloud:444','https://x.n8n.cloud.','https://n8n.cloud.','https://N8N.CLOUD']){
++   const env={HRB_N8N_ORIGIN:pin,HRB_ROUTE:pin+'/webhook/check',HRB_DAILY_N8N_ENABLED:'true',HRB_DAILY_N8N_TOKEN:crypto.randomUUID()}
++   assert.throws(()=>checkedGateway(env),/CONFIG/)
++   assert.equal((await queueDaily(env,{owner:true},{})).status,503)
++ }
++})
+diff --git a/tests/center.test.mjs b/tests/center.test.mjs
+--- a/tests/center.test.mjs
++++ b/tests/center.test.mjs
+@@ -6,3 +6,3 @@
+ const domain='https://hrb-desktop-hub.halavhrb-5405.chatgpt.site'
+-const env={DB:db(),HRB_ROUTE:'https://test.invalid.n8n.cloud/webhook/test-fixture'}, tasks=[]
++const env={DB:db(),HRB_N8N_ORIGIN:'https://local-n8n.example.invalid',HRB_ROUTE:'https://local-n8n.example.invalid/webhook/test-fixture'}, tasks=[]
+ const ctx={waitUntil(t){tasks.push(t)}}
+diff --git a/tests/monitor.test.mjs b/tests/monitor.test.mjs
+--- a/tests/monitor.test.mjs
++++ b/tests/monitor.test.mjs
+@@ -29,3 +29,3 @@
+  const links=Object.fromEntries(Object.keys(extras).map(id=>[id,{key:crypto.randomUUID(),site:crypto.randomUUID()}]))
+- const env={DB:db(),HRB_ROUTE:'https://test.invalid.n8n.cloud/webhook/fixture',HRB_SITE_LINKS:JSON.stringify(links),
++ const env={DB:db(),HRB_N8N_ORIGIN:'https://local-n8n.example.invalid',HRB_ROUTE:'https://local-n8n.example.invalid/webhook/fixture',HRB_SITE_LINKS:JSON.stringify(links),
+   HRB_PROVIDERS:'probe,github,openai,claude,gemini',CURSOR_API_KEY:'fixture',XAI_API_KEY:'fixture'}
+diff --git a/tests/connections.test.mjs b/tests/connections.test.mjs
+--- a/tests/connections.test.mjs
++++ b/tests/connections.test.mjs
+@@ -17,3 +17,3 @@
+ ]})
+-const gateway='https://mock.invalid.n8n.cloud/webhook/fixture'
++const gateway='https://local-n8n.example.invalid/webhook/fixture'
+ 
+@@ -21,3 +21,3 @@
+ function fixture(t,settings={},respond=()=>{throw Error('Unexpected network call')}){
+- const env={DB:db(),...settings},pending=[],calls=[],errors=[]
++ const env={DB:db(),HRB_N8N_ORIGIN:new URL(gateway).origin,...settings},pending=[],calls=[],errors=[]
+  const ctx={waitUntil(p){pending.push(p)}}
+diff --git a/tests/offline-hub.cjs b/tests/offline-hub.cjs
+new file mode 100644
+--- /dev/null
++++ b/tests/offline-hub.cjs
+@@ -0,0 +1,6 @@
++// HTTP fixtures must be intercepted before a network socket can be opened.
++const net = require('node:net')
++net.Socket.prototype.connect = function () {
++  process.exitCode = 1
++  throw Error('NO_TEST_CONNECTIONS')
 +}

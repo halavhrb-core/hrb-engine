@@ -56,3 +56,12 @@ test('disposable API contract restores four ordered tables and inactive workflow
  for(const key of Object.values(env).slice(2))assert(!JSON.stringify([receipt,workflows]).includes(key))
  assert(Object.values(workflows).at(-1).nodes.every(n=>n.parameters.dataTableId.value.startsWith('fresh_')))
 })
+
+test('archived local closure placeholders bind to the same four exact names',()=>{
+ const copy=structuredClone(audit)
+ for(const node of copy.nodes)node.parameters.dataTableId={__rl:true,mode:'id',value:'LOCAL_'+node.parameters.dataTableId.cachedResultName}
+ const plan=prepare(source,copy,flows)
+ assert.deepEqual(plan.workflows.at(-1).nodes.map(n=>n.parameters.dataTableId.cachedResultName),names)
+ copy.nodes[0].parameters.dataTableId.cachedResultName=names[1]
+ assert.throws(()=>prepare(source,copy,flows),/AMBIGUOUS_TABLE/)
+})

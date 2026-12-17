@@ -12,8 +12,7 @@ import {
   type AiServiceActionMode,
 } from "../../shared/ai-business-services";
 import { aiErrorToArabic, hrbChatCompletion, type ChatMessage } from "../_core/aiProviderAdapter";
-import { assertUserConsent } from "../_core/legalDataAdmission";
-import { assertExternalTextAllowed } from "../_core/privacyGate";
+import { detectSensitiveData } from "../_core/privacyGate";
 import { admittedEnterpriseProcedure, enterpriseProcedure, router } from "../_core/trpc";
 import { recordAuditEvent } from "../auth/auditRecorder";
 import { getDb } from "../db";
@@ -198,7 +197,7 @@ export const aiBusinessServicesRouter = router({
       objective: z.string().trim().min(3).max(1200),
       facts: factMapSchema.default({}),
       sourceRefs: z.array(z.string().trim().min(1).max(300)).max(20).default([]),
-      allowExternalProcessing: z.literal(true),
+      allowExternalProcessing: z.boolean().default(false),
       idempotencyKey: z.string().regex(/^[A-Za-z0-9:_-]{8,96}$/).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
@@ -228,8 +227,10 @@ export const aiBusinessServicesRouter = router({
       });
       const idempotencyKey = input.idempotencyKey ?? sha256(`${tenantId}:${userId}:${normalizedPayload}`).slice(0, 64);
 
-      await assertUserConsent(tenantId, userId, "ai_external_processing");
-      assertExternalTextAllowed(normalizedPayload, input.allowExternalProcessing);
+      if (detectSensitiveData(normalizedPayload).length) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "أزل البيانات الشخصية أو الحساسة قبل التحليل." });
+      }
+      const digest = sha256(normalizedPayload);
 
       const inserted = await db.execute(sql`
         INSERT INTO ai_business_service_actions
@@ -237,7 +238,7 @@ export const aiBusinessServicesRouter = router({
            status, request_snapshot, approval_required, idempotency_key, correlation_id)
         VALUES
           (${actionId}::uuid, ${tenantId}, ${userId}, ${service.id}, ${input.mode}, ${service.executionPolicy},
-           'PROCESSING', ${JSON.stringify({ objective: input.objective, facts: input.facts, sourceRefs: input.sourceRefs })}::jsonb,
+           'PROCESSING', ${JSON.stringify({ objective: input.objective, facts: input.facts, sourceRefs: input.sourceRefs, digest, localOnly: true })}::jsonb,
            false, ${idempotencyKey}, ${correlationId})
         ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
         RETURNING action_id
@@ -248,6 +249,7 @@ export const aiBusinessServicesRouter = router({
           SELECT action_id, service_id, action_mode, status, result_snapshot, approval_required, correlation_id
           FROM ai_business_service_actions
           WHERE tenant_id = ${tenantId} AND idempotency_key = ${idempotencyKey}
+            AND requested_by = ${userId} AND request_snapshot->>'digest' = ${digest}
           LIMIT 1
         `);
         const row = existing.rows[0] as any;
@@ -283,10 +285,14 @@ export const aiBusinessServicesRouter = router({
           agent_id: `ai-business:${service.id}:${input.mode.toLowerCase()}`,
           workflow_id: `ai-business:${service.id}`,
           max_tokens: 8000,
-          external_processing_approved: true,
+          local_only: true,
+          external_processing_approved: false,
         });
         const raw = completion.choices[0]?.message?.content ?? "";
         const result = safeJsonParse(raw);
+        if (result.proposed_actions.some(action => action.external_effect)) {
+          throw new Error("LOCAL_EFFECT_NOT_ALLOWED");
+        }
         assertContentArtifacts(service.id, input.mode, result.status, result.artifacts);
 
         const approvalRequired =
@@ -322,6 +328,7 @@ export const aiBusinessServicesRouter = router({
             status,
             approvalRequired,
             requiredPermission: requiredModePermission(input.mode),
+            localOnly: true, externalCostHalalas: 0, sourceDigest: digest, resultDigest: sha256(raw),
             correlationId,
           },
           auditStatus: approvalRequired ? "pending_approval" : "success",
@@ -404,7 +411,7 @@ export const aiBusinessServicesRouter = router({
       await recordAuditEvent({
         userId, tenantId, action:"ai_business_service_action", entityType:"ai_business_service",
         entityId:actionId, metadata:{serviceId:service.id, mode, status, approvalRequired, correlationId,
-          localOnly:true, requiredPermission:requiredModePermission(mode)},
+          localOnly:true, externalCostHalalas:0, sourceDigest:digest, resultDigest:sha256(JSON.stringify(result)), requiredPermission:requiredModePermission(mode)},
         auditStatus:approvalRequired ? "pending_approval" : "success",
       });
       return {actionId, serviceId:service.id, mode, status, result, approvalRequired, correlationId, deduplicated:false};

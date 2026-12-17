@@ -76,7 +76,8 @@ jobs:
           node --experimental-strip-types --test scripts/verify-sector-value-proof.test.mjs
           python3 -m unittest scripts/test-hrb-coordinator.py
           python3 -m unittest scripts/test-hrb-workspace.py
-          python3 -m unittest discover -s hrb/bridges/nats -p "test_*.py"
+          node --test autonomy/acceptance/*.test.mjs autonomy/capabilities.test.mjs
+          node autonomy/acceptance/verify.mjs
       - name: Validate every workflow definition
         run: node scripts/verify-workflow-startup.mjs
 
@@ -347,7 +348,9 @@ jobs:
             NATS_TEST_URL=nats://127.0.0.1:4222 \
             NATS_TEST_USER=hrb \
             NATS_TEST_PASSWORD=hrb_ci \
-            python3 -m unittest -v test_offline_replay_postgres_nats.py
+            HRB_SENSOR_INBOX_POSTGRES_TEST=1 \
+            python3 -m unittest discover -v -p 'test_*.py' 2>&1 | tee "$RUNNER_TEMP/hrb-nats.log"
+            grep -q '^OK$' "$RUNNER_TEMP/hrb-nats.log"
           )
           EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
             node scripts/verify-offline-replay-receipt.mjs artifacts/offline-replay-receipt.json

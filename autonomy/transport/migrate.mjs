@@ -36,6 +36,11 @@ export function prepare(tables,audit,privateFlows) {
     for(const n of f.nodes){
       const target=n.parameters?.dataTableId
       if(target){
+        if(target.mode==='id' && typeof target.value==='string' && target.value.startsWith('LOCAL_')){
+          const mapped=target.value.slice(6)
+          need(!target.cachedResultName || target.cachedResultName===mapped,'AMBIGUOUS_TABLE')
+          target.cachedResultName=mapped
+        }
         need(names.includes(target.cachedResultName),'UNKNOWN_TABLE')
         refs.add(target.cachedResultName)
       }

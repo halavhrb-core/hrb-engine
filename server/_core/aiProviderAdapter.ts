@@ -1,3 +1,4 @@
+import { localTransport, model as localModel } from "../../autonomy/builders/local-inference.mjs";
 import { sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { generateCorrelationId } from "./errorHandler";
@@ -31,6 +32,7 @@ export interface ChatCompletionRequest {
   workflow_id?: string;
   request_kind?: string;
   external_processing_approved?: boolean;
+  local_only?: boolean;
 }
 
 export interface ChatCompletionResponse {
@@ -54,7 +56,7 @@ export interface ChatCompletionResponse {
     attempts: number;
     latency_ms: number;
     correlation_id: string;
-    credential_source?: "tenant_registry" | "legacy_env" | "n8n";
+    credential_source?: "tenant_registry" | "legacy_env" | "n8n" | "loopback";
   };
 }
 
@@ -119,6 +121,7 @@ function isCircuitOpen(provider: string) {
 }
 
 export function getProviderState(provider: string): ProviderState {
+  if (provider === localModel) return providerStates.get(provider)?.state ?? "NOT_CONFIGURED";
   if (process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED !== "true") {
     return "DISABLED";
   }
@@ -243,7 +246,10 @@ async function recordUsage(input: {
   if (!tenantId) return;
   try {
     const db = await getDb();
-    if (!db) return;
+    if (!db) {
+      if (input.provider === localModel) throw new Error("LOCAL_AUDIT_UNAVAILABLE");
+      return;
+    }
     let providerId: number | null = null;
     let pricing: Record<string, unknown> = {};
     if (input.provider === "openai" || input.provider === "deepseek") {
@@ -307,7 +313,9 @@ async function recordUsage(input: {
       `);
     }
   } catch {
-    // Observability failure must not expose secrets or replace a valid response.
+    // Never report a successful autonomous result without a matching usage row.
+    if (input.provider === localModel) throw new Error("LOCAL_AUDIT_UNAVAILABLE");
+    // Preserve the existing behavior for explicitly approved legacy requests.
   }
 }
 
@@ -489,6 +497,29 @@ export async function hrbChatCompletion(
 > {
   const correlationId = generateCorrelationId();
   const startedAt = Date.now();
+  // Autonomous jobs cannot reach any credential resolver, webhook or paid retry path.
+  if (process.env.HRB_AUTONOMY_LOCAL_ONLY === "true" || request.local_only ||
+      request.agent_id || request.workflow_id || request.request_kind?.startsWith("autonomy")) {
+    if (!request.tenant_id?.trim()) throw new Error(`LOCAL_TENANT_REQUIRED:${correlationId}`);
+    setProviderState(localModel, "TESTING");
+    const base = { request, provider: localModel, model: localModel, reportedCostSar: 0, correlationId };
+    try {
+      const result = await localTransport(request.messages, request.max_tokens);
+      const latency = Date.now() - startedAt;
+      setProviderState(localModel, "ACTIVE");
+      await recordUsage({ ...base, latencyMs: latency, usage: result.usage, status: "success" });
+      return {
+        ...result,
+        _hrb: { provider_used: localModel, attempts: 1, latency_ms: latency,
+          correlation_id: correlationId, credential_source: "loopback" as const },
+      };
+    } catch (error) {
+      setProviderState(localModel, "DEGRADED");
+      if (error instanceof Error && error.message === "LOCAL_AUDIT_UNAVAILABLE") throw error;
+      await recordUsage({ ...base, latencyMs: Date.now() - startedAt, status: "failed" });
+      throw new Error(`LOCAL_INFERENCE_UNAVAILABLE:${correlationId}`);
+    }
+  }
   if (
     process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED !== "true" ||
     request.external_processing_approved !== true

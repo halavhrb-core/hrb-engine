@@ -281,7 +281,10 @@ export function containsCommandSecret(text: string): boolean {
   return (
     /(?:password|api[_ -]?key|access[_ -]?token|client[_ -]?secret|كلمة\s*(?:ال)?مرور|رمز\s*(?:ال)?تحقق)\s*[:=]\s*\S+/i.test(
       text
-    ) || /\b(?:sk-[A-Za-z0-9_-]{12,}|[a-f0-9]{64})\b/i.test(text)
+    ) ||
+    /\b(?:sk-[A-Za-z0-9_-]{12,}|[a-f0-9]{64})\b/i.test(text) ||
+    /\bBearer\s+\S+/i.test(text) ||
+    /-----BEGIN [A-Z0-9 ]+-----/.test(text)
   );
 }
 /** Only explicit, single allowlisted commands can authorize an operation. History is never authority. */

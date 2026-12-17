@@ -10,6 +10,7 @@ it("source and portal https",()=>{ok(SERVICES.every(s=>s.portal.startsWith("http
 it("group mapping complete",()=>{ok(SERVICES.every(s=>GROUPS[s.group]));});
 it("all group filter",()=>{ok(searchServices().length===SERVICES.length);});
 it("arabic search normalized",()=>{ok(searchServices("اضافة").some(s=>s.id==="dependent-add"));});
+it("folds teh marbuta and alef maqsura",()=>{ok(searchServices("رخصه").some(s=>s.id==="municipal"));ok(searchServices("بلديه").some(s=>s.id==="municipal"));});
 it("group filter",()=>{ok(searchServices("","labor").every(s=>s.group==="labor"));});
 it("empty search",()=>{ok(searchServices("nonexistent-z-123").length===0);});
 it("missing file rejected",()=>{ok(!attachmentCheck(null).ok);});
@@ -20,6 +21,7 @@ it("limit valid",()=>{ok(attachmentCheck({name:"Birth.pdf",size:1000000,type:"ap
 it("oversize rejected",()=>{ok(!attachmentCheck({name:"Birth.pdf",size:1000001,type:"application/pdf"}).ok);});
 it("wrong MIME rejected",()=>{ok(!attachmentCheck({name:"Birth.pdf",size:100,type:"image/jpeg"}).ok);});
 it("jpeg accepted",()=>{ok(attachmentCheck({name:"Birth7.jpg",size:999999,type:"image/jpeg"}).ok);});
+it("image/jpg accepted for a jpeg name",()=>{ok(attachmentCheck({name:"Birth7.jpg",size:999999,type:"image/jpg"}).ok);});
 it("resident old birth does not repeat registration",()=>{const p=planCase(B);ok(p.steps.some(s=>s.id==="civil-virtual")&&!p.steps.some(s=>s.id==="birth-new"||s.id==="birth-legacy"));});
 it("citizen legacy route",()=>{ok(planCase({...B,person:"citizen"}).steps.some(s=>s.id==="birth-legacy"));});
 it("digital birth suggests link",()=>{ok(planCase({...B,digitalBirth:"yes"}).steps.some(s=>s.id==="family-link"));});

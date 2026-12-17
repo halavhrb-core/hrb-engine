@@ -5,7 +5,9 @@ import { z } from "zod";
 import {
   ASSET_STATUSES,
   AssetCsvError,
+  assetUpdateDecision,
   canWriteAssets,
+  canonicalizeAssetInput,
   parseAssetCsv,
   planAssetImport,
   type AssetCsvRow,
@@ -92,13 +94,7 @@ export const operationalAssetsRouter = router({
   create: readAssets.input(assetInput).mutation(async ({ ctx, input }) => {
     requireWriter(ctx.user.role);
     const db = await requireDb();
-    const row: AssetCsvRow = {
-      assetNumber: input.assetNumber,
-      assetType: input.assetType,
-      plate: input.plate ? input.plate : null,
-      status: input.status,
-      location: input.location,
-    };
+    const row = canonicalizeAssetInput(input);
     const plan = planAssetImport(await existingKeys(db, ctx.tenantId), [row]);
     if (plan.rejected.length) {
       throw new TRPCError({ code: "CONFLICT", message: "رقم الأصل أو اللوحة موجود مسبقاً داخل المؤسسة" });
@@ -123,12 +119,17 @@ export const operationalAssetsRouter = router({
     `);
     const row = current.rows[0] as { asset_type: string; plate: string | null; status: AssetStatus; location: string } | undefined;
     if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "الأصل غير موجود" });
-    const next = {
-      assetType: input.assetType ?? row.asset_type,
-      plate: input.plate === undefined ? row.plate : input.plate || null,
-      status: input.status ?? row.status,
-      location: input.location ?? row.location,
-    };
+    const decision = assetUpdateDecision(
+      { assetType: row.asset_type, plate: row.plate, status: row.status, location: row.location },
+      {
+        assetType: input.assetType ?? row.asset_type,
+        plate: input.plate === undefined ? row.plate : input.plate,
+        status: input.status ?? row.status,
+        location: input.location ?? row.location,
+      },
+    );
+    if (!decision.changed) return { id: input.id, unchanged: true };
+    const next = decision.next;
     if (next.plate && next.plate !== row.plate) {
       const clash = await db.execute(sql`
         SELECT 1 FROM assets
@@ -143,7 +144,7 @@ export const operationalAssetsRouter = router({
           location = ${next.location}, updated_at = now()
       WHERE tenant_id = ${ctx.tenantId} AND id = ${input.id}::uuid
     `);
-    if (next.location !== row.location || next.status !== row.status) {
+    if (decision.recordMovement) {
       await db.execute(sql`
         INSERT INTO asset_movements
           (id, tenant_id, asset_id, from_location, to_location, from_status, to_status, note, recorded_by)

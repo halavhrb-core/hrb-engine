@@ -1,3 +1,7 @@
+# 2026-12-15 — ten code tasks, tests only
+
+Ten gaps already in the source are closed on `cursor/ten-code-tasks-e09c`: asset writes use the CSV normalizer, an unchanged asset update does not write, CSV headers accept أل التعريف and a quoted comma, Arabic-Indic digits fold into the asset number, office search folds `ة/ه` and `ى/ي`, `image/jpg` is accepted for a `.jpg` file, command text rejects a synthetic Bearer header and a private-key block, a posted ledger decision is not strong when the author approves their own entry, merchant topic routing recognizes الأصول, and captioning is an internal slot that cannot claim a silent external provider. Acceptance is the focused Vitest output in `TASKS.md` plus 120 passed tests across the seven touched files at 05:29 Asia/Riyadh. No production deploy, no secret, and no payment path was changed.
+
 # 2026-12-17 — service review on draft PR 76
 
 This review expands tenant-scoped accounting and dashboard reads, report period validation, document and workshop indexes, HR cases and migration 0081, onboarding retries, recent GPS classification, dispatch previews, photo-backed delivery confirmation, connector ID checks, and local growth drafts and receipts. The application no longer displays the 14 identified placeholder components on the edited routes. Several pages are read-only. No external settlement, payroll, tax filing, bank integration, formal workshop handover or autonomous dispatch is claimed.

@@ -6,6 +6,7 @@ on:
     branches:
       - hrb-phase3-orchestration
       - "integrate/**"
+      - work/hrb-24-e2e-20261014
   pull_request:
     branches:
       - main
@@ -25,10 +26,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: "24"
+      - name: Test isolated HRB workloads and intake receipts
+        run: |
+          node --test autonomy/sectors/*.test.mjs
+          node --test autonomy/transport/*.test.mjs
+          node --test integrations/n8n/scripts/operation-guard.test.mjs
+          python3 scripts/test-provision-test-database.py scripts/provision-test-database.sh
       - name: Test the workflow startup validator
         run: |
           node --test scripts/verify-workflow-startup.test.mjs
@@ -78,10 +85,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          node-version: "24"
       - name: Reject customer branding as platform identity
         run: node scripts/normalize-hrb-branding.mjs --check
 
@@ -89,17 +96,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          node-version: "24"
       - name: Test PostgreSQL contract detector
         run: node --test scripts/verify-postgresql-contract.test.mjs
       - name: Enforce PostgreSQL-only contract
         run: node scripts/verify-postgresql-contract.mjs
       - name: Upload contract evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: postgresql-contract-${{ github.run_number }}
           path: artifacts/postgresql-contract.json
@@ -124,15 +131,32 @@ jobs:
     env:
       DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: HRB platform identity gate
         run: node scripts/normalize-hrb-branding.mjs --check
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Repeat schema preparation, restore and test concurrent admissions
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGUSER: hrb
+          PGPASSWORD: hrb_ci
+          GUARD_TEST_DSN: dbname=hrb_guard_test
+        run: |
+          set -euo pipefail
+          bash scripts/test-provision-replay.sh
+          python3 -m pip install psycopg2-binary==2.9.10
+          createdb hrb_guard_test
+          trap 'dropdb hrb_guard_test' EXIT
+          python3 integrations/n8n/scripts/test-operation-guard.py
       - name: Disposable migrations UP VERIFY DOWN
         env:
           PGPASSWORD: hrb_ci
@@ -210,7 +234,7 @@ jobs:
             node scripts/verify-tenant-isolation-receipt.mjs artifacts/tenant-isolation-receipt.json
       - name: Upload exact-SHA tenant isolation receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: tenant-isolation-receipt-${{ github.run_number }}
           path: artifacts/tenant-isolation-receipt.json
@@ -232,7 +256,7 @@ jobs:
             node scripts/verify-smart-capture-measurement-receipt.mjs artifacts/smart-capture-measurement-receipt.json
       - name: Upload exact-SHA Smart Capture measurement receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: smart-capture-measurement-receipt-${{ github.run_number }}
           path: artifacts/smart-capture-measurement-receipt.json
@@ -248,7 +272,7 @@ jobs:
             node scripts/verify-site-map-receipt.mjs artifacts/tenant-site-map-receipt.json
       - name: Upload exact-SHA tenant site-map receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: tenant-site-map-receipt-${{ github.run_number }}
           path: artifacts/tenant-site-map-receipt.json
@@ -264,7 +288,7 @@ jobs:
             node scripts/verify-device-inventory-receipt.mjs artifacts/tenant-device-inventory-receipt.json
       - name: Upload exact-SHA tenant device inventory receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: tenant-device-inventory-receipt-${{ github.run_number }}
           path: artifacts/tenant-device-inventory-receipt.json
@@ -280,7 +304,7 @@ jobs:
             node scripts/verify-site-recording-archive-receipt.mjs artifacts/site-recording-archive-receipt.json
       - name: Upload exact-SHA site recording archive receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: site-recording-archive-receipt-${{ github.run_number }}
           path: artifacts/site-recording-archive-receipt.json
@@ -299,7 +323,7 @@ jobs:
             node scripts/verify-sensor-inbox-receipt.mjs artifacts/sensor-inbox-receipt.json
       - name: Upload exact-SHA sensor-event inbox receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: sensor-inbox-receipt-${{ github.run_number }}
           path: artifacts/sensor-inbox-receipt.json
@@ -331,7 +355,7 @@ jobs:
           trap - EXIT
       - name: Upload exact-SHA offline replay receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: offline-replay-receipt-${{ github.run_number }}
           path: artifacts/offline-replay-receipt.json
@@ -350,7 +374,7 @@ jobs:
             node scripts/verify-whatsapp-inbox-receipt.mjs artifacts/whatsapp-inbox-receipt.json
       - name: Upload exact-SHA WhatsApp inbox receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: whatsapp-inbox-receipt-${{ github.run_number }}
           path: artifacts/whatsapp-inbox-receipt.json
@@ -367,7 +391,7 @@ jobs:
             node scripts/verify-social-lifecycle-receipt.mjs artifacts/social-lifecycle-receipt.json
       - name: Upload exact-SHA social lifecycle receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: social-lifecycle-receipt-${{ github.run_number }}
           path: artifacts/social-lifecycle-receipt.json
@@ -384,7 +408,7 @@ jobs:
             node scripts/verify-commerce-inbox-receipt.mjs artifacts/commerce-inbox-receipt.json
       - name: Upload exact-SHA commerce order inbox receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: commerce-inbox-receipt-${{ github.run_number }}
           path: artifacts/commerce-inbox-receipt.json
@@ -506,7 +530,7 @@ jobs:
           echo "RESTORE_TABLE_COUNT=$restored_table_count"
       - name: Upload exact-SHA backup/restore receipt
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: backup-restore-receipt-${{ github.run_number }}
           path: artifacts/backup-restore-receipt.json
@@ -522,11 +546,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          node-version: "24"
           cache: pnpm
       - name: Test repository and live-host inventory contracts
         run: |
@@ -543,7 +567,7 @@ jobs:
           pnpm audit --prod --audit-level=high --json | tee artifacts/pnpm-audit.json
       - name: Upload task 3 evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: hrb-asset-inventory-${{ github.run_number }}
           path: |
@@ -552,7 +576,3 @@ jobs:
             artifacts/pnpm-audit.json
           if-no-files-found: warn
           retention-days: 90
-
-
-
-

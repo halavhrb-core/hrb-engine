@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run with Python 3, psycopg2 and GUARD_TEST_DSN pointing to hrb_guard_test."""
 
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
@@ -75,6 +76,17 @@ def check(db):
     shared = operation("shared", "race")
     results = race([shared] * WORKERS)
     assert results.count(first) == 1 and results.count(duplicate) == WORKERS - 1, results
+    with db, db.cursor() as cur:
+        cur.execute(f"SELECT count(*) FROM {SCHEMA}.admissions WHERE tenant_id='race'")
+        persisted = cur.fetchone()[0]
+        cur.execute(f"SELECT sum(total) FROM {SCHEMA}.daily WHERE tenant_id='race'")
+        counted = int(cur.fetchone()[0])
+        assert persisted == counted == 1, (persisted, counted)
+    print(json.dumps({
+        "case": "T-002", "postgres": db.server_version, "copies": WORKERS,
+        "accepted": results.count(first), "duplicates": results.count(duplicate),
+        "persisted": persisted, "daily_count": counted,
+    }))
     results = race([operation(f"unique-{i}", "race") for i in range(WORKERS)])
     assert sorted(results) == [("accepted", i, False) for i in range(2, WORKERS + 2)], results
     with db:

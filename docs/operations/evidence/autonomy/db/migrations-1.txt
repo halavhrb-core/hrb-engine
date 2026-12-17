@@ -1,0 +1,96 @@
+[provision] role agent and database hrb_test already usable
+[provision] applying 3 journalled migrations
+[provision] skipped 0000_fancy_iceman (legacy MySQL dialect, journalled)
+[provision] skipped 0001_orange_gideon (legacy MySQL dialect, journalled)
+[provision] skipped 0002_shiny_callisto (legacy MySQL dialect, journalled)
+[provision] skipped 0000_narrow_talos (legacy MySQL dialect)
+[provision] applied 0000_postgresql_baseline
+[provision] applied 0001_identity_oauth_security
+[provision] skipped 0001_married_siren (legacy MySQL dialect)
+[provision] skipped 0002_long_felicia_hardy (legacy MySQL dialect)
+[provision] skipped 0003_blushing_miracleman (legacy MySQL dialect)
+[provision] applied 0003_phase3_tables
+[provision] applied 0004_canonical_reconciliation
+[provision] applied 0004_privacy_isolation_gates
+[provision] applied 0005_authenticated_tenant_context
+[provision] applied 0005_legal_data_admission
+[provision] applied 0006_source_ingestion_version_store
+[provision] applied 0007_sector_operations_foundation
+[provision] applied 0008_service_orchestration_postgresql
+[provision] applied 0009_sector_workflows
+[provision] applied 0010_owner_password_credential
+[provision] applied 0011_sessions_and_user_status
+[provision] applied 0011a_reconcile_legacy_incidents
+[provision] applied 0011b_reconcile_legacy_shipments
+[provision] applied 0012_tracking_incidents_insurance
+[provision] applied 0013_customer_status
+[provision] applied 0014_shipment_insurance_link
+[provision] applied 0015_otp_codes
+[provision] applied 0016_rbac_oauth_commercial_reg
+[provision] applied 0017_tenant_settings_audit_chain
+[provision] applied 0018_cargo_type_commercial_reg_vehicle_make
+[provision] applied 0019_matching_tables
+[provision] applied 0020_audit_readiness_tables
+[provision] applied 0021_journal_approval
+[provision] applied 0022_ai_provider_governance_columns
+[provision] applied 0023_api_key_persistence
+[provision] applied 0024_shipment_structured_fields
+[provision] applied 0025_owner_real_data_admission
+[provision] applied 0026_ingestion_core_staging
+[provision] applied 0027_sector_intake_completeness
+[provision] applied 0028_hr_operational_hardening
+[provision] applied 0028_owner_renter_domain
+[provision] applied 0029_audit_trail_append_only
+[provision] applied 0030_owner_execution_bridge
+[provision] applied 0031_trust_ledger_decision_pulse
+[provision] applied 0032_decision_execution_independent_approval
+[provision] applied 0033_manufacturing_agriculture_intake_foundation
+[provision] applied 0034_smart_edge_acquisition
+[provision] applied 0035_external_customer_access
+[provision] applied 0036_tenant_scope_system_admin
+[provision] applied 0037_inventory_tenant_foreign_keys
+[provision] applied 0038_customer_real_data_fields
+[provision] applied 0039_zero_friction_onboarding
+[provision] applied 0040_sector_template_setup_engine
+[provision] applied 0041_onboarding_tenant_integrity
+[provision] applied 0042_flexible_data_onboarding
+[provision] applied 0043_owner_smart_read_layer
+[provision] applied 0044_operational_event_connector_layer
+[provision] applied 0045_retail_operational_controls
+[provision] applied 0046_retail_purchase_workflow
+[provision] applied 0047_retail_connector_contracts
+[provision] applied 0048_retail_connector_provider_catalog
+[provision] applied 0049_owner_account_and_ai_control_plane
+[provision] applied 0050_ai_usage_pricing_modes
+[provision] applied 0051_supermarket_operational_closure
+[provision] applied 0052_retail_closure_partner_api
+[provision] applied 0053_retail_closure_evidence_immutability
+[provision] applied 0054_zero_touch_visual_operations
+[provision] applied 0055_dynamic_capability_kernel
+[provision] applied 0056_loyalty_ledger
+[provision] applied 0057_support_bridge
+[provision] applied 0058_emergency_pos_retro_inventory
+[provision] applied 0059_retail_emergency_keyboard_wedge
+[provision] applied 0060_ai_business_service_actions
+[provision] applied 0061_smart_capture
+[provision] applied 0062_operations_orchestrator_persistence
+[provision] applied 0063_smart_capture_spatial_engine
+[provision] applied 0064_site_device_operations
+[provision] applied 0065_operational_alert_engine
+[provision] applied 0066_native_mobile_devices
+[provision] applied 0067_owner_maintenance
+[provision] applied 0068_evidence_sensor_automation
+[provision] applied 0069_site_live_links
+[provision] applied 0070_retail_goods_receipt_idempotency
+[provision] applied 0071_whatsapp_business_inbox
+[provision] applied 0072_device_zone_inventory
+[provision] applied 0072_operational_assets
+[provision] applied 0073_smart_capture_qr_invites
+[provision] applied 0074_smart_capture_multipart_uploads
+[provision] applied 0075_site_live_recordings
+[provision] applied 0076_sensor_event_inbox
+[provision] applied 0077_commerce_order_inbox
+[provision] applied 0078_whatsapp_account_identity
+[provision] applied 0079_site_recording_delete_lease
+[provision] applied 0080_sensor_event_active_scope
+[provision] public tables present: 217

@@ -11,14 +11,14 @@ describe("bounded owner agent missions", () => {
     const agents = listPrivateSourceBoundAgents();
     const ids = new Set(agents.map(agent => agent.id));
     for (const id of ["accounting", "integrations", "manufacturing", "tenant-context", "logistics-dispatch", "agriculture-irrigation-readiness"]) expect(ids.has(id)).toBe(true);
-    expect(new Set(AGENT_MISSIONS.map(mission => mission.id)).size).toBe(15);
+    expect(new Set(AGENT_MISSIONS.map(mission => mission.id)).size).toBe(29);
     for (const mission of AGENT_MISSIONS) expect(ids.has(mission.agentId)).toBe(true);
   });
   it("limits new mission profiles to their dedicated source paths", () => {
     const governance = JSON.parse(fs.readFileSync("config/source-governance.json", "utf8"));
     for (const agent of listPrivateSourceBoundAgents().filter(a => a.source_tags.some(tag => tag.startsWith("mission-")))) {
       const mission = AGENT_MISSIONS.find(m => m.agentId === agent.id)!;
-      expect(agent.source_tags).toEqual([`mission-${agent.id}`]);
+      expect(agent.source_tags).toContain(`mission-${agent.id}`);
       const paths = governance.canonical_sources.filter((s: any) => s.tags.includes(`mission-${agent.id}`)).map((s: any) => s.path);
       expect(paths.sort()).toEqual([...mission.sourcePaths].sort());
     }

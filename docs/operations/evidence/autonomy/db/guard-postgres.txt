@@ -1,0 +1,4 @@
+waiting for server to start.... done
+server started
+{"case": "T-002", "postgres": 160002, "copies": 12, "accepted": 1, "duplicates": 11, "persisted": 1, "daily_count": 1}
+PASS: repeat install, mixed batch, isolation, 251+, rollback, 12 simultaneous copies and 12 concurrent unique IDs

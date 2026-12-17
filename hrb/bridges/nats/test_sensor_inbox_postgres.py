@@ -83,6 +83,32 @@ class SensorInboxPostgresTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(count, 1)
 
+    async def test_bind_aware_timestamps_without_changing_wire_data(self):
+        event = self.event(
+            occurred_at="2026-12-17T03:11:00.125+03:00",
+            received_at="2026-12-17T00:11:01.456Z",
+        )
+        original = event.copy()
+        await self.inbox.admit(event)
+        row = await self.pool.fetchrow(
+            "SELECT occurred_at, received_at FROM sensor_event_inbox "
+            "WHERE tenant_id=$1 AND event_id=$2::uuid",
+            event["tenant_id"], event["event_id"],
+        )
+        self.assertEqual(row["occurred_at"], datetime(2026, 12, 17, 0, 11, 0, 125000, tzinfo=timezone.utc))
+        self.assertEqual(row["received_at"], datetime(2026, 12, 17, 0, 11, 1, 456000, tzinfo=timezone.utc))
+        self.assertEqual(event, original)
+
+    async def test_invalid_or_naive_timestamps_do_not_persist(self):
+        for key in ("occurred_at", "received_at"):
+            for invalid in ("2026-12-17T03:11:00", "not a timestamp", None):
+                with self.assertRaisesRegex(SensorEventError, key.upper()):
+                    await self.inbox.admit(self.event(**{key: invalid}))
+        count = await self.pool.fetchval(
+            "SELECT count(*) FROM sensor_event_inbox WHERE tenant_id=$1", self.tenant_a
+        )
+        self.assertEqual(count, 0)
+
     async def test_pending_redelivery_retries_but_conflicting_payload_fails(self):
         event = self.event()
         self.assertEqual((await self.inbox.admit(event)).state, "INSERTED")

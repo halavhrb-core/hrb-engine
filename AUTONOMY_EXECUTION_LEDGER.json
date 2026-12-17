@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "date_riyadh": "2026-12-17",
+  "baseline": "8a36af89a7cc0c2043ec74b60ab9a3529435a2e0",
+  "branch": "work/hrb-24-e2e-20261014",
+  "max_cycles": 100,
+  "scheduled_time": "09:00 Asia/Riyadh",
+  "scope": "isolated acceptance on PR 76, no production or external approval",
+  "status": "IN_PROGRESS",
+  "loops": [
+    {
+      "loop": 1,
+      "closed_p0": [
+        "P0-02"
+      ],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "proof": "merge.json",
+      "git": "3f25ca7e96c2e660a157f4030687a3efeaacd7a0",
+      "records": 167,
+      "retained": 166,
+      "startup_failure": [
+        49954448222,
+        49954442235
+      ],
+      "jobs": 0
+    },
+    {
+      "loop": 2,
+      "closed_p0": [
+        "P0-03",
+        "P0-04"
+      ],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "proof": "db/receipt.json",
+      "provision": 16,
+      "replays": 2,
+      "restored_tables": 217,
+      "tests": 51,
+      "failed": 0,
+      "skipped": 0,
+      "guard_accepted": 1,
+      "guard_concurrent": 12
+    }
+  ],
+  "consecutive_zero_progress_loops": 0
+}

@@ -1,0 +1,384 @@
+{
+  "platform-maintenance": {
+    "domain": "platform_operations",
+    "name": "وكيل صيانة وتشغيل المنصة",
+    "operation": "releaseCheck",
+    "sources": [
+      "scripts/platform-maintenance.py",
+      "config/platform-maintenance-profile.json"
+    ],
+    "rules": [
+      "فحص هوية كل خدمة وصحة النسخة وإيصال الاستعادة قبل السماح بالتراجع",
+      "تطابق بصمات المصدر والبناء والخادم شرط للاستقرار"
+    ]
+  },
+  "accounting": {
+    "domain": "accounting",
+    "name": "وكيل المحاسبة والربط المالي",
+    "operation": "advanceLedger",
+    "sources": [
+      "server/routers/accounting.ts",
+      "server/routers/chartOfAccounts.ts",
+      "shared/private-work-agents.mjs"
+    ],
+    "rules": [
+      "العهدة النقدية تخفض الصندوق وتزيد الذمة، والدين العادي يزيد الذمة دون صرف",
+      "التسويات بالهللة، المدين يساوي الدائن، ولا ترحيل تلقائي"
+    ]
+  },
+  "saudi-compliance": {
+    "domain": "saudi_compliance",
+    "name": "وكيل الأنظمة والامتثال السعودي",
+    "operation": "prepareOffice",
+    "sources": [
+      "shared/office-services.mjs",
+      "shared/office-readiness.mjs",
+      "shared/resident-investment-readiness.mjs"
+    ],
+    "rules": [
+      "مطابقة قائمة المتطلبات بالمعرف وإبقاء الرسوم غير المؤكدة معلقة",
+      "لا إرسال أو سداد حكومي من نموذج الجاهزية"
+    ]
+  },
+  "logistics": {
+    "domain": "logistics",
+    "name": "وكيل الخدمات اللوجستية والأسطول",
+    "operation": "shipmentProof",
+    "sources": [
+      "server/routers/shipments.ts",
+      "server/routers/trips.ts",
+      "server/routers/vehicles.ts"
+    ],
+    "rules": [
+      "اربط الشحنة برحلتها وسائقها ومركبتها وإيصال تسليم وحيد",
+      "ترفض الأحداث الملتبسة ولا تستنتج الكمية من صورة"
+    ]
+  },
+  "logistics-dispatch": {
+    "domain": "logistics_dispatch",
+    "name": "وكيل توزيع الرحلات اللوجستي",
+    "operation": "routePlan",
+    "sources": [
+      "server/routers/trips.ts",
+      "server/routers/shipments.ts"
+    ],
+    "rules": [
+      "استبعاد المسارات التي تتجاوز الحمولة أو المهلة القصوى",
+      "ترتيب تكلفة الطريق مع غرامة التأخير بالهللة والدقائق"
+    ]
+  },
+  "fleet-readiness": {
+    "domain": "fleet_readiness",
+    "name": "وكيل جاهزية الأسطول",
+    "operation": "vehicleCheck",
+    "sources": [
+      "server/routers/vehicles.ts",
+      "server/routers/operationalAssets.ts"
+    ],
+    "rules": [
+      "تمنع الصيانة المستحقة أو نقص الوقود أو تجاوز الحمولة الإسناد"
+    ]
+  },
+  "spare-parts": {
+    "domain": "spare_parts_inventory",
+    "name": "وكيل قطع الغيار والمخزون",
+    "operation": "partMovement",
+    "sources": [
+      "server/routers/sectorOperations.ts",
+      "server/routers/inventory.ts"
+    ],
+    "rules": [
+      "ربط كود القطعة والبديل والمورد بالمستندات ثم حساب الرصيد المتاح"
+    ]
+  },
+  "spare-parts-stock-integrity": {
+    "domain": "spare_parts_stock_integrity",
+    "name": "وكيل دقة مخزون قطع الغيار",
+    "operation": "stockIntegrity",
+    "sources": [
+      "server/routers/sectorOperations.ts",
+      "server/routers/inventory.ts"
+    ],
+    "rules": [
+      "قارن الجرد بالحركات حسب المخزن والصنف، وارفض الرصيد السالب"
+    ]
+  },
+  "spare-parts-procurement": {
+    "domain": "spare_parts_procurement",
+    "name": "وكيل توريد قطع الغيار",
+    "operation": "procurement",
+    "sources": [
+      "server/routers/retailPurchaseWorkflow.ts",
+      "server/services/developmentServices.ts"
+    ],
+    "rules": [
+      "ثلاثة عروض مستقلة على الأقل من الموردين لنفس الصنف والوحدة والعملة",
+      "المقارنة تشمل النقل والمهلة وسريان العرض"
+    ]
+  },
+  "grocery-freshness": {
+    "domain": "grocery_freshness",
+    "name": "وكيل صلاحية وتجديد السوبرماركت",
+    "operation": "freshness",
+    "sources": [
+      "server/routers/sectorOperations.ts",
+      "server/routers/retailOperationalControls.ts"
+    ],
+    "rules": [
+      "اعزل التالف والمنتهي والدفعات الخارجة عن حد التبريد المعطى",
+      "احسب كمية التجديد من المتاح فقط"
+    ]
+  },
+  "manufacturing": {
+    "domain": "manufacturing",
+    "name": "وكيل التصنيع والتوزيع",
+    "operation": "recipeCost",
+    "sources": [
+      "server/routers/manufacturing.ts",
+      "shared/sector-value-proof.ts"
+    ],
+    "rules": [
+      "مطابقة الوصفة بالكميات المصروفة واحتساب تكلفة الدفعة ووحداتها المقبولة"
+    ]
+  },
+  "manufacturing-batch-integrity": {
+    "domain": "manufacturing_batch_integrity",
+    "name": "وكيل دقة دفعات الإنتاج",
+    "operation": "batchBalance",
+    "sources": [
+      "shared/sector-value-proof.ts",
+      "server/routers/manufacturing.ts"
+    ],
+    "rules": [
+      "طابق المدخل مع الإنتاج الجيد والمرفوض والهدر بوحدة واحدة",
+      "الجودة موثقة قبل تحويل الصالح للمخزن"
+    ]
+  },
+  "manufacturing-distribution": {
+    "domain": "manufacturing_distribution",
+    "name": "وكيل توزيع منتجات المصنع",
+    "operation": "distribution",
+    "sources": [
+      "server/routers/manufacturing.ts",
+      "server/routers/retailClosure.ts"
+    ],
+    "rules": [
+      "طابق حمولة المندوب بالمبيعات والمرتجع والمتبقي، والتسليم بالمقبوض"
+    ]
+  },
+  "agriculture": {
+    "domain": "agriculture",
+    "name": "وكيل المزارع والدورات الزراعية",
+    "operation": "farmJourney",
+    "sources": [
+      "server/routers/agriculture.ts",
+      "server/agricultureInput.ts"
+    ],
+    "rules": [
+      "اربط الحقل والدورة والمدخلات وإيصال الحصاد بنفس المنشأة",
+      "احسب تكلفة الوحدة من كميات الحصاد المعتمدة فقط"
+    ]
+  },
+  "agriculture-cycle-readiness": {
+    "domain": "agriculture_cycle_readiness",
+    "name": "وكيل جاهزية الدورة الزراعية",
+    "operation": "cropWindow",
+    "sources": [
+      "server/routers/agriculture.ts",
+      "server/agricultureInput.ts"
+    ],
+    "rules": [
+      "مصدر موعد الحصاد هو تقويم المحصول المحلي المحدد للطلب",
+      "قارن عمر الزرع بحدود الحصاد المتفق عليها"
+    ]
+  },
+  "agriculture-irrigation-readiness": {
+    "domain": "agriculture_irrigation_readiness",
+    "name": "وكيل جاهزية الري والطاقة",
+    "operation": "waterEnergy",
+    "sources": [
+      "server/routers/agriculture.ts",
+      "server/routers/evidenceOperations.ts"
+    ],
+    "rules": [
+      "الفترات نصف مفتوحة، عكس ترتيبها لا يغير التداخل، والجدول الفارغ لا يتداخل",
+      "الاستهلاك فرق قراءتين مرتبطتين بالمضخة والبئر"
+    ]
+  },
+  "integrations": {
+    "domain": "integrations",
+    "name": "وكيل الترابط والمفاتيح والتكاملات",
+    "operation": "syncReceipt",
+    "sources": [
+      "server/routers/integrations.ts",
+      "server/routers/retailConnectorContracts.ts"
+    ],
+    "rules": [
+      "لا مزامنة دون نطاق وصول وإيصال مطابق، وإعادة الحدث لا تضيف أثرا"
+    ]
+  },
+  "market-research": {
+    "domain": "market_research",
+    "name": "وكيل أبحاث السوق ومقارنة الأسعار",
+    "operation": "priceStudy",
+    "sources": [
+      "server/routers/decisionPulse.ts",
+      "shared/ai-business-services.ts"
+    ],
+    "rules": [
+      "المقارنة بين عروض مؤرخة ومصرّح بها على نفس أساس الكمية والعملة",
+      "قياس الوفر بالنسبة إلى سعر مرجعي معلوم"
+    ]
+  },
+  "customer-onboarding": {
+    "domain": "customer_onboarding",
+    "name": "وكيل تسجيل المؤسسات والاشتراكات",
+    "operation": "onboarding",
+    "sources": [
+      "server/routers/businessOnboarding.ts",
+      "server/routers/modules.ts"
+    ],
+    "rules": [
+      "طابق المنشأة والفرع والنشاط مع الحزمة والعضوية قبل أول عملية"
+    ]
+  },
+  "tenant-context": {
+    "domain": "tenant_private_context",
+    "name": "وكيل سياق المنشأة الخاص",
+    "operation": "tenantLookup",
+    "sources": [
+      "server/routers/sourceAgent.ts",
+      "server/routers/sourceStore.ts"
+    ],
+    "rules": [
+      "استرجاع النص من مصدر خاص بالمنشأة المعتمدة حصرا مع تطابق البصمة والإصدار والصلاحية",
+      "لا تسمح بسجل عام أو عبر بيانات وصفية فقط"
+    ]
+  },
+  "homepage": {
+    "domain": "homepage",
+    "name": "وكيل الصفحة الرئيسية",
+    "operation": "dashboard",
+    "sources": [
+      "client/src/pages/Dashboard.tsx",
+      "client/src/pages/admin/AdminDashboard.tsx"
+    ],
+    "rules": [
+      "لكل مؤشر مستند وفترة ووجهة لقراءة النتيجة المحفوظة"
+    ]
+  },
+  "cameras": {
+    "domain": "cameras",
+    "name": "وكيل الكاميرات والمراقبة",
+    "operation": "archiveEvidence",
+    "sources": [
+      "server/routers/siteOperations.ts",
+      "server/routers/retailVisualControl.ts"
+    ],
+    "rules": [
+      "مطابقة حدث مؤرخ مع القناة ومقطع يغطي الزمن وبصمة التنبيه",
+      "صحة بيانات الأرشيف وحدها لا تثبت وجود بث حي"
+    ]
+  },
+  "smart-capture": {
+    "domain": "smart-capture",
+    "name": "وكيل المسح الذكي",
+    "operation": "constructionSurvey",
+    "sources": [
+      "server/routers/projects.ts",
+      "server/routers/smartCaptureSpatial.ts",
+      "server/routers/smartCapture.ts"
+    ],
+    "rules": [
+      "ربط معرف عنصر المخطط بالمقايسة والعقد والمستخلص ومنطقة الصورة المسجلة",
+      "التقدم البصري تقدير مقارن لا يجيز صرف المستخلص أو اعتماد الكميات"
+    ],
+    "sector": "construction",
+    "capability": "capability-27",
+    "tags": [
+      "construction",
+      "contracts",
+      "boq",
+      "progress-certificates",
+      "bim"
+    ]
+  },
+  "inventory": {
+    "domain": "inventory",
+    "name": "وكيل المخزون والمشتريات",
+    "operation": "inventoryTransfer",
+    "sources": [
+      "server/routers/inventory.ts",
+      "server/routers/retailPurchaseWorkflow.ts"
+    ],
+    "rules": [
+      "طابق مستند الاستلام والمورد ووحدة القياس، وامنع إعادة حركة النقل أو تجاوز الرصيد"
+    ]
+  },
+  "preventive-maintenance": {
+    "domain": "maintenance",
+    "name": "وكيل الصيانة",
+    "operation": "maintenanceOrder",
+    "sources": [
+      "server/routers/ownerMaintenance.ts",
+      "server/services/developmentServices.ts"
+    ],
+    "rules": [
+      "حدد الاستحقاق من العداد وسجل الأعطال واحتسب خطأ توقع سابق",
+      "توثيق أمر العمل منفصل عن تنفيذه الميداني"
+    ]
+  },
+  "hr": {
+    "domain": "hr",
+    "name": "وكيل العمالة والرواتب",
+    "operation": "payroll",
+    "sources": [
+      "server/routers/hr.ts",
+      "client/src/pages/hr/Payroll.tsx"
+    ],
+    "rules": [
+      "يحسب الأجر من الحضور والاستحقاق والاستقطاع، مع قيد مسودة واحد لكل فترة وموظف"
+    ]
+  },
+  "ai-automation": {
+    "domain": "ai-automation",
+    "name": "وكيل المحادثة والأتمتة",
+    "operation": "dialogReceipt",
+    "sources": [
+      "server/routers/ownerExecutionBridge.ts",
+      "server/routers/tenantAdvisor.ts"
+    ],
+    "rules": [
+      "ربط الطلب بسياق الجلسة ومخرج محلي وإيصال نهائي، ورفض قبول HTTP وحده"
+    ]
+  },
+  "quality-review": {
+    "domain": "quality",
+    "name": "وكيل المراجعة المستقلة",
+    "operation": "review",
+    "sources": [
+      "server/auth/rbac.ts",
+      "server/services/operationsSnapshot.ts"
+    ],
+    "rules": [
+      "استقلال المراجع، انعدام التكلفة الخارجية، اختبار العزل، وغياب الفشل والتخطي",
+      "القرار الآلي لا يحل محل اعتماد المراجع"
+    ]
+  },
+  "coordinator": {
+    "domain": "coordinator",
+    "name": "الوكيل المنسق",
+    "operation": "planProjects",
+    "sources": [
+      "server/routers/projects.ts",
+      "scripts/hrb-coordinator.py",
+      "config/orchestration-workspace.json"
+    ],
+    "rules": [
+      "جدولة الاعتماديات حسب أولوية العمل وتوفر المورد والمسؤول، ورفض الحلقات",
+      "التوزيع على المتخصصين يتطلب اعتماد الخطة قبل التنفيذ"
+    ],
+    "sector": "projects",
+    "capability": "capability-28"
+  }
+}

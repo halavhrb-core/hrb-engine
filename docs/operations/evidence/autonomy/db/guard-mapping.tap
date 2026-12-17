@@ -1,0 +1,11 @@
+✔ internal subworkflow, separate manual test and a single parameterized SQL batch (5.142983ms)
+✔ only identity goes to PostgreSQL, each accepted item returns with its own receipt (6.519373ms)
+✔ missing identity does not use an unstable execution ID or suppress a valid neighbor (2.380695ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 167.354674

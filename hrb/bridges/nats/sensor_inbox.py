@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable
 
 from sensor_events import OUTPUT_SUBJECT, SensorEventError, sensor_output_message_id
@@ -24,6 +25,20 @@ def existing_admission(existing: Any, event: dict[str, Any]) -> InboxAdmission:
         raise SensorEventError("EVENT_ID_PAYLOAD_CONFLICT")
     state = "PUBLISHED" if existing["published_at"] is not None else "PENDING"
     return InboxAdmission(state, event["event_id"])
+
+
+def _database_timestamp(event: dict[str, Any], field: str) -> datetime:
+    """Bind an aware datetime to asyncpg without altering the event sent to NATS."""
+    value = event.get(field)
+    if not isinstance(value, str):
+        raise SensorEventError(f"INVALID_{field.upper()}")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise SensorEventError(f"INVALID_{field.upper()}") from exc
+    if parsed.tzinfo is None:
+        raise SensorEventError(f"{field.upper()}_TIMEZONE_REQUIRED")
+    return parsed.astimezone(timezone.utc)
 
 
 class SensorEventInbox:
@@ -85,7 +100,8 @@ class SensorEventInbox:
                     """,
                     event["tenant_id"], event["event_id"], event["device_id"],
                     event["site_id"], event.get("zone_id"), event["event_type"],
-                    event["occurred_at"], event["received_at"], event["protocol"],
+                    _database_timestamp(event, "occurred_at"),
+                    _database_timestamp(event, "received_at"), event["protocol"],
                     event["quality"], json.dumps(event["value"]), event["unit"],
                     event["delayed"], event["payload_sha256"],
                 )

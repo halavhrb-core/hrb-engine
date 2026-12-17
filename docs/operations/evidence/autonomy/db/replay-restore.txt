@@ -1,0 +1,13 @@
+waiting for server to start.... done
+server started
+16.2
+[provision] public tables present: 217
+[provision] public tables present: 217
+Identical schema after two passes
+217
+217
+Restored relations, columns, constraint names and validation flags, counts and row digests matched
+aec292295d2707a89ffe89a5514981610b3662a41055e4b01f4dd63c5f5f55e8  schema-1.sql
+aec292295d2707a89ffe89a5514981610b3662a41055e4b01f4dd63c5f5f55e8  schema-2.sql
+3dc0da3852f21f44a38be14bb1921e64b60cf772c608f1dbdfe52b8085c07301  hrb_test_replay_42_16749
+3dc0da3852f21f44a38be14bb1921e64b60cf772c608f1dbdfe52b8085c07301  hrb_test_replay_42_16749_restore

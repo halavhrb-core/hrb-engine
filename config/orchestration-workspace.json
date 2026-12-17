@@ -7,22 +7,204 @@
     "worker": "scripts/hrb-coordinator.py"
   },
   "components": [
-    {"sequence": 1, "id": "repository", "kind": "SOURCE", "status": "LINKED", "link": "https://github.com/halavhrb-core/hrb-engine/tree/work/hrb-24-e2e-20261014"},
-    {"sequence": 2, "id": "pull-request", "kind": "CHANGE_CONTROL", "status": "LINKED", "link": "https://github.com/halavhrb-core/hrb-engine/pull/76"},
-    {"sequence": 3, "id": "task-ledger", "kind": "EVIDENCE", "status": "LINKED", "link": "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/docs/operations/TASK_LEDGER.json"},
-    {"sequence": 4, "id": "orchestrator-state", "kind": "QUEUE", "status": "LINKED", "link": "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/docs/operations/evidence/HRB_24_TASK_ORCHESTRATOR_20261013.json"},
-    {"sequence": 5, "id": "agent-registry", "kind": "CAPABILITY", "status": "LINKED", "link": "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/config/source-bound-agents.json"},
-    {"sequence": 6, "id": "local-coordinator", "kind": "EXECUTION", "status": "LINKED", "link": "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/scripts/hrb-coordinator.py"},
-    {"sequence": 7, "id": "ai-gateway", "kind": "AI_ASSISTANCE", "status": "LINKED", "link": "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/server/routers/aiOrchestrator.ts"},
-    {"sequence": 8, "id": "production", "kind": "RUNTIME", "status": "BLOCKED", "link": "https://hrb.it.com/api/version"}
+    {
+      "sequence": 1,
+      "id": "repository",
+      "kind": "SOURCE",
+      "status": "LINKED",
+      "link": "https://github.com/halavhrb-core/hrb-engine/tree/work/hrb-24-e2e-20261014"
+    },
+    {
+      "sequence": 2,
+      "id": "pull-request",
+      "kind": "CHANGE_CONTROL",
+      "status": "LINKED",
+      "link": "https://github.com/halavhrb-core/hrb-engine/pull/76"
+    },
+    {
+      "sequence": 3,
+      "id": "task-ledger",
+      "kind": "EVIDENCE",
+      "status": "LINKED",
+      "link": "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/docs/operations/TASK_LEDGER.json"
+    },
+    {
+      "sequence": 4,
+      "id": "orchestrator-state",
+      "kind": "QUEUE",
+      "status": "LINKED",
+      "link": "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/docs/operations/evidence/HRB_24_TASK_ORCHESTRATOR_20261013.json"
+    },
+    {
+      "sequence": 5,
+      "id": "agent-registry",
+      "kind": "CAPABILITY",
+      "status": "LINKED",
+      "link": "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/config/source-bound-agents.json"
+    },
+    {
+      "sequence": 6,
+      "id": "local-coordinator",
+      "kind": "EXECUTION",
+      "status": "LINKED",
+      "link": "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/scripts/hrb-coordinator.py"
+    },
+    {
+      "sequence": 7,
+      "id": "ai-gateway",
+      "kind": "AI_ASSISTANCE",
+      "status": "LINKED",
+      "link": "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/server/routers/aiOrchestrator.ts"
+    },
+    {
+      "sequence": 8,
+      "id": "production",
+      "kind": "RUNTIME",
+      "status": "BLOCKED",
+      "link": "https://hrb.it.com/api/version"
+    }
   ],
   "specialists": [
-    {"agent_id": "platform-maintenance", "scope": "platform_operations", "reason": "DISTINCT_PERMISSION"},
-    {"agent_id": "accounting", "scope": "accounting", "reason": "DISTINCT_KNOWLEDGE"},
-    {"agent_id": "saudi-compliance", "scope": "saudi_compliance", "reason": "DISTINCT_KNOWLEDGE"},
-    {"agent_id": "integrations", "scope": "integrations", "reason": "DISTINCT_PERMISSION"},
-    {"agent_id": "tenant-context", "scope": "tenant_private_context", "reason": "DISTINCT_PERMISSION"},
-    {"agent_id": "quality-review", "scope": "quality", "reason": "DISTINCT_PERMISSION"}
+    {
+      "agent_id": "platform-maintenance",
+      "scope": "platform_operations",
+      "reason": "DISTINCT_PERMISSION"
+    },
+    {
+      "agent_id": "accounting",
+      "scope": "accounting",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "saudi-compliance",
+      "scope": "saudi_compliance",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "integrations",
+      "scope": "integrations",
+      "reason": "DISTINCT_PERMISSION"
+    },
+    {
+      "agent_id": "tenant-context",
+      "scope": "tenant_private_context",
+      "reason": "DISTINCT_PERMISSION"
+    },
+    {
+      "agent_id": "quality-review",
+      "scope": "quality",
+      "reason": "DISTINCT_PERMISSION"
+    },
+    {
+      "agent_id": "logistics",
+      "scope": "logistics",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "logistics-dispatch",
+      "scope": "logistics_dispatch",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "fleet-readiness",
+      "scope": "fleet_readiness",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "spare-parts",
+      "scope": "spare_parts_inventory",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "spare-parts-stock-integrity",
+      "scope": "spare_parts_stock_integrity",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "spare-parts-procurement",
+      "scope": "spare_parts_procurement",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "grocery-freshness",
+      "scope": "grocery_freshness",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "manufacturing",
+      "scope": "manufacturing",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "manufacturing-batch-integrity",
+      "scope": "manufacturing_batch_integrity",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "manufacturing-distribution",
+      "scope": "manufacturing_distribution",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "agriculture",
+      "scope": "agriculture",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "agriculture-cycle-readiness",
+      "scope": "agriculture_cycle_readiness",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "agriculture-irrigation-readiness",
+      "scope": "agriculture_irrigation_readiness",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "market-research",
+      "scope": "market_research",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "customer-onboarding",
+      "scope": "customer_onboarding",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "homepage",
+      "scope": "homepage",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "cameras",
+      "scope": "cameras",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "smart-capture",
+      "scope": "smart-capture",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "inventory",
+      "scope": "inventory",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "preventive-maintenance",
+      "scope": "maintenance",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "hr",
+      "scope": "hr",
+      "reason": "DISTINCT_KNOWLEDGE"
+    },
+    {
+      "agent_id": "ai-automation",
+      "scope": "ai-automation",
+      "reason": "DISTINCT_KNOWLEDGE"
+    }
   ],
   "policy": {
     "target_agent_count": null,
@@ -33,4 +215,3 @@
     "component_linking": "ONE_BY_ONE"
   }
 }
-

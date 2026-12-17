@@ -1,0 +1,163 @@
+diff --git a/worker/jobs.js b/worker/jobs.js
+--- a/worker/jobs.js
++++ b/worker/jobs.js
+@@ -47,6 +47,5 @@
+  const started=await db.prepare("UPDATE answers SET ticket=?,expires=? WHERE job=? AND provider=? AND ticket IS NULL AND claimed IS NULL AND state='running' RETURNING job").bind(await digest(ticket),Date.now()+60000,job.id,p).first();
+  if(!started)throw Error('DUPLICATE');
+- const url=new URL(String(env.HRB_ROUTE).trim());
+- if(url.protocol!=='https:'||!url.hostname.endsWith('.n8n.cloud')||!url.pathname.startsWith('/webhook/'))throw Error('CONFIG');
++ const url=checkedGateway(env);
+  const abort=new AbortController();
+  const timer=setTimeout(()=>abort.abort(),24000);
+@@ -205,2 +204,72 @@
+  await db.prepare("UPDATE jobs SET stage='blocked',summary=?,finished=? WHERE stage='taken' AND taken<?").bind('انتهت مهلة التنفيذ دون نتيجة مؤكدة. تحقّق من الإصدار قبل إعادة الطلب.',now,now-14400000).run();
+ }
++
++function validSummary(value, day) {
++  const id = s => typeof s === 'string' && /^[\w:.-]{1,160}$/.test(s)
++  return value?.status === 'SUCCEEDED' && value.day === day
++    && typeof value.build === 'string' && /^[a-f0-9]{64}$/.test(value.build)
++    && value.count === 29 && value.operations === 841
++    && Array.isArray(value.receipts) && value.receipts.length === 29
++    && ['request_id','agent_id','execution_id'].every(k =>
++      value.receipts.every(r => id(r?.[k])) && new Set(value.receipts.map(r => r[k])).size === 29)
++}
++// Operator configuration only. Once pinned, never try a cloud endpoint on failure.
++function pinnedN8n(env){
++ if(!env.HRB_N8N_ORIGIN)return null;
++ const value=String(env.HRB_N8N_ORIGIN).trim();
++ const url=new URL(value);
++ if(url.protocol!=='https:'||url.hostname==='n8n.cloud'||url.hostname.endsWith('.n8n.cloud')
++    ||url.origin!==value||url.username||url.password||url.search||url.hash)throw Error('CONFIG');
++ return url.origin
++}
++function checkedGateway(env){
++ const url=new URL(String(env.HRB_ROUTE).trim());
++ const origin=pinnedN8n(env);
++ if(url.protocol!=='https:'||url.username||url.password||url.hash||url.search||
++   !/^\/webhook\/[\w.-]+(?:\/[\w.-]+)*$/.test(url.pathname)||
++   (origin?url.origin!==origin:!url.hostname.endsWith('.n8n.cloud')))throw Error('CONFIG');
++ return url
++}
++function workflowHome(env){
++ try{return pinnedN8n(env)||null}catch{return null}
++}
++
++// The browser supplies no task or credential. The local source gate loads the
++// reviewed daily inputs. Leases recover ambiguous transport outcomes only on
++// an explicit repeat request. No replay of individual provider operations.
++async function queueDaily(env,actor,ctx){
++ if(!actor?.owner)return fail(403,'NO_ACCESS');
++ const token=env.HRB_DAILY_N8N_TOKEN;
++ const origin=workflowHome(env);
++ if(!origin||!token||env.HRB_DAILY_N8N_ENABLED!=='true')return fail(503,'CONFIG');
++ const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Riyadh'}).format(new Date());
++ const now=Date.now(),lease=crypto.randomUUID(),db=env.DB;
++ const claim=await db.prepare(`INSERT INTO autonomy_day(day,actor,lease,started,attempts,state)
++   VALUES(?,?,?,?,1,'dispatch')
++   ON CONFLICT(day) DO UPDATE SET lease=excluded.lease,started=excluded.started,
++   attempts=autonomy_day.attempts+1,state='dispatch'
++   WHERE autonomy_day.actor=excluded.actor AND autonomy_day.state!='verified'
++   AND autonomy_day.started < excluded.started-120000 AND autonomy_day.attempts<100 RETURNING day`)
++   .bind(day,actor.uid,lease,now).first();
++ if(!claim){
++   const row=await db.prepare('SELECT state,receipt FROM autonomy_day WHERE day=? AND actor=?').bind(day,actor.uid).first();
++   if(!row)return fail(409,'DAY_OWNED');
++   return json({day,state:row.state,receipt:row.receipt?JSON.parse(row.receipt):null},row.state==='verified'?200:409)
++ }
++ ctx.waitUntil((async()=>{
++   let state='unconfirmed',receipt='';
++   try{
++     const r=await fetch(origin+'/webhook/hrb-autonomy-daily',{method:'POST',redirect:'error',
++       headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
++       body:'{}',signal:AbortSignal.timeout(95000)});
++     const result=r.ok?await r.json():null;
++     if(!validSummary(result,day))throw Error('INVALID_RECEIPT');
++     const {build,count,operations}=result;
++     receipt=JSON.stringify({build,count,operations,sha256:await digest(JSON.stringify(result.receipts))});
++     state='verified';
++   }catch{ /* The host may have committed. Never turn a transport failure into success. */ }
++   await db.prepare("UPDATE autonomy_day SET state=?,receipt=? WHERE day=? AND actor=? AND lease=? AND state='dispatch'")
++     .bind(state,receipt,day,actor.uid,lease).run()
++ })());
++ return json({day,state:'dispatch'},202)
++}
+diff --git a/worker/index.js b/worker/index.js
+--- a/worker/index.js
++++ b/worker/index.js
+@@ -32,5 +32,5 @@
+     const actor=await auth(req,db);
+     if(!actor)return json({active:false,signed:Boolean(req.headers.get('oai-authenticated-user-id'))});
+-    return json({active:true,email:actor.email,workflow:'https://hrb-smart-business-house.app.n8n.cloud/workflow/dX6TQ3VzTANKlUNS',canTest:actor.owner,routes:routeInfo(env),...(await availability(env)),...(await history(db,actor.uid))});
++    return json({active:true,email:actor.email,workflow:workflowHome(env),canTest:actor.owner,routes:routeInfo(env),...(await availability(env)),...(await history(db,actor.uid))});
+   }
+   return fail(404,'NOT_FOUND')
+@@ -50,4 +50,5 @@
+  const actor=await auth(req,db);if(!actor)return fail(403,'NO_ACCESS');
+  const b=await readBody(req);if(!b)return fail(400,'INVALID');
++ if(path==='/api/autonomy/daily')return queueDaily(env,actor,ctx);
+  if(path==='/api/links'){
+   if(b.target===undefined)return json(await checkConnections(env,false));
+diff --git a/drizzle/0001_autonomy.sql b/drizzle/0001_autonomy.sql
+new file mode 100644
+--- /dev/null
++++ b/drizzle/0001_autonomy.sql
+@@ -0,0 +1,7 @@
++-- Dispatch pointer only. The self-hosted executor owns the 29 x 29 operation queue.
++CREATE TABLE IF NOT EXISTS autonomy_day (
++ day TEXT PRIMARY KEY, actor TEXT NOT NULL, lease TEXT NOT NULL,
++ started INTEGER NOT NULL, attempts INTEGER NOT NULL,
++ state TEXT NOT NULL CHECK(state IN ('dispatch','verified','unconfirmed')),
++ receipt TEXT NOT NULL DEFAULT ''
++);
+diff --git a/tests/autonomy.test.mjs b/tests/autonomy.test.mjs
+new file mode 100644
+--- /dev/null
++++ b/tests/autonomy.test.mjs
+@@ -0,0 +1,46 @@
++import {test} from 'node:test'
++import assert from 'node:assert/strict'
++import {readFileSync} from 'node:fs'
++import {db} from './sqlite.mjs'
++import handler from '../dist/server/index.js'
++const files=readFileSync('worker/jobs.js','utf8');
++const {pinnedN8n,checkedGateway,queueDaily}=Function('json','fail','digest',files+';return {pinnedN8n,checkedGateway,queueDaily}')(
++ (body,status)=>Response.json(body,{status}), (status,error)=>Response.json({error},{status}), async s=>s.length.toString());
++const origin='https://local-n8n.example.invalid'
++test('pin rejects alternate host, userinfo, redirects and cloud fallback',()=>{
++ const env={HRB_N8N_ORIGIN:origin,HRB_ROUTE:origin+'/webhook/probe'}
++ assert.equal(checkedGateway(env).origin,origin)
++ for(const u of ['https://else.invalid/webhook/a',origin+'.bad/webhook/a','https://x.n8n.cloud/webhook/key',origin+'/webhook/key?q=1',origin+'/webhook/key#id',origin+'/api/v1',origin.replace('//','//name@')+'/webhook/a'])assert.throws(()=>checkedGateway({...env,HRB_ROUTE:u}))
++ for(const u of ['http://insecure.invalid','https://x.n8n.cloud',origin+'/path'])assert.throws(()=>pinnedN8n({HRB_N8N_ORIGIN:u}))
++})
++test('authorization and CSRF precede any daily enqueue',async()=>{
++ const path='https://demo.invalid/api/autonomy/daily'
++ const r=await handler.fetch(new Request(path,{method:'POST',body:'{}'}),{DB:db()},{})
++ assert.equal(r.status,403)
++ assert.equal((await queueDaily({},{owner:false},{})).status,403)
++ assert.equal((await queueDaily({HRB_DAILY_N8N_ENABLED:'true'},{owner:true},{})).status,503)
++})
++for(const count of [29,28]){
++ test('single persisted daily lease, exact receipt count '+count,async t=>{
++  const DB=db(),pending=[],actor={uid:'fixture',owner:true},ctx={waitUntil:p=>pending.push(p)}
++  DB.prepare(readFileSync('drizzle/0001_autonomy.sql','utf8')).run()
++  const env={DB,HRB_N8N_ORIGIN:origin,HRB_DAILY_N8N_ENABLED:'true',HRB_DAILY_N8N_TOKEN:crypto.randomUUID()}
++  let calls=0
++  t.mock.method(globalThis,'fetch',async (url,req)=>{
++   assert.equal(url,origin+'/webhook/hrb-autonomy-daily')
++   assert.equal(req.redirect,'error')
++   assert.equal(req.body,'{}')
++   calls++
++   return Response.json({day:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Riyadh'}).format(new Date()),build:'c'.repeat(64),operations:841,count:29,status:'SUCCEEDED',
++    receipts:Array.from({length:count},(_,i)=>({agent_id:'agent-'+i,request_id:'r-'+i,execution_id:'e-'+i}))})
++  })
++  const attempts=await Promise.all(Array.from({length:12},()=>queueDaily(env,actor,ctx)))
++  assert.equal(attempts.filter(r=>r.status===202).length,1)
++  await Promise.all(pending)
++  assert.equal(calls,1)
++  assert.equal(DB.prepare('select count(*) n from jobs').first().n,0)
++  const status=await (await queueDaily(env,actor,ctx)).json()
++  assert.equal(status.state,count===29?'verified':'unconfirmed')
++  assert.equal(calls,1)
++ })
++}

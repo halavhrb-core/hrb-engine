@@ -1,5 +1,6 @@
 """HRB705 only. Bind an immutable TLS pair, then prove the live release independently."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 import fcntl
 import hashlib
@@ -27,7 +28,12 @@ STORE = Path('/etc/hrb/tls') / HOST
 CLOUDFLARE = STORE.parent / 'cloudflare'
 LINEAGE = 'hrb705-canonical'
 SITE_BASE = Path('/etc/nginx')
-ROUTES = ('/api/health', '/api/version', '/ready')
+ALIAS = 'server1.hrb.it.com'
+HOSTS = (HOST, ALIAS)
+PAGES = ('/', '/login')
+API_ROUTES = ('/api/health', '/api/version', '/ready')
+ROUTES = PAGES + API_ROUTES
+SCOPES = ('backend', 'origin', 'public', 'origin-server1', 'public-server1')
 MODES = ('letsencrypt', 'cloudflare')
 HEX = r'[0-9a-f]{64}'
 ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C', 'HOME': '/root'}
@@ -101,7 +107,8 @@ def acquire(mode):
     webroot = secure(Path(os.getenv('HRB_ACME_WEBROOT', '/var/www/letsencrypt')), directory=True)
     command = ['certbot', 'certonly', '--non-interactive', '--webroot', '--webroot-path', str(webroot),
                '--agree-tos', '--email', email, '--keep-until-expiring', '--cert-name', LINEAGE,
-               '--server', 'https://acme-v02.api.letsencrypt.org/directory', '-d', HOST]
+               '--server', 'https://acme-v02.api.letsencrypt.org/directory',
+               '--expand', '-d', HOST, '-d', ALIAS]
     subprocess.run(command, check=True, timeout=180, env=ENV, capture_output=True,
                    stdin=subprocess.DEVNULL)
     return Path('/etc/letsencrypt/live') / LINEAGE, None
@@ -113,6 +120,15 @@ def prepare(mode):
         return stage_pair(mode, source, ca, Path(work))
 
 
+def site_bundle(root, name, ca):
+    # The original verifier checks the canonical SAN, CA, validity window and key.
+    pin = bundle(root, name, ca)
+    cert = root / name / 'fullchain.pem'
+    run('openssl', 'verify', *(['-CAfile', ca] if ca else []), '-purpose', 'sslserver',
+        '-verify_hostname', ALIAS, '-untrusted', cert, cert, code='TLS_ALIAS_SAN')
+    return pin
+
+
 def stage_pair(mode, source, ca, staged):
     for file in ('fullchain.pem', 'privkey.pem'):
         src = (source / file).resolve(strict=True)
@@ -122,11 +138,11 @@ def stage_pair(mode, source, ca, staged):
             require(src.parent == source, 'ORIGIN_PATH')
         secure(src, private=(file == 'privkey.pem'))
         atomic(staged / file, src.read_bytes())
-    pin = bundle(STORE, staged.name, ca)
+    pin = site_bundle(STORE, staged.name, ca)
     # Pin the full chain as well. A replacement intermediate can have an unchanged leaf.
     target = STORE / ('tls-' + digest((staged / 'fullchain.pem').read_bytes()))
     if target.exists():
-        require(bundle(STORE, target.name, ca) == pin, 'EXISTING_PIN_MISMATCH')
+        require(site_bundle(STORE, target.name, ca) == pin, 'EXISTING_PIN_MISMATCH')
         return target, pin, ca
     os.replace(staged, target)
     sync_dir(STORE)
@@ -155,17 +171,29 @@ def bind(config, target):
         depth += text.count('{') - text.count('}')
         require(depth >= 0, 'NGINX_BLOCK')
         if depth == 0:
-            if any(re.fullmatch(r'server_name\s+hrb\.it\.com\s*;', d) for _, d in directives):
-                if any(re.fullmatch(r'listen\s+(?:[^\s;]+:)?443\s+[^;]*\bssl\b[^;]*;', d)
-                       for _, d in directives):
-                    candidates.append(directives)
+            if any(re.fullmatch(r'listen\s+(?:[^\s;]+:)?443\s+[^;]*\bssl\b[^;]*;', d)
+                   for _, d in directives):
+                labels = [(k, d.split()[1:]) for k, d in
+                          ((k, d[:-1].strip()) for k, d in directives
+                           if re.fullmatch(r'server_name\s+[^;]+;', d))]
+                domains = [v for _, group in labels for v in group]
+                if set(domains).intersection(HOSTS):
+                    require(len(labels) == 1 and set(domains) <= set(HOSTS),
+                            'NGINX_MIXED_NAMES')
+                    candidates.append((labels[0][0], domains, directives))
             start = None
-    require(start is None and len(candidates) == 1, 'NGINX_UNIQUE_HRB_TLS_SITE')
-    for key, file in [('ssl_certificate', 'fullchain.pem'), ('ssl_certificate_key', 'privkey.pem')]:
-        found = [i for i, s in candidates[0] if re.fullmatch(key + r'\s+[^;]+;', s)]
-        require(len(found) == 1, 'NGINX_UNIQUE_CERT_DIRECTIVE')
-        i = found[0]
-        lines[i] = re.sub(r'^(\s*' + key + r'\s+)[^;]+;', r'\g<1>' + str(target / file) + ';', lines[i])
+    names = [v for _, group, _ in candidates for v in group]
+    require(start is None and names.count(HOST) == 1 and names.count(ALIAS) <= 1,
+            'NGINX_UNIQUE_HRB_TLS_SITE')
+    for label, group, block in candidates:
+        if ALIAS not in names and HOST in group:
+            lines[label] = re.sub(r'(server_name\s+)hrb\.it\.com\s*;', r'\g<1>' +
+                                  ' '.join(HOSTS) + ';', lines[label], count=1)
+        for key, file in [('ssl_certificate', 'fullchain.pem'), ('ssl_certificate_key', 'privkey.pem')]:
+            found = [i for i, text in block if re.fullmatch(key + r'\s+[^;]+;', text)]
+            require(len(found) == 1, 'NGINX_UNIQUE_CERT_DIRECTIVE')
+            i = found[0]
+            lines[i] = re.sub(r'^(\s*' + key + r'\s+)[^;]+;', r'\g<1>' + str(target / file) + ';', lines[i])
     return ''.join(lines).encode()
 
 
@@ -185,17 +213,18 @@ def context(ca):
     return ctx
 
 
-def served(pin, ca, native=False):
+def served(pin, ca, native=False, *, name=HOST):
     ctx = context(ca)
     deadline = time.monotonic() + (120 if native else 5)
     while True:
         try:
             with socket.create_connection((LOOPBACK, 443), timeout=2) as conn:
-                with ctx.wrap_socket(conn, server_hostname=HOST) as tls:
+                with ctx.wrap_socket(conn, server_hostname=name) as tls:
                     actual = digest(tls.getpeercert(binary_form=True))
                     require(not pin or actual == pin, 'SERVED_CERTIFICATE')
                     cert = tls.getpeercert()
-                    require(('DNS', HOST) in cert['subjectAltName'], 'SERVED_SAN')
+                    require(('DNS', name) in cert['subjectAltName'] or
+                            (name == ALIAS and ('DNS', '*.' + HOST) in cert['subjectAltName']), 'SERVED_SAN')
                     require(ssl.cert_time_to_seconds(cert['notAfter']) > time.time() + 86400, 'TLS_EXPIRY')
                     return actual
         except (OSError, GuardError):
@@ -240,10 +269,26 @@ def layout(proxy, mode):
 def caddy_bind(config, target):
     """Keep unrelated sites and matchers intact. Only replace simple or owned TLS settings."""
     lines = config.decode().splitlines(keepends=True)
-    positions = [i for i, line in enumerate(lines)
-                 if re.fullmatch(r'(?:https://)?hrb\.it\.com\s*\{', line.split('#')[0].strip())]
-    require(len(positions) == 1, 'CADDY_UNIQUE_HRB_SITE')
-    first = positions[0] + 1
+    blocks = []
+    for i, raw in enumerate(lines):
+        label = raw.split('#', 1)[0].strip()
+        if not label.endswith('{'):
+            continue
+        names = [name.strip().removeprefix('https://') for name in label[:-1].split(',')]
+        if set(names).intersection(HOSTS):
+            require(set(names) <= set(HOSTS), 'CADDY_MIXED_NAMES')
+            blocks.append((i, names))
+    names = [name for _, group in blocks for name in group]
+    require(names.count(HOST) == 1 and names.count(ALIAS) <= 1, 'CADDY_UNIQUE_HRB_SITE')
+    for position, group in reversed(blocks):
+        if ALIAS not in names and HOST in group:
+            lines[position] = re.sub(r'(hrb\.it\.com)(\s*\{)', r'\g<1>, ' + ALIAS + r'\g<2>',
+                                     lines[position], count=1)
+        caddy_tls(lines, position + 1, target)
+    return ''.join(lines).encode()
+
+
+def caddy_tls(lines, first, target):
     depth, tls, marker = 1, [], False
     for i in range(first, len(lines)):
         line = lines[i].split('#', 1)[0].strip()
@@ -276,7 +321,6 @@ def caddy_bind(config, target):
     for i in reversed(tls):
         lines.pop(i)
     lines.insert(first, binding)
-    return ''.join(lines).encode()
 
 
 def caddy(action, config):
@@ -337,31 +381,43 @@ def install(state, sha, mode):
         if before != after:
             atomic(site, after, change['mode'])
             reload_proxy(proxy, site, after)
-        change['certificate'] = served(pin, ca, native)
+        change['certificates'] = {host: served(pin, ca, native, name=host) for host in HOSTS}
+        change['certificate'] = change['certificates'][HOST]
         atomic(journal, change)
     except BaseException:
         rollback(state, sha)
         raise
-    return {'certificate': change['certificate'], 'changed': before != after,
+    return {'certificate': change['certificate'], 'certificates': change['certificates'],
+            'changed': before != after,
             'provider': mode, 'proxy': proxy}
 
 
-def request(address, port, route, ctx=None, pin=None, *, public=False):
+def request(address, port, route, ctx=None, pin=None, *, public=False, name=HOST):
+    require(name in HOSTS and (not public or ctx), 'PROBE_SCOPE')
     conn = http.client.HTTPConnection(address, port, timeout=3)
     try:
         conn.connect()
         if public:
             require(ipaddress.ip_address(conn.sock.getpeername()[0]).is_global, 'PUBLIC_ROUTE_REQUIRED')
+            require(address == name, 'PROBE_SCOPE')
         if ctx:
-            conn.sock = ctx.wrap_socket(conn.sock, server_hostname=HOST)
+            conn.sock = ctx.wrap_socket(conn.sock, server_hostname=name)
             if pin:
                 require(digest(conn.sock.getpeercert(binary_form=True)) == pin, 'SERVED_CERTIFICATE')
-        conn.request('GET', route, headers={'Host': HOST, 'Accept': 'application/json',
+        page = route in PAGES
+        conn.request('GET', route, headers={'Host': name, 'Accept': 'text/html' if page else 'application/json',
+                                            'Accept-Encoding': 'identity',
                                             'Cache-Control': 'no-cache, no-store', 'Pragma': 'no-cache'})
         response = conn.getresponse()
         require(response.status == 200, 'HTTP_STATUS_' + str(response.status))
-        body = response.read(65537)
-        require(len(body) <= 65536, 'BODY_SIZE')
+        limit = 2**21 if page else 65536
+        body = response.read(limit + 1)
+        require(0 < len(body) <= limit, 'BODY_SIZE')
+        if page:
+            require(response.headers.get_content_type() == 'text/html' and
+                    response.getheader('Content-Encoding', 'identity').lower() == 'identity',
+                    'EXPECTED_HTML')
+            return {'html_sha256': digest(body)}
         def unique(pairs):
             obj = dict(pairs)
             require(len(obj) == len(pairs), 'DUPLICATE_JSON_FIELD')
@@ -373,22 +429,35 @@ def request(address, port, route, ctx=None, pin=None, *, public=False):
         conn.close()
 
 
-def parity(sha, readers, expected_digest=None):
-    results, checks = {}, {}
-    for scope, reader in readers.items():
-        data = {route: reader(route) for route in ROUTES}
-        results[scope] = release(sha, data.__getitem__)
-        checks[scope] = {p: {'status': 200, 'json_sha256': digest(json.dumps(
-            data[p], sort_keys=True, separators=(',', ':')).encode())} for p in ROUTES}
+def parity(sha, readers, expected_digest):
+    require(set(readers) == set(SCOPES), 'PROBE_SCOPES')
+    require(re.fullmatch(HEX, expected_digest), 'EXPECTED_BUILD_DIGEST')
+
+    def check(scope):
+        requested = API_ROUTES if scope == 'backend' else ROUTES
+        data = {route: readers[scope](route) for route in requested}
+        require(release(sha, data.__getitem__) == expected_digest, 'BUILD_DIGEST')
         dependencies = data['/ready']['dependencies']
         require(len({dep['name'] for dep in dependencies}) == len(dependencies), 'DUPLICATE_READINESS')
         require(any(dep['name'] == 'maps_server' and dep['state'] == 'closed'
                     for dep in dependencies), 'MAPS_NOT_DEFERRED')
-    require(set(results) == {'backend', 'origin', 'public'} and len(set(results.values())) == 1,
-            'ASSET_PARITY')
-    require(not expected_digest or expected_digest == results['backend'], 'BUILD_DIGEST')
-    return {'checks': checks, 'assetDigest': results['backend'], 'routes': list(ROUTES), 'scopes': list(results),
-            'successful_requests': len(results) * len(ROUTES)}
+        checks = {p: {'status': 200, 'json_sha256': digest(json.dumps(
+            data[p], sort_keys=True, separators=(',', ':')).encode())} for p in API_ROUTES}
+        if scope != 'backend':
+            for p in PAGES:
+                require(data[p].get('html_sha256') == expected_digest, 'FRONTEND_BUILD_DIGEST')
+                checks[p] = {'status': 200, 'html_sha256': expected_digest}
+        return checks
+
+    # Check scopes concurrently so both public names share the same five-second budget.
+    pool = ThreadPoolExecutor(max_workers=len(SCOPES))
+    try:
+        checks = dict(zip(SCOPES, pool.map(check, SCOPES), strict=True))
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
+    return {'checks': checks, 'hosts': list(HOSTS), 'assetDigest': expected_digest,
+            'routes': list(ROUTES), 'scopes': list(SCOPES),
+            'successful_requests': sum(len(group) for group in checks.values())}
 
 
 def probe(state, sha):
@@ -401,23 +470,30 @@ def probe(state, sha):
     require(change['sha'] == sha and not change.get('rolled_back'), 'STALE_ORIGIN')
     require(digest(secure(Path(change['site'])).read_bytes()) == change['after'], 'NGINX_DRIFT')
     ca = trust(change['provider'])
-    pin = bundle(STORE, change['bundle'], ca) if change['bundle'] else change['certificate']
-    require(pin == change['certificate'], 'CERTIFICATE_DRIFT')
+    pins = change.get('certificates', {})
+    require(set(pins) == set(HOSTS) and pins[HOST] == change['certificate']
+            and all(re.fullmatch(HEX, pin) for pin in pins.values()), 'CERTIFICATE_PINS')
+    if change['bundle']:
+        pin = site_bundle(STORE, change['bundle'], ca)
+        require(set(pins.values()) == {pin}, 'CERTIFICATE_DRIFT')
     local, public = context(ca), context(None)
-    readers = {
-        'backend': lambda p: request(LOOPBACK, 3101, p),
-        'origin': lambda p: request(LOOPBACK, 443, p, local, pin),
-        'public': lambda p: request(HOST, 443, p, public, public=True),
-    }
+    readers = {'backend': lambda p: request(LOOPBACK, 3101, p)}
+    for host, suffix in ((HOST, ''), (ALIAS, '-server1')):
+        readers['origin' + suffix] = lambda p, h=host: request(LOOPBACK, 443, p, local, pins[h], name=h)
+        readers['public' + suffix] = lambda p, h=host: request(h, 443, p, public, public=True, name=h)
+
     def timeout(*_):
         raise GuardError('RELEASE_TIMEOUT')
-    signal.signal(signal.SIGALRM, timeout)
+    previous = signal.signal(signal.SIGALRM, timeout)
+    deadline = time.monotonic() + 5
     signal.alarm(5)
     try:
         evidence = parity(sha, readers, expected)
+        require(time.monotonic() <= deadline, 'RELEASE_TIMEOUT')
     finally:
         signal.alarm(0)
-    result = {**evidence, 'status': 'PASS', 'sha': sha, 'certificate': pin,
+        signal.signal(signal.SIGALRM, previous)
+    result = {**evidence, 'status': 'PASS', 'sha': sha, 'certificate': pins[HOST], 'certificates': pins,
               'observed_at': dt.datetime.now(dt.timezone.utc).isoformat()}
     atomic(live, result)
     return result
@@ -433,7 +509,8 @@ def main():
     if args.dry_run:
         require(mode in MODES, 'TLS_MODE')
         require(os.getenv('HRB_TLS_PROXY', 'auto') in ('auto', 'nginx', 'caddy'), 'PROXY_TYPE')
-        return {'status': 'DRY_RUN', 'host': HOST, 'provider': mode, 'routes': list(ROUTES),
+        return {'status': 'DRY_RUN', 'host': HOST, 'hosts': list(HOSTS), 'provider': mode,
+                'routes': list(ROUTES), 'planned_requests': 23,
                 'probes': 0, 'network_calls': 0, 'writes': 0}
     require(os.geteuid() == 0 and socket.gethostname().split('.')[0].lower() == 'hrb705', 'HRB705_ONLY')
     sha = os.environ['HRB_SHA']

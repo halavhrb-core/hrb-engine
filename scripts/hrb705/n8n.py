@@ -78,8 +78,11 @@ def read_config(name,keys):
     require(set(cfg)==set(keys),'INCOMPLETE_ENV')
     return cfg
 
+def runtime_credentials():
+    return read_config('n8n',list(AUTH.values())+['DB_POSTGRESDB_'+k for k in ['USER','PASSWORD','HOST','PORT','DATABASE']]+['N8N_ENCRYPTION_KEY'])
+
 def config():
-    n=read_config('n8n',list(AUTH.values())+['DB_POSTGRESDB_'+k for k in ['USER','PASSWORD','HOST','PORT','DATABASE']]+['N8N_ENCRYPTION_KEY'])
+    n=runtime_credentials()
     w=read_config('autonomy',['HRB_LOCAL_TENANT','HRB_LOCAL_TOKEN','DATABASE_URL'])
     owner=read_config('autonomy-owner',['PGPASSWORD'])
     t=w['HRB_LOCAL_TENANT']
@@ -151,19 +154,21 @@ def inspect_db(pg):
     return sorted(r['id'] for r in rows if r['active']),True,True
 
 def cli(*args):
-    gate=args==('gate',)
+    live=args==('live',)
+    gate=args==('gate',) or live
     user='hrb-autonomy' if gate else N8N
     config_path='autonomy.env' if gate else 'n8n.env'
     properties=['WorkingDirectory='+str(ROOT),'ProtectHome=true','ProtectSystem=strict','PrivateTmp=true',
                 'NoNewPrivileges=true','IPAddressDeny=any','IPAddressAllow=localhost','RuntimeMaxSec=240',
                 'Nice=19','IOSchedulingClass=idle','UMask=0077','EnvironmentFile=/etc/hrb/'+config_path]
     if gate:
-        cmd=['/usr/bin/node',str(ROOT/'scripts/hrb705/n8n-gate.mjs')]
+        cmd=['/usr/bin/node',str(ROOT/'scripts/hrb705'/('live.mjs' if live else 'n8n-gate.mjs'))]
     else:
         properties+=['StateDirectory='+N8N,'StateDirectoryMode=0700','RuntimeDirectory='+N8N+'-import','RuntimeDirectoryMode=0700']
         cmd=['/bin/bash',str(ROOT/'scripts/hrb705/n8n-service.sh'),*args]
     return run('systemd-run','--wait','--collect','--quiet','--pipe','--uid='+user,'--slice=hrb-autonomy-bg.slice',
-               *('--property='+p for p in properties),'--',*cmd,timeout=260)
+               *('--property='+p for p in properties),'--',*cmd,timeout=260,
+               sql=runtime_credentials()['HRB_DAILY_N8N_TOKEN'] if live else None)
 
 def active(unit):
     return run('systemctl','is-active','--quiet',unit,silent=True)

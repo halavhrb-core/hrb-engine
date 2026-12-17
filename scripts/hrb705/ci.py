@@ -21,6 +21,10 @@ import time
 
 import yaml
 
+if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.modules.setdefault('ci', sys.modules[__name__])
+
 ROOT = Path(__file__).resolve().parents[2]
 YAML = '.github/workflows/hrb-canonical-ci.yml'
 PIN = '805e82b65954c79cf9ba45e0d3086cd3786c8ea88c4aa58777084d6a9c9262c6'
@@ -59,14 +63,118 @@ def jobs(root):
     return result
 
 
+# Preserve the complete Git object store, but never materialize the historical host
+# link, physical databases, backup copies, or previously generated build outputs.
+LINK = '.hrb-links/frontend-original'
+TARGET = '/opt/hrb-manus-export-20260726T221551Z'
+LINK_SHA = '4fdac9dee01e0e3970ac8da90ca9ced71eec2d50'
+HISTORICAL_RELEASE = 'releases/20260729_053511'
+HISTORICAL_SHA = '41200b45fcb7980c870291641c3cd4d25345a4b3'
+EXCLUDED = (
+    LINK, HISTORICAL_RELEASE, 'dist', 'artifacts', 'data/postgres', 'hrb-control-security-backups',
+    'hrb-repository-archives', 'hrb-backend.zip', 'hrb-frontend-deploy.zip',
+    'hrb-merge-source.tar.gz', 'hrb-source-bound-v1.tgz', 'hrb-stack-backup-20260707.tar.gz',
+    'hrb.tar.gz', 'hrb_p0.tar.gz',
+    'docker-compose.yml.bak-caddy-ports-20260726T210111Z',
+    'docker-compose.yml.bak-clean-depends-20260726T203256Z',
+    'docker-compose.yml.bak-missing-builds-20260726T202855Z',
+    'docker-compose.yml.bak-openbao-health-20260726T210438Z',
+    'docker-compose.yml.bak-openbao-health-20260726T214211Z',
+    'docker-compose.yml.bak-openbao-health-20260726T214305Z',
+    'docker-compose.yml.bak-openbao-health-gate-20260726T211102Z',
+    'docker-compose.yml.bak-remove-arrow-20260726T202540Z',
+    'docker-compose.yml.bak-stabilize-openbao-nats-20260726T211346Z',
+)
+
+
+def excluded(name):
+    return name in EXCLUDED or name.startswith(tuple(p + '/' for p in EXCLUDED))
+
+
+def git_bytes(root, *args, data=None):
+    return sp.check_output(['git', '-c', 'core.hooksPath=/dev/null', *args],
+                           cwd=root, input=data, timeout=300, stderr=sp.PIPE)
+
+
+def checked_tree(root, sha):
+    require(re.fullmatch('[a-f0-9]{40}', sha), 'invalid Git revision')
+    skip = []
+    for entry in git_bytes(root, 'ls-tree', '-rz', sha).split(b'\0')[:-1]:
+        metadata, name = entry.split(b'\t', 1)
+        mode, kind, oid = metadata.split()
+        rel = name.decode()
+        if rel == HISTORICAL_RELEASE:
+            require(mode == b'160000' and kind == b'commit' and oid.decode() == HISTORICAL_SHA,
+                    'historical release drift')
+        elif rel == LINK:
+            require(mode == b'120000' and oid.decode() == LINK_SHA, 'legacy link drift')
+        else:
+            require(kind == b'blob' and mode in (b'100644', b'100755'), 'unsafe Git entry')
+        if excluded(rel):
+            skip.append(name + b'\0')
+    return b''.join(skip)
+
+
+def sparse_checkout(path, sha):
+    """Populate only a new clone/worktree made with --no-checkout. No ref changes."""
+    root = Path(path).resolve(strict=True)
+    meta = root/'.git'
+    require(set(root.iterdir()) == {meta} and not meta.is_symlink() and
+            (meta.is_dir() or meta.is_file()), 'fresh checkout required')
+    require(Path(os.fsdecode(git_bytes(root, 'rev-parse', '--show-toplevel').strip())) == root
+            and git_bytes(root, 'rev-parse', 'HEAD').decode().strip() == sha,
+            'checkout HEAD mismatch')
+    require(not git_bytes(root, 'ls-files', '-z'), 'nonempty index')
+    skip = checked_tree(root, sha)
+    meta.chmod(0o700 if meta.is_dir() else 0o600)
+    git_bytes(root, 'read-tree', sha)
+    if skip:
+        git_bytes(root, 'update-index', '--skip-worktree', '-z', '--stdin', data=skip)
+    git_bytes(root, 'checkout-index', '-a')
+    require(not any(os.path.lexists(root/p) for p in EXCLUDED) and
+            not git_bytes(root, 'status', '--porcelain', '--untracked-files=all'),
+            'unexpected checkout contents')
+
+
+def make_archive(root, sha, archive):
+    checked_tree(root, sha)
+    git_bytes(root, 'archive', '--format=tar', '--output=' + str(archive), sha, '--', '.',
+              *(':(exclude,literal)' + p for p in EXCLUDED))
+
+
+def unpack(tar, source):
+    selected, seen = [], set()
+    for m in tar.getmembers():
+        path = Path(m.name)
+        require(not path.is_absolute() and '..' not in path.parts and '.git' not in path.parts
+                and path.as_posix() == m.name and m.name not in seen, 'unsafe archive path')
+        seen.add(m.name)
+        if m.name == LINK:
+            require(m.issym() and m.linkname == TARGET, 'legacy link drift')
+            continue
+        require(m.isdir() or m.isfile(), 'unsafe archive member')
+        if not excluded(m.name):
+            selected.append(m)
+    tar.extractall(source, members=selected, filter='data')
+
+
 def snapshot(args, tmp):
     source = tmp / 'src'
     if args.partial_sha is not None:
         # Explicit diagnostic mode. A user-supplied SHA must never grant release status.
         require(re.fullmatch('[a-f0-9]{40}', args.partial_sha), 'invalid partial sha')
-        shutil.copytree(ROOT, source, symlinks=True,
-                        ignore=shutil.ignore_patterns('.git', 'node_modules', 'dist', '__pycache__',
-                                                      '.env', '.env.*', 'artifacts', '*.pyc'))
+        def ignore(folder, names):
+            ignored = shutil.ignore_patterns('.git', 'node_modules', 'dist', '__pycache__',
+                                              '.env', '.env.*', 'artifacts', '*.pyc')(folder, names)
+            for name in names:
+                item = Path(folder)/name
+                rel = item.relative_to(ROOT).as_posix()
+                if rel == LINK:
+                    require(item.is_symlink() and os.readlink(item) == TARGET, 'legacy link drift')
+                if excluded(rel):
+                    ignored.add(name)
+            return ignored
+        shutil.copytree(ROOT, source, symlinks=True, ignore=ignore)
         return source, args.partial_sha, 'partial'
     archive = tmp / 'src.tar'
     if args.archive:
@@ -78,16 +186,13 @@ def snapshot(args, tmp):
         require(Path(git('rev-parse', '--show-toplevel')).resolve() == ROOT, 'wrong git root')
         require(not git('status', '--porcelain'), 'unclean worktree')
         head = git('rev-parse', 'HEAD')
-        git('archive', '--format=tar', '--output=' + str(archive), head)
+        make_archive(ROOT, head, archive)
     with tarfile.open(archive, 'r:*') as tar:
         sha = tar.pax_headers.get('comment', '').strip()
         require(re.fullmatch('[a-f0-9]{40}', sha), 'missing Git archive commit')
         require(args.archive or sha == head, 'git archive mismatch')
-        for m in tar.getmembers():
-            require((m.isdir() or m.isfile()) and not Path(m.name).is_absolute()
-                    and '..' not in Path(m.name).parts, 'unsafe archive member')
-        tar.extractall(source, filter='data')
-    for tool in ['scripts/hrb705/ci.py', 'scripts/hrb-local-ci-runner.sh']:
+        unpack(tar, source)
+    for tool in ['scripts/hrb705/ci.py', 'scripts/hrb705/audit.py', 'scripts/hrb-local-ci-runner.sh']:
         require(digest(source / tool) == digest(ROOT / tool), 'runner/commit mismatch')
     return source, sha, 'archive' if args.archive else 'git'
 
@@ -165,8 +270,12 @@ def local_audit(repo, env, record):
                 record['audit_request_sha256'] = sha256(request).hexdigest()
                 require(os.getenv('HRB_CI_AUDIT_FILE'), 'missing pinned audit')
                 pin = os.environ['HRB_CI_AUDIT_SHA256']
-                report = advisory(Path(os.environ['HRB_CI_AUDIT_FILE']).read_bytes(), pin,
-                                  repo/'pnpm-lock.yaml', request, time.time())
+                import audit
+                inventory = repo / audit.RECORD.relative_to(audit.ROOT)
+                details, production = audit.check_record(repo, inventory)
+                raw = Path(os.environ['HRB_CI_AUDIT_FILE']).read_bytes()
+                _, report = audit.validate_packet(repo, details, production, request, raw, pin)
+                record['inventory_sha256'] = digest(inventory)
                 record['audit_sha256'] = pin
                 counts = report['metadata']['vulnerabilities']
                 record['high_critical'] = counts['high'] + counts['critical']
@@ -176,7 +285,7 @@ def local_audit(repo, env, record):
                 self.send_header('Content-Length', str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
-            except (ValueError, TypeError, KeyError, OSError) as error:
+            except (ValueError, TypeError, KeyError, OSError, yaml.YAMLError) as error:
                 record['audit_error'] = str(error)
                 self.send_error(503, 'Offline advisory unavailable')
 

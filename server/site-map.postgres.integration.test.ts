@@ -7,7 +7,7 @@ const suite = databaseUrl.startsWith("postgres") ? describe : describe.skip;
 const tenantA = `site-map-a-${randomUUID()}`;
 const tenantB = `site-map-b-${randomUUID()}`;
 
-let db: NonNullable<Awaited<ReturnType<typeof import("../db").getDb>>>;
+let db: NonNullable<Awaited<ReturnType<typeof import("./db").getDb>>>;
 let callerA: ReturnType<
   typeof import("./routers/siteOperations").siteOperationsRouter.createCaller
 >;
@@ -32,7 +32,7 @@ suite("tenant-scoped local site map PostgreSQL projection", () => {
     if (database !== "hrb_test") {
       throw new Error("The exact hrb_test disposable database is required");
     }
-    const { getDb } = await import("../db");
+    const { getDb } = await import("./db");
     db = (await getDb())!;
 
     for (const tenantId of [tenantA, tenantB]) {

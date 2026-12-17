@@ -248,7 +248,8 @@ class Launch:
             scratch = Path(tmp)
             scratch.chmod(0o711)
             archive = scratch/'source.tar'
-            run('git','archive','--format=tar','--output='+str(archive),self.sha,cwd=REPO)
+            from ci import make_archive
+            make_archive(REPO, self.sha, archive)
             archive.chmod(0o644)
             run('runuser','-u','hrb-ci','--','test','-r',HERE/'ci.py')
             out = scratch/'work'
@@ -288,15 +289,22 @@ class Launch:
         try:
             RELEASES.mkdir(parents=True,exist_ok=True,mode=0o755)
             trust(RELEASES,directory=True)
-            if not self.root.exists():
-                run('git','worktree','add','--detach',self.root,self.sha,cwd=REPO)
+            from ci import EXCLUDED, sparse_checkout
+            fresh = not os.path.lexists(self.root)
+            if fresh:
+                run('git','-c','core.hooksPath=/dev/null','worktree','add','--detach',
+                    '--no-checkout',self.root,self.sha,cwd=REPO)
+                sparse_checkout(self.root,self.sha)
         finally:
             os.umask(mask)
         trust(self.root,directory=True)
+        need(not any(os.path.lexists(self.root/p) for p in EXCLUDED if p != 'dist'),
+             'UNSAFE_RELEASE_CONTENT')
         self.live = True
         self.source_verify()
-        if not (self.root/'dist').exists():
+        if fresh:
             shutil.copytree(self.ci/'dist',self.root/'dist')
+        need(tree_hash(self.root/'dist') == self.env['HRB_BUILD_SHA256'], 'BUILD_DRIFT')
         self.install_deps()
         for account in ('hrb-ci',run('systemctl','show','--value','-p','User',PLATFORM)):
             need(account and account!='root','UNPRIVILEGED_PLATFORM_REQUIRED')
@@ -374,7 +382,7 @@ class Launch:
         result=self.component('origin','probe')
         need(result['status']=='PASS' and result['sha']==self.sha and
              result['assetDigest']==self.env['HRB_ASSET_DIGEST'] and
-             result['successful_requests']==9, 'LIVE_MISMATCH')
+             result['successful_requests']==23, 'LIVE_MISMATCH')
 
     def deploy(self):
         self.prepare()

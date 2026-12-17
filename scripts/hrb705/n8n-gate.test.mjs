@@ -26,3 +26,16 @@ test('revocation, digest drift and missing reviewer block the daily trigger',()=
     assert.throws(()=>validate(make(samples,changes),'lab-a'),/UNVERIFIED_SOURCE/)
   }
 })
+import {requiredDays} from './n8n-gate.mjs'
+import {build} from '../../autonomy/run.mjs'
+test('Riyadh immediate slot plus next scheduled slot, without charging a replay',()=>{
+  const slot={current_day:'2026-12-17',day:'2026-12-18'}
+  const quota={used:0,current_build:null,future:false}
+  assert.deepEqual(requiredDays(slot,quota),[slot.current_day,slot.day])
+  assert.deepEqual(requiredDays({...slot,day:slot.current_day},quota),[slot.current_day])
+  assert.deepEqual(requiredDays(slot,{...quota,used:99}),[slot.current_day])
+  assert.deepEqual(requiredDays(slot,{...quota,used:100,current_build:build}),[slot.current_day])
+  assert.throws(()=>requiredDays(slot,{...quota,used:100}),/DAILY_CAP/)
+  assert.throws(()=>requiredDays(slot,{...quota,current_build:'other'}),/DAILY_BUILD/)
+  assert.throws(()=>requiredDays(slot,{...quota,future:true}),/DAILY_BUILD/)
+})

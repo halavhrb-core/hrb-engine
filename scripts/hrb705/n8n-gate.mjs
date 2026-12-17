@@ -1,4 +1,4 @@
-// Validate the next 09:00 slot without enqueueing, admitting or writing a job.
+// Validate immediate deployment and the next 09:00 slot without enqueueing, admitting or writing a job.
 import pg from 'pg'
 import {pathToFileURL} from 'node:url'
 import {execute,knowledge} from '../../autonomy/sectors/index.mjs'
@@ -22,6 +22,14 @@ export function validate(rows,tenant) {
   return {agents:29,operations:841,build}
 }
 
+export function requiredDays(slot,count) {
+  check(!count.future && (count.current_build===null || count.current_build===build),'DAILY_BUILD_CHANGED')
+  const projected=count.used+(count.current_build===null ? 1 : 0)
+  check(projected<=100,'DAILY_CAP_REACHED')
+  // The 100th slot is terminal. No additional approvals are needed after it.
+  return projected===100 ? [slot.current_day] : [...new Set([slot.current_day,slot.day])]
+}
+
 async function preflight() {
   const tenant=process.env.HRB_LOCAL_TENANT
   const db=new pg.Client({connectionString:process.env.DATABASE_URL,connectionTimeoutMillis:5000})
@@ -29,15 +37,22 @@ async function preflight() {
   try {
     await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
     const {rows:[slot]}=await db.query(`select set_config('hrb.local_tenant',$1,true),
+      (now() at time zone 'Asia/Riyadh')::date::text as current_day,
       ((now() at time zone 'Asia/Riyadh' - interval '9 hours')::date + 1)::text as day,
       current_user as login,current_database() as db`,[tenant])
     check(slot.login==='hrb_autonomy' && slot.db==='hrb_autonomy','DATABASE_IDENTITY')
-    const {rows:[count]}=await db.query('select count(*)::int as used, bool_or(day=$2) as seen from hrb_local.daily where tenant=$1',[tenant,slot.day])
-    check(count.used<100 && !count.seen,'DAILY_CAP_OR_REPLAY')
-    const {rows}=await db.query(`select agent,payload,digest,reviewer,synthetic,revoked
-      from hrb_local.approved where tenant=$1 and day=$2 and not synthetic and not revoked
-      and expires > (($2::date + time '09:02') at time zone 'Asia/Riyadh')`, [tenant, slot.day])
-    console.log(JSON.stringify({day:slot.day,...validate(rows,tenant)}))
+    const {rows:[count]}=await db.query(`select count(*)::int as used,
+      max(build) filter (where day=$2) as current_build, bool_or(day>$2) as future
+      from hrb_local.daily where tenant=$1`,[tenant,slot.current_day])
+    const days=requiredDays(slot,count)
+    let summary
+    for (const day of days) {
+      const {rows}=await db.query(`select agent,payload,digest,reviewer,synthetic,revoked
+        from hrb_local.approved where tenant=$1 and day=$2 and not synthetic and not revoked
+        and expires > greatest(now()+interval '4 minutes',(($2::date + time '09:02') at time zone 'Asia/Riyadh'))`, [tenant, day])
+      summary=validate(rows,tenant)
+    }
+    console.log(JSON.stringify({day:days.at(-1),verified_days:days,...summary}))
   } finally {
     await db.end()
   }

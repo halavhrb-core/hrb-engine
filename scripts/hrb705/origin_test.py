@@ -9,13 +9,14 @@ import sys
 import tempfile
 import threading
 import unittest
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import origin as o
 
 SHA = 'a' * 40
-ASSET = 'b' * 64
+HTML = b'<!doctype html><html><script src="/assets/index-x.js"></script></html>'
+ASSET = o.digest(HTML)
 NGINX = b"""server {
    listen 80;
    server_name hrb.it.com;
@@ -41,7 +42,8 @@ other.invalid {
 
 def documents():
     v = dict(service='hrb-engine', commit=SHA, canonicalHead=SHA, canonicalAligned=True, assetDigest=ASSET)
-    return {'/api/version': v, '/api/health': {'ok': True, 'service': v['service']},
+    return {'/': {'html_sha256': ASSET}, '/login': {'html_sha256': ASSET},
+            '/api/version': v, '/api/health': {'ok': True, 'service': v['service']},
             '/ready': {'ready': True, 'release': dict(v), 'dependencies': [
                 {'name': 'database', 'state': 'ok'}, {'name': 'release_identity', 'state': 'ok'},
                 {'name': 'maps_server', 'state': 'closed'}]}}
@@ -61,7 +63,9 @@ class TestOrigin(unittest.TestCase):
         cls.temp = tempfile.TemporaryDirectory()
         cls.path = Path(cls.temp.name)
         cls.source = cls.path / 'new'
-        fixture(cls.source, o.HOST)
+        fixture(cls.source, o.HOST + ',DNS:' + o.ALIAS)
+        fixture(cls.path / 'single', o.HOST)
+        fixture(cls.path / 'wildcard', o.HOST + ',DNS:*.' + o.HOST)
         fixture(cls.path / 'old', 'expired.invalid')
         cls.cert = cls.source / 'fullchain.pem'
         shutil.copy(cls.cert, cls.source / 'origin-ca.pem')
@@ -82,7 +86,11 @@ class TestOrigin(unittest.TestCase):
     def test_dry_run_no_network_or_files(self):
         with patch.object(sys, 'argv', ['origin', '--dry-run']), patch.object(o, 'atomic', side_effect=AssertionError), \
                 patch.object(o, 'docker', side_effect=AssertionError), patch('socket.getaddrinfo', side_effect=AssertionError):
-            self.assertEqual(o.main()['network_calls'], 0)
+            dry = o.main()
+            self.assertEqual(dry['network_calls'], 0)
+            self.assertEqual(dry['hosts'], list(o.HOSTS))
+            self.assertEqual(dry['planned_requests'], 23)
+            self.assertEqual(len(dry['routes']), 5)
 
     def test_reject_wrong_host_before_acme(self):
         with patch.object(sys, 'argv', ['origin', '--apply']), patch('socket.gethostname', return_value='sandbox'), \
@@ -92,6 +100,12 @@ class TestOrigin(unittest.TestCase):
     def test_reject_name_and_untrusted_certificates(self):
         self.assertRaisesRegex(o.GuardError, 'TLS_SAN', o.bundle, self.path, 'old', self.cert)
         self.assertRaisesRegex(o.GuardError, 'TLS_CHAIN', o.bundle, self.path, 'new')
+
+    def test_require_both_valid_certificate_names(self):
+        self.assertRaisesRegex(o.GuardError, 'TLS_ALIAS_SAN', o.site_bundle, self.path, 'single',
+                               self.path / 'single/fullchain.pem')
+        self.assertEqual(o.site_bundle(self.path, 'wildcard', self.path / 'wildcard/fullchain.pem'),
+                         o.cert_pin(self.path / 'wildcard/fullchain.pem'))
 
     def test_reject_mismatched_key(self):
         shutil.copy(self.cert, self.state / 'fullchain.pem')
@@ -113,7 +127,8 @@ class TestOrigin(unittest.TestCase):
         with patch.object(o, 'secure', return_value=self.state), patch('subprocess.run') as cmd:
             o.acquire('letsencrypt')
             args = cmd.call_args.args[0]
-            self.assertEqual(args[-2:], ['-d', o.HOST])
+            self.assertEqual(args[-4:], ['-d', o.HOST, '-d', o.ALIAS])
+            self.assertIn('--expand', args)
             self.assertIn('--webroot', args)
             self.assertIn('--keep-until-expiring', args)
 
@@ -122,12 +137,26 @@ class TestOrigin(unittest.TestCase):
         out = o.bind(NGINX, target)
         self.assertEqual(out.count(str(target).encode()), 2)
         self.assertIn(b'proxy_pass http://127.0.0.1:9123;', out)
+        self.assertIn(b'server_name hrb.it.com server1.hrb.it.com;', out)
         self.assertEqual(o.bind(out, target), out)
         self.assertRaises(o.GuardError, o.bind, NGINX + NGINX, target)
+
+    def test_separate_nginx_caddy_blocks_and_ambiguous_aliases(self):
+        for raw, fn in [(NGINX, o.bind), (CADDY, o.caddy_bind)]:
+            alt = raw.replace(o.HOST.encode(), o.ALIAS.encode())
+            changed = fn(raw + alt, self.source)
+            self.assertEqual(fn(changed, self.source), changed)
+            self.assertEqual(changed.count(b'fullchain.pem'), 2)
+            self.assertRaises(o.GuardError, fn, raw + alt + alt, self.source)
+        mixed = CADDY.replace(b'hrb.it.com {', b'hrb.it.com, unrelated.invalid {')
+        self.assertRaisesRegex(o.GuardError, 'MIXED_NAMES', o.caddy_bind, mixed, None)
+        mixed = NGINX.replace(b'hrb.it.com;', b'hrb.it.com third.invalid;')
+        self.assertRaisesRegex(o.GuardError, 'MIXED_NAMES', o.bind, mixed, self.source)
 
     def test_caddy_acme_and_origin_rebinding(self):
         out = o.caddy_bind(CADDY, None)
         self.assertEqual(out, o.caddy_bind(out, None))
+        self.assertIn(b'hrb.it.com, server1.hrb.it.com {', out)
         self.assertIn(b'issuer acme', out)
         self.assertIn(b'reverse_proxy /api/* host.docker.internal:3101', out)
         self.assertIn(b'reverse_proxy /n8n/* 10.0.0.2:8001', out)
@@ -173,13 +202,25 @@ class TestOrigin(unittest.TestCase):
         for key, value in [('assetDigest', 'd'*64), ('commit', 'c'*40), ('canonicalAligned', False)]:
             d = documents()
             d['/api/version'][key] = value
-            readers = {scope: d.__getitem__ for scope in ('backend', 'public', 'origin')}
+            readers = {scope: d.__getitem__ for scope in o.SCOPES}
             self.assertRaises(o.GuardError, o.parity, SHA, readers, ASSET)
         d = documents()
-        readers = {scope: d.__getitem__ for scope in ('backend', 'public', 'origin')}
+        readers = {scope: d.__getitem__ for scope in o.SCOPES}
         self.assertRaisesRegex(o.GuardError, 'BUILD_DIGEST', o.parity, SHA, readers, 'c' * 64)
         d['/ready']['dependencies'][0]['state'] = 'failed'
         self.assertRaisesRegex(o.GuardError, 'DEPENDENCIES', o.parity, SHA, readers, ASSET)
+
+    def test_both_html_routes_each_scope_pinned(self):
+        for scope in o.SCOPES[1:]:
+            for page in o.PAGES:
+                docs = {s: documents() for s in o.SCOPES}
+                docs[scope][page]['html_sha256'] = 'e'*64
+                readers = {s: d.__getitem__ for s, d in docs.items()}
+                self.assertRaisesRegex(o.GuardError, 'FRONTEND_BUILD_DIGEST', o.parity, SHA, readers, ASSET)
+
+    def test_missing_alias_scope_rejected(self):
+        readers = {s: documents().__getitem__ for s in o.SCOPES[:3]}
+        self.assertRaisesRegex(o.GuardError, 'PROBE_SCOPES', o.parity, SHA, readers, ASSET)
 
     def test_probe_rejects_missing_digest_and_expires_stale_pass(self):
         out = self.state / 'origin-live.json'
@@ -190,6 +231,7 @@ class TestOrigin(unittest.TestCase):
 
     def test_probe_records_matched_scope_and_build_only(self):
         journal = {'sha': SHA, 'certificate': self.pin, 'site': str(self.site),
+                   'certificates': {o.HOST: self.pin, o.ALIAS: 'd' * 64},
                    'after': o.digest(NGINX), 'provider': 'letsencrypt', 'bundle': None}
         (self.state / 'origin-change.json').write_text(json.dumps(journal))
         with patch.dict(os.environ, {'HRB_ASSET_DIGEST': ASSET}), patch.object(o, 'secure', return_value=self.site), \
@@ -197,12 +239,14 @@ class TestOrigin(unittest.TestCase):
             receipt = o.probe(self.state, SHA)
             self.assertEqual(receipt['status'], 'PASS')
             self.assertEqual(receipt['assetDigest'], ASSET)
+            self.assertEqual(receipt['checks']['origin-server1']['/']['html_sha256'], ASSET)
+            self.assertEqual(receipt['successful_requests'], 23)
             self.assertEqual(receipt['checks']['public']['/api/version']['status'], 200)
             self.assertEqual(json.loads((self.state / 'origin-live.json').read_bytes()), receipt)
             os.environ['HRB_ASSET_DIGEST'] = '0' * 64
             self.assertRaisesRegex(o.GuardError, 'BUILD_DIGEST', o.probe, self.state, SHA)
 
-    def test_real_loopback_tls_three_routes_and_526(self):
+    def test_real_loopback_tls_five_routes_and_526(self):
         names = []
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args):
@@ -210,22 +254,30 @@ class TestOrigin(unittest.TestCase):
 
             def do_GET(self):
                 self.send_response(526 if self.path == '/error' else 200)
+                page = self.path in o.PAGES
+                self.send_header('Content-Type', 'text/html' if page else 'application/json')
                 self.end_headers()
-                self.wfile.write(json.dumps(documents().get(self.path, {})).encode())
+                self.wfile.write(HTML if page else json.dumps(documents().get(self.path, {})).encode())
 
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.load_cert_chain(self.cert, self.source / 'privkey.pem')
         tls.set_servername_callback(lambda s, name, ctx: names.append(name))
-        with HTTPServer((o.LOOPBACK, 0), Handler) as server:
-            server.socket = tls.wrap_socket(server.socket, server_side=True)
+        class TestServer(ThreadingHTTPServer):
+            request_queue_size = 64
+
+        local_context = o.context(self.cert)
+        with TestServer((o.LOOPBACK, 0), Handler) as server:
+            server.socket = tls.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
             thread = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': .025})
             thread.start()
             try:
-                def fetch(route):
-                    return o.request(o.LOOPBACK, server.server_port, route, o.context(self.cert), self.pin)
-                simulated = {scope: fetch for scope in ('backend', 'origin', 'public')}
-                self.assertEqual(o.parity(SHA, simulated, ASSET)['successful_requests'], 9)
-                self.assertEqual(names, [o.HOST] * 9)
+                def fetch(route, name=o.HOST):
+                    return o.request(o.LOOPBACK, server.server_port, route, local_context, self.pin, name=name)
+                simulated = {scope: (lambda p, s=scope: fetch(p, o.ALIAS if s.endswith('-server1') else o.HOST))
+                             for scope in o.SCOPES}
+                self.assertEqual(o.parity(SHA, simulated, ASSET)['successful_requests'], 23)
+                self.assertEqual(names.count(o.HOST), 13)
+                self.assertEqual(names.count(o.ALIAS), 10)
                 self.assertRaisesRegex(o.GuardError, 'HTTP_STATUS_526', fetch, '/error')
                 self.assertRaisesRegex(o.GuardError, 'PUBLIC_ROUTE_REQUIRED', o.request, o.LOOPBACK,
                                        server.server_port, '/ready', o.context(self.cert), public=True)

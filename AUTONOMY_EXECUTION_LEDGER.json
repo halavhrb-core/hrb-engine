@@ -5,7 +5,7 @@
   "branch": "work/hrb-24-e2e-20261014",
   "max_cycles": 100,
   "scheduled_time": "09:00 Asia/Riyadh",
-  "scope": "isolated acceptance on PR 76, no production or external approval",
+  "scope": "Isolated execution on PR 76. Live release unverified. Counts of agent work refer to distinct profiles and never imply production activation.",
   "status": "BLOCKED",
   "loops": [
     {
@@ -588,16 +588,211 @@
       "current_approved_production_inputs": "not observed",
       "release": false,
       "progress": 0
+    },
+    {
+      "loop": 16,
+      "at": "2026-12-17T04:32:51Z",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 1,
+      "capabilities": [],
+      "progress": 1,
+      "target": "platform-maintenance",
+      "continuation_of": 15,
+      "proof": "autonomy/operations/receipt.json",
+      "agent": "platform-maintenance",
+      "receipt_sha256": "cef89abfd465fe42c9d289ac3530824243a9135e6d42d23d6d5e070aefcb2fde",
+      "scope": "Previously untested local backup, restore, rollback and repair of authenticated archived rows in disposable PG. No on-host data or permanent backup.",
+      "source_rows": 48,
+      "recovered_rows": 48,
+      "repaired_missing_rows": 1,
+      "damaged_dump": "REJECTED",
+      "failed_candidate": "ROLLED_BACK",
+      "checks": 13,
+      "tests": 4,
+      "failed": 0,
+      "skipped": 0,
+      "production_writes": 0
+    },
+    {
+      "loop": 17,
+      "at": "2026-12-17T04:33:20Z",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 1,
+      "capabilities": [],
+      "progress": 1,
+      "target": "quality-review / n8n daily raw execution",
+      "proof": "autonomy/auditor/receipt.json",
+      "agent": "quality-review",
+      "receipt_sha256": "4412547be0cc21dc96fc5b7e09425199c8d0fac2872e4d2c2c31c39d15005633",
+      "scope": "First independent recomputation of all daily DB inputs, guard IDs and answers, plus distinct explicit test batch. Production denied. Isolated only.",
+      "daily": {
+        "requests": 29,
+        "answers": 29,
+        "guard_keys": 841,
+        "inputs": 841,
+        "outputs": 841,
+        "repeated_dispatches": 0,
+        "concurrent_copies": 12,
+        "accepted": 1,
+        "unique_attempts": 29
+      },
+      "other_tenant_rejections": 841,
+      "tests": 19,
+      "failed": 0,
+      "skipped": 0,
+      "paid_calls": 0,
+      "production_release": false
+    },
+    {
+      "loop": 18,
+      "at": "2026-12-17T04:37:07Z",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 1,
+      "capabilities": [],
+      "progress": 1,
+      "target": "integrations",
+      "agent": "integrations",
+      "receipt_sha256": "00546e96986d18f2d29738693c9501490c1cf43c06c7e22d6433a3586d430411",
+      "proof": "autonomy/relay/receipt.json",
+      "scope": "First durable PostgreSQL synchronization between tenant-bound sender and receiver roles on the actual synthetic daily receipt digests. No external provider.",
+      "requests": 29,
+      "acknowledged": 29,
+      "replay_suppressed": 29,
+      "post_commit_ack_recovered": 1,
+      "pre_commit_disconnects": 1,
+      "retry_after_ms": 60043,
+      "concurrent_readers": 12,
+      "duplicate_effects": 0,
+      "foreign_rows": 0,
+      "tests": 9,
+      "failed": 0,
+      "skipped": 0,
+      "external_destinations": 0,
+      "production": false
+    },
+    {
+      "loop": 19,
+      "at": "2026-12-17T04:38:28Z",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "progress": 0,
+      "target": "P0-01 / CI-76",
+      "code": "945712a54ceadd5f7a4872d81d3a5af10f692ed1",
+      "mergeable": true,
+      "mergeable_state": "clean",
+      "runs": [
+        {
+          "id": 49977158411,
+          "workflow": 322651096,
+          "path": "BuildFailed",
+          "result": "startup_failure",
+          "started": 0
+        },
+        {
+          "id": 49977152055,
+          "workflow": 330506173,
+          "path": ".github/workflows/hrb-canonical-ci.yml",
+          "result": "startup_failure",
+          "started": 0
+        }
+      ],
+      "approved_reviews": 0,
+      "required": 5,
+      "started": 0,
+      "passed": 0,
+      "reason": "GITHUB_STARTUP_FAILURE_ZERO_JOBS",
+      "earlier_annotations": [
+        49963225718,
+        49963216779
+      ],
+      "previous_reason": "GITHUB_PAYMENTS_OR_SPENDING_LIMIT",
+      "current_annotation_verified": false,
+      "source_files_byte_matched": 13,
+      "local_regression": {
+        "node": 102,
+        "workflow": 30,
+        "csv": 5,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "loop": 20,
+      "at": "2026-12-17T04:38:58Z",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "progress": 0,
+      "target": "P0-05 / origin",
+      "code": "945712a54ceadd5f7a4872d81d3a5af10f692ed1",
+      "prior_verified_http": 526,
+      "prior_evidence": "docs/operations/evidence/autonomy/remote.json",
+      "http_now": null,
+      "production_host_verified": false,
+      "reason": "NO_VERIFIED_HRB705_ORIGIN_OR_RELEASE_PARITY",
+      "local_proof": {
+        "scope": "loopback-only",
+        "mutation_requested": false,
+        "expected_sha": "945712a54ceadd5f7a4872d81d3a5af10f692ed1",
+        "checks": [],
+        "status": "BLOCKED",
+        "reason": "ConnectionRefusedError",
+        "observed_at": "2026-12-17T04:38:15.155252+00:00"
+      },
+      "local_tls_tests": {
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0
+      },
+      "bound_runtime_settings": 0,
+      "local_systemd_manager": false,
+      "local_deployed_release": false,
+      "production_writes": 0
+    },
+    {
+      "loop": 21,
+      "at": "2026-12-17T04:39:18Z",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "progress": 0,
+      "target": "Deployment acceptance / local inference host and approved business batch",
+      "code": "945712a54ceadd5f7a4872d81d3a5af10f692ed1",
+      "reason": "PINNED_SERVER_MISMATCH_AND_NO_VERIFIED_LIVE_BATCH",
+      "verified_weight_sha256": "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5",
+      "expected_binary_sha256": "c8d4644d98e8420caf6a66c86b77d5ffaf0da673c4ffe0ffe43051ea04e2ffd3",
+      "lab_binary_sha256": "30434461e02506eb4ab7c43fdb3cdf9d62f2595ea6b2be7466cc6bcd345aa07e",
+      "installer_check_rc": 65,
+      "production_submission": false,
+      "scope": "Negative control on temporary database only. Operational source quantities on host are unknown.",
+      "isolated_inputs": 29,
+      "approved_non_synthetic_in_test": 0,
+      "queue_result": "MISSING_APPROVED_INPUT",
+      "queued": 0,
+      "launched": 0,
+      "denied_writes": 3,
+      "foreign_reads": 0,
+      "revocation_denied": true,
+      "cycle_101_denied": true,
+      "production_writes": 0,
+      "release": false
     }
   ],
   "consecutive_zero_progress_loops": 3,
-  "manifest_sha256": "77ee5b51218b965f171f58ff4d323271b39a64890436fbfac5b978ca80035b1d",
+  "manifest_sha256": "2f4946bcca868661c013945e5bd9777c43fd53689099215e3b98b002624d9e2e",
   "runtime_build": "4c6979d3543f68797bc9dc48500c6207addab891f8c1f492d99ffb4bb6fc19de",
-  "code_head": "8a88a10bde406468e470ba9b9194773520efaa63",
+  "code_head": "945712a54ceadd5f7a4872d81d3a5af10f692ed1",
   "release": false,
   "location": {
     "ledger": "repository and library",
-    "detail": "HRB-Autonomy-2026-12-17-R2.zip",
+    "detail": "HRB-Autonomy-2026-12-17-R3.zip",
     "source": "private PR #76",
     "corpus": "Library package, reproducible from the local source tree",
     "automatic_review": [
@@ -649,7 +844,9 @@
       "production_submissions": 0,
       "cap_101_rejected": true,
       "timer": "09:00 Asia/Riyadh",
-      "automatic_timers_enabled": 0
+      "automatic_timers_enabled": 0,
+      "daily_raw_verified": true,
+      "production_approved": false
     },
     "production_writes": 0,
     "activated_production_schedules": 0,
@@ -672,7 +869,41 @@
     "agent_count": 29,
     "execution_agents_unique": 29,
     "daily_active_on_production": false,
-    "hosted_jobs_verified": 0
+    "hosted_jobs_verified": 0,
+    "latest_review": "R3",
+    "internal_statuses": {
+      "READY_INTERNAL": 1,
+      "INCOMPLETE": 21,
+      "PLANNED": 11,
+      "customerExecutable": 0,
+      "customerVisible": 0
+    },
+    "current_extension": {
+      "agents_with_new_local_evidence": [
+        "platform-maintenance",
+        "quality-review",
+        "integrations"
+      ],
+      "postgres_backup_rows": 48,
+      "postgres_restored_rows": 48,
+      "independent_daily_answers": 841,
+      "local_acknowledgments": 29,
+      "post_commit_ack_recovered": 1,
+      "pre_commit_retry_committed": 1,
+      "triggered_at_0900": false,
+      "production_activated": false
+    },
+    "current_tests": {
+      "pg_backup": 4,
+      "independent_review": 19,
+      "local_receipt_delivery": 9,
+      "regression": 102,
+      "closure": 30,
+      "csv": 5,
+      "tls": 9,
+      "failed": 0,
+      "skipped": 0
+    }
   },
   "source_branch_changes": {
     "reconciliation": "3f25ca7e96c2e660a157f4030687a3efeaacd7a0",
@@ -681,14 +912,18 @@
     "services": "c89935d44eed09941ea5eb22c3c9765385eafe8b",
     "transfer": "5b4ffadb771760b34e4267109d4172b33039539b",
     "dialog_model_schema": "8c7a408d757d7b381d2049c2c7506d53e4cd68f1",
-    "archive_verification": "8a88a10bde406468e470ba9b9194773520efaa63"
+    "archive_verification": "8a88a10bde406468e470ba9b9194773520efaa63",
+    "recovery_independent_audit_and_daily_readback": "3f4075f77cbf22f51532693e1eef410059763877",
+    "receipt_synchronization": "945712a54ceadd5f7a4872d81d3a5af10f692ed1"
   },
   "notes": [
     "No current authoritative external market price list, legal tariffs or live camera stream verified. Qwen ran on a local build of the pinned source. The host installer refused the different binary hash, exit 65.",
     "GitHub jobs are blocked before scheduling. The two billing annotations do not distinguish between a declined payment and an exhausted limit.",
     "R2 restored 22 log events, 13 document revisions, 6 manual runs, 3 test proofs and 4 release records on disposable PostgreSQL-backed n8n. The unmodified history closes zero tickets. The rehearsal joins both archived and reproduced TAP digests, which differ. Worker, source, build and ordered test names match for 25 and 27 cases. Two offline closures, one historical. No live portal update.",
     "The daily run was triggered on disposable n8n, with automatic schedules off. Production was not enabled. Separate site builds, one historical office version and the reviewed finance binary are pinned by the suite manifest. Independent finance rebuild differed in four generated UUID values.",
-    "The 29th agent count remains 29 unique profiles. The real-model result in loop 12 adds verified coverage to one existing profile. Laboratory, archived and hosted measurements are separate. The 30-node replay uses a local ephemeral authorization gate. The direct compiled guest worker without this gate served the two ledger files to an unauthenticated request and failed the access check."
+    "The 29th agent count remains 29 unique profiles. The real-model result in loop 12 adds verified coverage to one existing profile. Laboratory, archived and hosted measurements are separate. The 30-node replay uses a local ephemeral authorization gate. The direct compiled guest worker without this gate served the two ledger files to an unauthenticated request and failed the access check.",
+    "R3 records new end-to-end local evidence for three existing specialists only, without adding identities or increasing the prior count of 29. The recovery exercise used the five archived owner tables. The daily 29-by-29 calculation and local receipt synchronization used synthetic operational inputs. R3 produced no production acceptance and no official GitHub review.",
+    "The raw daily archive and explicit lab archive are two different request sets for the same fixture inputs. Only daily-* is counted in the 29-per-day benchmark. Test checks are reported by scope without adding nested test suites. Host status is unverified."
   ],
   "stops": [
     {
@@ -698,6 +933,14 @@
       "receipt": "9812e3b40a30ff303cc41b21ba8b27ef9f28cfe6",
       "manifest_sha256": "978ebafbf94f1d71e956b2d42d1ee6136b5522408f2971a038a1a6259bc7d485",
       "archive": "HRB-Autonomy-2026-12-17.zip"
+    },
+    {
+      "at_loop": 15,
+      "consecutive_zero_progress_loops": 3,
+      "condition": "THREE_CONSECUTIVE_ZERO_PROGRESS_LOOPS",
+      "receipt": "8bccb748aac9ee2d59f840831a1a9b8f06b79bd0",
+      "manifest_sha256": "77ee5b51218b965f171f58ff4d323271b39a64890436fbfac5b978ca80035b1d",
+      "archive": "HRB-Autonomy-2026-12-17-R2.zip"
     }
   ],
   "stop_condition": "THREE_CONSECUTIVE_ZERO_PROGRESS_LOOPS"

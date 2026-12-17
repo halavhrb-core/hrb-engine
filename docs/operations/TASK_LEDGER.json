@@ -1,7 +1,29 @@
 {
   "version": 1,
-  "updated_at": "2026-12-17T08:03:10+00:00",
+  "updated_at": "2026-12-17T09:30:23.418Z",
   "tasks": [
+    {
+      "task_id": "HRB705-HANDOFF-20261217",
+      "idempotency_key": "hrb-handoff-20261217-546871d3",
+      "assigned_executor": "Codex",
+      "objective": "Verify HRB delivery artifacts and preserve offline check sources on PR 76.",
+      "base_sha": "546871d30c58297db89d972dfd0c6dc019b6f5bc",
+      "candidate_sha": "7487f999adf8cb5a44713326d51749ee75218e53",
+      "updated_at": "2026-12-17T09:30:23.418Z",
+      "status": "CODE_TESTED_RELEASE_BLOCKED",
+      "completed_steps": [
+        "Compared 374 app files by Git path and blob. Verified eight artifact hashes and three model parts.",
+        "Restored four source references and a host inspector. Passed eleven local tests. Verified the private branch by reading back the files."
+      ],
+      "evidence": "docs/operations/evidence/hrb705/HRB705-HANDOFF-20261217.json",
+      "blocked_by": [
+        "PRODUCTION_RESTORE_UNVERIFIED",
+        "SELF_HOSTED_N8N_UNVERIFIED",
+        "PUBLIC_HEALTH_HTTP_526"
+      ],
+      "merged": false,
+      "deployed": false
+    },
     {
       "task_id": "HRB705-OFFLINE-R5",
       "idempotency_key": "hrb705-offline-r5-20261217",

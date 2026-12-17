@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "task": "HRB705-HANDOFF-20261217",
+  "observed_at": "2026-12-17T09:30:23.418Z",
+  "reference": "546871d30c58297db89d972dfd0c6dc019b6f5bc",
+  "canonical": "8a36af89a7cc0c2043ec74b60ab9a3529435a2e0",
+  "code_sha": "7487f999adf8cb5a44713326d51749ee75218e53",
+  "github_files_read_back": {
+    "scripts/hrb705/handoff/host_test.py": "df45c7032d8c1842b50fa7fcdffba32137725d28",
+    "scripts/hrb705/handoff/n8n/check-limit.cjs.txt": "ef9d6eda73559931b95f285733a9c6a927386f05",
+    "scripts/hrb705/handoff/README.md": "77d490a39a1a9ba05aa5a6741140a09956b86d06",
+    "scripts/hrb705/handoff/catalog.json": "e196b2083b55aafe93ccf18ac6119a6454d5d3b1",
+    "scripts/hrb705/handoff/n8n/check_docs.py.txt": "7a6f10911fc9006cf19332dfdd7aaae5f36de0b2",
+    "scripts/hrb705/handoff/r3/autonomy/approvals/verify.mjs.txt": "caf58180a381182a53e1e60072867189cbbd889b",
+    "scripts/hrb705/inspect-host.sh": "e751aae38a57fc799f8f9e4c55987fca782fa365",
+    "scripts/hrb705/handoff/verify.py": "248ded1feb83d1f0eccb707effec0fb1e0133c8a",
+    "scripts/hrb705/handoff/r3/autonomy/verify-delivery.mjs.txt": "30254b36d3145490ec11457aed6fccd874a6871d",
+    "scripts/hrb705/handoff/verify_test.py": "cc820852a47b50c93a74a66ca2c20c7930e8da03"
+  },
+  "branches": {
+    "start_here": "55cf9f348d51e15d8979e85e2afb2e7ab3015c85",
+    "office": "7fa689cfc6680ee15378e39e63289982f41bd86b"
+  },
+  "checks": {
+    "inputs_digest_verified": 8,
+    "python_checks_passed": 11,
+    "zip_crc_verified": 6,
+    "start_here_blobs_equal": 374,
+    "office_body_files_equal": 82,
+    "office_extra": "SHA256SUMS",
+    "r4_dry_run_equal_at_0aeaa1d4": 130,
+    "r3_repository_vs_reference": {
+      "equal": 190,
+      "different": 5,
+      "only_in_archive_at_original_path": 36
+    },
+    "r3_local_approval_assertions": 14,
+    "r3_manifest_files": 222,
+    "r3_capabilities": 33,
+    "r3_operation_hashes": 841,
+    "model": {
+      "name": "Qwen3-1.7B-Q4_K_M.gguf",
+      "parts": 3,
+      "bytes": 1282439264,
+      "sha256": "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5"
+    },
+    "cloud_daily_limit_test": "LOCAL_PASS"
+  },
+  "historical_snapshot": {
+    "scope": "Static catalog inspection only. Supabase PostgreSQL 17, four databases including templates. No public application tables identified.",
+    "restore_tested": false
+  },
+  "live": {
+    "hrb_health_http": 526,
+    "production_database_recovery": "UNVERIFIED",
+    "minio_recovery": "UNVERIFIED",
+    "self_hosted_n8n": "UNVERIFIED"
+  },
+  "production_accepted": false,
+  "merged": false,
+  "deployed": false
+}

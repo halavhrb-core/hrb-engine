@@ -1,3 +1,7 @@
+# 2026-12-17 — Verify private HRB delivery files on draft PR 76
+
+At 7487f999adf8cb5a44713326d51749ee75218e53, the [handoff guide](../../scripts/hrb705/handoff/README.md) records 374 matching app files, verified model weights, 11 passing local tests and 841 laboratory operation hashes. The [sanitized receipt](evidence/hrb705/HRB705-HANDOFF-20261217.json) separates archive checks from service availability. The old July database catalog did not establish a production restore. R5 remains blocked. No workflow dispatch, merge or deployment.
+
 # 2026-12-17 — HRB705 R5 local CI recheck on draft PR 76
 
 Commit `cd56979ca3dd5113ee3754c6a9d61905901e9e21` passed 148 Python and five Node checks. The source archive matched all 2,487 included Git blobs. The runner now records a blocked broker step and continues with the seven remaining quality checks. Receipt verification also checks local command hashes, log hashes, broker version and step totals.

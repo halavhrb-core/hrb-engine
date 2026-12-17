@@ -39,6 +39,7 @@ for label in first repeat; do
  python3 -B scripts/hrb-coordinator.py --local-batch --root "$root" --state "$SCRATCH/coord" >"$HRB_PROOF_DIR/$label.json"
 done
 cp "$SCRATCH/coord/state.json" "$HRB_PROOF_DIR/coordinator.json"
+node autonomy/lab/read-daily.mjs
 test "$(psql -Atc "select count(*) from hrb_local.requests where attempts=1 and state='succeeded'")" = 59
 test "$(psql -Atc 'select count(*) from hrb_local.daily')" = 1
 test "$(psql -Atc 'select count(*) from hrb_n8n_guard.admissions')" = 1711

@@ -294,30 +294,326 @@
       "skipped": 0,
       "verified_output_digests": 841,
       "progress": 0
+    },
+    {
+      "loop": 11,
+      "at": "2026-12-17T02:43:05Z",
+      "continuation_of": 10,
+      "closed_p0": [
+        "P0-06"
+      ],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "scope": "Self-hosting code path and transfer kit accepted on isolated n8n, no production cutover",
+      "progress": 1,
+      "source": "5b4ffadb771760b34e4267109d4172b33039539b",
+      "source_tables": {
+        "HRB_Development_Log": 22,
+        "HRB_Dev_Proof": 3,
+        "HRB_Dev_Docs": 13,
+        "HRB_Dev_Runs": 6
+      },
+      "source_csv_sha256": "b33cdce44b283144dc812e9ba184270e50711e6008b14031737d1bd7bd1d2ebb",
+      "source_format": "typed snapshot JSON from 4 CSVs including system fields",
+      "numeric_columns": [
+        "priority",
+        "version",
+        "checks"
+      ],
+      "nulls_confirmed": 44,
+      "destination_rows_verified": 44,
+      "source_system_fields_archived": true,
+      "destination_system_fields_regenerated": true,
+      "plan": "ef6ea8e16024ffcbc403e74ef2d46fa6e01e3bba0aa56e3d0dd76d6191a39fad",
+      "credentials_generated": 3,
+      "source_credentials_exported": 0,
+      "workflows_restored": 4,
+      "active": 0,
+      "tests": {
+        "node": 34,
+        "python": 4,
+        "failed": 0,
+        "skipped": 0
+      },
+      "runs": [
+        {
+          "id": "1",
+          "day": "2026-12-17",
+          "origin": "manual",
+          "state": "audited",
+          "changed": 11,
+          "total": 11,
+          "passed": 3,
+          "pending": 11,
+          "technicalClose": 0,
+          "matched": 1,
+          "checked": 11,
+          "docsMatched": 11,
+          "published": false
+        },
+        {
+          "id": "2",
+          "day": "2026-12-17",
+          "origin": "manual",
+          "state": "audited",
+          "changed": 0,
+          "total": 11,
+          "passed": 3,
+          "pending": 11,
+          "technicalClose": 0,
+          "matched": 1,
+          "checked": 11,
+          "docsMatched": 11,
+          "published": false
+        }
+      ],
+      "initial_attempt": "n8n CLI Data table module unavailable. Retested on local n8n server in manual mode.",
+      "remote_executions": 0,
+      "production_writes": 0
+    },
+    {
+      "loop": 12,
+      "at": "2026-12-17T02:50:13.287Z",
+      "progress": 1,
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 1,
+      "agent": "ai-automation",
+      "agent_sha256": "afaffbc763cfb46b9fbade45a565862dd5ccf3c71be050dc8d5275ba04cca3bc",
+      "scope": "New persisted conversation receipt in PostgreSQL using the real Qwen model and capability-05 in a synthetic tenant. Existing catalog bindings and task chains were not counted again.",
+      "capabilities": [],
+      "new_model_execution": [
+        "capability-03",
+        "capability-01",
+        "capability-02"
+      ],
+      "paid_calls": 0,
+      "external_cost_sar": 0,
+      "source_mode": "independent lab binary",
+      "connections": 3,
+      "foreign_denied": 3,
+      "model_tests": 4,
+      "dialog_tests": 5,
+      "dialog_attempts": 12,
+      "executions": 1,
+      "turns": 2,
+      "messages": 4,
+      "foreign_rows": 0,
+      "failed": 0,
+      "skipped": 0,
+      "office_isolated_replay": [
+        {
+          "ticket": "OFFICE-01",
+          "build": "verified-build"
+        },
+        {
+          "ticket": "OFFICE-14",
+          "build": "different-build"
+        }
+      ],
+      "office_cloud_writes": 0,
+      "office_same_input_changes": 0,
+      "production_installed": false
+    },
+    {
+      "loop": 13,
+      "at": "2026-12-17T03:17:12Z",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "target": "P0-01 / CI-76",
+      "code": "8a88a10bde406468e470ba9b9194773520efaa63",
+      "mergeable": true,
+      "mergeable_state": "clean",
+      "required": 5,
+      "passed": 0,
+      "runs": [
+        {
+          "id": 49966150990,
+          "workflow": 322651096,
+          "path": "BuildFailed",
+          "result": "startup_failure",
+          "started": 0
+        },
+        {
+          "id": 49966145292,
+          "workflow": 330506173,
+          "path": ".github/workflows/hrb-canonical-ci.yml",
+          "result": "startup_failure",
+          "started": 0
+        }
+      ],
+      "reviews": 0,
+      "approved_reviews": 0,
+      "reason": "GITHUB_STARTUP_FAILURE_ZERO_JOBS",
+      "previous_annotation": "GITHUB_PAYMENTS_OR_SPENDING_LIMIT",
+      "previous_annotated_runs": [
+        49963225718,
+        49963216779
+      ],
+      "annotation_current_head_verified": false,
+      "account_changes": 0,
+      "source_files_verified": 12,
+      "prior_gates_retested": {
+        "credited_again": false,
+        "ids": [
+          "P0-06",
+          "P0-12"
+        ],
+        "tables": {
+          "HRB_Development_Log": 22,
+          "HRB_Dev_Proof": 3,
+          "HRB_Dev_Docs": 13,
+          "HRB_Dev_Runs": 6,
+          "HRB_Release_Parity": 4
+        },
+        "plan": "78a36b344fcdf61cf141e8720fae2a60650312acfdfbf59b5a74beb46116ef2d",
+        "ledger_gate": {
+          "guest_denied": 2,
+          "invalid_denied": 2,
+          "authorized_hashes": 2
+        },
+        "workflows_restored": 4,
+        "active": 0,
+        "source_credentials_exported": 0,
+        "source_closed": 0,
+        "isolated_projection": 2,
+        "projected_current_build": 1,
+        "projected_historical": 1,
+        "changed_documents": [
+          11,
+          0,
+          2,
+          0
+        ],
+        "source_to_local_report_bytes_equal": 0,
+        "suites_equal_ordered_names": [
+          25,
+          27
+        ],
+        "live_matched": 0,
+        "tests": {
+          "regression": 102,
+          "closure30": 30,
+          "python_csv": 5,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "progress": 0
+    },
+    {
+      "loop": 14,
+      "at": "2026-12-17T03:18:14Z",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "target": "P0-05",
+      "code": "8a88a10bde406468e470ba9b9194773520efaa63",
+      "prior_health": {
+        "http": 526,
+        "alternate": 530,
+        "source": "docs/operations/evidence/autonomy/remote.json",
+        "probe": "21d4fef2-8493-4156-9cb4-4487d65ee335"
+      },
+      "direct_browser_probe": "net::ERR_HTTP2_PROTOCOL_ERROR",
+      "public_probes": [
+        {
+          "id": "f2b97120-6b75-4881-8863-8adcfe5e9d2c",
+          "stage": "dispatch"
+        },
+        {
+          "id": "54322693-1d48-4ed7-96c0-0ff1451f87ca",
+          "stage": "dispatch"
+        }
+      ],
+      "current_http_status_verified": false,
+      "local_preflight": {
+        "scope": "loopback-only",
+        "mutation_requested": false,
+        "expected_sha": "8a88a10bde406468e470ba9b9194773520efaa63",
+        "checks": [],
+        "status": "BLOCKED",
+        "reason": "ConnectionRefusedError",
+        "observed_at": "2026-12-17T03:17:45.310050+00:00"
+      },
+      "local_tls_tests": {
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0
+      },
+      "production_writes": 0,
+      "hrb705_access_verified": false,
+      "systemd_manager": false,
+      "runtime_settings_bound": 0,
+      "reason": "NO_VERIFIED_HRB705_ORIGIN_OR_RELEASE_PARITY",
+      "progress": 0
+    },
+    {
+      "loop": 15,
+      "at": "2026-12-17T03:19:42Z",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "target": "Host model and production batch acceptance",
+      "code": "8a88a10bde406468e470ba9b9194773520efaa63",
+      "reason": "PINNED_SERVER_MISMATCH_AND_NO_VERIFIED_LIVE_BATCH",
+      "expected_binary_sha256": "c8d4644d98e8420caf6a66c86b77d5ffaf0da673c4ffe0ffe43051ea04e2ffd3",
+      "lab_binary_sha256": "30434461e02506eb4ab7c43fdb3cdf9d62f2595ea6b2be7466cc6bcd345aa07e",
+      "verified_weight_sha256": "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5",
+      "parts_verified": 3,
+      "installer_check_rc": 65,
+      "host_install": false,
+      "live_matrix_run": false,
+      "preflight": {
+        "scope": "temporary isolated PostgreSQL with synthetic inputs only",
+        "synthetic": 29,
+        "approved_non_synthetic": 0,
+        "production_mode_result": "MISSING_APPROVED_INPUT",
+        "production_mode_queued": 0,
+        "production_mode_launched": 0,
+        "lab_output_digests_verified": 841,
+        "denied_writes": 3,
+        "foreign_reads": 0,
+        "revoked_rejected": true,
+        "cycle_101_rejected": true,
+        "paid_calls": 0,
+        "failed": 0,
+        "skipped": 0
+      },
+      "current_approved_production_inputs": "not observed",
+      "release": false,
+      "progress": 0
     }
   ],
   "consecutive_zero_progress_loops": 3,
-  "manifest_sha256": "978ebafbf94f1d71e956b2d42d1ee6136b5522408f2971a038a1a6259bc7d485",
+  "manifest_sha256": "77ee5b51218b965f171f58ff4d323271b39a64890436fbfac5b978ca80035b1d",
   "runtime_build": "4c6979d3543f68797bc9dc48500c6207addab891f8c1f492d99ffb4bb6fc19de",
-  "code_head": "c89935d44eed09941ea5eb22c3c9765385eafe8b",
+  "code_head": "8a88a10bde406468e470ba9b9194773520efaa63",
   "release": false,
   "location": {
     "ledger": "repository and library",
-    "detail": "HRB-Autonomy-2026-12-17.zip",
+    "detail": "HRB-Autonomy-2026-12-17-R2.zip",
     "source": "private PR #76",
     "corpus": "Library package, reproducible from the local source tree",
     "automatic_review": [
       "n8n outbound connection denied. Disabled MCP Registry, community modules and telemetry for offline run.",
-      "Bulk upload of internal corpus and runtime artifacts rejected because destination privacy was unverified. Repository confirmed private. Submitted only source and tests, with evidence detail in the Library."
+      "Bulk upload of internal corpus and runtime artifacts rejected because destination privacy was unverified. Repository confirmed private. Submitted only source and tests, with evidence detail in the Library.",
+      "R2 create_tree containing the internal CURRENT_STATE and other documents was denied because destination privacy was unverified. Verified that the existing non-fork PR targets the private HRB engine. Only 12 source and test files were pushed in 8a88a10b. Operational documentation remains local.",
+      "Browser documentation refresh rejected by automatic approval review as a possible session mutation. No new UI annotation read. GitHub API confirms startup failures and zero jobs on the code commit.",
+      "Automatic approval review rejected reading recent private HRB dashboard results as insufficiently scoped. Public probes returned dispatch IDs only. No fresh 526 claim."
     ]
   },
   "summary": {
-    "p0_isolated_closed": 9,
+    "p0_isolated_closed": 10,
     "p0_total": 12,
     "open_p0": [
       "P0-01",
-      "P0-05",
-      "P0-06"
+      "P0-05"
     ],
     "local_task_chains": 10,
     "task_total": 11,
@@ -343,23 +639,66 @@
       "observed_cross_tenant_leaks": 0,
       "paid_calls": 0,
       "cloud_calls": 0,
-      "external_cost_sar": 0
+      "external_cost_sar": 0,
+      "synthetic": true,
+      "concurrency": {
+        "attempts": 12,
+        "accepted": 1,
+        "duplicate_executions": 0
+      },
+      "production_submissions": 0,
+      "cap_101_rejected": true,
+      "timer": "09:00 Asia/Riyadh",
+      "automatic_timers_enabled": 0
     },
     "production_writes": 0,
     "activated_production_schedules": 0,
-    "local_receipts_only": true
+    "local_receipts_only": true,
+    "live_log_technical_closures": 0,
+    "real_model_dialog_agents": 1,
+    "pinned_weight_bytes": 1282439264,
+    "host_model_installed": false,
+    "source_table_rows": 48,
+    "office_replays_isolated_only": 2,
+    "office_build_matched": 1,
+    "source_tables": 5,
+    "private_workflow_nodes": 30,
+    "offline_parity_matches": 2,
+    "production_parity_proven": 0,
+    "closed_on_unmodified_history": 0,
+    "live_agents_with_fully_verified_business_inputs": 0,
+    "capability_bindings_verified_in_lab": 33,
+    "online_jobs_passed": 0,
+    "agent_count": 29,
+    "execution_agents_unique": 29,
+    "daily_active_on_production": false,
+    "hosted_jobs_verified": 0
   },
-  "stop_condition": "THREE_CONSECUTIVE_ZERO_PROGRESS_LOOPS",
   "source_branch_changes": {
     "reconciliation": "3f25ca7e96c2e660a157f4030687a3efeaacd7a0",
     "queue": "77de29c2dceccc9c4598c7acd93ae2c95cc6c260",
     "verification": "21ae898d9c76145500f35b8767b118975676f609",
-    "services": "c89935d44eed09941ea5eb22c3c9765385eafe8b"
+    "services": "c89935d44eed09941ea5eb22c3c9765385eafe8b",
+    "transfer": "5b4ffadb771760b34e4267109d4172b33039539b",
+    "dialog_model_schema": "8c7a408d757d7b381d2049c2c7506d53e4cd68f1",
+    "archive_verification": "8a88a10bde406468e470ba9b9194773520efaa63"
   },
   "notes": [
-    "No current authoritative external market price list or legal tariffs in the internal corpus. No live camera stream or model inference verified.",
+    "No current authoritative external market price list, legal tariffs or live camera stream verified. Qwen ran on a local build of the pinned source. The host installer refused the different binary hash, exit 65.",
     "GitHub jobs are blocked before scheduling. The two billing annotations do not distinguish between a declined payment and an exhausted limit.",
-    "Hub changes are tested source patches for the separate site. The archive contains 11 documents, 3 runs and 1 proof. A synthetic log row was used only for the migration rehearsal.",
-    "The daily run was triggered on disposable n8n, with automatic schedules off. Production was not enabled. Separate site builds, one historical office version and the reviewed finance binary are pinned by the suite manifest. Independent finance rebuild differed in four generated UUID values."
-  ]
+    "R2 restored 22 log events, 13 document revisions, 6 manual runs, 3 test proofs and 4 release records on disposable PostgreSQL-backed n8n. The unmodified history closes zero tickets. The rehearsal joins both archived and reproduced TAP digests, which differ. Worker, source, build and ordered test names match for 25 and 27 cases. Two offline closures, one historical. No live portal update.",
+    "The daily run was triggered on disposable n8n, with automatic schedules off. Production was not enabled. Separate site builds, one historical office version and the reviewed finance binary are pinned by the suite manifest. Independent finance rebuild differed in four generated UUID values.",
+    "The 29th agent count remains 29 unique profiles. The real-model result in loop 12 adds verified coverage to one existing profile. Laboratory, archived and hosted measurements are separate. The 30-node replay uses a local ephemeral authorization gate. The direct compiled guest worker without this gate served the two ledger files to an unauthenticated request and failed the access check."
+  ],
+  "stops": [
+    {
+      "at_loop": 10,
+      "consecutive_zero_progress_loops": 3,
+      "condition": "THREE_CONSECUTIVE_ZERO_PROGRESS_LOOPS",
+      "receipt": "9812e3b40a30ff303cc41b21ba8b27ef9f28cfe6",
+      "manifest_sha256": "978ebafbf94f1d71e956b2d42d1ee6136b5522408f2971a038a1a6259bc7d485",
+      "archive": "HRB-Autonomy-2026-12-17.zip"
+    }
+  ],
+  "stop_condition": "THREE_CONSECUTIVE_ZERO_PROGRESS_LOOPS"
 }

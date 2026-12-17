@@ -1,3 +1,9 @@
+# 2026-12-17 — HRB705 R5 on draft PR 76
+
+The code commit `cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5` passed 142 Python and five Node checks. The archive matched 2,486 included paths, with 1,365 historical, physical or generated entries excluded. Offline release packaging stopped at FULL_HISTORY_REQUIRED. The daily loopback test produced 841 admissions for 29 agents and rejected 841 cross-tenant attempts. A same-day read added zero dispatches. Production acceptance remains 0/73.
+
+Canonical CI passed 3/5 jobs. Of 33 steps, 12 passed, 13 failed and 8 did not run. The separate diagnostic run covered those eight steps using the available NATS 2.14.0. It cannot certify 2.10.24. The cache covers 376/1,133 lock entries. The psycopg2-binary 2.9.10 wheel and pinned advisory are missing. The linked desktop rejected the public certificate for hrb.it.com and could not resolve server1.hrb.it.com. No merge, GitHub workflow dispatch, host change, or release. [Sanitized receipt](evidence/hrb705/HRB705-R5-receipt.json).
+
 # 2026-12-17 — HRB705 activation package R4, draft PR 76
 
 Code 0aeaa1d4ff9c80aa771f853e42450b10e9eb8142 provides local CI, the optional one-shot runner, media and background slices, guarded cutover, and a dedicated PostgreSQL acceptance registry. The 40 new files matched their Git blobs. Package tests passed 87 of 87. The separate local CI ran all five jobs and all 33 command groups on a partial source snapshot. Three jobs passed. Quality lacks the offline dependencies and the inventory audit lacks a pinned matching response. Production release remains blocked.

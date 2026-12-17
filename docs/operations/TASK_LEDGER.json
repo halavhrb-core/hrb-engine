@@ -1,7 +1,40 @@
 {
   "version": 1,
-  "updated_at": "2026-12-17T05:30:57+00:00",
+  "updated_at": "2026-12-17T07:34:21+00:00",
   "tasks": [
+    {
+      "task_id": "HRB705-OFFLINE-R5",
+      "idempotency_key": "hrb705-offline-r5-20261217",
+      "assigned_executor": "Codex",
+      "objective": "Resume R4 with the offline release launcher on PR 76.",
+      "base_sha": "e312a95567fe2ca37c8acb239e0e80989e251fc8",
+      "candidate_sha": "cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5",
+      "updated_at": "2026-12-17T07:34:21+00:00",
+      "status": "CODE_TESTED_RELEASE_BLOCKED",
+      "completed_steps": [
+        "Verified every included Git blob and all 33 shell definitions.",
+        "142 Python and five Node checks passed. Isolated daily execution verified 841 operations, with 841 cross-tenant rejections and zero repeated dispatches.",
+        "Verified the isolated 80-file migration plan, restored the marker and rejected registry replay."
+      ],
+      "evidence": "docs/operations/evidence/hrb705/HRB705-R5-receipt.json",
+      "sha256": "34b6f34438932993ca67638c33a29577c36c2bde50228733691ea0f24a2022e0",
+      "blocked_by": [
+        "LOCKED_NODE_PACKAGES_MISSING",
+        "PSYCOPG2_BINARY_2_9_10_WHEEL_MISSING",
+        "NATS_2_10_24_REQUIRED",
+        "PINNED_AUDIT_MISSING",
+        "FULL_HISTORY_REQUIRED",
+        "TLS_ALTNAME_INVALID",
+        "SERVER1_DNS_UNRESOLVED",
+        "NO_VERIFIED_HRB705_SESSION_OR_SIGNED_ACCEPTANCE"
+      ],
+      "next_action": "Re-evaluate the frozen cache, complete Git history and public host identity. No release without canonical CI and independently signed evidence.",
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0
+    },
     {
       "task_id": "HRB705-LOCAL-ACTIVATION-R4",
       "idempotency_key": "hrb705-local-activation-r4-20261217",

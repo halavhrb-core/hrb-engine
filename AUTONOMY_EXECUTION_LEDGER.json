@@ -783,12 +783,124 @@
       "cycle_101_denied": true,
       "production_writes": 0,
       "release": false
+    },
+    {
+      "loop": 22,
+      "at": "2026-12-17T07:32:47+00:00",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "progress": 0,
+      "code": "cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5",
+      "production_writes": 0,
+      "release": false,
+      "target": "P0-01 / CI-76",
+      "reason": "CI_NOT_ACCEPTED",
+      "passed_jobs": 3,
+      "failed_jobs": 2,
+      "steps_ok": 12,
+      "steps_failed": 13,
+      "steps_not_run": 8,
+      "receipt_sha256": "eec53bf50844bb49c1649881d4f3db3cd8b4f2fd8658d0935e9f235b783fc090"
+    },
+    {
+      "loop": 23,
+      "at": "2026-12-17T07:32:52+00:00",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "progress": 0,
+      "code": "cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5",
+      "production_writes": 0,
+      "release": false,
+      "target": "Offline package and provenance",
+      "reason": "FULL_HISTORY_REQUIRED",
+      "release_archive_created": false,
+      "available_lock_entries": 376,
+      "required_lock_entries": 1133,
+      "advisory_verified": false,
+      "git_tree_verified": true,
+      "script_sha256": "4c4df1ff92fddd9c799fd95fb47f79eba4942d08435e64f3a5b6d0c64a410320"
+    },
+    {
+      "loop": 24,
+      "at": "2026-12-17T07:33:19+00:00",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "progress": 0,
+      "code": "cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5",
+      "production_writes": 0,
+      "release": false,
+      "target": "P0-05 / production identity and daily proof",
+      "reason": "PUBLIC_TLS_AND_DNS_UNVERIFIED_NO_LIVE_RECEIPTS",
+      "successful_routes": 0,
+      "expected_routes": 10,
+      "verified_daily_operations": 0,
+      "isolated_operations": 841,
+      "production_approvals": 0,
+      "proofs_required": 106,
+      "checks": [
+        {
+          "host": "server1.hrb.it.com",
+          "path": "/",
+          "result": "ENOTFOUND"
+        },
+        {
+          "host": "server1.hrb.it.com",
+          "path": "/login",
+          "result": "ENOTFOUND"
+        },
+        {
+          "host": "server1.hrb.it.com",
+          "path": "/api/version",
+          "result": "ENOTFOUND"
+        },
+        {
+          "host": "server1.hrb.it.com",
+          "path": "/ready",
+          "result": "ENOTFOUND"
+        },
+        {
+          "host": "server1.hrb.it.com",
+          "path": "/api/health",
+          "result": "ENOTFOUND"
+        },
+        {
+          "host": "hrb.it.com",
+          "path": "/api/version",
+          "result": "ERR_TLS_CERT_ALTNAME_INVALID"
+        },
+        {
+          "host": "hrb.it.com",
+          "path": "/login",
+          "result": "ERR_TLS_CERT_ALTNAME_INVALID"
+        },
+        {
+          "host": "hrb.it.com",
+          "path": "/",
+          "result": "ERR_TLS_CERT_ALTNAME_INVALID"
+        },
+        {
+          "host": "hrb.it.com",
+          "path": "/ready",
+          "result": "ERR_TLS_CERT_ALTNAME_INVALID"
+        },
+        {
+          "host": "hrb.it.com",
+          "path": "/api/health",
+          "result": "ERR_TLS_CERT_ALTNAME_INVALID"
+        }
+      ]
     }
   ],
   "consecutive_zero_progress_loops": 3,
   "manifest_sha256": "2f4946bcca868661c013945e5bd9777c43fd53689099215e3b98b002624d9e2e",
   "runtime_build": "4c6979d3543f68797bc9dc48500c6207addab891f8c1f492d99ffb4bb6fc19de",
-  "code_head": "945712a54ceadd5f7a4872d81d3a5af10f692ed1",
+  "code_head": "cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5",
   "release": false,
   "location": {
     "ledger": "repository and library",
@@ -941,6 +1053,13 @@
       "receipt": "8bccb748aac9ee2d59f840831a1a9b8f06b79bd0",
       "manifest_sha256": "77ee5b51218b965f171f58ff4d323271b39a64890436fbfac5b978ca80035b1d",
       "archive": "HRB-Autonomy-2026-12-17-R2.zip"
+    },
+    {
+      "at_loop": 21,
+      "consecutive_zero_progress_loops": 3,
+      "condition": "THREE_CONSECUTIVE_ZERO_PROGRESS_LOOPS",
+      "receipt": "c8e3669e4f27b59a0dbbd831eacb9bd7a55d473f",
+      "evidence": "docs/operations/evidence/hrb705/HRB705-R4-receipt.json"
     }
   ],
   "stop_condition": "THREE_CONSECUTIVE_ZERO_PROGRESS_LOOPS",
@@ -959,5 +1078,21 @@
     "live_probes": 0,
     "new_production_closures": 0,
     "release": false
+  },
+  "R5_delivery": {
+    "code_sha": "cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5",
+    "artifact": "docs/operations/evidence/hrb705/HRB705-R5-receipt.json",
+    "sha256": "34b6f34438932993ca67638c33a29577c36c2bde50228733691ea0f24a2022e0",
+    "isolated_python": 142,
+    "isolated_node": 5,
+    "daily_lab": 841,
+    "registered_live": 0,
+    "ci_jobs_passed": 3,
+    "ci_jobs_required": 5,
+    "ci_steps_passed": 12,
+    "ci_steps_failed": 13,
+    "ci_steps_not_run": 8,
+    "new_production_closures": 0,
+    "package_built": false
   }
 }

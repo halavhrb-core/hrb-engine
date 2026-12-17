@@ -1,14 +1,17 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACTIVE",
+  "status": "RELEASED",
   "owner": "codex-hrb705-r5-20261217",
   "task_id": "HRB705-OFFLINE-R5",
   "purpose": "Isolated PR 76 source, offline cache and activation tests. No production writes.",
   "expected_head": "c8e3669e4f27b59a0dbbd831eacb9bd7a55d473f",
   "canonical_head": "8a36af89a7cc0c2043ec74b60ab9a3529435a2e0",
   "acquired_at": "2026-12-17T06:54:32Z",
-  "heartbeat_at": "2026-12-17T07:26:27Z",
-  "expires_at": "2026-12-17T07:56:27Z",
+  "heartbeat_at": "2026-12-17T07:34:21+00:00",
+  "expires_at": "2026-12-17T07:34:21+00:00",
   "round": 149,
-  "next_task": 15
+  "next_task": 15,
+  "released_at": "2026-12-17T07:34:21+00:00",
+  "result": "R5_CODE_TESTED_RELEASE_BLOCKED",
+  "evidence": "docs/operations/evidence/hrb705/HRB705-R5-receipt.json"
 }

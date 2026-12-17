@@ -1,0 +1,873 @@
+{
+  "schema": 5,
+  "pr": 76,
+  "scope": "review branch only",
+  "code_sha": "cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5",
+  "source": {
+    "sha": "cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5",
+    "tree": "80ba12863194532c9ad0d612d1668b945395b24b",
+    "tracked": 3851,
+    "checked": 2486,
+    "excluded_by_policy": 1365,
+    "missing": 0,
+    "archive_sha256": "610268ecadb6f37151467c2e95aabddfdbaa53c526103b379fc2f2e8a7e259ea",
+    "full_history": false
+  },
+  "base": "e312a95567fe2ca37c8acb239e0e80989e251fc8",
+  "date_riyadh": "2026-12-17",
+  "status": "BLOCKED",
+  "changes": 24,
+  "workflow_startup": 15,
+  "isolated": {
+    "python_passed": 142,
+    "node_passed": 5,
+    "skipped": 0,
+    "failed": 0,
+    "syntax_checked_shell_files": 10,
+    "dry_run_steps": 33,
+    "migrations": {
+      "scope": "isolated",
+      "version": "16.2",
+      "plan": "e3630872b780fd20b844e2a3e9fbe1646ec3d7c2357090c03b6ca1e83187caab",
+      "rehearsed": {
+        "executed": 79,
+        "already_present_verified": 1
+      },
+      "applied": {
+        "executed": 79,
+        "already_present_verified": 1
+      },
+      "repeated": {
+        "executed": 78,
+        "already_present_verified": 2
+      },
+      "schema_verifications": 4,
+      "restored_marker": 705,
+      "partial_constraint_rejected": 1,
+      "error_exit_detected": 1,
+      "backup_sha256": "e4e424c5822c00a0703eda824d96eaeca9ec26fff1c738ed24edcb5a8274b20c",
+      "production_connections": 0
+    },
+    "transactional_fixture": {
+      "inserts": 73,
+      "replayed_inserts": 0,
+      "rollback": true,
+      "production_writes": 0
+    },
+    "operation_guard": {
+      "case": "T-002",
+      "postgres": 160002,
+      "copies": 12,
+      "accepted": 1,
+      "duplicates": 11,
+      "persisted": 1,
+      "daily_count": 1
+    },
+    "daily": {
+      "status": "SUCCEEDED",
+      "day": "2026-12-17",
+      "build": "4c6979d3543f68797bc9dc48500c6207addab891f8c1f492d99ffb4bb6fc19de",
+      "count": 29,
+      "operations": 841,
+      "receipts": 29,
+      "mode": "ISOLATED_SYNTHETIC",
+      "synthetic": true,
+      "business_execution": true,
+      "live_business_execution": false,
+      "external_calls": 0,
+      "scope": "LOCAL_COMPUTATION",
+      "evidence_sha256": "350ad17ea9c4fcecef4d8c8441933a21023f875ed89ef22d771fa0a9593655c0",
+      "operations_sha256": "3d2642ec9173a836f8f9239d82f2d3abed432c35be1b8359cb9f0c094259f081",
+      "foreign_rejected": 841,
+      "guard_accepted": 841,
+      "cycles": 1,
+      "dispatched": true,
+      "worker_build": "4c6979d3543f68797bc9dc48500c6207addab891f8c1f492d99ffb4bb6fc19de",
+      "observed_at": "2026-12-17T07:19:37.710395+00:00",
+      "n8n_version": "2.42.4",
+      "postgres_major": 16,
+      "loopback_only": true,
+      "external_dispatches": 0,
+      "production_connections": 0,
+      "production_accepted": false,
+      "unauthenticated_webhooks": [
+        403,
+        403
+      ],
+      "rls_rebind_rejected": true,
+      "same_day_extra_dispatches": 0,
+      "n8n_daily_dispatches": 1,
+      "negative_checks": [
+        "missing_approval",
+        "database_identity",
+        "revoked_approval",
+        "external_call_counter",
+        "source_hash_drift",
+        "duplicate_attempt",
+        "removed_guard_admission"
+      ],
+      "log_sha256": "0c2e8489f036c95e62b3ce190379ddf2d608ea107928a574531f378a50e4d603",
+      "proof_sha256": "22b6da182a4c3ff2e95968f2f6d18c5cd296ba6a044ee2d4f8b623153a5ab053",
+      "source_sha256": {
+        "scripts/hrb705/live.sh": "aa5f5406c9a74e82c9dfef7ea05fb93d1ef5842a6bc5b7c905f1631a6722f648",
+        "scripts/hrb705/live.py": "17e1f8051adb6940cd406a4d5d83dafc2b76ddead06e96abaab5142705f1658a",
+        "scripts/hrb705/live.mjs": "5c067810ce8f1412bd4cf0b5ba8c2f8cb54da70556f8c669b8ba2ee486038cf8",
+        "scripts/hrb705/n8n.py": "50dfc94d79aeeb8f9009994a59156e76a4ea9f6b842bb9db04925c5fae60f6c1",
+        "scripts/hrb705/n8n-gate.mjs": "1bc8a5b98f9bbcdea9dda4597877b91cd2a0ffe0171d7c43d160fd15c29b945d",
+        "scripts/hrb705/n8n-service.sh": "d2a93db026aa6c5b875eae0a76ab8e80dedb4f3b12985709988e03dfa3f4222d",
+        "autonomy/lab/offline.cjs": "ab998e071a4682ad171cb5b2fcdfc2160bb4a6e2eb4c24e2b122c78caf750a3f",
+        "autonomy/run.mjs": "93c323434ee17f43a45af1c3315f7e7fa545cea2e5aa274ddba5d0d2c90e998b",
+        "integrations/n8n/workflows/hrb-private-agents-and-runtime.json": "3d9cff9ab3f6b3362b811878796553a53a45e6e89df2c31999099db435026c56",
+        "scripts/hrb-coordinator.py": "9401c320551a4533a84fbaec3a3f4ecbb57725aea6d80b1c8843e55de4598769"
+      },
+      "warning": "n8n reports PostgreSQL 16 compatibility support only"
+    }
+  },
+  "dependencies": {
+    "created_at": "2026-12-17T07:17:53.813694+00:00",
+    "lock_sha256": "141ab36fdb4c9be207fbacbf6e40a55b20375a555db813acbd2ff32f2928a4b4",
+    "pnpm_version": "10.4.1",
+    "pnpm_cli_tgz_sha512": "c753b6c3ad7afa13af388fa6d808035a008e30ea9993f58c6663e2bc5ff21679aa834db094987129aa4d488b86df57f7b634981b2f827cdcacc698cc0cfb88af",
+    "pnpm_cli_pin_matches_package_json": true,
+    "locked_packages": 1133,
+    "lock_sri_verified": 376,
+    "missing_from_local_archives": 757,
+    "pnpm_v10_verified_indexes": 376,
+    "pnpm_v10_verified_unique_content": 16500,
+    "pnpm_partial_store_sha256": "25577d4eab5756d2dfa08338fbbb53a8c43da09ec46d3d129c852312adc07a3e",
+    "wheel_tree_sha256": "4297121fa689ebea593c331b443b34afa67b5fc07658262813f6334f4183185b",
+    "available_nats_wheels": 11,
+    "missing_wheel": "psycopg2-binary==2.9.10",
+    "offline_fetch": "ERR_PNPM_NO_OFFLINE_TARBALL",
+    "observed_missing_package": "@aws-sdk/client-s3@3.1103.0",
+    "audit_verified": false,
+    "allow_release": false
+  },
+  "lock_inventory": {
+    "approved": false,
+    "inventory_sha256": "7874bfcba3830ab281532550a15c9810a7408c3bdb13b61a899e12925cdcf859",
+    "lock": "141ab36fdb4c9be207fbacbf6e40a55b20375a555db813acbd2ff32f2928a4b4",
+    "lock_verified": true,
+    "network_requests": 0,
+    "packages": 1133,
+    "production": 888,
+    "request_sha256": "5a9bb61c6839a2b739bab0081c720719b3249c5857df075c7b4a3ba374e5d4e6"
+  },
+  "routes": {
+    "observation_window_utc": [
+      "2026-12-17T07:24:41Z",
+      "2026-12-17T07:25:40Z"
+    ],
+    "scope": "read-only HTTPS GET from linked desktop using normal TLS hostname verification",
+    "checks": [
+      {
+        "host": "server1.hrb.it.com",
+        "path": "/",
+        "result": "ENOTFOUND"
+      },
+      {
+        "host": "server1.hrb.it.com",
+        "path": "/login",
+        "result": "ENOTFOUND"
+      },
+      {
+        "host": "server1.hrb.it.com",
+        "path": "/api/version",
+        "result": "ENOTFOUND"
+      },
+      {
+        "host": "server1.hrb.it.com",
+        "path": "/api/health",
+        "result": "ENOTFOUND"
+      },
+      {
+        "host": "server1.hrb.it.com",
+        "path": "/ready",
+        "result": "ENOTFOUND"
+      },
+      {
+        "host": "hrb.it.com",
+        "path": "/",
+        "result": "ERR_TLS_CERT_ALTNAME_INVALID"
+      },
+      {
+        "host": "hrb.it.com",
+        "path": "/api/health",
+        "result": "ERR_TLS_CERT_ALTNAME_INVALID"
+      },
+      {
+        "host": "hrb.it.com",
+        "path": "/login",
+        "result": "ERR_TLS_CERT_ALTNAME_INVALID"
+      },
+      {
+        "host": "hrb.it.com",
+        "path": "/api/version",
+        "result": "ERR_TLS_CERT_ALTNAME_INVALID"
+      },
+      {
+        "host": "hrb.it.com",
+        "path": "/ready",
+        "result": "ERR_TLS_CERT_ALTNAME_INVALID"
+      }
+    ],
+    "passed": 0,
+    "response_statuses_observed": 0,
+    "verified_deployed_sha": null,
+    "verified_hrb705_shell": false,
+    "changes_to_host": 0,
+    "dns_changes": 0,
+    "production_admission": false
+  },
+  "package": {
+    "full_release": {
+      "production_accepted": false,
+      "reason": "FULL_HISTORY_REQUIRED",
+      "status": "BLOCKED"
+    },
+    "zip_created": false,
+    "script": "scripts/hrb705-all-in-one.sh",
+    "script_sha256": "4c4df1ff92fddd9c799fd95fb47f79eba4942d08435e64f3a5b6d0c64a410320",
+    "pinned_installer": false,
+    "unbound_rejected": "UNBOUND_LAUNCHER",
+    "host_guard": "HOST_ONLY"
+  },
+  "production": {
+    "accepted": false,
+    "approvals": 0,
+    "required_approvals": 73,
+    "registered_by_this_run": 0,
+    "verified_daily_operations": 0,
+    "live_host_verified": false,
+    "host_config_changes": 0,
+    "activation": false,
+    "merged": false,
+    "deployments": 0,
+    "media_restarts": 0,
+    "dns_changes": 0,
+    "github_actions_dispatched": 0,
+    "runner_registered": 0,
+    "paid_provider_calls": 0,
+    "n8n_cloud_calls": 0,
+    "platform_billing_information": "not available"
+  },
+  "artifacts_sha256": {
+    "proof/guard.log": "5a8223715cacc3328f86bc4dcbb457245a6d4570c184f73acaa650546ca3cb74",
+    "proof/regression.log": "849079bbc51ac27b26c27810001ad4d4363cfb4283958139cabd46d37de83f8d",
+    "proof/gate.log": "e508f15ddfc76ce413bf7cdbc5d6dea70c93df59355bc9c58cf219cce290d129",
+    "proof/bash.txt": "b056c9e31d57ed08213daab50825ed07e7828170c127d4acc471a910a906aa15",
+    "proof/workflows.log": "e3fa8e8dec7fce582b1a8fc6be8e187027a13dfec93e5eb6b6180190d40daebc",
+    "proof/r5-plan.json": "0575d85d256d532f72f250a42be892506f2ce617b4477a29aa8bd142025d0949",
+    "proof/pack.json": "0d8e8dc1d65aab247fd08d5d438a81edf599e778d05d52046ed34ea1dd972162",
+    "proof/unbound.json": "9b40ceaa745070a8e8d3f79a283ed1bdd20c45667439601cc0aac003d8cbf319",
+    "proof/wrong-host.json": "51d8b8e453973e5274a7b47133fd0ae7b6f3547cb9f7b180d325177593378b38",
+    "proof/postgres.json": "8002615f9fd265c76a6297453f642cda12afce28d2c1c4c9b4b354774c0e977b",
+    "proof/routes.json": "5915917ab8810bb6ff0eeab0e16f94a9a3e01d291bf454652f93a0785bbf8d45",
+    "lab/results/proof-daily.json": "22b6da182a4c3ff2e95968f2f6d18c5cd296ba6a044ee2d4f8b623153a5ab053",
+    "deps/offline-receipt.json": "606fb2ece17bbf97fe2a564b67cd2347f91a86960bf8a52848909053354bc699",
+    "dry/receipt.json": "b5db342e32ce979f25a102ceea247f9b8494886989e0d01d4ae6adcdb712fbb3"
+  },
+  "canonical_ci": {
+    "sha": "cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5",
+    "scope": "archive",
+    "workflow_sha256": "805e82b65954c79cf9ba45e0d3086cd3786c8ea88c4aa58777084d6a9c9262c6",
+    "source_sha256": "8e67cae00a9d372203c84f1cb2cd2017bd414c7483480d86cb84fd6b10bbe24c",
+    "hosted": false,
+    "status": "FAIL",
+    "passed": 3,
+    "failed": 2,
+    "skipped": 8,
+    "test_skips": 0,
+    "steps_passed": 12,
+    "steps_failed": 13,
+    "executed": 25,
+    "raw_receipt_sha256": "eec53bf50844bb49c1649881d4f3db3cd8b4f2fd8658d0935e9f235b783fc090",
+    "jobs": [
+      {
+        "id": "workflow-definitions",
+        "status": "PASS",
+        "expected": 3,
+        "steps": [
+          {
+            "index": 1,
+            "name": "Test isolated HRB workloads and intake receipts",
+            "source_sha256": "4f1ce49e4354540e2ee8a0550272a9e23d3567bdb1f3c5133dd6e0c3178179be",
+            "ok": true,
+            "exit": 0,
+            "log_sha256": "4fb817846ac8ae7c97bff105c1c5afae9d5f2f8c2c694307ce7d663ecae5cad6",
+            "skips": 0,
+            "node_pass": 57,
+            "python_tests": 0
+          },
+          {
+            "index": 2,
+            "name": "Test the workflow startup validator",
+            "source_sha256": "c0765b3cccff6398b08d21ce5143fc2ec4523bdfb780c0d49208a90c0e8f41a0",
+            "ok": true,
+            "exit": 0,
+            "log_sha256": "ad6b5dd40fdfb86b57f14f352825e81ae23cd063b62343018ad6b76bd4f36923",
+            "skips": 0,
+            "node_pass": 343,
+            "python_tests": 32
+          },
+          {
+            "index": 3,
+            "name": "Validate every workflow definition",
+            "source_sha256": "a6d0be54900ff1dc5e8fe2ede41e0cd91947ac929d8271a70c4656abc018ac74",
+            "ok": true,
+            "exit": 0,
+            "log_sha256": "e3fa8e8dec7fce582b1a8fc6be8e187027a13dfec93e5eb6b6180190d40daebc",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          }
+        ]
+      },
+      {
+        "id": "platform-identity",
+        "status": "PASS",
+        "expected": 1,
+        "steps": [
+          {
+            "index": 1,
+            "name": "Reject customer branding as platform identity",
+            "source_sha256": "eac45e014f0567a319bf7cd66f63842cc54aabd752003b7e93f2dadd87347be0",
+            "ok": true,
+            "exit": 0,
+            "log_sha256": "4db9f44e92c628b3bade7202473022fe8bf8448c16bc9f4dc7fc34ea78d1d579",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          }
+        ]
+      },
+      {
+        "id": "postgresql-contract",
+        "status": "PASS",
+        "expected": 2,
+        "steps": [
+          {
+            "index": 1,
+            "name": "Test PostgreSQL contract detector",
+            "source_sha256": "ca713cf2f6dd3334e5c2c223cd6342d29f50cebecae4cf47d5793d1fc04bde9a",
+            "ok": true,
+            "exit": 0,
+            "log_sha256": "2829ddfc49684e129fd140d65405d52ca9d316e2831ddf87aac521dbf44214da",
+            "skips": 0,
+            "node_pass": 4,
+            "python_tests": 0
+          },
+          {
+            "index": 2,
+            "name": "Enforce PostgreSQL-only contract",
+            "source_sha256": "f3104a7ab1e3123bf5eae21bfdda7cbcc98d97bf69232c6af71f0339ba332d16",
+            "ok": true,
+            "exit": 0,
+            "log_sha256": "e104567e30d6924588148ea6885421b12fd7d9817b4479a5c0340443e32bbf5a",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          }
+        ]
+      },
+      {
+        "id": "quality",
+        "status": "FAIL",
+        "expected": 24,
+        "steps": [
+          {
+            "index": 1,
+            "name": "pnpm install --frozen-lockfile",
+            "source_sha256": "f733afb2da73a36bd48778fd7502436e384741ad191367d97182afc4909130a5",
+            "ok": false,
+            "exit": 1,
+            "log_sha256": "27537df0c1a7fc38a267d86de4681702ba6e34e03ff71fd20efb144540fef126",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 2,
+            "name": "HRB platform identity gate",
+            "source_sha256": "eac45e014f0567a319bf7cd66f63842cc54aabd752003b7e93f2dadd87347be0",
+            "ok": true,
+            "exit": 0,
+            "log_sha256": "4db9f44e92c628b3bade7202473022fe8bf8448c16bc9f4dc7fc34ea78d1d579",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 3,
+            "name": "Repeat schema preparation, restore and test concurrent admissions",
+            "source_sha256": "4097eba4dbc3dccb0662236e1c28dd3d370619cdd43f804ec221070d75a87361",
+            "ok": false,
+            "exit": 1,
+            "log_sha256": "37a1dd1e67b65a45fb1d9b4a1599824e1d436d9f34950a3c4058b0a68a907375",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 4,
+            "name": "Disposable migrations UP VERIFY DOWN",
+            "source_sha256": "c0ad301e2104e0c1fb16a6df555e0f9d41c49c0b7401de86db6617ec5cf7313b",
+            "ok": true,
+            "exit": 0,
+            "log_sha256": "e75f338652c8ec891b1f25e789741b95490445bc32c2f6d71bd5896f118482c6",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 5,
+            "name": "Provision the test database with the full schema",
+            "source_sha256": "dcaa13153deae2e2bd9fca66153cce0cf89cfbb2023ada870b860cab3c627d9c",
+            "ok": true,
+            "exit": 0,
+            "log_sha256": "abd06f15638135a4e40c8581b78efef5c55324164c91d01bd6b7e488c801dc51",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 6,
+            "name": "Typecheck",
+            "source_sha256": "6552223b93659279b99845a67f2dc3857e0bc30551e3dbb79340dd13bfe18dde",
+            "ok": false,
+            "exit": 1,
+            "log_sha256": "40dae4611a5fa662f6832f5b47706b7a52de3324b3ef2ffe19d00682dcdee9f3",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 7,
+            "name": "Owner admission live PostgreSQL gate",
+            "source_sha256": "10d06d966a51f05f21d4138c06ca64133cd8b8bfd50fbbb022223747791827b9",
+            "ok": false,
+            "exit": 254,
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 8,
+            "name": "Synthetic owner renter live PostgreSQL gate",
+            "source_sha256": "d063388c2cf322f01ab3f874543c85447cbfe40cc133a2cc09f89c91f643f381",
+            "ok": false,
+            "exit": 254,
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 9,
+            "name": "Tenant A/B membership, RBAC and CRUD isolation gate",
+            "source_sha256": "f446293ab2868480e54a489314d56855133adea7ff5b6e74ff0c4e5bb353e7e6",
+            "ok": false,
+            "exit": 254,
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 10,
+            "name": "Smart Capture QR invite expiry and single-use gate",
+            "source_sha256": "1e05d9bb49f4f34bd65c0449388faef01bf5e4263d74117896bec986284f9fde",
+            "ok": false,
+            "exit": 254,
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 11,
+            "name": "Smart Capture resumable multipart PostgreSQL gate",
+            "source_sha256": "aadb84ef7a9b841947547911f4fd7dc1f0e4e97503f5b82fb6f027612e9d2c64",
+            "ok": false,
+            "exit": 254,
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 12,
+            "name": "Smart Capture calibrated measurement PostgreSQL gate",
+            "source_sha256": "b51dc7bb907de57429b52343e6402382f1a3d75d5d12c62eb6678865b29bb07f",
+            "ok": false,
+            "exit": 254,
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 13,
+            "name": "Tenant-scoped local site-map PostgreSQL gate",
+            "source_sha256": "a144184f9bf2e500b58ffab342d9349c53ef7b6ed9ac585f57e1d861d4d431fb",
+            "ok": false,
+            "exit": 254,
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 14,
+            "name": "Tenant/site/zone device inventory PostgreSQL gate",
+            "source_sha256": "e79ba20c52997da4b8bf6264810394789c21bbbcd4fe85f89acd8ddda2bb08ce",
+            "ok": false,
+            "exit": 254,
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 15,
+            "name": "Tenant-scoped site recording archive PostgreSQL gate",
+            "source_sha256": "5957aa249bfcb416bd8349c4cd5fcbf996bc899690fe8cd9b1a137fb575c633a",
+            "ok": false,
+            "exit": 254,
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 16,
+            "name": "Tenant/device sensor-event inbox PostgreSQL gate",
+            "source_sha256": "47db3edd8900cf12b26d18b01ea163aa54968051f3621661309846af3907f593",
+            "ok": true,
+            "exit": 0,
+            "log_sha256": "75e310241f0c070040abd3b7897bd83a54b02f56b857d164270e7710475aba51",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 6
+          },
+          {
+            "index": 17,
+            "name": "Disposable NATS and PostgreSQL outage replay gate",
+            "source_sha256": "43387c60ebaaaf78dbf969d4d930b83e1a05a2eaf638aafc944e6e85541f38ed",
+            "executed": false
+          }
+        ],
+        "blocker": "NATS 2.10.24 required"
+      },
+      {
+        "id": "asset-inventory",
+        "status": "FAIL",
+        "expected": 3,
+        "steps": [
+          {
+            "index": 1,
+            "name": "Test repository and live-host inventory contracts",
+            "source_sha256": "854e49740e6689659fe1fa1fec1cee811307565ae984713a7f6c828296f54bfb",
+            "ok": true,
+            "exit": 0,
+            "log_sha256": "c13377722d3fb6d7ede44ab429fea97d157c3cdb351e2e4d35621f7514f779e2",
+            "skips": 0,
+            "node_pass": 28,
+            "python_tests": 0
+          },
+          {
+            "index": 2,
+            "name": "Generate repository asset inventory and SPDX SBOM",
+            "source_sha256": "67286feaaac15b6a6c8cd9f1301d4c046f5d2630cda5250b6ddf0b8bd767e78c",
+            "ok": true,
+            "exit": 0,
+            "log_sha256": "2c65a545c54d83c19559cfd6f4c3fd9e3844b928a6a0dbf80ea5d4454afae0d3",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0
+          },
+          {
+            "index": 3,
+            "name": "Audit production Node dependencies at high severity",
+            "source_sha256": "cf913b082dfebc711caf8f6c89cb5369ef164081cb58eab078e51e40da265d5f",
+            "ok": false,
+            "exit": 1,
+            "log_sha256": "9b9dd300094d15939e53701182ecb3412c27d9d2d7bafb806a740571f0f32ce8",
+            "skips": 0,
+            "node_pass": 0,
+            "python_tests": 0,
+            "advisory_available": false
+          }
+        ]
+      }
+    ],
+    "audit_error": "missing pinned audit",
+    "quality_failures": {
+      "1": "ERR_PNPM_NO_OFFLINE_TARBALL: @aws-sdk/client-s3@3.1103.0",
+      "3": "psycopg2-binary==2.9.10 absent from frozen wheels",
+      "6": "tsc unavailable",
+      "7-15": "vitest unavailable"
+    },
+    "quality_interrupted_before_step_17": "NATS server 2.10.24 required, available 2.14.0"
+  },
+  "quality_supplement": {
+    "source_sha": "cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5",
+    "scope": "diagnostic only, excluded from release totals",
+    "allowed_for_release": false,
+    "broker": "nats-server: v2.14.0",
+    "required_broker": "2.10.24",
+    "passed": 1,
+    "failed": 7,
+    "steps": [
+      {
+        "name": "Disposable NATS and PostgreSQL outage replay gate",
+        "source_sha256": "43387c60ebaaaf78dbf969d4d930b83e1a05a2eaf638aafc944e6e85541f38ed",
+        "local_sha256": "58f1eb2adc9d150a30409aafe0ab896e1599ad21374e63b037f81509885bcd7c",
+        "node_pass": 7,
+        "python_tests": 51,
+        "skips": 0,
+        "exit": 0,
+        "log_sha256": "1a59b21deb3750fcc4ca6c4fb5161597a72fb1f6f60c0e96eb1b8ae93472afdd",
+        "ok": true,
+        "quality_index": 17
+      },
+      {
+        "name": "Disposable PostgreSQL WhatsApp inbox gate",
+        "source_sha256": "2e6e154de457fc9de781f7ae1cd67d76a396a7bae7009bda56e5114f6451136e",
+        "local_sha256": "2e6e154de457fc9de781f7ae1cd67d76a396a7bae7009bda56e5114f6451136e",
+        "node_pass": 11,
+        "python_tests": 0,
+        "skips": 0,
+        "exit": 254,
+        "log_sha256": "559a9d053979c9593db9612357ca4c3eff361f1f3f44d1a662428080bd2191a5",
+        "ok": false,
+        "quality_index": 18
+      },
+      {
+        "name": "Disposable PostgreSQL social lifecycle gate",
+        "source_sha256": "4a6f9ded6d06527ef2e620e4bba86c8e118c29b666aa175644b036fca5e54079",
+        "local_sha256": "4a6f9ded6d06527ef2e620e4bba86c8e118c29b666aa175644b036fca5e54079",
+        "node_pass": 5,
+        "python_tests": 0,
+        "skips": 0,
+        "exit": 254,
+        "log_sha256": "122ed86c364965266f114a18368a2827ef685da7171a54f1ee736f676ce1ffd7",
+        "ok": false,
+        "quality_index": 19
+      },
+      {
+        "name": "Disposable PostgreSQL commerce order inbox gate",
+        "source_sha256": "5c564909284fa7bfcff258227328a4878568febdb457dffac01c810342e5cdfa",
+        "local_sha256": "5c564909284fa7bfcff258227328a4878568febdb457dffac01c810342e5cdfa",
+        "node_pass": 10,
+        "python_tests": 0,
+        "skips": 0,
+        "exit": 254,
+        "log_sha256": "2399ea05bfa1c2eef922592e20532f650471d627befcf54006cde4394f00d253",
+        "ok": false,
+        "quality_index": 20
+      },
+      {
+        "name": "Loopback OTLP observability gate",
+        "source_sha256": "d79276077c7dc179c579eeff3d546903674955b2c4b2bd0a7f35ce8ccbcc0367",
+        "local_sha256": "d79276077c7dc179c579eeff3d546903674955b2c4b2bd0a7f35ce8ccbcc0367",
+        "node_pass": 0,
+        "python_tests": 0,
+        "skips": 0,
+        "exit": 254,
+        "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+        "ok": false,
+        "quality_index": 21
+      },
+      {
+        "name": "Unit and integration tests",
+        "source_sha256": "ae7aca4de98e885127fe392c0b60056f3472ed0f0be972870a06df422b3f140a",
+        "local_sha256": "ae7aca4de98e885127fe392c0b60056f3472ed0f0be972870a06df422b3f140a",
+        "node_pass": 0,
+        "python_tests": 0,
+        "skips": 0,
+        "exit": 1,
+        "log_sha256": "e2bedc7943300c0c862017b5b7eebe10eb9dc5d2807ef68dcdfa054944b8530e",
+        "ok": false,
+        "quality_index": 22
+      },
+      {
+        "name": "PostgreSQL backup and disposable restore gate",
+        "source_sha256": "01859845df131f5d07f03e12d1ec168dc72b7217958ac00baa29172839d2ef56",
+        "local_sha256": "6f5d3a4ee2fb21668897aa23fb8dba198e7b66f4701c2bdf23615b0d7445fe52",
+        "node_pass": 0,
+        "python_tests": 0,
+        "skips": 0,
+        "exit": 254,
+        "log_sha256": "61262764454c45e80465ae60a5a5580ea4df76961a869ab6f543ab908572349d",
+        "ok": false,
+        "quality_index": 23
+      },
+      {
+        "name": "Production build",
+        "source_sha256": "702e948d947e109310cb2bf19c157b5bb8142b88c87e02ae87a7594c9b797893",
+        "local_sha256": "702e948d947e109310cb2bf19c157b5bb8142b88c87e02ae87a7594c9b797893",
+        "node_pass": 0,
+        "python_tests": 0,
+        "skips": 0,
+        "exit": 1,
+        "log_sha256": "8f87b9fd4cab249e1a9bcfa1cbc059d336ef87ae31de7df600f11cb3919ae1bc",
+        "ok": false,
+        "quality_index": 24
+      }
+    ],
+    "verified_replay_tests": 51,
+    "failed_tooling": {
+      "18-23": "vitest unavailable",
+      "24": "vite unavailable"
+    }
+  },
+  "inventory": {
+    "sourceSha": "cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5",
+    "inventory": "artifacts/asset-inventory.json",
+    "sbom": "artifacts/sbom.spdx.json",
+    "components": 1133,
+    "packageLockDrift": 7,
+    "unboundedServices": 27,
+    "mutableImages": 30
+  },
+  "blockers": [
+    "LOCKED_NODE_PACKAGES_MISSING",
+    "PSYCOPG2_BINARY_2_9_10_WHEEL_MISSING",
+    "NATS_2_10_24_REQUIRED",
+    "PINNED_AUDIT_MISSING",
+    "FULL_HISTORY_REQUIRED",
+    "TLS_ALTNAME_INVALID",
+    "SERVER1_DNS_UNRESOLVED",
+    "NO_VERIFIED_HRB705_SESSION_OR_SIGNED_ACCEPTANCE"
+  ],
+  "open_targets": [
+    "P0-01",
+    "P0-05",
+    "CI-76"
+  ],
+  "supplemental_test_notes": [
+    "T-002 concurrency ran on a temporary cluster using the installed psycopg2 2.9.10. It does not satisfy the frozen wheel requirement or live admission.",
+    "Git tree coverage is complete for the deployment archive. Historical backups, physical PostgreSQL files, old builds and the pinned historical link and gitlink stay out of the checkout. The object store is shallow.",
+    "No HTTP status was obtained from the two public hosts. No HTTP 526 conclusion is inferred from the TLS or resolver failures."
+  ],
+  "at": "2026-12-17T07:34:21+00:00",
+  "loops": [
+    {
+      "loop": 22,
+      "at": "2026-12-17T07:32:47+00:00",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "progress": 0,
+      "code": "cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5",
+      "production_writes": 0,
+      "release": false,
+      "target": "P0-01 / CI-76",
+      "reason": "CI_NOT_ACCEPTED",
+      "passed_jobs": 3,
+      "failed_jobs": 2,
+      "steps_ok": 12,
+      "steps_failed": 13,
+      "steps_not_run": 8,
+      "receipt_sha256": "eec53bf50844bb49c1649881d4f3db3cd8b4f2fd8658d0935e9f235b783fc090"
+    },
+    {
+      "loop": 23,
+      "at": "2026-12-17T07:32:52+00:00",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "progress": 0,
+      "code": "cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5",
+      "production_writes": 0,
+      "release": false,
+      "target": "Offline package and provenance",
+      "reason": "FULL_HISTORY_REQUIRED",
+      "release_archive_created": false,
+      "available_lock_entries": 376,
+      "required_lock_entries": 1133,
+      "advisory_verified": false,
+      "git_tree_verified": true,
+      "script_sha256": "4c4df1ff92fddd9c799fd95fb47f79eba4942d08435e64f3a5b6d0c64a410320"
+    },
+    {
+      "loop": 24,
+      "at": "2026-12-17T07:33:19+00:00",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "progress": 0,
+      "code": "cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5",
+      "production_writes": 0,
+      "release": false,
+      "target": "P0-05 / production identity and daily proof",
+      "reason": "PUBLIC_TLS_AND_DNS_UNVERIFIED_NO_LIVE_RECEIPTS",
+      "successful_routes": 0,
+      "expected_routes": 10,
+      "verified_daily_operations": 0,
+      "isolated_operations": 841,
+      "production_approvals": 0,
+      "proofs_required": 106,
+      "checks": [
+        {
+          "host": "server1.hrb.it.com",
+          "path": "/",
+          "result": "ENOTFOUND"
+        },
+        {
+          "host": "server1.hrb.it.com",
+          "path": "/login",
+          "result": "ENOTFOUND"
+        },
+        {
+          "host": "server1.hrb.it.com",
+          "path": "/api/version",
+          "result": "ENOTFOUND"
+        },
+        {
+          "host": "server1.hrb.it.com",
+          "path": "/ready",
+          "result": "ENOTFOUND"
+        },
+        {
+          "host": "server1.hrb.it.com",
+          "path": "/api/health",
+          "result": "ENOTFOUND"
+        },
+        {
+          "host": "hrb.it.com",
+          "path": "/api/version",
+          "result": "ERR_TLS_CERT_ALTNAME_INVALID"
+        },
+        {
+          "host": "hrb.it.com",
+          "path": "/login",
+          "result": "ERR_TLS_CERT_ALTNAME_INVALID"
+        },
+        {
+          "host": "hrb.it.com",
+          "path": "/",
+          "result": "ERR_TLS_CERT_ALTNAME_INVALID"
+        },
+        {
+          "host": "hrb.it.com",
+          "path": "/ready",
+          "result": "ERR_TLS_CERT_ALTNAME_INVALID"
+        },
+        {
+          "host": "hrb.it.com",
+          "path": "/api/health",
+          "result": "ERR_TLS_CERT_ALTNAME_INVALID"
+        }
+      ]
+    }
+  ],
+  "consecutive_zero_progress_loops": 3,
+  "stop_condition": "THREE_CONSECUTIVE_ZERO_PROGRESS_LOOPS",
+  "release": false
+}

@@ -2914,6 +2914,12 @@ export const operationsOutbox = pgTable("operations_outbox", {
   }).onDelete("restrict"),
 ]);
 
+export {
+  subscriptionItems,
+  subscriptionSpendApprovals,
+  subscriptionSyncReceipts,
+} from "../server/services/subscriptions-vault/schema";
+
 export type OperationsTransaction = typeof operationsTransactions.$inferSelect;
 export type OperationsIdempotencyRecord = typeof operationsIdempotency.$inferSelect;
 export type OperationsAuditEvent = typeof operationsAuditEvents.$inferSelect;

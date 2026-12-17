@@ -20,6 +20,7 @@ import { registerDynamicActionRoutes } from "../dynamicActions/routes";
 import { registerAutomationTaskRoutes } from "../automationTasks/routes";
 import { registerLoyaltyRoutes } from "../loyalty/routes";
 import { registerWhatsAppWebhook } from "../integrations/whatsappWebhook";
+import { registerSubscriptionsVaultWebhook } from "../services/subscriptions-vault/webhookRoute";
 import {
   generateCorrelationId,
   hrbErrorMiddleware,
@@ -58,6 +59,7 @@ async function startServer() {
   // rejected before materialization and can never borrow the upload allowance.
   registerRetailPartnerRoutes(app);
   registerWhatsAppWebhook(app);
+  registerSubscriptionsVaultWebhook(app);
   registerOwnerN8nChatProxyRoutes(app);
 
   app.use(express.json({ limit: "50mb" }));

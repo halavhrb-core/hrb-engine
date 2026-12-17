@@ -21,6 +21,7 @@ export const PLATFORM_OWNER_ROUTE_PREFIXES = [
   "/admin/source-manager",
   "/admin/activity-log",
   "/command",
+  "/subscriptions-vault",
   "/sectors/ai",
   "/settings/ai-providers",
   "/settings/microsoft-oauth",

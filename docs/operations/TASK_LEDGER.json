@@ -1,7 +1,33 @@
 {
   "version": 1,
-  "updated_at": "2026-12-14T04:34:00+03:00",
+  "updated_at": "2026-12-17T15:30:00+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-VAULT-20261217",
+      "idempotency_key": "hrb-subscriptions-vault-20261217",
+      "objective": "Add the Smart Subscriptions and Entitlements Vault on the canonical engine branch",
+      "assigned_executor": "Cursor",
+      "status": "TESTS_PASS_NOT_DEPLOYED",
+      "base_sha": "8a36af89a7cc0c2043ec74b60ab9a3529435a2e0",
+      "updated_at": "2026-12-17T15:30:00+03:00",
+      "completed_steps": [
+        "Added drizzle/0073_subscriptions_vault.sql and the vault Drizzle schema.",
+        "Added read-only Namecheap, AI, TLS, and signed receipt connectors with a stale-while-revalidate cache.",
+        "Added the JWS spend gate, tRPC router, owner route /subscriptions-vault, module catalog entry, and command-center link."
+      ],
+      "blockers": [
+        "Migration is not applied on HRB705.",
+        "Provider env keys are absent, so live balance calls stay BLOCKED_MISSING_ENV."
+      ],
+      "evidence_links": [
+        "server/services/subscriptions-vault/__tests__/vault.test.ts",
+        "drizzle/0073_subscriptions_vault.sql"
+      ],
+      "production_changed": false,
+      "real_data_writes": 0,
+      "outbound_messages": 0,
+      "next_action": "Review the pull request. Do not merge or deploy until the migration is approved."
+    },
     {
       "task_id": "HRB-ASSETS-20261214",
       "idempotency_key": "hrb-operational-assets-20261214",

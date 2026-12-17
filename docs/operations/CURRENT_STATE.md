@@ -1,3 +1,7 @@
+# 2026-12-17 — subscriptions vault candidate
+
+Owner route `/subscriptions-vault` reads subscription items, sync receipts, and spend approvals from PostgreSQL. Snapshot reads are cached and capped at 150ms. Live refresh is read-only and aborts at 4500ms. Spend execution requires a quoted row, a single-use 5-minute JWS, and an amount inside the stored ceiling. No payment connector is called. Migration `drizzle/0073_subscriptions_vault.sql` is additive and was not applied to production.
+
 # 2026-12-14 — operational assets register
 
 Migration `0072_operational_assets.sql` adds tenant-scoped `assets` (number, type, plate, status, location) and append-only `asset_movements`. The checked-in CSV is 147 synthetic rows, not customer plates. Import accepts those rows once and rejects a repeated number or plate. List is open to the locations permission; create, update and import require an admin. There is no delete procedure, and the movement trigger rejects UPDATE and DELETE. No production migration was applied. Evidence is the migration, `fixtures/operational-assets-147.csv`, and the operational asset tests.

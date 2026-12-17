@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci
@@ -28,6 +29,37 @@ class TestCanonical(unittest.TestCase):
                 for fixed in ['docker run', '127.0.0.1:5432', '127.0.0.1:4222', 'hrb_ci', '/tmp/hrb-ci']:
                     self.assertNotIn(fixed, body)
         self.assertEqual(counts, [3, 1, 2, 24, 3])
+
+    def test_broker_version_and_command_errors(self):
+        for version, reason in [('nats-server: v2.10.24\n', None),
+                                ('nats-server: v2.14.0', 'NATS_VERSION_REQUIRED'),
+                                ('other v2.10.24', 'NATS_VERSION_UNRECOGNIZED')]:
+            with self.subTest(version=version), patch.object(ci.sp, 'check_output', return_value=version):
+                self.assertEqual(ci.broker_blocker({}, {}, False), reason)
+        for error in (FileNotFoundError(), subprocess.CalledProcessError(1, 'nats-server'),
+                      subprocess.TimeoutExpired('nats-server', 10)):
+            with patch.object(ci.sp, 'check_output', side_effect=error):
+                self.assertEqual(ci.broker_blocker({}, {}, False), 'NATS_UNAVAILABLE')
+
+    def test_broker_failure_keeps_later_steps_and_never_passes(self):
+        source, dest, tmp = [self.root/name for name in ('source', 'dest', 'tmp')]
+        for folder in (source, dest, tmp):
+            folder.mkdir()
+        broker = next(step for step in ci.jobs(ci.ROOT)['quality']['steps']
+                      if 'docker run' in step.get('run', ''))
+        job = {'timeout-minutes':1, 'steps':[broker, {'run':'printf reached'}]}
+        receipt = dict(sha='a'*40, run_id='1', scope='archive')
+        record = dict(id='workflow-definitions', steps=[], artifacts={})
+        with patch.object(ci.sp,'check_output',side_effect=['v24.0.0', 'nats-server: v2.14.0']):
+            ci.job_run(record, job, source, dest, tmp, receipt, False)
+        first, second = record['steps']
+        self.assertEqual(record['status'], 'FAIL')
+        self.assertEqual(first['blocked'], 'NATS_VERSION_REQUIRED')
+        self.assertNotIn('exit', first)
+        self.assertNotIn('ok', first)
+        self.assertEqual(first['log_sha256'], ci.digest(dest/'01.log'))
+        self.assertTrue(second['ok'])
+        self.assertEqual((dest/'02.log').read_text(), 'reached')
 
     def test_workflow_pin(self):
         path = self.root/ci.YAML

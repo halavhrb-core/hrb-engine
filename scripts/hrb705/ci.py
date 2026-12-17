@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 YAML = '.github/workflows/hrb-canonical-ci.yml'
 PIN = '805e82b65954c79cf9ba45e0d3086cd3786c8ea88c4aa58777084d6a9c9262c6'
 JOBS = ('workflow-definitions', 'platform-identity', 'postgresql-contract', 'quality', 'asset-inventory')
+BROKER = 'nats-server: v2.10.24'
 
 
 def require(ok, why):
@@ -354,6 +355,21 @@ def shell(body, env, repo, log, timeout, pipefail):
             raise
 
 
+def broker_blocker(record, env, partial):
+    """A missing or incompatible broker blocks only its own command group."""
+    try:
+        version = sp.check_output(['nats-server', '-v'], env=env, timeout=10,
+                                  stderr=sp.DEVNULL, text=True).strip()
+    except (OSError, sp.SubprocessError, UnicodeError):
+        return 'NATS_UNAVAILABLE'
+    if not re.fullmatch(r'nats-server: v[0-9]+\.[0-9]+\.[0-9]+', version):
+        return 'NATS_VERSION_UNRECOGNIZED'
+    record['broker'] = version
+    if not partial and version != BROKER:
+        return 'NATS_VERSION_REQUIRED'
+    return None
+
+
 def job_run(record, job, source, dest, tmp, receipt, dry):
     name = record['id']
     repo = tmp/'work'
@@ -427,12 +443,14 @@ def job_run(record, job, source, dest, tmp, receipt, dry):
                 step_env = dict(env, **expand(step.get('env', {})))
                 if 'python3 -m pip install psycopg2' in original and partial and env['GUARD_PYTHON']:
                     row['partial_guard'] = 'preinstalled psycopg2 2.9.10'
-                if 'docker run' in original:
-                    version = sp.check_output(['nats-server','-v'], env=env, text=True).strip()
-                    record['broker'] = version
-                    require(partial or version.endswith(' v2.10.24'), 'NATS 2.10.24 required')
-                audit = 'pnpm audit' in original
                 logpath = dest/('%02d.log'%len(steps))
+                if 'docker run' in original:
+                    reason = broker_blocker(record, step_env, partial)
+                    if reason:
+                        logpath.write_text(f'{reason} (required {BROKER})\n')
+                        row.update(blocked=reason, log_sha256=digest(logpath))
+                        continue
+                audit = 'pnpm audit' in original
                 with local_audit(repo, step_env, row) if audit else nullcontext():
                     code = shell(body, step_env, repo, logpath, end-time.monotonic(), step.get('shell')=='bash')
                 text = logpath.read_text(errors='replace').replace(env['PGPASSWORD'],'<redacted>')
@@ -440,11 +458,11 @@ def job_run(record, job, source, dest, tmp, receipt, dry):
                 row.update(metrics(text), exit=code, log_sha256=digest(logpath))
                 row['ok'] = (code == row['skips'] == 0 and (not audit or
                              (row.get('high_critical') == 0 and 'audit_sha256' in row)))
-            if not dry and name == 'quality' and all(s['ok'] for s in steps):
+            if not dry and name == 'quality' and all(s.get('ok') is True for s in steps):
                 require((repo/'dist/index.js').is_file(), 'missing build entrypoint')
                 record['dist_sha256'] = tree_hash(repo/'dist')
                 shutil.copytree(repo/'dist', dest/'dist')
-    record['status'] = 'DRY_RUN' if dry else ('PASS' if all(s['ok'] for s in steps)
+    record['status'] = 'DRY_RUN' if dry else ('PASS' if all(s.get('ok') is True for s in steps)
                                               and all(record['artifacts'].values()) else 'FAIL')
 
 
@@ -488,6 +506,7 @@ def main():
         all_steps = [s for job in rows for s in job['steps']]
         receipt.update(steps_passed=sum(s.get('ok') is True for s in all_steps),
                        steps_failed=sum(s.get('ok') is False for s in all_steps),
+                       steps_blocked=sum('blocked' in s for s in all_steps),
                        passed=sum(r['status']=='PASS' for r in rows),
                        failed=sum(r['status']=='FAIL' for r in rows),
                        skipped=sum(r['expected'] for r in rows) -

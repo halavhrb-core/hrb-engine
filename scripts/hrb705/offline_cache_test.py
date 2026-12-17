@@ -30,6 +30,57 @@ class CacheTests(unittest.TestCase):
         self.index = {'pkg@1.0.0': {'resolution': {
             'integrity': 'sha512-' + base64.b64encode(digest.digest()).decode()}}}
 
+    def inventory_fixture(self):
+        lock = self.root / 'pnpm-lock.yaml'
+        lock.write_text(json.dumps({'packages': self.index}))
+        self.enterContext(patch.dict(cache.PINS, {'pnpm-lock.yaml': cache.ci.digest(lock)}))
+        integrity = self.index['pkg@1.0.0']['resolution']['integrity']
+        key = cache.sri_key(integrity)
+        index = self.out / 'v10/index' / key[:2] / (key[2:64] + '-pkg@1.0.0.json')
+        blob = self.out / 'v10/files' / key[:2] / (key[2:] + '-exec')
+        for path in (index, blob):
+            path.parent.mkdir(parents=True)
+        blob.write_bytes(self.file.read_bytes())
+        info = dict(integrity=integrity, mode=0o755, size=blob.stat().st_size)
+        index.write_text(json.dumps(dict(name='pkg', version='1.0.0',
+                                         files={'package.json': info, 'same': info})))
+        return index, blob
+
+    def test_inventory_read_only_and_no_release_even_with_full_coverage(self):
+        index, _ = self.inventory_fixture()
+        pin = cache.ci.tree_hash(self.root)
+        report = cache.inventory(self.root, self.out)
+        self.assertEqual(cache.ci.tree_hash(self.root), pin)
+        self.assertEqual(report['checked_indexes'], 1)
+        self.assertEqual(report['verified_unique_files'], 1)
+        for key in ['allow_release', 'pnpm_install_verified', 'audit_verified']:
+            self.assertFalse(report[key])
+        index.unlink()
+        self.assertEqual(cache.inventory(self.root, self.out)['missing_packages'], ['pkg@1.0.0'])
+
+    def test_inventory_rejects_corruption_and_indirect_paths(self):
+        index, blob = self.inventory_fixture()
+        blob.write_bytes(b'bad')
+        with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+            cache.inventory(self.root, self.out)
+        blob.unlink()
+        blob.symlink_to(self.file)
+        with self.assertRaisesRegex(ValueError, 'symlink'):
+            cache.inventory(self.root, self.out)
+        index.unlink()
+        index.symlink_to(self.root / 'missing')
+        with self.assertRaisesRegex(ValueError, 'symlink'):
+            cache.inventory(self.root, self.out)
+
+    def test_inventory_rejects_wrong_index_and_lock(self):
+        index, _ = self.inventory_fixture()
+        index.write_text(json.dumps(dict(name='other', version='1.0.0')))
+        with self.assertRaisesRegex(ValueError, 'identity mismatch'):
+            cache.inventory(self.root, self.out)
+        (self.root / 'pnpm-lock.yaml').write_text('{}')
+        with self.assertRaisesRegex(ValueError, 'lock drift'):
+            cache.inventory(self.root, self.out)
+
     def test_subset_is_not_a_release_store(self):
         unrelated = self.content / 'ignored'
         unrelated.write_text('unrelated')

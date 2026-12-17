@@ -32,13 +32,18 @@ PINS = {
 REQUEST = '5a9bb61c6839a2b739bab0081c720719b3249c5857df075c7b4a3ba374e5d4e6'
 
 
-def regular(root, rel):
+def regular(root, rel, *, optional=False):
     """Reject symlinks in all components below the designated root."""
     path = root
-    ci.require(root.is_dir() and not root.is_symlink(), 'invalid input directory')
+    ci.require(not root.is_symlink() and root.is_dir(), 'invalid input directory')
+    ci.require(not Path(rel).is_absolute() and '..' not in Path(rel).parts, 'unsafe input path')
     for part in Path(rel).parts:
         path = path / part
         ci.require(not path.is_symlink(), 'symlink in input')
+        if optional and not path.exists():
+            return None
+        if path != root / rel:
+            ci.require(path.is_dir(), 'invalid input directory')
     ci.require(path.is_file(), 'missing input: ' + str(rel))
     return path
 
@@ -76,6 +81,48 @@ def collect(content, packages, out):
                 locked_packages=len(packages), sri_verified=len(found), compressed_bytes=total,
                 unavailable=len(missing), available_packages=found, missing_packages=missing,
                 pnpm_install_verified=False, audit_verified=False, allow_release=False)
+
+
+def sri_key(integrity):
+    ci.require(isinstance(integrity, str) and integrity.startswith('sha512-'), 'unsupported integrity')
+    raw = base64.b64decode(integrity[7:], validate=True)
+    ci.require(len(raw) == 64, 'invalid integrity')
+    return raw.hex()
+
+
+def inventory(repo, store):
+    """Read only lock-addressed pnpm v10 entries. The indexes are not tarball attestations."""
+    raw = regular(repo, 'pnpm-lock.yaml').read_bytes()
+    pin = hashlib.sha256(raw).hexdigest()
+    ci.require(pin == PINS['pnpm-lock.yaml'], 'lock drift')
+    packages = yaml.safe_load(raw)['packages']
+    missing, verified = [], {}
+    for name, pkg in sorted(packages.items()):
+        key = sri_key(pkg['resolution']['integrity'])
+        filename = key[2:64] + '-' + name.replace('/', '+') + '.json'
+        path = regular(store, Path('v10', 'index', key[:2], filename), optional=True)
+        if path is None:
+            missing.append(name)
+            continue
+        entry = json.loads(path.read_bytes())
+        ci.require(entry['name'] + '@' + entry['version'] == name, 'index identity mismatch: ' + name)
+        files = entry['files']
+        ci.require(isinstance(files, dict) and 'package.json' in files, 'invalid index: ' + name)
+        for rel, info in files.items():
+            ci.require(not Path(rel).is_absolute() and '..' not in Path(rel).parts, 'unsafe file path')
+            digest = sri_key(info['integrity'])
+            filekey = digest + ('-exec' if info['mode'] & 0o111 else '')
+            if filekey not in verified:
+                blob = regular(store, Path('v10', 'files', filekey[:2], filekey[2:]))
+                with blob.open('rb') as src:
+                    ci.require(hashlib.file_digest(src, 'sha512').hexdigest() == digest,
+                               'content digest mismatch: ' + name)
+                    verified[filekey] = os.fstat(src.fileno()).st_size
+            ci.require(verified[filekey] == info['size'], 'content size mismatch: ' + name)
+    return dict(format='pnpm-v10', lock_sha256=pin, locked_packages=len(packages),
+                checked_indexes=len(packages) - len(missing), verified_unique_files=len(verified),
+                missing_packages=missing, missing_indexes=len(missing), pnpm_install_verified=False,
+                audit_verified=False, allow_release=False)
 
 
 def pinned_copy(source, target, pin):
@@ -174,6 +221,9 @@ def prepare(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest='mode', required=True)
+    scan = modes.add_parser('inventory', help='read lock-addressed pnpm v10 indexes and check file digests')
+    scan.add_argument('--repo', type=Path, required=True)
+    scan.add_argument('--store', type=Path, required=True)
     seed = modes.add_parser('seed', help='export SRI-verified npm cache entries')
     stage = modes.add_parser('stage', help='test a full store, wheels and audit before staging')
     for sub in (seed, stage):
@@ -183,8 +233,15 @@ def main():
     for kind in ['store', 'wheels', 'audit']:
         stage.add_argument('--' + kind, type=Path, required=True)
         stage.add_argument('--' + kind + '-sha256', required=True)
-    args = parser.parse_args()
+    argv = sys.argv[1:]
+    if argv[:1] == ['--inventory']:
+        argv[0] = 'inventory'
+    args = parser.parse_args(argv)
     try:
+        if args.mode == 'inventory':
+            report = inventory(args.repo, args.store)
+            print(json.dumps(report, sort_keys=True))
+            return int(report['missing_indexes'] != 0)
         print(json.dumps(prepare(args), sort_keys=True))
     except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError, yaml.YAMLError) as exc:
         print(json.dumps(dict(status='BLOCKED', error=str(exc), allow_release=False)), file=sys.stderr)

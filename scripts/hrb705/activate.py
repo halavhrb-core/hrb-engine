@@ -112,21 +112,33 @@ def verify_ci(folder, sha, workflow_digest):
     result = json.loads((folder/'receipt.json').read_bytes())
     need(result['sha']==sha and result['workflow_sha256']==workflow_digest and
          result['scope'] in ('archive','git') and result['status']=='PASS' and
+         result.get('hosted') is False and result.get('steps_passed')==33 and
+         result.get('steps_failed')==result.get('steps_blocked')==0 and
          result['passed']==5 and result['failed']==result['skipped']==result['test_skips']==0,
          'CI_NOT_ACCEPTED')
     need([r['id'] for r in result['jobs']]==JOBS, 'CI_JOB_DRIFT')
-    from ci import jobs
+    from ci import BROKER, jobs, translate
     definitions=jobs(ROOT)
     for row in result['jobs']:
         original = definitions[row['id']]['steps']
         need([s.get('source_sha256') for s in row['steps']]==
              [hashlib.sha256(s['run'].encode()).hexdigest() for s in original if 'run' in s],
              'CI_COMMAND_DRIFT')
+        need([s.get('local_sha256') for s in row['steps']]==
+             [hashlib.sha256(translate(s['run']).encode()).hexdigest() for s in original if 'run' in s],
+             'CI_LOCAL_COMMAND_DRIFT')
+        if row['id']=='quality':
+            need(row.get('broker')==BROKER, 'CI_BROKER_DRIFT')
         required = {name for s in original if s.get('uses')=='actions/upload-artifact@v6'
                     for name in s['with']['path'].splitlines()}
         need(set(row['artifacts'])==required, 'CI_ARTIFACT_SET')
         need(row['status']=='PASS' and len(row['steps'])==row['expected']>0 and
-             all(s['ok'] is True and s['exit']==s['skips']==0 for s in row['steps']), 'CI_STEP_FAILED')
+             all('blocked' not in s and s.get('ok') is True and s.get('exit')==s.get('skips')==0
+                 for s in row['steps']), 'CI_STEP_FAILED')
+        for number, step in enumerate(row['steps'], 1):
+            log = folder / row['id'] / f'{number:02d}.log'
+            need(log.is_file() and not log.is_symlink() and log.resolve().is_relative_to(folder.resolve())
+                 and file_sha(log)==step.get('log_sha256'), 'CI_LOG_DRIFT')
         for rel, digest in row['artifacts'].items():
             p = folder / row['id'] / rel
             need(p.resolve().is_relative_to(folder / row['id'] / 'artifacts')

@@ -29,13 +29,18 @@ class Receipts(unittest.TestCase):
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text(name)
         doc = dict(sha=SHA, status='PASS', scope='archive', passed=5, failed=0,
-                   skipped=0, test_skips=0, steps_passed=33, steps_failed=0, jobs=[],
+                   skipped=0, test_skips=0, steps_passed=33, steps_failed=0, steps_blocked=0,
+                   hosted=False, jobs=[],
                    workflow_sha256=ci.PIN, dist_sha256=ci.tree_hash(self.dist))
         for name, job in ci.jobs(ci.ROOT).items():
             row = dict(id=name, status='PASS', artifacts={}, steps=[])
             for step in job['steps']:
                 if 'run' in step:
-                    row['steps'].append(dict(ok=True, exit=0, skips=0,
+                    log = self.folder / name / f"{len(row['steps']) + 1:02d}.log"
+                    log.parent.mkdir(parents=True, exist_ok=True)
+                    log.write_text('fixture log')
+                    row['steps'].append(dict(ok=True, exit=0, skips=0, log_sha256=ci.digest(log),
+                        local_sha256=ci.sha256(ci.translate(step['run']).encode()).hexdigest(),
                         source_sha256=ci.sha256(step['run'].encode()).hexdigest()))
                 if step.get('uses') == 'actions/upload-artifact@v6':
                     for filename in step['with']['path'].splitlines():
@@ -46,6 +51,7 @@ class Receipts(unittest.TestCase):
             row['expected'] = len(row['steps'])
             doc['jobs'].append(row)
         doc['jobs'][3]['dist_sha256'] = doc['dist_sha256']
+        doc['jobs'][3]['broker'] = ci.BROKER
         doc['jobs'][-1]['steps'][-1].update(audit_sha256=PIN, high_critical=0)
         self.doc = doc
 
@@ -61,6 +67,7 @@ class Receipts(unittest.TestCase):
 
     def test_dry_partial_and_changed_identity_rejected(self):
         for key, bad in [('status','DRY_RUN'), ('scope','partial'), ('sha','1'*40),
+                         ('hosted',True), ('steps_passed',32), ('steps_failed',1), ('steps_blocked',1),
                          ('workflow_sha256','2'*64), ('passed',4), ('test_skips',1)]:
             with self.subTest(field=key), patch.dict(self.doc, {key:bad}), self.assertRaises(ValueError):
                 self.verify()
@@ -68,12 +75,24 @@ class Receipts(unittest.TestCase):
     def test_changed_job_set_or_false_pass_rejected(self):
         jobs = self.doc['jobs']
         for obj, key, value in [(jobs[0],'id',jobs[1]['id']),
+                                (jobs[3],'broker','nats-server: v2.14.0'),
+                                (jobs[3]['steps'][16],'blocked','NATS_VERSION_REQUIRED'),
+                                (jobs[3]['steps'][16],'local_sha256','0'*64),
                                 (jobs[3]['steps'][0],'exit',1),
                                 (jobs[2]['steps'][0],'skips',1),
                                 (jobs[4]['steps'][-1],'high_critical',1),
                                 (jobs[4]['steps'][-1],'audit_sha256','')]:
             with self.subTest(field=key), patch.dict(obj,{key:value}), self.assertRaises(ValueError):
                 self.verify()
+
+    def test_missing_or_changed_command_log_rejected(self):
+        log = self.folder/'quality/17.log'
+        log.write_text('changed')
+        with self.assertRaisesRegex(ValueError,'CI_LOG_DRIFT'):
+            self.verify()
+        log.unlink()
+        with self.assertRaisesRegex(ValueError,'CI_LOG_DRIFT'):
+            self.verify()
 
     def test_changed_artifact_rejected(self):
         (self.folder/'postgresql-contract/artifacts/postgresql-contract.json').write_text('changed')

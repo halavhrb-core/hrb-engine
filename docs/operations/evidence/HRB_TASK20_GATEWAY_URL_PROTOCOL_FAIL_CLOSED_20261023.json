@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261023-T20-R3",
+  "generated_at": "2026-10-23T03:10:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_branch": "hrb-phase3-orchestration",
+  "candidate_sha": "8eeab7b0b2b784dee924b25bdf75e2c5806f0590",
+  "status": "PASS_CODE_GATEWAY_URL_AND_PROTOCOL_FAIL_CLOSED_PROVIDER_LIVE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "objective": "Fail closed before connector assessment when a base URL carries query or fragment material, and reject unsupported runtime protocols before they can bypass signature policy.",
+  "root_cause": [
+    "The mounted Zod boundary accepted HTTPS base URLs containing query and fragment material, while the central evaluator inspected only scheme, credentials and host. A URL such as ?api_key=inline-secret#token reached READY_SYNTHETIC.",
+    "The central runtime evaluator checked domains but did not check protocol membership. A cast or future adapter could supply an unsupported unsigned protocol and reach READY_LIVE."
+  ],
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "The mounted admission and central evaluator may already reject URL-carried secret material.",
+      "action": "Traced connectorGatewaySyntheticInputSchema and isPublicHttpsEndpoint, then exercised a query/fragment-bearing manifest.",
+      "result": "FAILED_TO_CLOSE",
+      "finding": "The manifest returned READY_SYNTHETIC with no blocker."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "TypeScript protocol types may not protect direct runtime consumers.",
+      "action": "Executed the exact TypeScript evaluator with UNSIGNED_VENDOR and a valid live receipt.",
+      "result": "FAILED_TO_CLOSE",
+      "finding": "The unsupported unsigned protocol returned READY_LIVE with no blocker. A first mounted tsx probe was blocked by sandbox IPC EPERM, so the exact evaluator was executed through Node strip-types instead."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "Dual enforcement at mounted admission and the central evaluator can close both routes without contacting a provider.",
+      "action": "Rejected URL query/fragment material in Zod and the evaluator, added explicit runtime protocol discrimination, expanded unit/source/mount tests, and reran both exploit inputs.",
+      "result": "PASS_CODE",
+      "finding": "The URL exploit now returns ENDPOINT_QUERY_FRAGMENT_FORBIDDEN and the protocol exploit returns PROVIDER_PROTOCOL_UNSUPPORTED; both are BLOCKED."
+    }
+  ],
+  "commits": {
+    "contract": "7aa1e6e567c6c2480e31e2251760f4d2d8e41c77",
+    "contract_tests": "5575dd9eef2bcbd25187cb8c85ebafa472a03321",
+    "mounted_admission": "5050d328e774ca057ad6bb54c678fcc3c52ef791",
+    "mounted_tests": "e89318ccc88b7847d422b84687c923e8122222df",
+    "source_verifier": "fdbcb37e36ce653d329b4540454d8815dd77cec0",
+    "candidate": "8eeab7b0b2b784dee924b25bdf75e2c5806f0590"
+  },
+  "verified_files": [
+    {
+      "path": "shared/connector-gateway-contract.ts",
+      "git_blob_sha": "6d7f00c0a94a18056b85918aa4c6c679932b8add",
+      "sha256": "07dafa1691db8b8263954d215c96ca06e0c5d0f688622cf2f6e311b7222e4796"
+    },
+    {
+      "path": "shared/connector-gateway-contract.test.ts",
+      "git_blob_sha": "8eeed29c9b9046445b33d6ad678945a1362a1c38",
+      "sha256": "e4decb28935a42ff6b216d994b83aec64a04a6fb3eab4d784226dbd3cbac2dec"
+    },
+    {
+      "path": "server/integrations/connectorGatewayAdmission.ts",
+      "git_blob_sha": "f3157dadd05b253d571b27717a1972af2c924b28",
+      "sha256": "8e919d2bbace4fcefb134e44b0327d849eb6af74c16100340daf11c51a3a8b98"
+    },
+    {
+      "path": "server/integrations/connectorGatewayAdmission.test.ts",
+      "git_blob_sha": "fc1d15cc9fa3ab926416033baa5c4e7284f09076",
+      "sha256": "319a319612c59f4d813a7984461cb906f5d4a55c55d347ad81304eb03a3e7b13"
+    },
+    {
+      "path": "scripts/verify-connector-gateway-contract.test.mjs",
+      "git_blob_sha": "009f5d52f187d5ee7079beb5796c5c595f9218b9",
+      "sha256": "ada63c22ac8ec8f646a8f9ab54c78dd155039a5224e31834d30501e73901acf6"
+    },
+    {
+      "path": "scripts/verify-connector-gateway-mount.test.mjs",
+      "git_blob_sha": "793bd291cfb6d2296562364d4b663feeb23e3e6b",
+      "sha256": "5ee232b2769ac25d3ad498f260da268f01f8a00cfe11b194424bf204f8123f8f"
+    }
+  ],
+  "verification": {
+    "dependency_free_source_and_mount": {"passed": 18, "failed": 0},
+    "vitest_contract_and_mounted_admission": {"passed": 22, "failed": 0},
+    "focused_total": {"passed": 40, "failed": 0},
+    "typescript_syntax": "PASS_4_FILES",
+    "javascript_syntax": "PASS_2_FILES",
+    "post_fix_exploit_replay": {
+      "query_fragment": "BLOCKED_ENDPOINT_QUERY_FRAGMENT_FORBIDDEN",
+      "unsupported_protocol": "BLOCKED_PROVIDER_PROTOCOL_UNSUPPORTED"
+    }
+  },
+  "exact_candidate_gates": {
+    "workflow_runs": 0,
+    "commit_statuses": 0,
+    "independent_reviews": 0,
+    "decision": "HOLD_FOR_EVIDENCE"
+  },
+  "side_effects": {
+    "production_writes": 0,
+    "customer_writes": 0,
+    "provider_calls": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps_activation": 0
+  },
+  "live_observation": {
+    "checked_at": "2026-10-23T00:07:58Z",
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "readiness_http_status": 503,
+    "release_identity": "degraded",
+    "database": "ok",
+    "microsoft_identity": "ok",
+    "robots": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
+    "sitemap": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
+    "production_claimed_changed": false
+  },
+  "remaining_acceptance": [
+    "Authorize one named official provider account and a bounded synthetic test receipt; Google Maps remains deferred.",
+    "Run exact-candidate Canonical CI and obtain independent review.",
+    "Mount and verify one provider-specific adapter without URL-carried credentials.",
+    "Complete task-24 backup, restore, migration, rollback and controlled-deployment gates."
+  ]
+}

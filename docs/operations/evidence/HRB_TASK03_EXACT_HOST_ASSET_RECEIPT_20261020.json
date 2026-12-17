@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261020-T03-R2",
+  "round": 51,
+  "scheduled_task": 3,
+  "title": "Exact-commit and expected-host binding for HRB705 asset receipts",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "base_sha": "cbd04d8327bea295749c8e9435aed1a805b536f8",
+  "code_candidate": "a3d10bba65ba796aa1e174c6f8c1bad99d18096d",
+  "status": "PASS_CODE_EXACT_COMMIT_EXPECTED_HOST_ASSET_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED",
+  "risk_recommendation": "hold_for_evidence",
+  "recorded_at": "2026-10-20T19:58:10.000Z",
+  "finding": "The prior validator required syntactically valid candidate and host hashes but did not compare them with independently supplied expected values. A valid-looking receipt from another commit or host could therefore pass.",
+  "attempts": [
+    {
+      "layer": "existing receipt inspection",
+      "hypothesis": "The prior task-3 receipt already enforces exact commit and authorized host identity.",
+      "action": "Inspected the current generator, validator, test suite and task-3 evidence.",
+      "result": "Rejected: both hashes were format-checked only; no external expected values were required."
+    },
+    {
+      "layer": "fail-closed implementation",
+      "hypothesis": "Independent expected commit and host hashes can bind the receipt without exposing hostname or credentials.",
+      "action": "Required EXPECTED_CANDIDATE_SHA and EXPECTED_HOST_ID_SHA256, exact equality, and updated CLI usage.",
+      "result": "Missing, malformed or mismatched expected commit/host now fails before runtime facts can be accepted."
+    },
+    {
+      "layer": "isolated CLI and repository verification",
+      "hypothesis": "The same command contract used by an HRB705 operator behaves correctly and can be checked through CI.",
+      "action": "Executed syntax and 14 Node cases including child-process CLI; queried exact-head Actions, statuses and PR reviews.",
+      "result": "14/14 plus syntax PASS; exact candidate has zero Actions runs, zero statuses and zero reviews, so live acceptance remains blocked."
+    }
+  ],
+  "changed_files": [
+    "scripts/verify-server-asset-receipt.mjs",
+    "scripts/verify-server-asset-receipt.test.mjs"
+  ],
+  "verification": {
+    "node_syntax": "PASS",
+    "focused_tests": "14/14 PASS",
+    "cli_missing_bindings": "REJECTED",
+    "cli_candidate_mismatch": "REJECTED",
+    "cli_host_mismatch": "REJECTED",
+    "cli_exact_match": "PASS",
+    "workflow_runs_for_code_candidate": 0,
+    "commit_statuses_for_code_candidate": 0,
+    "independent_reviews": 0,
+    "live_hrb705_runtime_receipt": "NOT_AVAILABLE"
+  },
+  "acceptance_boundary": {
+    "expected_candidate_binding_in_code": true,
+    "expected_host_binding_in_code": true,
+    "hostname_disclosed": false,
+    "live_hrb705_inventory": false,
+    "production_deployed": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0
+  },
+  "blockers": [
+    "No authorized HRB705 command execution path is available in this run.",
+    "No recent exact-head HRB705 inventory/SBOM receipt exists with the independently approved host hash.",
+    "The exact code candidate has zero Actions runs/statuses and PR #76 has zero independent reviews.",
+    "Task-24 controlled release and known production release-identity mismatch remain open."
+  ],
+  "human_action": {
+    "url": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+    "action": "Move the draft to review, assign an independent reviewer, run Canonical CI, then execute the documented runtime inventory command on HRB705 with the approved expected host digest supplied out of band."
+  },
+  "rollback": "Revert the two task-3 commits; no server, database, tenant, provider or production mutation occurred.",
+  "next_action": "Proceed to task 4; return task 3 at the acceptance tail after an exact-head HRB705 runtime/SBOM receipt, CI and independent review are available."
+}

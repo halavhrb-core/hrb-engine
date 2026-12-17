@@ -11,14 +11,14 @@ describe("bounded owner agent missions", () => {
     const agents = listPrivateSourceBoundAgents();
     const ids = new Set(agents.map(agent => agent.id));
     for (const id of ["accounting", "integrations", "manufacturing", "tenant-context", "logistics-dispatch", "agriculture-irrigation-readiness"]) expect(ids.has(id)).toBe(true);
-    expect(new Set(AGENT_MISSIONS.map(mission => mission.id)).size).toBe(15);
+    expect(new Set(AGENT_MISSIONS.map(mission => mission.id)).size).toBe(29);
     for (const mission of AGENT_MISSIONS) expect(ids.has(mission.agentId)).toBe(true);
   });
   it("limits new mission profiles to their dedicated source paths", () => {
     const governance = JSON.parse(fs.readFileSync("config/source-governance.json", "utf8"));
     for (const agent of listPrivateSourceBoundAgents().filter(a => a.source_tags.some(tag => tag.startsWith("mission-")))) {
       const mission = AGENT_MISSIONS.find(m => m.agentId === agent.id)!;
-      expect(agent.source_tags).toEqual([`mission-${agent.id}`]);
+      expect(agent.source_tags).toContain(`mission-${agent.id}`);
       const paths = governance.canonical_sources.filter((s: any) => s.tags.includes(`mission-${agent.id}`)).map((s: any) => s.path);
       expect(paths.sort()).toEqual([...mission.sourcePaths].sort());
     }
@@ -61,8 +61,17 @@ describe("bounded owner agent missions", () => {
   });
   it("keeps the reviewer and coordinator independent from the analysis slot", () => {
     const roles = missionCatalog();
-    expect(roles.find(role => role.id === "quality")?.preferredEngineSlot).toBe("gemini-flash-2");
-    expect(roles.find(role => role.id === "coordinator")?.preferredEngineSlot).toBe("chatgpt-coordinator");
+    const skills = JSON.parse(fs.readFileSync("autonomy/sectors/knowledge.json", "utf8"));
+    expect(new Set(roles.map(r => r.agentId)).size).toBe(29);
+    for (const role of roles) {
+      expect(role.preferredEngineSlot).toBe("local:" + skills[role.agentId].operation);
+      const receipt = runMissionSourceAudit(role.id);
+      expect(receipt.status, role.id).toBe("SOURCE_AUDITED");
+      expect(receipt.evidence.length).toBeGreaterThan(0);
+      expect(receipt.evidence.every(e => e.sha256 && e.bytes > 0)).toBe(true);
+    }
+    expect(roles.find(role => role.id === "quality")?.preferredEngineSlot).toBe("local:review");
+    expect(roles.find(role => role.id === "coordinator")?.preferredEngineSlot).toBe("local:planProjects");
     expect(roles.find(role => role.id === "homepage")?.agentId).not.toBe(roles.find(role => role.id === "quality")?.agentId);
   });
 });

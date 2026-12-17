@@ -1,0 +1,49 @@
+diff --git a/tests/private-event.test.mjs b/tests/private-event.test.mjs
+new file mode 100644
+index 0000000..190eba1
+--- /dev/null
++++ b/tests/private-event.test.mjs
+@@ -0,0 +1,24 @@
++import {test} from 'node:test'
++import assert from 'node:assert/strict'
++import {localDB} from '../scripts/adapter.mjs'
++import worker from '../dist/server/index.js'
++test('HOME-01 private event cannot cross storage scopes or carry media, guest denied',async t=>{
++ t.mock.method(globalThis,'fetch',()=>{throw Error('external call')})
++ const DB=localDB()
++ const call=(uid,path='/api/file',body)=>worker.fetch(new Request('https://local.test'+path,{
++   headers:{'oai-authenticated-user-id':uid,origin:'https://local.test','x-hrb-action':'save','content-type':'application/json'},
++   ...(body?{method:'POST',body:JSON.stringify(body)}:{})}),{DB})
++ const {hrbFile}=await (await call('A')).json()
++ const event={round:crypto.randomUUID(),at:'2025-01-01T03:00:00.000Z',source:'video',results:[{i:0,ok:true}]}
++ const save=row=>call('A','/api/file',{hrbFile,revision:0,records:[row]})
++ for(const row of [{...event,media:'forbidden'},{...event,owner:'B'},{...event,results:[{i:0,ok:true,bytes:'blocked'}]}])
++  assert.equal((await save(row)).status,422)
++ assert.equal((await save(event)).status,200)
++ assert.equal((await (await save(event)).json()).unchanged,true)
++ assert.deepEqual((await (await call('A')).json()).records,[event])
++ for(const path of ['/api/file','/HRB-'+hrbFile+'.json']){
++  assert.deepEqual((await (await call('B',path)).json()).records,[])
++  assert.equal((await call('B',path+'?space=hrb')).status,403)
++  assert.equal((await call('',path)).status,401)
++ }
++})
+diff --git a/worker/domain.js b/worker/domain.js
+index dfc8a52..98545a6 100644
+--- a/worker/domain.js
++++ b/worker/domain.js
+@@ -2,11 +2,13 @@ const tag=config.tag,extra={},maxRows=1200
+ function update(old,p){
+  const records=[...old]
+  for(const row of p.records){
++  if(Object.keys(row).some(k=>!['round','at','source','results'].includes(k)))
++    problem('يُسمح فقط ببيانات الجولة، دون وسائط أو معرفات حسابات.')
+   const source=clean(row.source,12),at=clean(row.at,32),round=clean(row.round,50)
+   if(!Object.hasOwn(config.tests,source)||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(round)||!Number.isFinite(Date.parse(at))||new Date(at).toISOString()!==at||Date.parse(at)>Date.now()+900000)problem('تأكد من وقت الجهاز ومصدر الفحص.')
+   if(!Array.isArray(row.results)||!row.results.length||row.results.length>config.tests[source].length)problem('لا توجد نتائج صالحة.')
+   const results=row.results.map((v,i)=>{
+-    if(v?.i!==i||typeof v?.ok!=='boolean')problem('تسلسل الفحوص غير مكتمل.')
++    if(v?.i!==i||Object.keys(v).some(k=>!['i','ok'].includes(k))||typeof v?.ok!=='boolean')problem('تسلسل الفحوص غير مكتمل.')
+     return {i,ok:v.ok}
+   })
+   const next={round,at,source,results}

@@ -1,18 +1,23 @@
 [Unit]
-Description=HRB local coordinator planning and bounded source dispatch
-After=local-fs.target
+Description=HRB approved daily local coordinator dispatch
+After=local-fs.target hrb-autonomy.service
+Requires=hrb-autonomy.service
 
 [Service]
+EnvironmentFile=/etc/hrb/coordinator.env
 Type=oneshot
-User=nobody
-Group=nobody
+User=hrb-coordinator
+Group=hrb-coordinator
 StateDirectory=hrb-coordinator
 StateDirectoryMode=0700
-ExecStart=/usr/bin/python3 /opt/hrb-coordinator/current/scripts/hrb-coordinator.py --offline --audit-all
+ExecStart=/usr/bin/python3 /opt/hrb-engine-current/scripts/hrb-coordinator.py --local-batch
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
 CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
 TimeoutStartSec=300
 UMask=0077

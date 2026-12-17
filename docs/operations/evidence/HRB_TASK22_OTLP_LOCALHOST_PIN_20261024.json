@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261024-T22-R4",
+  "generated_at": "2026-10-24T15:08:30+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "candidate_sha": "8958892800f8d942171535d1f862656dcda0f8cb",
+  "objective": "Ensure an OTLP endpoint accepted as loopback cannot be redirected by mutable localhost name resolution before transport.",
+  "root_cause": {
+    "result": "REPRODUCED",
+    "detail": "resolveOtlpMetricsUrl accepted localhost and returned it unchanged, so fetch still performed name resolution after the loopback policy decision.",
+    "pre_fix_receipt": {
+      "input": "http://localhost:4318",
+      "target": "http://localhost:4318/v1/metrics",
+      "name_resolution_required": true
+    }
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "The current validator admits a symbolic host whose connection address is not pinned.",
+      "command": "Dependency-free Node probe of resolveOtlpMetricsUrl(localhost).",
+      "result": "FAIL_BEFORE_FIX",
+      "receipt": "Returned localhost unchanged; transport required later name resolution."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "Canonicalizing an accepted localhost name to 127.0.0.1 before path construction pins policy and transport to the same loopback destination.",
+      "command": "Add numeric pin plus Vitest transport assertion; run the isolated suite.",
+      "result": "PASS_AFTER_RUNNER_FALLBACK",
+      "receipt": "The first Vitest command stopped because the isolated workspace lacked vitest.config.ts; the installed default runner then passed 10/10, direct transport pin 1/1 and TypeScript transpile 2/2."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "Immutable GitHub candidate bytes preserve the pin and pass the same transport behavior.",
+      "command": "Fetch exact GitHub source/test blobs, rerun Vitest, direct transport probe, transpile, compare and candidate gates.",
+      "result": "PASS_CODE_ACCEPTANCE_BLOCKED",
+      "receipt": {
+        "exact_source_blob": "1dc75f79b2918c06ae399dd49a2d089e4301a4bb",
+        "exact_test_blob": "293f3b9e6c5dfd258c9bff267c0c156f99d08d72",
+        "vitest": "10/10",
+        "exact_transport_pin": "1/1",
+        "typescript_transpile": "2/2",
+        "workflow_runs": 0,
+        "statuses": 0,
+        "independent_reviews": 0
+      }
+    }
+  ],
+  "change": {
+    "files": [
+      "server/_core/observability.ts",
+      "server/_core/observability.test.ts"
+    ],
+    "summary": "Rewrite accepted localhost OTLP endpoints to numeric 127.0.0.1 before fetch and prove the exact transport URL."
+  },
+  "verification": {
+    "local_vitest": "10/10 passed",
+    "exact_github_vitest": "10/10 passed",
+    "direct_transport_pin": "1/1 passed",
+    "typescript_transpile": "2/2 local and 2/2 exact content",
+    "candidate_diff": "2 files, +17/-1 from acquired head",
+    "workflow_runs": 0,
+    "statuses": 0,
+    "independent_reviews": 0
+  },
+  "live_observation": {
+    "checked_at": "2026-10-24T15:08:00+03:00",
+    "endpoints": [
+      "/api/version",
+      "/ready",
+      "/robots.txt",
+      "/sitemap.xml"
+    ],
+    "result": "HTTP_503_TEXT_PLAIN_UPSTREAM_CONNECT_ERROR",
+    "current_live_sha": null,
+    "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "production_claimed_changed": false
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "external_collector_contacted": false,
+    "loopback_test_only": true,
+    "permission_expansion": false,
+    "google_maps": "DEFERRED"
+  },
+  "status": "PASS_CODE_OTLP_LOCALHOST_NUMERIC_PIN_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+  "blocker": {
+    "reason": "No exact-candidate Actions run/status or independent review exists; no authorized HRB705 collector/retention/dashboard receipt is available, and the public upstream remains unavailable.",
+    "human_action_url": "https://github.com/halavhrb-core/hrb-engine/pull/76/files",
+    "required_action": "Run Canonical CI on the exact candidate, obtain independent approval, validate one authorized loopback collector on HRB705, then use task-24 controlled release and rollback gates."
+  },
+  "next_task": 23
+}

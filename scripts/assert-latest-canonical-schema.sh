@@ -9,9 +9,23 @@ set -Eeuo pipefail
 DB_USER="${1:?DB user required}"
 TARGET_DB="${2:?target database required}"
 
-q() {
-  docker exec hrb-postgres psql -X -U "$DB_USER" -d "$TARGET_DB" -Atqc "$1"
-}
+# In CI only, check the same 114 gates on the two disposable replay databases.
+# Two-argument calls from the deployment gate retain the original Docker route.
+if [[ $# -eq 3 && "$3" == "--disposable-loopback" ]]; then
+  [[ "$TARGET_DB" =~ ^hrb_test_replay_[0-9]+_[0-9]+(_restore)?$ ]] || exit 2
+  [[ "$DB_USER" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ && "${PGPORT:-}" =~ ^[0-9]{1,5}$ ]] || exit 2
+  unset PGSERVICE PGHOSTADDR PGSERVICEFILE
+  export PGOPTIONS='-c default_transaction_read_only=on'
+  q() {
+    psql -X -w -h 127.0.0.1 -p "$PGPORT" -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$TARGET_DB" -Atqc "$1"
+  }
+elif [[ $# -eq 2 ]]; then
+  q() {
+    docker exec hrb-postgres psql -X -U "$DB_USER" -d "$TARGET_DB" -Atqc "$1"
+  }
+else
+  exit 2
+fi
 
 assert_eq() {
   local gate="$1" expected="$2" sql="$3" actual
@@ -147,11 +161,64 @@ assert_eq WHATSAPP_PHONE_FOREIGN_KEY 1 "select count(*) from pg_constraint where
 assert_eq WHATSAPP_ENCRYPTED_CONTENT_COLUMN 1 "select count(*) from information_schema.columns where table_schema='public' and table_name='whatsapp_webhook_events' and column_name='content_encrypted' and data_type='text';"
 assert_eq WHATSAPP_INBOX_INDEXES 3 "select count(*) from pg_indexes where schemaname='public' and indexname in ('whatsapp_business_accounts_tenant_idx','whatsapp_webhook_events_inbox_idx','whatsapp_webhook_events_conversation_idx');"
 
+# 0078: database-enforced tenant/WABA/phone identity and webhook digest format.
+assert_eq WHATSAPP_EVENT_IDENTITY_FOREIGN_KEY 1 "select count(*) from pg_constraint where conrelid='whatsapp_webhook_events'::regclass and conname='whatsapp_webhook_events_account_identity_fk' and contype='f' and convalidated=true and pg_get_constraintdef(oid) like '%FOREIGN KEY (tenant_id, waba_id, phone_number_id)%REFERENCES whatsapp_business_accounts(tenant_id, waba_id, phone_number_id)%';"
+assert_eq WHATSAPP_EVENT_PAYLOAD_DIGEST 1 "select count(*) from pg_constraint where conrelid='whatsapp_webhook_events'::regclass and conname='whatsapp_webhook_events_payload_digest_ck' and contype='c' and convalidated=true;"
+
+# 0079: crash-recoverable recording deletion lease with database lifecycle proof.
+assert_eq SITE_RECORDING_DELETE_LEASE_COLUMN 1 "select count(*) from information_schema.columns where table_schema='public' and table_name='site_live_recordings' and column_name='delete_claimed_at' and data_type='timestamp with time zone';"
+assert_eq SITE_RECORDING_DELETE_LEASE_CONSTRAINT 1 "select count(*) from pg_constraint where conrelid='site_live_recordings'::regclass and conname='site_live_recordings_lifecycle_ck' and contype='c' and convalidated=true;"
+assert_eq SITE_RECORDING_DELETE_LEASE_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and tablename='site_live_recordings' and indexname='site_live_recordings_delete_claim_idx';"
+
 # 0072: tenant-scoped operational assets and an append-only movement log.
 assert_eq OPERATIONAL_ASSET_TABLES 2 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('assets','asset_movements');"
 assert_eq OPERATIONAL_ASSET_COLUMNS 5 "select count(*) from information_schema.columns where table_schema='public' and table_name='assets' and column_name in ('asset_number','asset_type','plate','status','location');"
 assert_eq OPERATIONAL_ASSET_NUMBER_UNIQUE 1 "select count(*) from pg_constraint where conname='assets_tenant_number_uq';"
 assert_eq OPERATIONAL_ASSET_MOVEMENT_APPEND_ONLY 1 "select count(*) from pg_trigger where not tgisinternal and tgname='asset_movements_append_only_guard' and tgrelid='public.asset_movements'::regclass;";
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0072\n'
+# 0072: tenant/site/zone device inventory with declaration-versus-probe truth.
+assert_eq DEVICE_INVENTORY_EVIDENCE_COLUMNS 6 "select count(*) from information_schema.columns where table_schema='public' and table_name='tenant_devices' and column_name in ('zone_id','supplier_name','capabilities','capability_source','protocol_status','protocol_verified_at');"
+assert_eq DEVICE_INVENTORY_TRUTH_CONSTRAINTS 5 "select count(*) from pg_constraint where conname in ('tenant_devices_capabilities_array_ck','tenant_devices_capability_source_ck','tenant_devices_protocol_status_ck','tenant_devices_protocol_time_ck','tenant_devices_zone_tenant_fk');"
+assert_eq DEVICE_ZONE_SCOPE_TRIGGER 1 "select count(*) from pg_trigger where not tgisinternal and tgname='tenant_devices_zone_scope_trg' and tgrelid='public.tenant_devices'::regclass;"
 
+# 0073: tenant-bound, expiring, single-use Smart Capture QR invitations.
+assert_eq SMART_CAPTURE_INVITE_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='smart_capture_invites';"
+assert_eq SMART_CAPTURE_INVITE_CONSTRAINTS 5 "select count(*) from pg_constraint where conrelid='smart_capture_invites'::regclass and conname in ('smart_capture_invites_tenant_session_fk','smart_capture_invites_expiry_ck','smart_capture_invites_redeemed_actor_ck','smart_capture_invites_revoked_actor_ck','smart_capture_invites_terminal_state_ck');"
+
+# 0074: tenant/actor-bound native multipart upload resume sessions.
+assert_eq SMART_CAPTURE_MULTIPART_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='smart_capture_upload_sessions';"
+assert_eq SMART_CAPTURE_MULTIPART_CONSTRAINTS 4 "select count(*) from pg_constraint where conrelid='smart_capture_upload_sessions'::regclass and conname in ('smart_capture_upload_sessions_session_fk','smart_capture_upload_sessions_lifecycle_ck','smart_capture_upload_sessions_expiry_ck','smart_capture_upload_sessions_tenant_key_ck');"
+assert_eq SMART_CAPTURE_MULTIPART_ACTIVE_TASK_UQ 1 "select count(*) from pg_indexes where schemaname='public' and indexname='smart_capture_upload_sessions_active_task_uq' and indexdef like 'CREATE UNIQUE INDEX%';"
+
+# 0075: verified, tenant-bound site recording archive and bounded retention lifecycle.
+assert_eq SITE_RECORDING_ARCHIVE_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='site_live_recordings';"
+assert_eq SITE_RECORDING_ARCHIVE_CONSTRAINTS 6 "select count(*) from pg_constraint where conrelid='site_live_recordings'::regclass and conname in ('site_live_recordings_link_fk','site_live_recordings_branch_fk','site_live_recordings_tenant_key_ck','site_live_recordings_lifecycle_ck','site_live_recordings_expiry_ck','site_live_recordings_pkey');"
+assert_eq SITE_RECORDING_RETENTION_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and indexname='site_live_recordings_retention_idx';"
+
+# 0076: tenant/device-admitted persistent sensor event inbox.
+assert_eq SENSOR_EVENT_INBOX_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='sensor_event_inbox';"
+assert_eq SENSOR_EVENT_INBOX_CONSTRAINTS 7 "select count(*) from pg_constraint where conrelid='sensor_event_inbox'::regclass and conname in ('sensor_event_inbox_pkey','sensor_event_inbox_digest_ck','sensor_event_inbox_event_type_ck','sensor_event_inbox_protocol_ck','sensor_event_inbox_quality_ck','sensor_event_inbox_attempts_ck','sensor_event_inbox_published_attempt_ck');"
+assert_eq SENSOR_EVENT_DEVICE_SCOPE_TRIGGER 1 "select count(*) from pg_trigger where not tgisinternal and tgname='sensor_event_device_scope_trg' and tgrelid='public.sensor_event_inbox'::regclass;"
+# 0080: admission remains closed after tenant or site deactivation in both runtime and DB paths.
+assert_eq SENSOR_EVENT_ACTIVE_TENANT_SCOPE 1 "select case when pg_get_functiondef('enforce_sensor_event_device_scope()'::regprocedure) like '%JOIN tenants AS tenant%' and pg_get_functiondef('enforce_sensor_event_device_scope()'::regprocedure) like '%tenant.is_active = true%' then 1 else 0 end;"
+assert_eq SENSOR_EVENT_ACTIVE_SITE_SCOPE 1 "select case when pg_get_functiondef('enforce_sensor_event_device_scope()'::regprocedure) like '%JOIN branches AS branch%' and pg_get_functiondef('enforce_sensor_event_device_scope()'::regprocedure) like '%branch.is_active = true%' then 1 else 0 end;"
+assert_eq SENSOR_EVENT_PENDING_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and indexname='sensor_event_inbox_pending_idx';"
+
+
+# 0077: tenant/connection-scoped synthetic commerce review inbox.
+assert_eq COMMERCE_ORDER_INBOX_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='commerce_order_inbox';"
+assert_eq COMMERCE_ORDER_INBOX_CONSTRAINTS 9 "select count(*) from pg_constraint where conrelid='commerce_order_inbox'::regclass and conname in ('commerce_order_inbox_event_uq','commerce_order_inbox_provider_ck','commerce_order_inbox_contract_ck','commerce_order_inbox_digest_ck','commerce_order_inbox_state_ck','commerce_order_inbox_inventory_ck','commerce_order_inbox_accounting_ck','commerce_order_inbox_payment_ck','commerce_order_inbox_source_ck');"
+assert_eq COMMERCE_ORDER_INBOX_SCOPE_TRIGGER 1 "select count(*) from pg_trigger where not tgisinternal and tgname='commerce_order_inbox_scope_trg' and tgrelid='public.commerce_order_inbox'::regclass;"
+assert_eq COMMERCE_ORDER_INBOX_REVIEW_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and indexname='commerce_order_inbox_review_idx';"
+
+# 0081: require tenant-qualified employees and distinct request / business keys.
+assert_eq HR_CASE_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='hr_case_files' and table_type='BASE TABLE';"
+assert_eq HR_CASE_COLUMNS 18 "select count(*) from information_schema.columns where table_schema='public' and table_name='hr_case_files' and column_name in ('id','tenant_id','request_id','kind','title','scheduled_on','employee_id','candidate_ref','phase','revision','note','score','minutes','recommendation','created_by','updated_by','created_at','updated_at');"
+assert_eq HR_CASE_REQUEST_KEY 1 "select count(*) from pg_constraint where conrelid='public.hr_case_files'::regclass and conname='hr_cases_request_uq' and contype='u' and pg_get_constraintdef(oid)='UNIQUE (tenant_id, request_id)';"
+assert_eq HR_CASE_EMPLOYEE_SCOPE 1 "select count(*) from pg_constraint where conrelid='public.hr_case_files'::regclass and confrelid='public.employees'::regclass and conname='hr_cases_employee_scope_fk' and contype='f' and convalidated and pg_get_constraintdef(oid) like 'FOREIGN KEY (tenant_id, employee_id) REFERENCES %employees(tenant_id, id) ON DELETE RESTRICT%';"
+assert_eq HR_CASE_TENANT_FK 1 "select count(*) from pg_constraint where conrelid='public.hr_case_files'::regclass and confrelid='public.tenants'::regclass and contype='f' and convalidated and pg_get_constraintdef(oid) like 'FOREIGN KEY (tenant_id) REFERENCES %tenants(id) ON DELETE RESTRICT%';"
+assert_eq HR_CASE_EVIDENCE_CHECKS 6 "select count(*) from pg_constraint where conrelid='public.hr_case_files'::regclass and contype='c' and convalidated and conname in ('hr_cases_employee_id_ck','hr_cases_candidate_ref_ck','hr_cases_note_ck','hr_cases_score_ck','hr_cases_minutes_ck','hr_cases_recommendation_ck');"
+assert_eq HR_CASE_DISTINCT_RECORDS 2 "select count(*) from pg_index i join pg_class c on c.oid=i.indexrelid where i.indrelid='public.hr_case_files'::regclass and i.indisunique and i.indisvalid and i.indpred is not null and c.relname in ('hr_cases_by_employee','hr_cases_by_candidate') and pg_get_indexdef(i.indexrelid) like '%(tenant_id,%' and pg_get_expr(i.indpred,i.indrelid) like '%cancelled%';"
+assert_eq HR_CASE_PAGE_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and tablename='hr_case_files' and indexname='hr_cases_by_page';"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nHR_CASES_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0081\n'

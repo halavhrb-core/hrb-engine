@@ -37,12 +37,123 @@
         ],
         "parameters": {
           "mode": "runOnceForAllItems",
-          "jsCode": "// HRB_SOURCE_BOUND_V1 - self-hosted internal routing; NOT an LLM execution node.\n// No public webhook, credentials, network calls or inferred evidence here.\nconst agents = [{\"id\":\"platform-maintenance\",\"name_ar\":\"وكيل صيانة وتشغيل المنصة\",\"domain\":\"platform_operations\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"منصة\",\"خادم\",\"تشغيل\",\"صيانة\",\"نشر\",\"اختبار\",\"حالة\",\"sha\",\"خدمة\",\"postgresql\",\"n8n\",\"github\"],\"source_tags\":[\"operations\",\"runtime\",\"repository\",\"deployment\"]},{\"id\":\"accounting\",\"name_ar\":\"وكيل المحاسبة والربط المالي\",\"domain\":\"accounting\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"محاسبة\",\"قيد\",\"فاتورة\",\"حساب\",\"مورد\",\"عميل\",\"مخزون\",\"erp\",\"تكامل\"],\"source_tags\":[\"accounting\",\"integration\",\"canonical-data\"]},{\"id\":\"saudi-compliance\",\"name_ar\":\"وكيل الأنظمة والامتثال السعودي\",\"domain\":\"saudi_compliance\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"نظام\",\"قانون\",\"امتثال\",\"خصوصية\",\"بيانات\",\"سعودية\",\"pdpl\",\"أمن\",\"تجارة\",\"موافقة\"],\"source_tags\":[\"compliance\",\"privacy\",\"security\",\"real-data-gate\"]},{\"id\":\"logistics\",\"name_ar\":\"وكيل الخدمات اللوجستية والأسطول\",\"domain\":\"logistics\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"لوجستية\",\"شحنة\",\"رحلة\",\"أسطول\",\"مركبة\",\"سائق\",\"مستودع\",\"تتبع\",\"خريطة\",\"gps\"],\"source_tags\":[\"logistics\",\"maps\",\"canonical-data\",\"operations\"]},{\"id\":\"logistics-dispatch\",\"name_ar\":\"وكيل توزيع الرحلات اللوجستي\",\"domain\":\"logistics_dispatch\",\"parent_agent\":\"logistics\",\"tenant_only\":false,\"keywords\":[\"توزيع\",\"رحلة\",\"مسار\",\"تأخير\",\"شحنة\",\"تسليم\",\"سائق\",\"موعد\"],\"source_tags\":[\"logistics\",\"operations\",\"canonical-data\"]},{\"id\":\"fleet-readiness\",\"name_ar\":\"وكيل جاهزية الأسطول\",\"domain\":\"fleet_readiness\",\"parent_agent\":\"logistics\",\"tenant_only\":false,\"keywords\":[\"أسطول\",\"مركبة\",\"صيانة\",\"جاهزية\",\"مهمة\",\"وقود\",\"حمولة\"],\"source_tags\":[\"logistics\",\"operations\",\"maintenance\"]},{\"id\":\"spare-parts\",\"name_ar\":\"وكيل قطع الغيار والمخزون\",\"domain\":\"spare_parts_inventory\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"قطع\",\"غيار\",\"مخزون\",\"صنف\",\"مورد\",\"مستودع\",\"شراء\",\"بيع\"],\"source_tags\":[\"inventory\",\"retail\",\"accounting\",\"canonical-data\"]},{\"id\":\"spare-parts-stock-integrity\",\"name_ar\":\"وكيل دقة مخزون قطع الغيار\",\"domain\":\"spare_parts_stock_integrity\",\"parent_agent\":\"spare-parts\",\"tenant_only\":false,\"keywords\":[\"قطع\",\"غيار\",\"جرد\",\"رصيد\",\"عجز\",\"زيادة\",\"صلاحية\",\"مستودع\"],\"source_tags\":[\"inventory\",\"canonical-data\",\"reconciliation\"]},{\"id\":\"spare-parts-procurement\",\"name_ar\":\"وكيل توريد قطع الغيار\",\"domain\":\"spare_parts_procurement\",\"parent_agent\":\"spare-parts\",\"tenant_only\":false,\"keywords\":[\"قطع\",\"غيار\",\"توريد\",\"مورد\",\"شراء\",\"سعر\",\"مهلة\",\"بديل\"],\"source_tags\":[\"inventory\",\"accounting\",\"procurement\",\"canonical-data\"]},{\"id\":\"grocery-freshness\",\"name_ar\":\"وكيل صلاحية وتجديد السوبرماركت\",\"domain\":\"grocery_freshness\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"بقالة\",\"سوبرماركت\",\"صلاحية\",\"باركود\",\"تالف\",\"رف\",\"منتج\",\"تبريد\"],\"source_tags\":[\"grocery\",\"inventory\",\"cold-chain\",\"canonical-data\"]},{\"id\":\"manufacturing\",\"name_ar\":\"وكيل التصنيع والتوزيع\",\"domain\":\"manufacturing\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"مصنع\",\"بخور\",\"دفعة\",\"إنتاج\",\"تشغيل\",\"مندوب\",\"توزيع\",\"محل\",\"منتج\"],\"source_tags\":[\"manufacturing\",\"inventory\",\"distribution\",\"canonical-data\"]},{\"id\":\"manufacturing-batch-integrity\",\"name_ar\":\"وكيل دقة دفعات الإنتاج\",\"domain\":\"manufacturing_batch_integrity\",\"parent_agent\":\"manufacturing\",\"tenant_only\":false,\"keywords\":[\"دفعة\",\"إنتاج\",\"كمية\",\"هدر\",\"تشغيل\",\"خلطة\",\"بخور\"],\"source_tags\":[\"manufacturing\",\"canonical-data\",\"reconciliation\"]},{\"id\":\"manufacturing-distribution\",\"name_ar\":\"وكيل توزيع منتجات المصنع\",\"domain\":\"manufacturing_distribution\",\"parent_agent\":\"manufacturing\",\"tenant_only\":false,\"keywords\":[\"مندوب\",\"محل\",\"توزيع\",\"جملة\",\"تسليم\",\"مبيعات\",\"عرض\"],\"source_tags\":[\"manufacturing\",\"distribution\",\"logistics\",\"canonical-data\"]},{\"id\":\"agriculture\",\"name_ar\":\"وكيل المزارع والدورات الزراعية\",\"domain\":\"agriculture\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"مزرعة\",\"حقل\",\"زراعة\",\"حصاد\",\"برسيم\",\"رودس\",\"ذرة\",\"بصل\",\"بطاطس\",\"ري\"],\"source_tags\":[\"agriculture\",\"irrigation\",\"harvest\",\"canonical-data\"]},{\"id\":\"agriculture-cycle-readiness\",\"name_ar\":\"وكيل جاهزية الدورة الزراعية\",\"domain\":\"agriculture_cycle_readiness\",\"parent_agent\":\"agriculture\",\"tenant_only\":false,\"keywords\":[\"حصاد\",\"موسم\",\"عمر الزرع\",\"بذر\",\"دفان\",\"رودس\",\"برسيم\",\"ذرة\",\"بصل\",\"بطاطس\"],\"source_tags\":[\"agriculture\",\"harvest\",\"canonical-data\"]},{\"id\":\"agriculture-irrigation-readiness\",\"name_ar\":\"وكيل جاهزية الري والطاقة\",\"domain\":\"agriculture_irrigation_readiness\",\"parent_agent\":\"agriculture\",\"tenant_only\":false,\"keywords\":[\"ماء\",\"بئر\",\"مضخة\",\"رشاش\",\"محوري\",\"ديزل\",\"كهرباء\",\"ري\",\"حساس\"],\"source_tags\":[\"agriculture\",\"irrigation\",\"energy\",\"canonical-data\"]},{\"id\":\"integrations\",\"name_ar\":\"وكيل الترابط والمفاتيح والتكاملات\",\"domain\":\"integrations\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"تكامل\",\"api\",\"مفتاح\",\"oauth\",\"webhook\",\"connector\",\"google\",\"microsoft\",\"openai\",\"deepseek\",\"sftp\"],\"source_tags\":[\"integration\",\"credentials\",\"maps\",\"ai\",\"operations\"]},{\"id\":\"market-research\",\"name_ar\":\"وكيل أبحاث السوق ومقارنة الأسعار\",\"domain\":\"market_research\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"سوق\",\"سعر\",\"مقارنة\",\"منافس\",\"منتج\",\"خدمة\",\"بحث\",\"عرض\"],\"source_tags\":[\"market\",\"owner-supplied\",\"research\"]},{\"id\":\"customer-onboarding\",\"name_ar\":\"وكيل تسجيل المؤسسات والاشتراكات\",\"domain\":\"customer_onboarding\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"تسجيل\",\"مؤسسة\",\"شركة\",\"اشتراك\",\"تجربة\",\"90\",\"عضوية\",\"صلاحية\",\"دخول\",\"عميل\"],\"source_tags\":[\"onboarding\",\"subscription\",\"privacy\",\"operations\"]},{\"id\":\"tenant-context\",\"name_ar\":\"وكيل سياق المنشأة الخاص\",\"domain\":\"tenant_private_context\",\"parent_agent\":null,\"tenant_only\":true,\"keywords\":[\"منشأتي\",\"شركتي\",\"عميلنا\",\"موظفينا\",\"مخزوني\",\"نواقصي\",\"احتياجاتي\",\"وضعي\",\"فرعي\"],\"source_tags\":[\"tenant-context\",\"tenant-approved\",\"canonical-data\"]},{\"id\":\"homepage\",\"name_ar\":\"وكيل الصفحة الرئيسية\",\"domain\":\"homepage\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل الصفحة الرئيسية\",\"الصفحة الرئيسية فقط: الخطوط والأحجام والألوان والبطاقات ومصدر الأرقام والوجهة والنتيجة.\",\"homepage\"],\"source_tags\":[\"mission-homepage\"]},{\"id\":\"cameras\",\"name_ar\":\"وكيل الكاميرات والمراقبة\",\"domain\":\"cameras\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل الكاميرات والمراقبة\",\"جهاز التسجيل والقنوات والبث والتسجيل والأحداث.\",\"cameras\"],\"source_tags\":[\"mission-cameras\"]},{\"id\":\"smart-capture\",\"name_ar\":\"وكيل المسح الذكي\",\"domain\":\"smart-capture\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل المسح الذكي\",\"الكاميرا والرفع والمناطق والأدوار والتغطية والقياس.\",\"smart-capture\"],\"source_tags\":[\"mission-smart-capture\"]},{\"id\":\"inventory\",\"name_ar\":\"وكيل المخزون والمشتريات\",\"domain\":\"inventory\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل المخزون والمشتريات\",\"الأصناف والوحدات والاستلام والجرد والتحويل والموردون.\",\"inventory\"],\"source_tags\":[\"mission-inventory\"]},{\"id\":\"preventive-maintenance\",\"name_ar\":\"وكيل الصيانة\",\"domain\":\"maintenance\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل الصيانة\",\"الوقائية وأوامر العمل والتنبؤ من بيانات الأعطال.\",\"maintenance\"],\"source_tags\":[\"mission-preventive-maintenance\"]},{\"id\":\"hr\",\"name_ar\":\"وكيل العمالة والرواتب\",\"domain\":\"hr\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل العمالة والرواتب\",\"الحضور والسياسات والاستحقاقات ومسير الرواتب.\",\"hr\"],\"source_tags\":[\"mission-hr\"]},{\"id\":\"ai-automation\",\"name_ar\":\"وكيل المحادثة والأتمتة\",\"domain\":\"ai-automation\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل المحادثة والأتمتة\",\"السياق والمحادثة والنماذج وn8n والصفوف والإيصالات.\",\"ai-automation\"],\"source_tags\":[\"mission-ai-automation\"]},{\"id\":\"quality-review\",\"name_ar\":\"وكيل المراجعة المستقلة\",\"domain\":\"quality\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل المراجعة المستقلة\",\"مراجعة النتائج وعزل المؤسسات والأخطاء وحدود التكلفة.\",\"quality\"],\"source_tags\":[\"mission-quality-review\"]},{\"id\":\"coordinator\",\"name_ar\":\"الوكيل المنسق\",\"domain\":\"coordinator\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"الوكيل المنسق\",\"الأولوية والتبعيات ومسؤول واحد لكل مهمة.\",\"coordinator\"],\"source_tags\":[\"mission-coordinator\"]}];\nconst raw = $input.first()?.json ?? {};\nconst action = String(raw.action ?? (raw.question || raw.task ? 'classify' : 'catalog')).toLowerCase();\nconst base = { policy:'HRB_SOURCE_BOUND_V1', runtime:'HRB705_SELF_HOSTED_N8N', channel:'OWNER_INTERNAL_ONLY', external_web:'DENY', external_model:'NOT_CONFIGURED', executes_business_write:false, observed_at:new Date().toISOString() };\nif (action === 'catalog' || action === 'status') return [{json:{...base,status:'CATALOG_READY',agent_count:agents.length,agents:agents.map(({id,name_ar,domain,parent_agent,tenant_only,source_tags})=>({id,name_ar,domain,parent_agent,tenant_only,source_tags})),source_execution:'HRB_OWNER_CONSOLE_ONLY'}}];\nif (action !== 'classify' && action !== 'ask') return [{json:{...base,status:'BLOCKED',reason:'UNSUPPORTED_ACTION'}}];\nconst task = String(raw.question ?? raw.task ?? '').trim();\nif (task.length < 3 || task.length > 2000) return [{json:{...base,status:'BLOCKED',reason:'INVALID_REQUEST_LENGTH'}}];\nconst op = String(raw.operation_class ?? raw.operationClass ?? 'READ_ONLY');\nif (op !== 'READ_ONLY') return [{json:{...base,status:'BLOCKED',reason:'BUSINESS_WRITE_REQUIRES_INDEPENDENT_OWNER_APPROVAL'}}];\nif (/(?:password|secret|credential|api[ _-]?key|access[ _-]?token|كلمة\\s*المرور|مفتاح\\s*api|رمز\\s*الوصول|سرّي)/i.test(task) || /(?:^|\\D)(?:05\\d{8}|\\d{10})(?:\\D|$)/.test(task)) return [{json:{...base,status:'BLOCKED',reason:'SENSITIVE_REQUEST'}}];\nfunction norm(s){return String(s).toLowerCase().replace(/[\\u064b-\\u065f]/g,'').replace(/[^a-z0-9\\u0600-\\u06ff]+/gi,' ').trim();}\nconst words=norm(task).split(/\\s+/).filter(Boolean);\nconst explicit=String(raw.agent_id ?? raw.agentId ?? task.match(/^\\[HRB_AGENT:([a-z0-9-]+)\\]/i)?.[1] ?? '');\nif (explicit && !agents.some(a=>a.id===explicit)) return [{json:{...base,status:'BLOCKED',reason:'UNKNOWN_AGENT'}}];\nconst ranked=agents.map(a=>({a,score:a.keywords.reduce((n,k)=>n+(words.some(w=>w===norm(k)|| (w.length>3&&norm(k).includes(w))||(norm(k).length>3&&w.includes(norm(k))))?1:0),0)})).sort((a,b)=>b.score-a.score);\nconst chosen=explicit?agents.find(a=>a.id===explicit):(ranked[0].score>0?ranked[0].a:null);\nif (!chosen) return [{json:{...base,status:'REFUSED_NO_VERIFIED_SOURCE',reason:'NO_DOMAIN_MATCH',answer:'لا توجد أدلة معتمدة أو نطاق وكيل مطابق لهذا الطلب.'}}];\nreturn [{json:{...base,status:'ROUTED_REQUIRES_SOURCE_GATE',agent_id:chosen.id,agent_name_ar:chosen.name_ar,domain:chosen.domain,tenant_only:chosen.tenant_only,source_tags:chosen.source_tags,answer_status:'REFUSED_NO_VERIFIED_SOURCE',answer:'تم تحديد الاختصاص. يلزم جلب مصادر موثقة والتحقق منها في محرك HRB قبل الإجابة أو التنفيذ.',next:'HRB_OWNER_SOURCE_AGENT_G1_G5',untrusted_input_not_evidence:true}}];"
+          "jsCode": "const agents = [{\"id\":\"platform-maintenance\",\"name_ar\":\"وكيل صيانة وتشغيل المنصة\",\"domain\":\"platform_operations\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"منصة\",\"خادم\",\"تشغيل\",\"صيانة\",\"نشر\",\"اختبار\",\"حالة\",\"sha\",\"خدمة\",\"postgresql\",\"n8n\",\"github\"],\"source_tags\":[\"operations\",\"runtime\",\"repository\",\"deployment\",\"mission-platform-maintenance\"]},{\"id\":\"accounting\",\"name_ar\":\"وكيل المحاسبة والربط المالي\",\"domain\":\"accounting\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"محاسبة\",\"قيد\",\"فاتورة\",\"حساب\",\"مورد\",\"عميل\",\"مخزون\",\"erp\",\"تكامل\"],\"source_tags\":[\"accounting\",\"integration\",\"canonical-data\",\"mission-accounting\"]},{\"id\":\"saudi-compliance\",\"name_ar\":\"وكيل الأنظمة والامتثال السعودي\",\"domain\":\"saudi_compliance\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"نظام\",\"قانون\",\"امتثال\",\"خصوصية\",\"بيانات\",\"سعودية\",\"pdpl\",\"أمن\",\"تجارة\",\"موافقة\"],\"source_tags\":[\"compliance\",\"privacy\",\"security\",\"real-data-gate\",\"mission-saudi-compliance\"]},{\"id\":\"logistics\",\"name_ar\":\"وكيل الخدمات اللوجستية والأسطول\",\"domain\":\"logistics\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"لوجستية\",\"شحنة\",\"رحلة\",\"أسطول\",\"مركبة\",\"سائق\",\"مستودع\",\"تتبع\",\"خريطة\",\"gps\"],\"source_tags\":[\"logistics\",\"maps\",\"canonical-data\",\"operations\",\"mission-logistics\"]},{\"id\":\"logistics-dispatch\",\"name_ar\":\"وكيل توزيع الرحلات اللوجستي\",\"domain\":\"logistics_dispatch\",\"parent_agent\":\"logistics\",\"tenant_only\":false,\"keywords\":[\"توزيع\",\"رحلة\",\"مسار\",\"تأخير\",\"شحنة\",\"تسليم\",\"سائق\",\"موعد\"],\"source_tags\":[\"logistics\",\"operations\",\"canonical-data\",\"mission-logistics-dispatch\"]},{\"id\":\"fleet-readiness\",\"name_ar\":\"وكيل جاهزية الأسطول\",\"domain\":\"fleet_readiness\",\"parent_agent\":\"logistics\",\"tenant_only\":false,\"keywords\":[\"أسطول\",\"مركبة\",\"صيانة\",\"جاهزية\",\"مهمة\",\"وقود\",\"حمولة\"],\"source_tags\":[\"logistics\",\"operations\",\"maintenance\",\"mission-fleet-readiness\"]},{\"id\":\"spare-parts\",\"name_ar\":\"وكيل قطع الغيار والمخزون\",\"domain\":\"spare_parts_inventory\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"قطع\",\"غيار\",\"مخزون\",\"صنف\",\"مورد\",\"مستودع\",\"شراء\",\"بيع\"],\"source_tags\":[\"inventory\",\"retail\",\"accounting\",\"canonical-data\",\"mission-spare-parts\"]},{\"id\":\"spare-parts-stock-integrity\",\"name_ar\":\"وكيل دقة مخزون قطع الغيار\",\"domain\":\"spare_parts_stock_integrity\",\"parent_agent\":\"spare-parts\",\"tenant_only\":false,\"keywords\":[\"قطع\",\"غيار\",\"جرد\",\"رصيد\",\"عجز\",\"زيادة\",\"صلاحية\",\"مستودع\"],\"source_tags\":[\"inventory\",\"canonical-data\",\"reconciliation\",\"mission-spare-parts-stock-integrity\"]},{\"id\":\"spare-parts-procurement\",\"name_ar\":\"وكيل توريد قطع الغيار\",\"domain\":\"spare_parts_procurement\",\"parent_agent\":\"spare-parts\",\"tenant_only\":false,\"keywords\":[\"قطع\",\"غيار\",\"توريد\",\"مورد\",\"شراء\",\"سعر\",\"مهلة\",\"بديل\"],\"source_tags\":[\"inventory\",\"accounting\",\"procurement\",\"canonical-data\",\"mission-spare-parts-procurement\"]},{\"id\":\"grocery-freshness\",\"name_ar\":\"وكيل صلاحية وتجديد السوبرماركت\",\"domain\":\"grocery_freshness\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"بقالة\",\"سوبرماركت\",\"صلاحية\",\"باركود\",\"تالف\",\"رف\",\"منتج\",\"تبريد\"],\"source_tags\":[\"grocery\",\"inventory\",\"cold-chain\",\"canonical-data\",\"mission-grocery-freshness\"]},{\"id\":\"manufacturing\",\"name_ar\":\"وكيل التصنيع والتوزيع\",\"domain\":\"manufacturing\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"مصنع\",\"بخور\",\"دفعة\",\"إنتاج\",\"تشغيل\",\"مندوب\",\"توزيع\",\"محل\",\"منتج\"],\"source_tags\":[\"manufacturing\",\"inventory\",\"distribution\",\"canonical-data\",\"mission-manufacturing\"]},{\"id\":\"manufacturing-batch-integrity\",\"name_ar\":\"وكيل دقة دفعات الإنتاج\",\"domain\":\"manufacturing_batch_integrity\",\"parent_agent\":\"manufacturing\",\"tenant_only\":false,\"keywords\":[\"دفعة\",\"إنتاج\",\"كمية\",\"هدر\",\"تشغيل\",\"خلطة\",\"بخور\"],\"source_tags\":[\"manufacturing\",\"canonical-data\",\"reconciliation\",\"mission-manufacturing-batch-integrity\"]},{\"id\":\"manufacturing-distribution\",\"name_ar\":\"وكيل توزيع منتجات المصنع\",\"domain\":\"manufacturing_distribution\",\"parent_agent\":\"manufacturing\",\"tenant_only\":false,\"keywords\":[\"مندوب\",\"محل\",\"توزيع\",\"جملة\",\"تسليم\",\"مبيعات\",\"عرض\"],\"source_tags\":[\"manufacturing\",\"distribution\",\"logistics\",\"canonical-data\",\"mission-manufacturing-distribution\"]},{\"id\":\"agriculture\",\"name_ar\":\"وكيل المزارع والدورات الزراعية\",\"domain\":\"agriculture\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"مزرعة\",\"حقل\",\"زراعة\",\"حصاد\",\"برسيم\",\"رودس\",\"ذرة\",\"بصل\",\"بطاطس\",\"ري\"],\"source_tags\":[\"agriculture\",\"irrigation\",\"harvest\",\"canonical-data\",\"mission-agriculture\"]},{\"id\":\"agriculture-cycle-readiness\",\"name_ar\":\"وكيل جاهزية الدورة الزراعية\",\"domain\":\"agriculture_cycle_readiness\",\"parent_agent\":\"agriculture\",\"tenant_only\":false,\"keywords\":[\"حصاد\",\"موسم\",\"عمر الزرع\",\"بذر\",\"دفان\",\"رودس\",\"برسيم\",\"ذرة\",\"بصل\",\"بطاطس\"],\"source_tags\":[\"agriculture\",\"harvest\",\"canonical-data\",\"mission-agriculture-cycle-readiness\"]},{\"id\":\"agriculture-irrigation-readiness\",\"name_ar\":\"وكيل جاهزية الري والطاقة\",\"domain\":\"agriculture_irrigation_readiness\",\"parent_agent\":\"agriculture\",\"tenant_only\":false,\"keywords\":[\"ماء\",\"بئر\",\"مضخة\",\"رشاش\",\"محوري\",\"ديزل\",\"كهرباء\",\"ري\",\"حساس\"],\"source_tags\":[\"agriculture\",\"irrigation\",\"energy\",\"canonical-data\",\"mission-agriculture-irrigation-readiness\"]},{\"id\":\"integrations\",\"name_ar\":\"وكيل الترابط والمفاتيح والتكاملات\",\"domain\":\"integrations\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"تكامل\",\"api\",\"مفتاح\",\"oauth\",\"webhook\",\"connector\",\"google\",\"microsoft\",\"openai\",\"deepseek\",\"sftp\"],\"source_tags\":[\"integration\",\"credentials\",\"maps\",\"ai\",\"operations\",\"mission-integrations\"]},{\"id\":\"market-research\",\"name_ar\":\"وكيل أبحاث السوق ومقارنة الأسعار\",\"domain\":\"market_research\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"سوق\",\"سعر\",\"مقارنة\",\"منافس\",\"منتج\",\"خدمة\",\"بحث\",\"عرض\"],\"source_tags\":[\"market\",\"owner-supplied\",\"research\",\"mission-market-research\"]},{\"id\":\"customer-onboarding\",\"name_ar\":\"وكيل تسجيل المؤسسات والاشتراكات\",\"domain\":\"customer_onboarding\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"تسجيل\",\"مؤسسة\",\"شركة\",\"اشتراك\",\"تجربة\",\"90\",\"عضوية\",\"صلاحية\",\"دخول\",\"عميل\"],\"source_tags\":[\"onboarding\",\"subscription\",\"privacy\",\"operations\",\"mission-customer-onboarding\"]},{\"id\":\"tenant-context\",\"name_ar\":\"وكيل سياق المنشأة الخاص\",\"domain\":\"tenant_private_context\",\"parent_agent\":null,\"tenant_only\":true,\"keywords\":[\"منشأتي\",\"شركتي\",\"عميلنا\",\"موظفينا\",\"مخزوني\",\"نواقصي\",\"احتياجاتي\",\"وضعي\",\"فرعي\"],\"source_tags\":[\"tenant-context\",\"tenant-approved\",\"canonical-data\"]},{\"id\":\"homepage\",\"name_ar\":\"وكيل الصفحة الرئيسية\",\"domain\":\"homepage\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل الصفحة الرئيسية\",\"الصفحة الرئيسية فقط: الخطوط والأحجام والألوان والبطاقات ومصدر الأرقام والوجهة والنتيجة.\",\"homepage\"],\"source_tags\":[\"mission-homepage\"]},{\"id\":\"cameras\",\"name_ar\":\"وكيل الكاميرات والمراقبة\",\"domain\":\"cameras\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل الكاميرات والمراقبة\",\"جهاز التسجيل والقنوات والبث والتسجيل والأحداث.\",\"cameras\"],\"source_tags\":[\"mission-cameras\"]},{\"id\":\"smart-capture\",\"name_ar\":\"وكيل المسح الذكي\",\"domain\":\"smart-capture\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل المسح الذكي\",\"الكاميرا والرفع والمناطق والأدوار والتغطية والقياس.\",\"smart-capture\",\"بناء\",\"مقاولات\",\"مستخلصات\",\"BIM\",\"BOQ\"],\"source_tags\":[\"mission-smart-capture\"]},{\"id\":\"inventory\",\"name_ar\":\"وكيل المخزون والمشتريات\",\"domain\":\"inventory\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل المخزون والمشتريات\",\"الأصناف والوحدات والاستلام والجرد والتحويل والموردون.\",\"inventory\"],\"source_tags\":[\"mission-inventory\"]},{\"id\":\"preventive-maintenance\",\"name_ar\":\"وكيل الصيانة\",\"domain\":\"maintenance\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل الصيانة\",\"الوقائية وأوامر العمل والتنبؤ من بيانات الأعطال.\",\"maintenance\"],\"source_tags\":[\"mission-preventive-maintenance\"]},{\"id\":\"hr\",\"name_ar\":\"وكيل العمالة والرواتب\",\"domain\":\"hr\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل العمالة والرواتب\",\"الحضور والسياسات والاستحقاقات ومسير الرواتب.\",\"hr\"],\"source_tags\":[\"mission-hr\"]},{\"id\":\"ai-automation\",\"name_ar\":\"وكيل المحادثة والأتمتة\",\"domain\":\"ai-automation\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل المحادثة والأتمتة\",\"السياق والمحادثة والنماذج وn8n والصفوف والإيصالات.\",\"ai-automation\"],\"source_tags\":[\"mission-ai-automation\"]},{\"id\":\"quality-review\",\"name_ar\":\"وكيل المراجعة المستقلة\",\"domain\":\"quality\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل المراجعة المستقلة\",\"مراجعة النتائج وعزل المؤسسات والأخطاء وحدود التكلفة.\",\"quality\"],\"source_tags\":[\"mission-quality-review\"]},{\"id\":\"coordinator\",\"name_ar\":\"الوكيل المنسق\",\"domain\":\"coordinator\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"الوكيل المنسق\",\"الأولوية والتبعيات ومسؤول واحد لكل مهمة.\",\"coordinator\",\"تبعيات\",\"أولويات\",\"موارد\"],\"source_tags\":[\"mission-coordinator\"]}];\n// Owner-only classification. Do not retain webhook headers or provider metadata.\nconst entries = $input.all().flatMap(item => {\n  const raw = item.json?.body ?? item.json;\n  return Array.isArray(raw?.requests) ? raw.requests : [raw];\n});\nif (!entries.length || entries.length > 29) throw Error(\"BATCH_SIZE\");\nconst norm=s=>String(s).toLowerCase().replace(/[\\u064b-\\u065f]/g,'').replace(/[^a-z0-9\\u0600-\\u06ff]+/gi,' ').trim();\nconst seen=new Set();\nreturn entries.map(raw => {\n  const id=raw?.request_id;\n  if(typeof id!=='string' || !/^[\\w:.-]{1,150}$/.test(id) || seen.has(id))throw Error(\"REQUEST_ID_REQUIRED_OR_DUPLICATE\");\n  seen.add(id);\n  if(!['classify','ask'].includes(raw.action??'ask'))throw Error(\"UNSUPPORTED_ACTION\");\n  if((raw.operation_class??raw.operationClass??'READ_ONLY')!=='READ_ONLY')throw Error('BUSINESS_WRITE_REQUIRES_INDEPENDENT_OWNER_APPROVAL');\n  const task=String(raw.task??raw.question??'').trim();\n  if(task.length<3 || task.length>2000)throw Error(\"INVALID_REQUEST_LENGTH\");\n  const extra=JSON.stringify([raw.input,raw.operations]);\n  if(extra.length>256000 || /password|secret|credential|api[ _-]?key|access[ _-]?token|bearer\\s+|كلمة\\s*المرور|مفتاح\\s*api|رمز\\s*الوصول|سرّي/i.test(task+' '+extra)\n    || /(?:^|\\D)(?:05\\d{8}|\\d{10})(?:\\D|$)/.test(task))throw Error(\"SENSITIVE_REQUEST\");\n  const explicit=String(raw.agent_id??raw.agentId??task.match(/^\\[HRB_AGENT:([a-z0-9-]+)\\]/i)?.[1]??'');\n  const words=norm(task).split(/\\s+/).filter(Boolean);\n  const ranked=agents.map(a=>({a,score:a.keywords.reduce((n,k)=>n+Number(words.some(w=>w===norm(k)||(w.length>3&&norm(k).includes(w))||(norm(k).length>3&&w.includes(norm(k))))),0)})).sort((a,b)=>b.score-a.score);\n  const chosen=explicit?agents.find(a=>a.id===explicit):ranked[0].score>ranked[1].score?ranked[0].a:null;\n  if(!chosen)throw Error('UNKNOWN_OR_AMBIGUOUS_AGENT');\n  const request={request_id:id,agent_id:chosen.id,task,operation_class:'READ_ONLY'};\n  // A caller-supplied tenant can only narrow the credential's scope.\n  for(const [k,v] of Object.entries(raw)){\n    if(/^tenant(_?id|_?ref)?$/i.test(k)){\n      if(typeof v!=='string'||!v||request.tenant_id!==undefined&&request.tenant_id!==v) throw Error('INVALID_SCOPE');\n      request.tenant_id=v;\n    }\n  }\n  if(raw.input!==undefined && raw.operations!==undefined) throw Error(\"MIXED_PAYLOAD\");\n  if(raw.operations!==undefined){\n    if(!Array.isArray(raw.operations)||raw.operations.length!==29) throw Error(\"OPERATIONS_COUNT\");\n    request.operations=raw.operations;\n  }\n  if(raw.input!==undefined) request.input=raw.input;\n  return {json:request};\n});\n"
+        }
+      },
+      {
+        "id": "6c9034f2-1e13-4618-a927-a51f6b803fd0",
+        "name": "Safe local catalog",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -150,
+          -160
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "jsCode": "const agents = [{\"id\":\"platform-maintenance\",\"name_ar\":\"وكيل صيانة وتشغيل المنصة\",\"domain\":\"platform_operations\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"منصة\",\"خادم\",\"تشغيل\",\"صيانة\",\"نشر\",\"اختبار\",\"حالة\",\"sha\",\"خدمة\",\"postgresql\",\"n8n\",\"github\"],\"source_tags\":[\"operations\",\"runtime\",\"repository\",\"deployment\",\"mission-platform-maintenance\"]},{\"id\":\"accounting\",\"name_ar\":\"وكيل المحاسبة والربط المالي\",\"domain\":\"accounting\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"محاسبة\",\"قيد\",\"فاتورة\",\"حساب\",\"مورد\",\"عميل\",\"مخزون\",\"erp\",\"تكامل\"],\"source_tags\":[\"accounting\",\"integration\",\"canonical-data\",\"mission-accounting\"]},{\"id\":\"saudi-compliance\",\"name_ar\":\"وكيل الأنظمة والامتثال السعودي\",\"domain\":\"saudi_compliance\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"نظام\",\"قانون\",\"امتثال\",\"خصوصية\",\"بيانات\",\"سعودية\",\"pdpl\",\"أمن\",\"تجارة\",\"موافقة\"],\"source_tags\":[\"compliance\",\"privacy\",\"security\",\"real-data-gate\",\"mission-saudi-compliance\"]},{\"id\":\"logistics\",\"name_ar\":\"وكيل الخدمات اللوجستية والأسطول\",\"domain\":\"logistics\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"لوجستية\",\"شحنة\",\"رحلة\",\"أسطول\",\"مركبة\",\"سائق\",\"مستودع\",\"تتبع\",\"خريطة\",\"gps\"],\"source_tags\":[\"logistics\",\"maps\",\"canonical-data\",\"operations\",\"mission-logistics\"]},{\"id\":\"logistics-dispatch\",\"name_ar\":\"وكيل توزيع الرحلات اللوجستي\",\"domain\":\"logistics_dispatch\",\"parent_agent\":\"logistics\",\"tenant_only\":false,\"keywords\":[\"توزيع\",\"رحلة\",\"مسار\",\"تأخير\",\"شحنة\",\"تسليم\",\"سائق\",\"موعد\"],\"source_tags\":[\"logistics\",\"operations\",\"canonical-data\",\"mission-logistics-dispatch\"]},{\"id\":\"fleet-readiness\",\"name_ar\":\"وكيل جاهزية الأسطول\",\"domain\":\"fleet_readiness\",\"parent_agent\":\"logistics\",\"tenant_only\":false,\"keywords\":[\"أسطول\",\"مركبة\",\"صيانة\",\"جاهزية\",\"مهمة\",\"وقود\",\"حمولة\"],\"source_tags\":[\"logistics\",\"operations\",\"maintenance\",\"mission-fleet-readiness\"]},{\"id\":\"spare-parts\",\"name_ar\":\"وكيل قطع الغيار والمخزون\",\"domain\":\"spare_parts_inventory\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"قطع\",\"غيار\",\"مخزون\",\"صنف\",\"مورد\",\"مستودع\",\"شراء\",\"بيع\"],\"source_tags\":[\"inventory\",\"retail\",\"accounting\",\"canonical-data\",\"mission-spare-parts\"]},{\"id\":\"spare-parts-stock-integrity\",\"name_ar\":\"وكيل دقة مخزون قطع الغيار\",\"domain\":\"spare_parts_stock_integrity\",\"parent_agent\":\"spare-parts\",\"tenant_only\":false,\"keywords\":[\"قطع\",\"غيار\",\"جرد\",\"رصيد\",\"عجز\",\"زيادة\",\"صلاحية\",\"مستودع\"],\"source_tags\":[\"inventory\",\"canonical-data\",\"reconciliation\",\"mission-spare-parts-stock-integrity\"]},{\"id\":\"spare-parts-procurement\",\"name_ar\":\"وكيل توريد قطع الغيار\",\"domain\":\"spare_parts_procurement\",\"parent_agent\":\"spare-parts\",\"tenant_only\":false,\"keywords\":[\"قطع\",\"غيار\",\"توريد\",\"مورد\",\"شراء\",\"سعر\",\"مهلة\",\"بديل\"],\"source_tags\":[\"inventory\",\"accounting\",\"procurement\",\"canonical-data\",\"mission-spare-parts-procurement\"]},{\"id\":\"grocery-freshness\",\"name_ar\":\"وكيل صلاحية وتجديد السوبرماركت\",\"domain\":\"grocery_freshness\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"بقالة\",\"سوبرماركت\",\"صلاحية\",\"باركود\",\"تالف\",\"رف\",\"منتج\",\"تبريد\"],\"source_tags\":[\"grocery\",\"inventory\",\"cold-chain\",\"canonical-data\",\"mission-grocery-freshness\"]},{\"id\":\"manufacturing\",\"name_ar\":\"وكيل التصنيع والتوزيع\",\"domain\":\"manufacturing\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"مصنع\",\"بخور\",\"دفعة\",\"إنتاج\",\"تشغيل\",\"مندوب\",\"توزيع\",\"محل\",\"منتج\"],\"source_tags\":[\"manufacturing\",\"inventory\",\"distribution\",\"canonical-data\",\"mission-manufacturing\"]},{\"id\":\"manufacturing-batch-integrity\",\"name_ar\":\"وكيل دقة دفعات الإنتاج\",\"domain\":\"manufacturing_batch_integrity\",\"parent_agent\":\"manufacturing\",\"tenant_only\":false,\"keywords\":[\"دفعة\",\"إنتاج\",\"كمية\",\"هدر\",\"تشغيل\",\"خلطة\",\"بخور\"],\"source_tags\":[\"manufacturing\",\"canonical-data\",\"reconciliation\",\"mission-manufacturing-batch-integrity\"]},{\"id\":\"manufacturing-distribution\",\"name_ar\":\"وكيل توزيع منتجات المصنع\",\"domain\":\"manufacturing_distribution\",\"parent_agent\":\"manufacturing\",\"tenant_only\":false,\"keywords\":[\"مندوب\",\"محل\",\"توزيع\",\"جملة\",\"تسليم\",\"مبيعات\",\"عرض\"],\"source_tags\":[\"manufacturing\",\"distribution\",\"logistics\",\"canonical-data\",\"mission-manufacturing-distribution\"]},{\"id\":\"agriculture\",\"name_ar\":\"وكيل المزارع والدورات الزراعية\",\"domain\":\"agriculture\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"مزرعة\",\"حقل\",\"زراعة\",\"حصاد\",\"برسيم\",\"رودس\",\"ذرة\",\"بصل\",\"بطاطس\",\"ري\"],\"source_tags\":[\"agriculture\",\"irrigation\",\"harvest\",\"canonical-data\",\"mission-agriculture\"]},{\"id\":\"agriculture-cycle-readiness\",\"name_ar\":\"وكيل جاهزية الدورة الزراعية\",\"domain\":\"agriculture_cycle_readiness\",\"parent_agent\":\"agriculture\",\"tenant_only\":false,\"keywords\":[\"حصاد\",\"موسم\",\"عمر الزرع\",\"بذر\",\"دفان\",\"رودس\",\"برسيم\",\"ذرة\",\"بصل\",\"بطاطس\"],\"source_tags\":[\"agriculture\",\"harvest\",\"canonical-data\",\"mission-agriculture-cycle-readiness\"]},{\"id\":\"agriculture-irrigation-readiness\",\"name_ar\":\"وكيل جاهزية الري والطاقة\",\"domain\":\"agriculture_irrigation_readiness\",\"parent_agent\":\"agriculture\",\"tenant_only\":false,\"keywords\":[\"ماء\",\"بئر\",\"مضخة\",\"رشاش\",\"محوري\",\"ديزل\",\"كهرباء\",\"ري\",\"حساس\"],\"source_tags\":[\"agriculture\",\"irrigation\",\"energy\",\"canonical-data\",\"mission-agriculture-irrigation-readiness\"]},{\"id\":\"integrations\",\"name_ar\":\"وكيل الترابط والمفاتيح والتكاملات\",\"domain\":\"integrations\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"تكامل\",\"api\",\"مفتاح\",\"oauth\",\"webhook\",\"connector\",\"google\",\"microsoft\",\"openai\",\"deepseek\",\"sftp\"],\"source_tags\":[\"integration\",\"credentials\",\"maps\",\"ai\",\"operations\",\"mission-integrations\"]},{\"id\":\"market-research\",\"name_ar\":\"وكيل أبحاث السوق ومقارنة الأسعار\",\"domain\":\"market_research\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"سوق\",\"سعر\",\"مقارنة\",\"منافس\",\"منتج\",\"خدمة\",\"بحث\",\"عرض\"],\"source_tags\":[\"market\",\"owner-supplied\",\"research\",\"mission-market-research\"]},{\"id\":\"customer-onboarding\",\"name_ar\":\"وكيل تسجيل المؤسسات والاشتراكات\",\"domain\":\"customer_onboarding\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"تسجيل\",\"مؤسسة\",\"شركة\",\"اشتراك\",\"تجربة\",\"90\",\"عضوية\",\"صلاحية\",\"دخول\",\"عميل\"],\"source_tags\":[\"onboarding\",\"subscription\",\"privacy\",\"operations\",\"mission-customer-onboarding\"]},{\"id\":\"tenant-context\",\"name_ar\":\"وكيل سياق المنشأة الخاص\",\"domain\":\"tenant_private_context\",\"parent_agent\":null,\"tenant_only\":true,\"keywords\":[\"منشأتي\",\"شركتي\",\"عميلنا\",\"موظفينا\",\"مخزوني\",\"نواقصي\",\"احتياجاتي\",\"وضعي\",\"فرعي\"],\"source_tags\":[\"tenant-context\",\"tenant-approved\",\"canonical-data\"]},{\"id\":\"homepage\",\"name_ar\":\"وكيل الصفحة الرئيسية\",\"domain\":\"homepage\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل الصفحة الرئيسية\",\"الصفحة الرئيسية فقط: الخطوط والأحجام والألوان والبطاقات ومصدر الأرقام والوجهة والنتيجة.\",\"homepage\"],\"source_tags\":[\"mission-homepage\"]},{\"id\":\"cameras\",\"name_ar\":\"وكيل الكاميرات والمراقبة\",\"domain\":\"cameras\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل الكاميرات والمراقبة\",\"جهاز التسجيل والقنوات والبث والتسجيل والأحداث.\",\"cameras\"],\"source_tags\":[\"mission-cameras\"]},{\"id\":\"smart-capture\",\"name_ar\":\"وكيل المسح الذكي\",\"domain\":\"smart-capture\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل المسح الذكي\",\"الكاميرا والرفع والمناطق والأدوار والتغطية والقياس.\",\"smart-capture\",\"بناء\",\"مقاولات\",\"مستخلصات\",\"BIM\",\"BOQ\"],\"source_tags\":[\"mission-smart-capture\"]},{\"id\":\"inventory\",\"name_ar\":\"وكيل المخزون والمشتريات\",\"domain\":\"inventory\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل المخزون والمشتريات\",\"الأصناف والوحدات والاستلام والجرد والتحويل والموردون.\",\"inventory\"],\"source_tags\":[\"mission-inventory\"]},{\"id\":\"preventive-maintenance\",\"name_ar\":\"وكيل الصيانة\",\"domain\":\"maintenance\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل الصيانة\",\"الوقائية وأوامر العمل والتنبؤ من بيانات الأعطال.\",\"maintenance\"],\"source_tags\":[\"mission-preventive-maintenance\"]},{\"id\":\"hr\",\"name_ar\":\"وكيل العمالة والرواتب\",\"domain\":\"hr\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل العمالة والرواتب\",\"الحضور والسياسات والاستحقاقات ومسير الرواتب.\",\"hr\"],\"source_tags\":[\"mission-hr\"]},{\"id\":\"ai-automation\",\"name_ar\":\"وكيل المحادثة والأتمتة\",\"domain\":\"ai-automation\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل المحادثة والأتمتة\",\"السياق والمحادثة والنماذج وn8n والصفوف والإيصالات.\",\"ai-automation\"],\"source_tags\":[\"mission-ai-automation\"]},{\"id\":\"quality-review\",\"name_ar\":\"وكيل المراجعة المستقلة\",\"domain\":\"quality\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"وكيل المراجعة المستقلة\",\"مراجعة النتائج وعزل المؤسسات والأخطاء وحدود التكلفة.\",\"quality\"],\"source_tags\":[\"mission-quality-review\"]},{\"id\":\"coordinator\",\"name_ar\":\"الوكيل المنسق\",\"domain\":\"coordinator\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"الوكيل المنسق\",\"الأولوية والتبعيات ومسؤول واحد لكل مهمة.\",\"coordinator\",\"تبعيات\",\"أولويات\",\"موارد\"],\"source_tags\":[\"mission-coordinator\"]}];\nreturn [{json:{agent_count:agents.length,agents,status:\"CATALOG_READY\",executes_business_write:false}}];"
+        }
+      },
+      {
+        "id": "293667c7-d0f4-4201-a179-aa9ef03a10dc",
+        "webhookId": "dccf3387-76e7-4c0d-adfc-921ccacf1014",
+        "name": "Authenticated HRB request",
+        "position": [
+          -460,
+          400
+        ],
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2.1,
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "hrb-batch-inbound",
+            "name": "hrb-batch-inbound"
+          }
+        },
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "hrb-autonomy",
+          "authentication": "headerAuth",
+          "responseMode": "lastNode",
+          "responseData": "allEntries",
+          "options": {}
+        }
+      },
+      {
+        "id": "fd9d8316-1b1d-416f-add6-d07ba51dd7e1",
+        "name": "Collect authorized requests",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          20,
+          120
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "jsCode": "return [{json:{requests:$input.all().map(item=>item.json)}}];"
+        }
+      },
+      {
+        "id": "0bde69f3-4e3a-4515-a811-2afb2aed57fa",
+        "name": "Local source gate and execution",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          250,
+          120
+        ],
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "hrb-executor-outbound",
+            "name": "hrb-executor-outbound"
+          }
+        },
+        "parameters": {
+          "method": "POST",
+          "url": "http://127.0.0.1:18122/v1/batch",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({requests:$json.requests}) }}",
+          "options": {
+            "timeout": 90000,
+            "redirect": {
+              "redirect": {
+                "followRedirects": false
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "919e076a-095b-43e0-ac6c-4ce2ad58b0c0",
+        "name": "Verify request and execution receipts",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          500,
+          120
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "jsCode": "function finalReceipt(value, expectedId, expectedAgent, expectedChildren) {\n  const token = value => typeof value === 'string' && /^[\\w:.-]{1,160}$/.test(value)\n  const digest = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value)\n  const evidence = value?.receipt\n  if (!token(expectedId) || value?.request_id !== expectedId || !token(value.execution_id)\n    || !token(value.agent_id) || (expectedAgent !== undefined && value.agent_id !== expectedAgent)\n    || value.status !== 'SUCCEEDED' || typeof value.answer !== 'string' || !value.answer.trim()\n    || evidence?.final !== true || evidence.request_id !== expectedId\n    || evidence.execution_id !== value.execution_id\n    || (evidence.agent_id !== undefined && evidence.agent_id !== value.agent_id)\n    || (evidence.status !== undefined && evidence.status !== 'SUCCEEDED')\n    || (value.answer_status !== undefined && value.answer_status !== 'ANSWERABLE')) return false\n  if (expectedChildren === undefined && evidence.children === undefined) return true\n  const children = evidence.children\n  return Array.isArray(children) && children.length === (expectedChildren ?? children.length)\n    && children.length > 0 && children.length <= 29\n    && children.every(c => c?.status === 'SUCCEEDED' && c.agent_id === value.agent_id\n      && token(c.operation_id) && digest(c.input_sha256) && digest(c.output_sha256))\n    && new Set(children.map(c => c.operation_id)).size === children.length\n}\n\nconst input=$input.all();\nconst requested=$('Governed route 29 agents').all().map(i=>i.json);\nconst received=input[0]?.json?.results;\nif(input.length!==1 || !Array.isArray(received) || received.length!==requested.length || new Set(received.map(r=>r?.execution_id)).size!==requested.length)throw Error('BATCH_RECEIPT_COUNT');\nconst ordered=requested.map(row=>{\n  const result=received.find(x=>x?.request_id===row.request_id);\n  if(!finalReceipt(result,row.request_id,row.agent_id,row.operations?.length)) throw Error('INVALID_FINAL_RECEIPT');\n  return {json:result};\n});\nreturn ordered;\n"
         }
       }
     ],
     "connections": {
       "Manual catalog smoke check": {
+        "main": [
+          [
+            {
+              "node": "Safe local catalog",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Internal subworkflow input": {
         "main": [
           [
             {
@@ -53,7 +164,40 @@
           ]
         ]
       },
-      "Internal subworkflow input": {
+      "Governed route 29 agents": {
+        "main": [
+          [
+            {
+              "node": "Collect authorized requests",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Collect authorized requests": {
+        "main": [
+          [
+            {
+              "node": "Local source gate and execution",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Local source gate and execution": {
+        "main": [
+          [
+            {
+              "node": "Verify request and execution receipts",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Authenticated HRB request": {
         "main": [
           [
             {
@@ -216,5 +360,151 @@
     },
     "pinData": {},
     "tags": []
+  },
+  {
+    "id": "142ca5c2-fb69-4f58-ab2e-71c6aa20c1f1",
+    "name": "HRB | Daily 29 by 29 | Self-hosted",
+    "active": false,
+    "settings": {
+      "executionOrder": "v1",
+      "timezone": "Asia/Riyadh",
+      "callerPolicy": "workflowsFromSameOwner",
+      "saveDataSuccessExecution": "none",
+      "saveDataErrorExecution": "none",
+      "saveManualExecutions": false
+    },
+    "connections": {
+      "Riyadh daily": {
+        "main": [
+          [
+            {
+              "node": "Execute persisted daily matrix",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Execute persisted daily matrix": {
+        "main": [
+          [
+            {
+              "node": "Verify 841 operation receipts",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Authenticated daily trigger": {
+        "main": [
+          [
+            {
+              "node": "Execute persisted daily matrix",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "pinData": {},
+    "tags": [],
+    "nodes": [
+      {
+        "id": "f9c362ae-bef9-4c2c-ac4e-e453421e7134",
+        "name": "Riyadh daily",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.2,
+        "position": [
+          0,
+          0
+        ],
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "field": "days",
+                "daysInterval": 1,
+                "triggerAtHour": 9,
+                "triggerAtMinute": 0
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "563857be-5a83-43ef-a67a-dd5655fd8b81",
+        "webhookId": "e5c37f77-2b8a-4e16-a939-4f3b94d78cf6",
+        "name": "Authenticated daily trigger",
+        "position": [
+          0,
+          220
+        ],
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2.1,
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "hrb-daily-inbound",
+            "name": "hrb-daily-inbound"
+          }
+        },
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "hrb-autonomy-daily",
+          "authentication": "headerAuth",
+          "responseMode": "lastNode",
+          "responseData": "firstEntryJson",
+          "options": {}
+        }
+      },
+      {
+        "id": "ea35d3a4-057b-44cd-abf6-e4b34654aaee",
+        "name": "Execute persisted daily matrix",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          250,
+          0
+        ],
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "hrb-executor-outbound",
+            "name": "hrb-executor-outbound"
+          }
+        },
+        "parameters": {
+          "method": "POST",
+          "url": "http://127.0.0.1:18122/v1/daily",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "{}",
+          "options": {
+            "timeout": 90000,
+            "redirect": {
+              "redirect": {
+                "followRedirects": false
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "70c92c48-e9d5-4b30-aae8-303fdd4a423a",
+        "name": "Verify 841 operation receipts",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          500,
+          0
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "jsCode": "function finalReceipt(value, expectedId, expectedAgent, expectedChildren) {\n  const token = value => typeof value === 'string' && /^[\\w:.-]{1,160}$/.test(value)\n  const digest = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value)\n  const evidence = value?.receipt\n  if (!token(expectedId) || value?.request_id !== expectedId || !token(value.execution_id)\n    || !token(value.agent_id) || (expectedAgent !== undefined && value.agent_id !== expectedAgent)\n    || value.status !== 'SUCCEEDED' || typeof value.answer !== 'string' || !value.answer.trim()\n    || evidence?.final !== true || evidence.request_id !== expectedId\n    || evidence.execution_id !== value.execution_id\n    || (evidence.agent_id !== undefined && evidence.agent_id !== value.agent_id)\n    || (evidence.status !== undefined && evidence.status !== 'SUCCEEDED')\n    || (value.answer_status !== undefined && value.answer_status !== 'ANSWERABLE')) return false\n  if (expectedChildren === undefined && evidence.children === undefined) return true\n  const children = evidence.children\n  return Array.isArray(children) && children.length === (expectedChildren ?? children.length)\n    && children.length > 0 && children.length <= 29\n    && children.every(c => c?.status === 'SUCCEEDED' && c.agent_id === value.agent_id\n      && token(c.operation_id) && digest(c.input_sha256) && digest(c.output_sha256))\n    && new Set(children.map(c => c.operation_id)).size === children.length\n}\nfunction dailySummary(body, allowedAgents) {\n  const results = body?.results\n  if (!Array.isArray(results) || results.length !== 29\n    || !/^\\d{4}-\\d{2}-\\d{2}$/.test(body.day) || !/^[a-f0-9]{64}$/.test(body.build)\n    || !results.every(x => finalReceipt(x,x?.request_id,x?.agent_id,29)\n        && allowedAgents.includes(x.agent_id))\n    || ['request_id','agent_id','execution_id'].some(k => new Set(results.map(x => x[k])).size !== 29)\n    || new Set(results.flatMap(x => x.receipt.children.map(c => c.operation_id))).size !== 841)\n    throw Error('DAILY_RECEIPT_INVALID')\n  return {\n    status:'SUCCEEDED', day:body.day, build:body.build, count:29, operations:841,\n    receipts:results.map(({request_id,agent_id,execution_id}) => ({request_id,agent_id,execution_id}))\n  }\n}\nconst batch=$input.all(); if(batch.length!==1) throw Error(\"DAILY_SHAPE\"); return [{json:dailySummary(batch[0].json,[\"platform-maintenance\",\"accounting\",\"saudi-compliance\",\"logistics\",\"logistics-dispatch\",\"fleet-readiness\",\"spare-parts\",\"spare-parts-stock-integrity\",\"spare-parts-procurement\",\"grocery-freshness\",\"manufacturing\",\"manufacturing-batch-integrity\",\"manufacturing-distribution\",\"agriculture\",\"agriculture-cycle-readiness\",\"agriculture-irrigation-readiness\",\"integrations\",\"market-research\",\"customer-onboarding\",\"tenant-context\",\"homepage\",\"cameras\",\"smart-capture\",\"inventory\",\"preventive-maintenance\",\"hr\",\"ai-automation\",\"quality-review\",\"coordinator\"])}];"
+        }
+      }
+    ]
   }
 ]

@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "scope": "local candidate check only. No remote CI success, build, or GitHub startup cause inferred.",
+  "createdAt": "2026-12-17T02:01:55.295677+00:00",
+  "branch": "work/hrb-24-e2e-20261014",
+  "push": [
+    "hrb-phase3-orchestration",
+    "integrate/**",
+    "work/hrb-24-e2e-20261014"
+  ],
+  "jobs": [
+    "workflow-definitions",
+    "platform-identity",
+    "postgresql-contract",
+    "quality",
+    "asset-inventory"
+  ],
+  "retainedAllPreviousRunCommands": true,
+  "readOnlyPermissions": true,
+  "node": "24",
+  "actionRuntime": "node24",
+  "actions": [
+    "actions/checkout@v6",
+    "actions/setup-node@v6",
+    "actions/setup-python@v6",
+    "actions/upload-artifact@v6",
+    "pnpm/action-setup@v5"
+  ],
+  "actionlint": "actionlint.kjanat.dev 1.17.1",
+  "before": {
+    "fileSHA256": "81423bd682061f24c427976096f4f0b7bd89c65ce16fa70e6b06e8e29ef5012b",
+    "issues": 23,
+    "exit": 1,
+    "node20Deprecations": 23
+  },
+  "after": {
+    "fileSHA256": "af72f437dbddd0c920e364393fba36525fff4641d9a5b495331e7dd5316fd1c8",
+    "issues": 0,
+    "exit": 0,
+    "node20Deprecations": 0
+  },
+  "startupValidatorFiles": [
+    "enterprise-refactor-ci.yml",
+    "financial-system-ci.yml",
+    "generate-insurance-migration.yml",
+    "hrb-brand-identity-cleanup.yml",
+    "hrb-canonical-ci.yml",
+    "hrb-deploy-ssh-fallback.yml",
+    "hrb-execution-pulse.yml",
+    "hrb-external-check.yml",
+    "hrb-owner-observer-ci.yml",
+    "hrb-playwright-acceptance.yml",
+    "hrb-security-tenant-ci.yml",
+    "ios-shell-ci.yml",
+    "main.yml",
+    "security-ci.yml"
+  ],
+  "isolatedTests": [
+    {
+      "name": "startup",
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    {
+      "name": "sector",
+      "tests": 37,
+      "pass": 37,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    {
+      "name": "transport",
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    {
+      "name": "guard",
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    }
+  ]
+}

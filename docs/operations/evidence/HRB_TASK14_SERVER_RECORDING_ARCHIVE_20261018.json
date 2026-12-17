@@ -1,0 +1,182 @@
+{
+  "task_id": "HRB-24-TASK-20261018-T14",
+  "idempotency_key": "hrb-24-task-20261018-t14-acceptance-tail",
+  "round": 39,
+  "scheduled_task": 15,
+  "executed_task": 14,
+  "displacement_reason": "Resumed durable next_task=14 instead of replaying the already-processed sensor-event package 15.",
+  "objective": "Replace the truthful local-only recording limitation with a tenant-isolated server archive lifecycle contract while keeping live MinIO, client upload, automated retention scheduling and physical-device acceptance fail-closed.",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "canonical_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "6416f193772bbf4cafbbc8b954bd29c5646b7ead",
+  "lock_commit": "e71cf9105ed1f68b54de73e67f071265d696fd4a",
+  "candidate_sha": "4540f8685af3303612da977d3c09868f9fae4bcd",
+  "immutable_patch": {
+    "base": "e71cf9105ed1f68b54de73e67f071265d696fd4a",
+    "head": "4540f8685af3303612da977d3c09868f9fae4bcd",
+    "status": "ahead",
+    "commits": 12,
+    "changed_files": 9,
+    "patch_sha256": "5644d55e32330a64f126aca07c36b7df4424b7b2b2ca9a482d04a6d34d0497be",
+    "patch_bytes": 41909
+  },
+  "status": "PASS_CODE_SERVER_ARCHIVE_LIFECYCLE_CONTRACT_POSTGRESQL_MINIO_UI_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "attempts": [
+    {
+      "layer": "existing mounted recording path",
+      "hypothesis": "The earlier bounded MediaRecorder path might already persist a server archive.",
+      "action": "Inspected shared recording capability, siteLive router, mounted SiteLiveSession and prior task-14 evidence.",
+      "result": "Confirmed the only implemented user flow downloads locally; serverStored/serverPlayback/retentionEnforcedByHrb were false."
+    },
+    {
+      "layer": "server archive implementation",
+      "hypothesis": "The existing tenant S3 boundary can safely support a verified archive without inventing a DVR connector.",
+      "action": "Added migration 0075, mounted archive router, tenant/user/link admission, bounded presigned upload, post-upload HEAD verification, expiring playback, explicit delete and bounded expiry purge; wired schema/deploy/CI gates.",
+      "result": "Branch-only API and persistence contract committed. No object, physical camera or production database was contacted."
+    },
+    {
+      "layer": "isolated verification and repair",
+      "hypothesis": "Deterministic receipt and source checks can expose unsafe lifecycle gaps before PostgreSQL/MinIO execution.",
+      "action": "Ran the exact receipt validator, TypeScript syntax, shell syntax, workflow YAML and ten source assertions; first run rejected a future fixture timestamp, then risk review replaced a two-query purge claim with one atomic CTE UPDATE RETURNING.",
+      "result": "Final local checks passed. PostgreSQL, MinIO, client upload/playback UI, scheduled purge, exact-head CI and independent review remain unavailable."
+    }
+  ],
+  "changes": [
+    "Migration 0075 creates tenant/link/site-bound recording metadata with media, size, duration, retention, key-prefix and lifecycle constraints.",
+    "Mounted siteRecordingArchive API limits recordings to 15 minutes, 512 MiB and 1-30 retention days.",
+    "Prepare requires the tenant's active recording-enabled link and issuing admin; the storage key is server-derived and tenant-prefixed.",
+    "Finalize verifies stored content type and exact byte length before AVAILABLE.",
+    "List and playback require the same tenant/user/link and reject expired or non-AVAILABLE rows.",
+    "Delete blocks playback before touching storage and records DELETE_FAILED for bounded retry.",
+    "Expiry purge atomically claims rows with one CTE and FOR UPDATE SKIP LOCKED before deleting objects.",
+    "Canonical CI emits an exact-SHA disposable PostgreSQL receipt and deploy/schema gates include 0075."
+  ],
+  "tests": {
+    "receipt_validator": {
+      "command": "node --test scripts/verify-site-recording-archive-receipt.test.mjs",
+      "passed": 5,
+      "failed": 0
+    },
+    "source_contract": {
+      "command": "10 exact GitHub-content assertions over router, migration, registry, CI and deploy gate",
+      "passed": 10,
+      "failed": 0
+    },
+    "typescript_syntax": {
+      "command": "node --experimental-strip-types --check",
+      "files": 2,
+      "result": "PASS"
+    },
+    "shell_syntax": {
+      "command": "bash -n scripts/deploy-canonical-safe.sh scripts/assert-latest-canonical-schema.sh",
+      "files": 2,
+      "result": "PASS"
+    },
+    "workflow_yaml": {
+      "command": "python yaml.safe_load(.github/workflows/hrb-canonical-ci.yml)",
+      "result": "PASS"
+    },
+    "postgresql_execution": {
+      "result": "BLOCKED",
+      "reason": "No psql, Docker or DATABASE_URL exists in the isolated runner; exact-head Actions has zero runs."
+    },
+    "minio_execution": {
+      "result": "BLOCKED",
+      "reason": "No authorized HRB705/MinIO command channel or disposable bucket was available."
+    },
+    "initial_failure": {
+      "result": "EXPECTED_FAIL_CLOSED",
+      "detail": "Future observedAt fixture was rejected; fixture corrected and all five cases passed."
+    }
+  },
+  "risk_assessment": {
+    "recommendation": "hold_for_evidence",
+    "workflow_label": "hold_for_evidence",
+    "impact_if_wrong": {
+      "rating": "high",
+      "evidence": "Persistent tenant media metadata, presigned storage access, deletion and deployment migration are affected."
+    },
+    "regression_likelihood": {
+      "rating": "moderate",
+      "evidence": "Source boundaries are explicit and a concurrency weakness was repaired, but the full runtime path has not executed."
+    },
+    "regression_protection": {
+      "rating": "partial",
+      "evidence": "Focused validator/static/syntax checks pass; PostgreSQL, MinIO, client and exact-head rollout evidence are missing."
+    },
+    "recoverability": {
+      "rating": "managed",
+      "evidence": "Router and migration can be reverted application-side, but created rows/objects require coordinated cleanup and forward migration remains."
+    },
+    "confidence": {
+      "rating": "moderate",
+      "evidence": "Immutable range and callers are bound; provider/runtime behavior remains unobserved."
+    },
+    "strongest_counterexamples": [
+      {
+        "boundary": "tenant isolation",
+        "counterexample": "A recording row points to another tenant's live link or storage prefix.",
+        "control": "Composite tenant/link and tenant/site foreign keys, tenant-key CHECK, and tenant/user predicates."
+      },
+      {
+        "boundary": "upload integrity",
+        "counterexample": "A presigned URL is treated as success before the object exists or matches declaration.",
+        "control": "UPLOADING is not playable; finalize calls verifyStoredObject for content type and exact size before AVAILABLE."
+      },
+      {
+        "boundary": "retention concurrency",
+        "counterexample": "Two purge workers delete different rows than they claimed or expose a row during deletion.",
+        "control": "One CTE UPDATE RETURNING atomically claims SKIP LOCKED rows and playback requires AVAILABLE plus unexpired."
+      }
+    ],
+    "auto_merge_exclusions": [
+      "persistent migration",
+      "privileged storage boundary",
+      "object deletion",
+      "no exact-head CI",
+      "no PostgreSQL/MinIO execution",
+      "no independent review"
+    ]
+  },
+  "blockers": [
+    "Exact-head GitHub Actions run: zero.",
+    "Independent PR reviews: zero.",
+    "Disposable PostgreSQL migration/router suite not executed.",
+    "Live or disposable MinIO upload/finalize/playback/delete/expiry receipt unavailable.",
+    "Mounted client upload/archive browser flow is not implemented in this round.",
+    "Automatic scheduler invocation for expiry purge is not implemented; only fail-closed playback and an admitted purge procedure exist.",
+    "No authorized physical iPhone/camera/DVR acceptance.",
+    "Safe production release gates remain open."
+  ],
+  "acceptance": {
+    "server_archive_schema_and_api": "PASS_CODE",
+    "tenant_scope_source_contract": "PASS",
+    "exact_sha_receipt_validator": "PASS",
+    "postgresql_runtime": "BLOCKED",
+    "minio_runtime": "BLOCKED",
+    "client_upload_playback_ui": "BLOCKED_NOT_IMPLEMENTED",
+    "scheduled_retention_deletion": "BLOCKED_NOT_IMPLEMENTED",
+    "physical_camera_and_iphone": "BLOCKED",
+    "exact_head_ci": "NO_RUN_OBSERVED",
+    "independent_reviews": 0,
+    "production": "NOT_DEPLOYED",
+    "customer_data_writes": 0
+  },
+  "evidence_links": [
+    "https://github.com/halavhrb-core/hrb-engine/commit/4540f8685af3303612da977d3c09868f9fae4bcd",
+    "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/drizzle/0075_site_live_recordings.sql",
+    "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/server/routers/siteRecordingArchive.ts",
+    "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/server/site-recording-archive.postgres.integration.test.ts",
+    "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/scripts/verify-site-recording-archive-receipt.mjs",
+    "https://github.com/halavhrb-core/hrb-engine/actions/workflows/hrb-canonical-ci.yml",
+    "https://github.com/halavhrb-core/hrb-engine/pull/76"
+  ],
+  "dependency": "HRI-001/HRI-004/HRI-009/HRI-010, task-10 storage evidence, task-4 scheduler runtime and task-24 release gates.",
+  "next_action": "Proceed to task 15. Return task 14 after exact-head PostgreSQL receipt, disposable MinIO lifecycle, mounted client flow, scheduled purge, physical-device acceptance and independent review.",
+  "production_changed": false,
+  "real_data_writes": 0,
+  "google_maps_used": false,
+  "updated_at": "2026-10-18T19:20:00.000Z"
+}

@@ -1,0 +1,36 @@
+diff --git a/tests/registry-ui.test.mjs b/tests/registry-ui.test.mjs
+index 2351f29..dd4f29b 100644
+--- a/tests/registry-ui.test.mjs
++++ b/tests/registry-ui.test.mjs
+@@ -114,6 +114,17 @@ test('Registry billing separates known monthly costs, near renewals in Riyadh, a
+  assert.match(body.querySelector('.regHero').text(),/غير مؤكدة/);
+  assert.doesNotMatch(body.querySelector('.regHero').text(),/0\.00 USD/)
+ });
++test('Isolated preview explains unavailable live checks and keeps the account table',async()=>{
++ const {ctx,render,body}=fixture();
++ const calls=[],read=ctx.fetch;
++ ctx.fetch=(url,opt)=>{calls.push([url,opt.method||'GET']);return read(url,opt)};
++ await render('overview');
++ assert.equal(body.querySelectorAll('a').some(a=>a.href==='#monitor/workspace'),false);
++ assert.match(body.text(),/فحص الحسابات المباشر غير متاح في هذه المعاينة المعزولة/);
++ const accounts=body.querySelectorAll('table').find(t=>t['aria-label']==='حسابات العمل');
++ assert.match(accounts.text(),/Gmail/);
++ assert.deepEqual(calls,[['/api/registry','GET']])
++});
+ test('Registry overview lists seven rooms and posts only explicit edits',async()=>{
+  const {render,body,posts}=fixture();
+  await render('overview');
+diff --git a/ui/registry.js b/ui/registry.js
+index 20efb5c..1c40efd 100644
+--- a/ui/registry.js
++++ b/ui/registry.js
+@@ -261,8 +261,7 @@ const registryView=(()=>{
+    name.append(accountEditor(a,reload));
+    return {cells:[name,withNote(via||'غير محدد',({org:'مؤسسي',personal:'شخصي'})[a.account_type]||'نوع الحساب غير محدد'),badge(state,a.status==='read'?'received':a.status==='failed'?'failed':''),displayDate(a.last_check)]}
+   });
+-  const check=el('a','receiptLink','فتح فحص الحسابات');check.href='#monitor/workspace';
+-  box.append(heading('حسابات العمل','يثبت الفحص استجابة الاتصال عبر ChatGPT فقط. معرّفات السجل تُدخل يدويًا ولا يتحقّق منها الفحص. الأوقات بتوقيت الرياض.',check),
++  box.append(heading('حسابات العمل','فحص الحسابات المباشر غير متاح في هذه المعاينة المعزولة. يعرض الجدول نتائج تجريبية بتوقيت الرياض.'),
+    table('حسابات العمل',['الخدمة والحساب','الربط','آخر نتيجة','وقت الفحص'],accountRows));
+   const serviceRows=services.map(s=>({cells:[safeLink(s.url,s.provider),categories[s.category]||s.category,accounts.filter(a=>a.service_id===s.id).length||'لا يوجد حساب مسجّل']}));
+   box.append(heading('دليل الخدمات'),table('دليل الخدمات',['المزوّد','الفئة','عدد الحسابات'],serviceRows))

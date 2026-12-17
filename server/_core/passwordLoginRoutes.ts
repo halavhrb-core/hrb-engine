@@ -11,6 +11,7 @@ import {
   setPassword,
 } from "./passwordCredential";
 import { verifyOtp } from "../auth/otp";
+import { revokeAllUserSessions } from "../auth/sessions";
 import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "../auth/platformOwner";
 import * as db from "../db";
 
@@ -176,6 +177,7 @@ export function registerPasswordLoginRoutes(app: Express) {
 
     const user = result.rows[0] as { id: number; openid: string; role: string };
     await setPassword(user.id, newPassword);
+    await revokeAllUserSessions(user.id, req.ip);
 
     const sessionToken = await sdk.createSessionToken(user.openid, {
       name: email,

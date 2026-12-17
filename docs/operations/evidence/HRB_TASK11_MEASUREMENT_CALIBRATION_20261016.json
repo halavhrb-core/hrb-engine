@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261016-T11",
+  "round": 17,
+  "scheduled_task": 20,
+  "executed_task": 11,
+  "generated_at": "2026-10-16T00:18:00.000Z",
+  "objective": "Fail closed on unreferenced metric claims, persist depth-sensor calibration evidence, and measure reference error before confirming rectangular area.",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_head": "1a8c8a27a7dc3c3ea67bc16e6c09ce973f7e9e3d",
+  "lock": {
+    "owner": "codex-hourly-orchestrator-20261016T0300+03",
+    "acquisition_commit": "8337a9e7aa9d77294747dbb25bca12b1df8ac354",
+    "lease_expires_at": "2026-10-16T02:02:00.000Z"
+  },
+  "diagnosis": {
+    "finding": "saveMeasurements accepted MANUAL as final provenance and set measurement_confirmed=true without a known reference or measured error.",
+    "existing_truth": "Mounted UI already states that ordinary images cannot yield metric dimensions; server allowed the ambiguous source despite that wording.",
+    "opencv_evaluation": "No OpenCV dependency is present. It was not added because monocular pixels without a known scale, calibration target or supported depth sensor cannot establish trustworthy metres."
+  },
+  "attempts": [
+    {
+      "layer": "mounted UI and API trace",
+      "result": "FOUND_GAP",
+      "evidence": "SmartCapturePage -> smartCaptureSpatial.saveMeasurements allowed MANUAL plus unrestricted positive dimensions."
+    },
+    {
+      "layer": "persistence design",
+      "result": "REUSED_EXISTING_JSONB",
+      "evidence": "Stored measurementCalibration inside the existing tenant-scoped zone audit_report and changed gap audit writes to merge rather than erase it; no migration added."
+    },
+    {
+      "layer": "fail-closed implementation",
+      "result": "PASS",
+      "evidence": "Removed MANUAL, required paired known/observed reference for AR/LiDAR, rejected relative error above 5%, returned and reopened persisted calibration."
+    }
+  ],
+  "changes": [
+    {
+      "commit": "343e749613dcb251d587697746eda725671761e9",
+      "path": "shared/measurementAccuracy.ts",
+      "purpose": "Deterministic source, reference-error and square-metre contract."
+    },
+    {
+      "commit": "caddc31a16276a4780743df945242bf41db27690",
+      "path": "shared/measurementAccuracy.test.ts",
+      "purpose": "Six focused unit cases."
+    },
+    {
+      "commit": "94d5ff4d8b27239f6d9aa2cf5c4ba040e788fbdb",
+      "path": "server/routers/smartCaptureSpatial.ts",
+      "purpose": "Server-side calibration gate and durable tenant-zone evidence."
+    },
+    {
+      "commit": "1b35e430eb920cfadc634f487aca7e2ba0c7bfad",
+      "path": "client/src/pages/SmartCapturePage.tsx",
+      "purpose": "Collect known reference, display measured error and remove ambiguous manual source."
+    }
+  ],
+  "tests": [
+    {
+      "name": "isolated numeric contract",
+      "result": "PASS",
+      "count": "6/6",
+      "cases": [
+        "exact reference",
+        "2% within tolerance",
+        "6% rejected",
+        "rectangular m2",
+        "invalid reference",
+        "invalid dimension"
+      ]
+    },
+    {
+      "name": "exact GitHub content contract",
+      "result": "PASS",
+      "count": "10/10",
+      "cases": [
+        "source allowlist",
+        "relative-error formula",
+        "area units",
+        "six unit cases",
+        "sensor calibration required",
+        "high error rejected",
+        "calibration persisted",
+        "gap audit preserves calibration",
+        "manual source absent",
+        "reference UI present"
+      ]
+    }
+  ],
+  "acceptance": {
+    "code": "PASS",
+    "known_reference_error": "PASS_SYNTHETIC",
+    "save_reopen_contract": "PASS_CODE",
+    "physical_lidar_ar": "BLOCKED_HRI_004",
+    "live_postgresql": "UNVERIFIED",
+    "exact_head_ci": "PENDING",
+    "independent_review": "BLOCKED_HRI_010",
+    "production_deploy": "NOT_ATTEMPTED",
+    "mobile_acceptance": "UNVERIFIED"
+  },
+  "live_state": {
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "observed_at": "2026-10-15T12:50:00.000Z",
+    "current_verification": "NOT_REPEATED_THIS_ROUND",
+    "ready_http_historical": 503,
+    "release_identity_historical": "degraded"
+  },
+  "customer_writes": 0,
+  "status": "PASS_CODE_REFERENCE_ERROR_PERSISTENCE_LIVE_DEVICE_BLOCKED",
+  "dependency": "HRI-004 physical supported depth device; HRI-009 exact-head CI; HRI-010 independent review; live PostgreSQL save/reopen acceptance.",
+  "next_action": "Resume task 12 site-map model; return task 11 for physical reference comparison and live PostgreSQL save/reopen after the named dependencies are available."
+}

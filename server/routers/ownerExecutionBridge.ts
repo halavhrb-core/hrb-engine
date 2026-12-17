@@ -1,3 +1,4 @@
+import { finalReceipt, validSummary } from "../../autonomy/transport/receipt.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { sql } from "drizzle-orm";
@@ -140,7 +141,7 @@ async function dispatchRequest(row: RequestRow, ownerUserId: number): Promise<Re
 
   // Linked decisions require a separate execution-bridge confirmation; approval of
   // Decision Pulse alone can only create this request, never dispatch it.
-  if (row.decision_id && !row.independent_approval_at) {
+  if ((row.decision_id || row.operation_class === "EXECUTION") && !row.independent_approval_at) {
     await db.execute(sql`
       UPDATE owner_execution_requests
       SET status = 'BLOCKED', error_code = 'INDEPENDENT_EXECUTION_APPROVAL_REQUIRED',
@@ -151,7 +152,10 @@ async function dispatchRequest(row: RequestRow, ownerUserId: number): Promise<Re
     return loadRequest(row.request_id, ownerUserId, String(row.tenant_id));
   }
 
-  if (!endpoint || !token || !enabled) {
+  const localTenant = process.env.HRB_LOCAL_TENANT?.trim();
+  const localRoute = endpoint === "http://127.0.0.1:5678/webhook/hrb-autonomy";
+  const wrongScope = (localRoute || localTenant) && (!localTenant || localTenant !== row.tenant_id);
+  if (!endpoint || !token || !enabled || wrongScope) {
     await db.execute(sql`
       UPDATE owner_execution_requests
       SET status = 'BLOCKED', provider = 'n8n', error_code = 'N8N_EXECUTION_NOT_READY',
@@ -166,15 +170,21 @@ async function dispatchRequest(row: RequestRow, ownerUserId: number): Promise<Re
   // switch. The bridge never passes a tenant id, an owner id, a credential, or
   // browser-supplied provider metadata to n8n.
   assertExternalTextAllowed(row.task_text, true);
-  await db.execute(sql`
+  const claimed = await db.execute(sql`
     UPDATE owner_execution_requests
     SET status = 'RUNNING', provider = 'n8n', attempt_count = attempt_count + 1,
         dispatched_at = now(), updated_at = now(), recovery_state = 'DISPATCHED'
     WHERE request_id = ${row.request_id} AND owner_user_id = ${ownerUserId}
+      AND tenant_id = ${row.tenant_id} AND status IN ('QUEUED', 'RETRYING')
+      AND attempt_count = ${row.attempt_count} AND attempt_count < max_attempts
+      AND ((operation_class = 'READ_ONLY' AND decision_id IS NULL) OR independent_approval_at IS NOT NULL)
+    RETURNING request_id
   `);
+  if (claimed.rows.length !== 1) return loadRequest(row.request_id, ownerUserId, String(row.tenant_id));
 
   try {
     const response = await fetch(endpoint, {
+      redirect: "error",
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({
@@ -186,32 +196,64 @@ async function dispatchRequest(row: RequestRow, ownerUserId: number): Promise<Re
       }),
       signal: AbortSignal.timeout(90_000),
     });
-    const body = await response.text();
-    let payload: Record<string, unknown> = {};
-    try { payload = JSON.parse(body) as Record<string, unknown>; } catch { payload = { response_status: response.status }; }
-    const externalJobId = typeof payload.job_id === "string" ? payload.job_id : typeof payload.execution_id === "string" ? payload.execution_id : null;
-    const succeeded = response.ok && !["FAILED", "BLOCKED"].includes(String(payload.status ?? ""));
+    const raw = await response.text();
+    const parsed: unknown = raw.length <= 2_000_000 ? JSON.parse(raw) : null;
+    const payload: unknown = Array.isArray(parsed) && parsed.length === 1 ? parsed[0] : parsed;
+    const succeeded = response.ok && finalReceipt(payload, row.request_id);
+    const externalJobId = succeeded ? (payload as {execution_id: string}).execution_id : null;
+    const result = succeeded ? payload : { reason: "MISSING_OR_MISMATCHED_FINAL_RECEIPT" };
     await db.execute(sql`
       UPDATE owner_execution_requests
       SET status = ${succeeded ? "SUCCEEDED" : "FAILED"}, external_job_id = ${externalJobId},
           completed_at = now(), updated_at = now(), recovery_state = ${succeeded ? "NONE" : "RECOVERY_ELIGIBLE"},
-          error_code = ${succeeded ? null : `N8N_HTTP_${response.status}`},
-          receipt = ${JSON.stringify({ provider: "n8n", http_status: response.status, result: payload })}::jsonb
+          error_code = ${succeeded ? null : response.ok ? "N8N_INVALID_RECEIPT" : `N8N_HTTP_${response.status}`},
+          receipt = ${JSON.stringify({ provider: "n8n", http_status: response.status, result })}::jsonb
       WHERE request_id = ${row.request_id} AND owner_user_id = ${ownerUserId}
+        AND tenant_id = ${row.tenant_id} AND status = 'RUNNING'
+        AND attempt_count = ${row.attempt_count + 1}
     `);
   } catch (error) {
-    const code = error instanceof Error && error.name === "TimeoutError" ? "N8N_TIMEOUT" : "N8N_DISPATCH_FAILED";
+    const code = error instanceof SyntaxError ? "N8N_INVALID_RECEIPT" : error instanceof Error && error.name === "TimeoutError" ? "N8N_TIMEOUT" : "N8N_DISPATCH_FAILED";
     await db.execute(sql`
       UPDATE owner_execution_requests
       SET status = 'FAILED', completed_at = now(), updated_at = now(), recovery_state = 'RECOVERY_ELIGIBLE',
           error_code = ${code}, receipt = ${JSON.stringify({ provider: "n8n", error: code })}::jsonb
       WHERE request_id = ${row.request_id} AND owner_user_id = ${ownerUserId}
+        AND tenant_id = ${row.tenant_id} AND status = 'RUNNING'
+        AND attempt_count = ${row.attempt_count + 1}
     `);
   }
   return loadRequest(row.request_id, ownerUserId, String(row.tenant_id));
 }
 
 export const ownerExecutionBridgeRouter = router({
+  // No text, no customer records, no selectable host. The host owns today's
+  // approved payload, the durable queue, the day lock and all 841 receipts.
+  runDailyBatch: platformOwnerProcedure.mutation(async ({ ctx }) => {
+    const tenant = resolveTenantId(ctx.user as any);
+    if (!tenant || tenant !== process.env.HRB_LOCAL_TENANT?.trim()) {
+      throw new TRPCError({code:"FORBIDDEN", message:"TENANT_MISMATCH"});
+    }
+    const token = process.env.HRB_DAILY_N8N_TOKEN?.trim();
+    if (!token || process.env.HRB_DAILY_N8N_ENABLED !== "true") {
+      throw new TRPCError({code: "PRECONDITION_FAILED", message: "LOCAL_DAILY_NOT_READY"});
+    }
+    const day = new Intl.DateTimeFormat("sv-SE", {timeZone:"Asia/Riyadh"}).format(new Date());
+    const response = await fetch("http://127.0.0.1:5678/webhook/hrb-autonomy-daily", {
+      method: "POST", redirect: "error", signal: AbortSignal.timeout(95_000),
+      headers: {Authorization: `Bearer ${token}`, "Content-Type":"application/json"},
+      body: "{}",
+    });
+    const report: unknown = response.ok ? await response.json() : null;
+    if (!validSummary(report, day)) throw new TRPCError({code:"PRECONDITION_FAILED", message:"DAILY_RECEIPT_REJECTED"});
+    const {build,count,operations} = report;
+    await recordAuditEvent({
+      action: "owner_daily_batch_verified", entityType: "owner_execution_request",
+      entityId: day, userId: ctx.user.id, metadata: {build,count,operations},
+    });
+    return { day, build, count, operations };
+  }),
+
   capabilities: platformOwnerProcedure.query(() => ({
     policy: "HRB_OWNER_EXECUTION_V1",
     capabilities: providerCapabilities(),
@@ -265,6 +307,7 @@ export const ownerExecutionBridgeRouter = router({
       UPDATE owner_execution_requests
       SET status = 'QUEUED', approved_at = now(), independent_approval_at = now(), updated_at = now(), recovery_state = 'OWNER_SECOND_APPROVAL_GRANTED'
       WHERE request_id = ${row.request_id} AND owner_user_id = ${Number(ctx.user.id)} AND tenant_id = ${tenantId}
+        AND status = 'AWAITING_APPROVAL'
     `);
     const queued = await loadRequest(row.request_id, Number(ctx.user.id), tenantId);
     const receipt = safeReceipt(await dispatchRequest(queued, Number(ctx.user.id)));
@@ -283,6 +326,8 @@ export const ownerExecutionBridgeRouter = router({
       UPDATE owner_execution_requests
       SET status = 'RETRYING', updated_at = now(), recovery_state = 'RETRY_REQUESTED'
       WHERE request_id = ${row.request_id} AND owner_user_id = ${Number(ctx.user.id)}
+        AND tenant_id = ${tenantId} AND status IN ('FAILED', 'BLOCKED')
+        AND attempt_count = ${row.attempt_count} AND attempt_count < max_attempts
     `);
     const retried = await loadRequest(row.request_id, Number(ctx.user.id), tenantId);
     return safeReceipt(await dispatchRequest(retried, Number(ctx.user.id)));

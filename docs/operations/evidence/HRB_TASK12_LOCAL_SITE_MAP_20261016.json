@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261016-T12",
+  "round": 18,
+  "recorded_at": "2026-10-16T04:12:00.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "6537b2aa6adfa54ac6e778487a0f6bae5f893d0f",
+  "candidate_head": "291875fae45f76ed83c91c72748c8bba81aa4618",
+  "scheduled_task": 23,
+  "executed_task": 12,
+  "displacement_reason": "Resumed the documented task-12 pointer after recovering its expired lease; task 23 remains pending.",
+  "objective": "Expose a tenant-scoped local site map from real spatial-capture and device records without Google Maps or invented geometry.",
+  "reason": "LocationsDashboard re-exported the branch CRUD page and did not expose existing zones, access evidence, camera findings or blind spots.",
+  "hypothesis": "A read-only latest-session projection can make site evidence useful while preserving provenance and tenant isolation.",
+  "attempts": [
+    {
+      "layer": "mounted-ui-trace",
+      "command": "Trace App.tsx -> /locations -> LocationsDashboard.tsx -> Branches.tsx",
+      "result": "Confirmed the route only re-exported the branch list; no local map was mounted."
+    },
+    {
+      "layer": "server-data-contract",
+      "command": "Inspect siteOperations, smartCapture, smartCaptureSpatial and tenant_devices",
+      "result": "Confirmed tenant-scoped branch-linked sessions, zones, ACCESS tasks, camera findings and device inventory already exist."
+    },
+    {
+      "layer": "bounded-implementation-and-test",
+      "command": "Add buildLocalSiteMaps, siteOperations.siteMap and mounted local schematic; run node --test shared/siteMapModel.test.ts and exact GitHub-content checks",
+      "result": "PASS 4/4 model tests and 11/11 exact-content checks."
+    }
+  ],
+  "change": {
+    "files": [
+      "shared/siteMapModel.ts",
+      "shared/siteMapModel.test.ts",
+      "server/routers/siteOperations.ts",
+      "client/src/pages/locations/LocationsDashboard.tsx"
+    ],
+    "summary": "Latest branch-linked session is projected into floors/zones, access points, camera findings/blind spots and real registered devices. Measured, estimated, not-measured, verified, partial and not-visible states remain distinct."
+  },
+  "evidence": {
+    "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+    "model_commit": "7fcc8460126b75339a4bff44a50c73ca92710f44",
+    "test_commit": "a7a88933a83fd96ab72fa59043c3c2be67546eac",
+    "ui_commit": "5de31343e0cc76e177312e2b87ff1488d390f777",
+    "server_commit": "291875fae45f76ed83c91c72748c8bba81aa4618",
+    "focused_tests": "4 passed, 0 failed",
+    "exact_content_checks": "11 passed, 0 failed",
+    "exact_head_ci": {
+      "run": 38848444838,
+      "result": "STARTUP_FAILURE_BEFORE_JOBS"
+    },
+    "independent_reviews": 0
+  },
+  "truthful_boundaries": {
+    "google_maps_required": false,
+    "engineering_scale_claimed": false,
+    "estimated_area_from_images": false,
+    "physical_device_acceptance": false,
+    "live_postgresql_acceptance": false,
+    "production_deployed": false,
+    "customer_writes": 0
+  },
+  "status": "PASS_CODE_TENANT_SCOPED_LOCAL_MAP_LIVE_DATA_AND_DEVICE_ACCEPTANCE_BLOCKED",
+  "dependency": "Live PostgreSQL read/reopen, physical site/device comparison, exact-head CI and independent review.",
+  "next_action": "Proceed to task 13 device inventory and binding; return task 12 live/mobile acceptance to the queue tail.",
+  "live_verification_attempts": [
+    {
+      "layer": "public-read-connector",
+      "command": "Open https://hrb.it.com/api/version and /ready",
+      "result": "BLOCKED: URL not accessible via tool; no live conclusion."
+    },
+    {
+      "layer": "cloud-browser",
+      "command": "Navigate directly to https://hrb.it.com/api/version",
+      "result": "BLOCKED: net::ERR_BLOCKED_BY_CLIENT; no live conclusion."
+    },
+    {
+      "layer": "authorized-n8n-read-only",
+      "command": "Search HRB workflows on one linked account without executing anything",
+      "result": "BLOCKED: MCP Internal error; no workflow definition read or run."
+    }
+  ],
+  "live_sha": {
+    "value": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "status": "LAST_PROVEN_NOT_REVERIFIED_THIS_ROUND"
+  },
+  "connector_backoff": {
+    "n8n": "4 rounds",
+    "next_probe_not_before_task": 17
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "schema": "hrb.task16.expired-worker-lease.v1",
+  "task": 16,
+  "round": 83,
+  "recorded_at": "2026-10-24T07:05:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_head": "c3e9d9529673e938ca0f0daf74e271b0d58a4346",
+  "lock_commit": "c7d12325808f65bd71a1a5e8e6905e64ec3188a0",
+  "code_candidate": "ffb928d316a7f4483cbcd6523cbbbbb3976c72e2",
+  "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "reason": "An expired SQLite spool lease still authorized its old owner to mark an event delivered or reschedule it until another worker happened to reclaim the row.",
+  "hypothesis": "Requiring lease_until to remain in the future on both delivery and retry mutations prevents stale-worker state corruption while preserving deterministic recovery.",
+  "attempts": [
+    {
+      "layer": "direct lease-expiry replay",
+      "action": "Claim one event for one second, advance two seconds, then call mark_delivered with the expired owner.",
+      "result": "Pre-fix returned true and changed the row to DELIVERED; the exact post-fix replay returns false."
+    },
+    {
+      "layer": "transactional mutation repair",
+      "action": "Bind mark_delivered and both mark_retry ownership checks to lease_until > the same transaction timestamp.",
+      "result": "Expired completion is rejected, expired retry raises LEASE_NOT_OWNED, both rows remain recoverable, and the replacement owner claims them."
+    },
+    {
+      "layer": "dependency recovery and exact-branch verification",
+      "action": "Run focused tests, recover exact pinned Python dependencies after nats import failure, rerun full discovery, compile the changed path, compare exact Git blobs, and inspect candidate CI/reviews.",
+      "result": "14/14 focused and 40/40 discovered tests passed; four external tests skipped; eight compilation checks and two exact blobs passed; candidate has zero runs, statuses and reviews."
+    }
+  ],
+  "change": {
+    "files": [
+      "hrb/bridges/nats/offline_spool.py",
+      "hrb/bridges/nats/test_offline_spool.py"
+    ],
+    "summary": "Invalidate stale worker delivery/retry mutations at the exact SQLite lease deadline and prove replacement-worker recovery."
+  },
+  "tests": {
+    "pre_fix_replay": "expired_worker_mark_delivered=true; state=DELIVERED",
+    "post_fix_replay": "expired_worker_mark_delivered=false; replacement_claims=1; active_worker_mark_delivered=true; final_state=DELIVERED",
+    "focused_offline_spool": "14/14 PASS",
+    "full_nats_discovery": "40/40 PASS; 4 external PostgreSQL/NATS integration cases skipped",
+    "python_compile": "8/8 PASS",
+    "exact_blobs": "2/2 MATCH",
+    "candidate_actions": 0,
+    "candidate_statuses": 0,
+    "independent_reviews": 0,
+    "first_discovery_attempt": "FAILED before test execution because nats-py was absent",
+    "dependency_repair": "Installed the exact pinned nats-py 2.9.0, asyncpg 0.30.0, orjson 3.10.7 and httpx 0.27.2; discovery rerun passed"
+  },
+  "runtime_acceptance": {
+    "executed": false,
+    "reason": "DATABASE_URL, NATS_URL, NATS_TEST_URL, psql, nats-server, Docker and Podman are absent",
+    "physical_device_contacted": false,
+    "production_data_touched": false
+  },
+  "production_observation": {
+    "observed_at": "2026-10-24T07:04:01+03:00",
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "reported_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "actual_canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "ready_http": 503,
+    "release_identity": "degraded",
+    "database": "ok",
+    "robots": "200 text/html SPA fallback",
+    "sitemap": "200 text/html SPA fallback",
+    "deployed": false
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps": "DEFERRED"
+  },
+  "status": "PASS_CODE_EXPIRED_OFFLINE_WORKER_MUTATIONS_FAIL_CLOSED_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "dependency": "Exact-head disposable PostgreSQL/NATS replay, approved retention, authorized physical disconnect/reconnect and power-loss on an approved encrypted volume, independent review, and task-24 controlled release.",
+  "next_task": 17
+}

@@ -1,0 +1,84 @@
+{
+  "schema": "hrb.task5.microsoft-tenant-binding.v1",
+  "task_id": "HRB-24-TASK-20261023-T05-R3",
+  "round": 74,
+  "recorded_at": "2026-10-23T15:14:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "code_candidate": "1a6947531e1fbecc1a671a61bd0d88f276f54a07",
+  "objective": "Prevent cross-tenant or cross-provider Microsoft identity assertions from linking to an existing HRB account.",
+  "attempts": [
+    {
+      "layer": "direct pre-fix exploit probe",
+      "hypothesis": "A common-tenant Graph profile can reach email linking without a tenant-bound ID token or browser nonce.",
+      "command": "node probe-microsoft-tenant-binding.mjs ../task5-round74-before",
+      "result": "exit 2; vulnerable=true; common fallback, unverified id_token, unbound nonce and unbound callback provider all detected."
+    },
+    {
+      "layer": "fail-closed identity repair",
+      "hypothesis": "A concrete tenant UUID plus verified issuer/audience/tid/nonce/oid and provider-bound one-time cookie closes the mix-up path.",
+      "action": "Require MICROSOFT_TENANT_ID UUID; verify Microsoft id_token with tenant JWKS; bind tid/iss/aud/nonce/oid; match Graph object; bind callback provider.",
+      "result": "post-fix probe exit 0; vulnerable=false."
+    },
+    {
+      "layer": "exact GitHub content gate",
+      "hypothesis": "Behavioral and source contracts on exact candidate blobs prevent partial or unmounted repair.",
+      "command": "node --experimental-strip-types --test server/auth/microsoftIdentity.test.ts; node --test scripts/verify-microsoft-tenant-binding.test.mjs; syntax and YAML checks",
+      "result": "12/12 tests PASS; 4/4 syntax checks PASS; YAML PASS; six exact GitHub blobs fetched."
+    }
+  ],
+  "change": {
+    "files": [
+      "server/auth/microsoftIdentity.ts",
+      "server/auth/oauth-adapters.ts",
+      "server/auth/router.ts",
+      "server/auth/microsoftIdentity.test.ts",
+      "scripts/verify-microsoft-tenant-binding.test.mjs",
+      ".github/workflows/hrb-canonical-ci.yml"
+    ],
+    "summary": "Fail closed unless Microsoft authentication proves the configured Entra tenant and the exact browser/provider transaction."
+  },
+  "exact_blobs": {
+    "server/auth/microsoftIdentity.ts": "41bb7c990600e6ae12e68ba16a9b33e666934b0d",
+    "server/auth/oauth-adapters.ts": "1a2bebdd07f1469debc48dff9f18f950e4f2943c",
+    "server/auth/router.ts": "1b32996f31e17bc89228e8b6e8c28394e4824605",
+    "server/auth/microsoftIdentity.test.ts": "1bd91fdbb27197bc219782ef688c163404690677",
+    "scripts/verify-microsoft-tenant-binding.test.mjs": "1cc04d10a6d614ee5a41c027cd7f815c5a35e5fa",
+    ".github/workflows/hrb-canonical-ci.yml": "d45c3e70348dbb82046ba06af3c9141605e4dc2f"
+  },
+  "acceptance": {
+    "exact_head_actions": 0,
+    "exact_head_statuses": 0,
+    "independent_reviews": 0,
+    "authorized_microsoft_callback": false,
+    "live_postgresql": false,
+    "deployed": false,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0
+  },
+  "live_observation": {
+    "observed_at": "2026-10-23T15:13:00+03:00",
+    "api_version_http": 200,
+    "live_commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonical_head_reported": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "readiness_http": 503,
+    "release_identity": "degraded",
+    "database": "ok",
+    "robots": "200 text/html SPA fallback",
+    "sitemap": "200 text/html SPA fallback"
+  },
+  "status": "PASS_CODE_MICROSOFT_TENANT_ID_TOKEN_NONCE_PROVIDER_BINDING_CALLBACK_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "blocker": {
+    "position": "21/21 after state rotation",
+    "reason": "No authorized Entra callback/test identity, exact-head CI/status, independent review or controlled deployment receipt.",
+    "human_action": {
+      "url": "https://github.com/halavhrb-core/hrb-engine/pull/76/files",
+      "button": "Ready for review, then Review changes → Approve",
+      "prerequisite": "Run Canonical CI for the exact head and use an authorized account from the configured Entra tenant."
+    }
+  }
+}

@@ -11,6 +11,7 @@ import { readCoordinatorStatus } from "../_core/coordinatorStatus";
  * returned separately from source evidence and never includes credential values.
  */
 import { z } from "zod";
+import {conflicts, deniedText, embed, relevant, rejectAmbiguity} from "../_core/localSearch.mjs";
 import { missionCatalog, runMissionSourceAudit } from "../_core/agentMissions";
 import { sql } from "drizzle-orm";
 import { platformOwnerProcedure, router } from "../_core/trpc";
@@ -109,57 +110,37 @@ export const sourceAgentRouter = router({
         // Tenant PostgreSQL evidence is read only when the authenticated session
         // already carries a server-verified tenant membership.
         const db = await getDb();
-        if (db && tenantId) {
-          const agent = input.agentId
-            ? listPrivateSourceBoundAgents().find(item => item.id === input.agentId)
-            : routePrivateAgent(input.question);
-
-          if (agent) {
-            const pgSources = await db.execute(sql`
-              SELECT sr.source_id, sr.classification, sr.purpose, sr.tags, sr.status,
-                     sv.version, sv.sha256, sv.storage_path
-              FROM source_registry sr
-              JOIN source_versions sv ON sr.source_id = sv.source_id
-                   AND sr.tenant_id = sv.tenant_id
-                   AND sr.current_version = sv.version
-              WHERE sr.tenant_id = ${tenantId}
-                AND sr.status = 'VERIFIED'
-                AND (sr.expires_at IS NULL OR sr.expires_at > ${Date.now()})
-              ORDER BY sr.created_at DESC
-            `);
-
-            const pgEvidence = ((pgSources.rows ?? []) as any[])
-              .filter(row => {
-                let sourceTags: string[] = [];
-                try {
-                  sourceTags = Array.isArray(row.tags) ? row.tags : JSON.parse(String(row.tags || "[]"));
-                } catch {
-                  sourceTags = [];
-                }
-                return agent.source_tags.some(tag => sourceTags.includes(tag));
-              })
-              .map(row => ({
-                source_id: row.source_id,
-                source_type: row.classification,
-                version: row.version,
-                sha256: row.sha256,
-                status: "VERIFIED" as const,
-                storage: "postgresql" as const,
-              }));
-
-            if (pgEvidence.length > 0) {
-              const tenantOnly = Boolean(agent.tenant_only);
-              return {
-                ...result,
-                status: "ANSWERABLE" as const,
-                answer: tenantOnly
-                  ? `تم العثور على ${pgEvidence.length} مصدر/مصادر منشأة متحققة ومطابقة للغرض. يعرض وكيل سياق المنشأة الأدلة فقط ضمن عضوية المستأجر المثبتة، ولا يستخدم ملفات عامة أو ذاكرة وكيل آخر.`
-                  : result.answer,
-                pg_evidence: pgEvidence,
-                evidence_count: result.evidence.length + pgEvidence.length,
-                tenant_scope: "SERVER_VERIFIED_MEMBERSHIP" as const,
-                runtime_status: runtimeStatus,
-              };
+        if (db && tenantId && process.env.HRB_LOCAL_SEARCH_ENABLED === "true" && !deniedText(input.question)) {
+          const agent = listPrivateSourceBoundAgents().find(item=>item.id===result.agent_id);
+          const vector = embed(input.question);
+          if (agent && vector.length && agent.source_tags.length) {
+            type Hit = { source_id:string; classification:string; version:number; sha256:string;
+              body:string; passage:string; score:number; read_at:string; revision:string };
+            const hits = await db.execute(sql`
+              SELECT * FROM hrb_search_rank(${tenantId},
+                ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(agent.source_tags)}::jsonb)),
+                ${JSON.stringify(vector)}::vector,${Boolean(agent.tenant_only)})`);
+            const matched = (hits.rows as unknown as Hit[]).filter(row =>
+              row.body?.includes(row.passage) && relevant(input.question,row.passage));
+            const checked = rejectAmbiguity(matched);
+            const ambiguous = conflicts([...matched.map(r=>r.body), ...result.evidence.flatMap(e=>e.excerpts)]);
+            if (ambiguous.length) {
+              return { ...result, status:"REFUSED_NO_VERIFIED_SOURCE" as const,
+                evidence:[], answer:"تعارض بين المصادر. يلزم التحقق قبل الإجابة.",
+                pg_evidence:[], evidence_count:0, tenant_scope:"SERVER_VERIFIED_MEMBERSHIP" as const,
+                runtime_status:runtimeStatus };
+            }
+            const pgEvidence = checked.slice(0,5).map(row => ({
+              source_id:row.source_id, source_type:row.classification, version:row.version,
+              sha256:row.sha256, revision:row.revision, read_at:new Date(Number(row.read_at)).toISOString(),
+              excerpt:row.passage, score:row.score, status:"VERIFIED" as const, storage:"postgresql" as const,
+            }));
+            if (pgEvidence.length) {
+              const local = pgEvidence.map(r=>r.excerpt+" ["+r.source_id+" v"+r.version+"]");
+              return { ...result, status:"ANSWERABLE" as const,
+                answer:[...(result.evidence.length?[result.answer]:[]),...local].join("\n"),
+                pg_evidence:pgEvidence, evidence_count:result.evidence.length+pgEvidence.length,
+                tenant_scope:"SERVER_VERIFIED_MEMBERSHIP" as const, runtime_status:runtimeStatus };
             }
           }
         }

@@ -38,6 +38,7 @@ export async function persistWhatsAppWebhookEvents(
         SELECT tenant_id
         FROM whatsapp_business_accounts
         WHERE phone_number_id = ${event.phoneNumberId}
+          AND waba_id = ${event.wabaId}
           AND status = 'ACTIVE'
         LIMIT 1
         FOR SHARE
@@ -68,8 +69,43 @@ export async function persistWhatsAppWebhookEvents(
         ON CONFLICT (tenant_id, event_id) DO NOTHING
         RETURNING event_id
       `);
-      if (saved.rows.length) inserted++;
-      else deduplicated++;
+      if (saved.rows.length) {
+        inserted++;
+        continue;
+      }
+
+      const existing = await tx.execute(sql`
+        SELECT phone_number_id, waba_id, event_kind, message_id,
+               conversation_id, sender_wa_id, recipient_wa_id,
+               message_type, delivery_status, occurred_at, content_encrypted,
+               payload_sha256
+        FROM whatsapp_webhook_events
+        WHERE tenant_id = ${tenantId}
+          AND event_id = ${event.eventId}
+        LIMIT 1
+        FOR SHARE
+      `);
+      const row = existing.rows[0];
+      if (!row) throw new Error("WHATSAPP_EVENT_CONFLICT");
+      const text = (value: unknown) => value == null ? undefined : String(value);
+      const encrypted =
+        typeof row.content_encrypted === "string" ? row.content_encrypted : undefined;
+      const storedContent = encrypted ? decryptSecret(encrypted) : undefined;
+      const sameEvent =
+        String(row.phone_number_id) === event.phoneNumberId &&
+        String(row.waba_id) === event.wabaId &&
+        String(row.event_kind) === event.kind &&
+        String(row.message_id) === event.messageId &&
+        text(row.conversation_id) === event.conversationId &&
+        text(row.sender_wa_id) === event.senderWaId &&
+        text(row.recipient_wa_id) === event.recipientWaId &&
+        text(row.message_type) === event.messageType &&
+        text(row.delivery_status) === event.deliveryStatus &&
+        new Date(String(row.occurred_at)).getTime() === event.occurredAt.getTime() &&
+        storedContent === event.content &&
+        String(row.payload_sha256) === event.payloadSha256;
+      if (!sameEvent) throw new Error("WHATSAPP_EVENT_CONFLICT");
+      deduplicated++;
     }
   });
   return {
@@ -127,3 +163,4 @@ export async function listWhatsAppInbox(
     };
   });
 }
+

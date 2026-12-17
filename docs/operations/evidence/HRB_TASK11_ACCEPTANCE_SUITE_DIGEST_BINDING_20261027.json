@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261027-T11-R8",
+  "round": 120,
+  "title": "Smart Capture measurement acceptance receipt suite-digest binding",
+  "generated_at": "2026-10-27T12:06:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_head": "ec2ff87ce898304b3d917afcaca0f9e16af8a59d",
+  "lock_commit": "dd726f48dd2a2619ecae9499f657286ca90a44c3",
+  "code_candidate": "3b81b2b7cbc3481017cc558cbc002243aea2a975",
+  "issue": {
+    "pre_fix": "The receipt validator required testSuiteSha256 to have 64 lowercase hex characters but did not compare it to the checked-out PostgreSQL acceptance suite.",
+    "impact": "A stale or substituted receipt with a well-formed digest from another suite could be accepted as evidence for the current measurement gate.",
+    "reproduction": {
+      "command": "node --input-type=module -e <shape-only digest replay>",
+      "result": "PRE_FIX_SHAPE_ONLY_WRONG_SUITE_DIGEST=PASS",
+      "forged_digest_well_formed": true,
+      "forged_digest_matches_checked_out_suite": false
+    }
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "hypothesis": "Shape validation alone accepts a well-formed digest for different test bytes.",
+      "action": "Ran the prior shape-only predicate with distinct 64-hex expected and forged digests.",
+      "result": "REPRODUCED: the forged digest passed the old predicate."
+    },
+    {
+      "number": 2,
+      "hypothesis": "Fail-closed validation can require the checked-out suite digest without weakening exact-SHA receipt validation.",
+      "action": "Required an expected suite SHA-256, compared it exactly, computed it from the checked-out suite in both write and verify CLI paths, and added positive/negative tests.",
+      "result": "PASS: 7/7 dependency-free Node tests and JavaScript syntax check."
+    },
+    {
+      "number": 3,
+      "hypothesis": "The CLI detects post-receipt suite byte drift, not only an explicit test fixture mismatch.",
+      "action": "Generated an exact-SHA synthetic receipt, verified it, changed the local suite bytes, re-ran verification, then restored the exact GitHub bytes.",
+      "result": "PASS then expected FAIL: testSuiteSha256 does not match the checked-out test suite."
+    }
+  ],
+  "changes": [
+    {
+      "path": "scripts/verify-smart-capture-measurement-receipt.mjs",
+      "blob": "dfe288c07c128b8d701383e0c23d27b122357716",
+      "purpose": "Require and compare the checked-out suite digest in write and verify paths."
+    },
+    {
+      "path": "scripts/verify-smart-capture-measurement-receipt.test.mjs",
+      "blob": "e9d0fb7bcd8bb67175cf3545a5c03c965697dab4",
+      "purpose": "Reject a different well-formed digest and missing expected digest."
+    }
+  ],
+  "verification": {
+    "node_tests": {
+      "command": "node --test scripts/verify-smart-capture-measurement-receipt.test.mjs",
+      "passed": 7,
+      "failed": 0
+    },
+    "cli_exact_suite": {
+      "write": "PASS",
+      "verify": "PASS",
+      "candidate_sha": "3b81b2b7cbc3481017cc558cbc002243aea2a975"
+    },
+    "cli_byte_drift_probe": {
+      "result": "EXPECTED_FAIL",
+      "message": "testSuiteSha256 does not match the checked-out test suite"
+    },
+    "syntax": {
+      "command": "node --check scripts/verify-smart-capture-measurement-receipt.mjs",
+      "result": "PASS"
+    },
+    "exact_blobs": {
+      "passed": 3,
+      "failed": 0,
+      "values": {
+        "scripts/verify-smart-capture-measurement-receipt.mjs": "dfe288c07c128b8d701383e0c23d27b122357716",
+        "scripts/verify-smart-capture-measurement-receipt.test.mjs": "e9d0fb7bcd8bb67175cf3545a5c03c965697dab4",
+        "server/smart-capture-measurement.postgres.integration.test.ts": "5d5040e8592e96825272c2df74775b8a15e12ac2"
+      }
+    },
+    "postgresql": {
+      "result": "NOT_RUN",
+      "reason": "DATABASE_URL, psql, Docker and Podman are absent in the isolated runner."
+    },
+    "physical_device": {
+      "result": "NOT_RUN",
+      "reason": "No authorized physical AR/LiDAR device was connected."
+    }
+  },
+  "github_gate": {
+    "candidate_runs": 0,
+    "candidate_statuses": 0,
+    "independent_reviews": 0,
+    "pr": 76,
+    "pr_state": "OPEN_DRAFT_NOT_MERGEABLE",
+    "comparison": {
+      "status": "diverged",
+      "ahead_by": 1017,
+      "behind_by": 17,
+      "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
+    }
+  },
+  "live_observation": {
+    "observed_at": "2026-10-27T12:04:00+03:00",
+    "attempts": [
+      {
+        "path": "web connector direct open",
+        "result": "URL not accessible via connector"
+      },
+      {
+        "path": "curl headers",
+        "result": "HTTP 503"
+      },
+      {
+        "path": "curl body",
+        "result": "upstream connect error or disconnect/reset before headers; remote connection failure"
+      }
+    ],
+    "endpoint": "https://hrb.it.com/ready",
+    "production_changed": false
+  },
+  "safety": {
+    "deployed": false,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "maps_touched": false
+  },
+  "disposition": {
+    "status": "PASS_CODE_MEASUREMENT_RECEIPT_SUITE_DIGEST_BOUND_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+    "deferred_to_acceptance_tail": true,
+    "resume_condition": "Run exact-head CI with the disposable PostgreSQL suite and bound receipt, obtain independent review, reconcile 17 canonical-only commits, execute authorized physical AR/LiDAR comparison, restore upstream, then pass task-24 guarded release.",
+    "next_task": 12
+  }
+}

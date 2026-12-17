@@ -1,7 +1,10 @@
 import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { enterpriseProcedure, router } from "../_core/trpc";
+import {
+  canViewProjectFiles, projectFileMetadata, projectFilesPerPage, projectFileViews,
+} from "../../shared/project-files";
+import { admittedEnterpriseProcedure, enterpriseProcedure, router } from "../_core/trpc";
 import { requireDb, resolveTenantId } from "./_helpers";
 
 const projectsProcedure = enterpriseProcedure("construction", "projects");
@@ -24,6 +27,50 @@ function asNumber(value: unknown): number {
 }
 
 export const projectsRouter = router({
+  projectFiles: admittedEnterpriseProcedure("construction", "projects")
+    .input(z.object({
+      scope: z.string().min(1).max(64),
+      view: z.enum(projectFileViews),
+      page: z.number().int().min(1).max(1000000),
+      search: z.string().trim().max(120),
+    }).strict())
+    .query(async ({ ctx, input }) => {
+      const { tenantId, enterpriseAccess } = ctx;
+      if (tenantId !== input.scope || enterpriseAccess.tenantId !== tenantId
+        || !canViewProjectFiles(enterpriseAccess.enabledModules, enterpriseAccess.permissions)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "لا تملك صلاحية قراءة مستندات المشاريع." });
+      }
+      // Only an explicit document link to a project in this tenant qualifies.
+      const types = {
+        contract: sql`lower(d.doc_type) IN ('contract','project_contract','عقد','عقد مشروع')`,
+        boq: sql`lower(d.doc_type) IN ('boq','bill_of_quantities','جدول كميات','جدول الكميات')`,
+        progress: sql`lower(d.doc_type) IN ('progress_claim','مستخلص','مستخلص مشروع')`,
+        quality: sql`lower(d.doc_type) IN ('quality_safety','quality_report','safety_report','تقرير جودة','تقرير سلامة')`,
+      };
+      const db = await requireDb();
+      const found = await db.execute(sql`
+        SELECT d.id::text AS id, p.id AS project_id, p.name AS project_name,
+          d.doc_type, d.title, d.created_at,
+          (NULLIF(btrim(d.storage_key),'') IS NOT NULL) AS has_pointer,
+          (COALESCE(NULLIF(btrim(d.sha256_hash),''),NULLIF(btrim(d.file_hash),'')) IS NOT NULL) AS has_hash
+        FROM projects p
+        INNER JOIN documents d ON d.tenant_id=p.tenant_id AND d.entity_id=p.id
+          AND lower(d.entity_type) IN ('project','projects')
+        WHERE p.tenant_id=${tenantId} AND ${types[input.view]}
+          AND (${input.search}='' OR strpos(lower(p.name),lower(${input.search}))>0
+            OR strpos(lower(coalesce(d.title,'')),lower(${input.search}))>0
+            OR p.id::text=${input.search} OR d.id::text=${input.search})
+        ORDER BY d.created_at DESC, d.id DESC
+        LIMIT ${projectFilesPerPage+1} OFFSET ${(input.page-1)*projectFilesPerPage}
+      `);
+      const page = found.rows as Record<string, unknown>[];
+      return {
+        tenantId, view: input.view, search: input.search, page: input.page,
+        items: page.slice(0, projectFilesPerPage).map(projectFileMetadata),
+        hasMore: page.length > projectFilesPerPage,
+      };
+    }),
+
   list: projectsProcedure
     .input(
       z.object({

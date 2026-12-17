@@ -6,6 +6,14 @@
  */
 import crypto from "crypto";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import {
+  normalizeMicrosoftAccountEmail,
+  normalizeMicrosoftClientId,
+  normalizeMicrosoftObjectId,
+  normalizeMicrosoftRedirectUri,
+  normalizeMicrosoftTenantId,
+  validateMicrosoftIdentityClaims,
+} from "./microsoftIdentity";
 
 export interface OAuthConfig {
   clientId: string;
@@ -128,25 +136,36 @@ export class MicrosoftOAuth {
   private tenantId: string;
 
   constructor() {
-    this.tenantId = process.env.MICROSOFT_TENANT_ID || "common";
+    this.tenantId = normalizeMicrosoftTenantId(process.env.MICROSOFT_TENANT_ID) || "";
+    const clientId = normalizeMicrosoftClientId(process.env.MICROSOFT_CLIENT_ID);
+    const redirectUri = normalizeMicrosoftRedirectUri(process.env.APP_URL);
     this.config = {
-      clientId: process.env.MICROSOFT_CLIENT_ID || "",
+      clientId: clientId || "",
       clientSecret: process.env.MICROSOFT_CLIENT_SECRET || "",
-      redirectUri: `${process.env.APP_URL || ""}/api/auth/callback/microsoft`,
+      redirectUri: redirectUri || "",
     };
   }
 
   isConfigured(): boolean {
-    return !!(this.config.clientId && this.config.clientSecret);
+    return !!(
+      this.config.clientId
+      && this.config.clientSecret
+      && this.config.redirectUri
+      && this.tenantId
+    );
   }
 
-  getAuthUrl(state: string, codeVerifier?: string): string {
+  getAuthUrl(state: string, codeVerifier: string, nonce: string): string {
+    if (!this.isConfigured() || !nonce) {
+      throw new Error("Microsoft OAuth requires an exact tenant and nonce");
+    }
     const params = new URLSearchParams({
       client_id: this.config.clientId,
       redirect_uri: this.config.redirectUri,
       response_type: "code",
       scope: "openid email profile User.Read",
       state,
+      nonce,
       response_mode: "query",
     });
 
@@ -162,7 +181,14 @@ export class MicrosoftOAuth {
     return `https://login.microsoftonline.com/${this.tenantId}/oauth2/v2.0/authorize?${params}`;
   }
 
-  async handleCallback(code: string, codeVerifier?: string): Promise<OAuthUserInfo> {
+  async handleCallback(
+    code: string,
+    codeVerifier: string,
+    expectedNonce: string,
+  ): Promise<OAuthUserInfo> {
+    if (!this.isConfigured() || !code || !codeVerifier || !expectedNonce) {
+      throw new Error("Microsoft OAuth callback context is incomplete");
+    }
     const tokenRes = await fetch(
       `https://login.microsoftonline.com/${this.tenantId}/oauth2/v2.0/token`,
       {
@@ -183,7 +209,29 @@ export class MicrosoftOAuth {
       throw new Error(`Microsoft token exchange failed: ${tokenRes.status}`);
     }
 
-    const tokens = await tokenRes.json() as { access_token: string };
+    const tokens = await tokenRes.json() as { access_token?: string; id_token?: string };
+    if (!tokens.access_token || !tokens.id_token) {
+      throw new Error("Microsoft token response is incomplete");
+    }
+
+    const issuer = `https://login.microsoftonline.com/${this.tenantId}/v2.0`;
+    const microsoftJwks = createRemoteJWKSet(
+      new URL(`https://login.microsoftonline.com/${this.tenantId}/discovery/v2.0/keys`),
+    );
+    const { payload } = await jwtVerify(tokens.id_token, microsoftJwks, {
+      algorithms: ["RS256"],
+      audience: this.config.clientId,
+      issuer,
+    });
+    const identity = validateMicrosoftIdentityClaims(
+      payload,
+      this.tenantId,
+      this.config.clientId,
+      expectedNonce,
+    );
+    if (!identity) {
+      throw new Error("Microsoft identity claims are not bound to this transaction");
+    }
 
     // Get user profile from Microsoft Graph. The access token was obtained from
     // Microsoft's token endpoint for the exact authorization code + PKCE pair.
@@ -193,14 +241,18 @@ export class MicrosoftOAuth {
 
     if (!profileRes.ok) throw new Error("Failed to get Microsoft profile");
     const profile = await profileRes.json() as { id: string; mail: string; displayName: string; userPrincipalName: string };
-    const email = (profile.mail || profile.userPrincipalName || "").trim().toLowerCase();
-    if (!profile.id || !email.includes("@")) {
+    const profileObjectId = normalizeMicrosoftObjectId(profile.id);
+    const email = normalizeMicrosoftAccountEmail(
+      profile.mail,
+      profile.userPrincipalName,
+    );
+    if (profileObjectId !== identity.objectId || !email) {
       throw new Error("Microsoft identity is missing an email or provider id");
     }
 
     return {
       provider: "microsoft",
-      providerId: profile.id,
+      providerId: identity.objectId,
       email,
       name: profile.displayName || email,
     };
@@ -295,3 +347,6 @@ export class AppleOAuth {
 export const googleOAuth = new GoogleOAuth();
 export const microsoftOAuth = new MicrosoftOAuth();
 export const appleOAuth = new AppleOAuth();
+
+
+

@@ -6,7 +6,9 @@ import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
 import * as db from "../db";
+import { isActiveAccountStatus } from "../auth/accountStatus";
 import { ENV } from "./env";
+import { isCanonicalSessionCurrent } from "./passwordCredential";
 import type {
   ExchangeTokenRequest,
   ExchangeTokenResponse,
@@ -193,13 +195,14 @@ class SDKServer {
       name: payload.name,
     })
       .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+      .setIssuedAt()
       .setExpirationTime(expirationSeconds)
       .sign(secretKey);
   }
 
   async verifySession(
     cookieValue: string | undefined | null
-  ): Promise<{ openId: string; appId: string; name: string } | null> {
+  ): Promise<{ openId: string; appId: string; name: string; issuedAt?: number } | null> {
     if (!cookieValue) {
       console.warn("[Auth] Missing session cookie");
       return null;
@@ -210,7 +213,7 @@ class SDKServer {
       const { payload } = await jwtVerify(cookieValue, secretKey, {
         algorithms: ["HS256"],
       });
-      const { openId, appId, name } = payload as Record<string, unknown>;
+      const { openId, appId, name, iat } = payload as Record<string, unknown>;
 
       // Identity is the only claim that cannot be absent: without openId there
       // is no one to authenticate as.
@@ -235,6 +238,7 @@ class SDKServer {
         openId,
         appId: isNonEmptyString(appId) ? appId : "",
         name: isNonEmptyString(name) ? name : "",
+        issuedAt: Number.isSafeInteger(iat) ? (iat as number) : undefined,
       };
     } catch {
       console.warn("[Auth] Session verification failed; details redacted");
@@ -323,6 +327,17 @@ class SDKServer {
       throw ForbiddenError("User not found");
     }
 
+    // The canonical cookie path must enforce the same current account-state
+    // boundary as bearer sessions. A still-valid signed cookie cannot preserve
+    // tenant authority after the stored account is disabled or suspended.
+    if (!isActiveAccountStatus(user.status)) {
+      throw ForbiddenError("Account disabled");
+    }
+
+    if (!(await isCanonicalSessionCurrent(user.id, session.issuedAt))) {
+      throw ForbiddenError("Session predates password change");
+    }
+
     await db.upsertUser({
       openId: user.openId,
       lastSignedIn: signedInAt,
@@ -360,3 +375,4 @@ function buildCronUser(
 }
 
 export const sdk = new SDKServer();
+

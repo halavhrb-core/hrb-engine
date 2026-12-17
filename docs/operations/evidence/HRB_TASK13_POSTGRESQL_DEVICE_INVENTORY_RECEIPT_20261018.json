@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261018-T13",
+  "idempotency_key": "hrb-24-task-20261018-t13-postgresql-device-inventory-receipt",
+  "round": 38,
+  "scheduled_task": 6,
+  "executed_task": 13,
+  "displaced_reason": "Resumed durable next_task=13 instead of replaying already-processed tenant-isolation task 6.",
+  "generated_at": "2026-10-18T15:12:00.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "58b77e9c10ca61f4c126e7c49a120ca934b2180b",
+  "code_candidate_sha": "a3ed399a1ae86c213633641dd24ec05badd88a49",
+  "objective": "Make the mounted tenant/site/zone device inventory executable against disposable PostgreSQL with positive A/B isolation and an exact-SHA receipt, without contacting a physical device or persisting endpoints or credentials.",
+  "diagnosis": {
+    "cause": "Task 13 had schema, router, model and broad source/database-test definitions, but no dedicated exact-SHA PostgreSQL receipt and no positive two-tenant acceptance artifact.",
+    "hypothesis": "A generated two-tenant fixture over the actual mounted siteOperations router can prove same-site zone binding, cross-site/cross-tenant rejection, truthful declaration state and exact reopen without production or device contact."
+  },
+  "attempts": [
+    {
+      "layer": "repository-and-mounted-path",
+      "action": "Inspected migration 0072, the device model, mounted siteOperations database test and Canonical CI.",
+      "result": "Confirmed the prior task was source-tested and a broad database test existed, but no dedicated exact-SHA device-inventory receipt was produced."
+    },
+    {
+      "layer": "disposable-postgresql-and-receipt",
+      "action": "Added a dedicated hrb_test integration with two runtime-generated admitted tenants, positive A/B devices, same-site zones, cross-site/cross-tenant API and database rejection, fresh-caller reopen and schema constraints; added a fail-closed receipt validator.",
+      "result": "Local validator 5/5 PASS; JavaScript and TypeScript syntax checks PASS. PostgreSQL execution awaits CI."
+    },
+    {
+      "layer": "risk-review-and-ci",
+      "action": "Bound the immutable 58b77e9..a3ed399 range, reviewed trust boundaries, strengthened the forbidden-column assertion to reject host/IP/port/stream/user/password/credential/secret naming variants, reran local checks and inspected exact-head Actions/reviews.",
+      "result": "Strengthened check PASS locally; exact-head runs=0 and reviews=0, so recommendation remains hold_for_evidence."
+    }
+  ],
+  "changes": [
+    ".github/workflows/hrb-canonical-ci.yml",
+    "server/device-inventory.postgres.integration.test.ts",
+    "scripts/verify-device-inventory-receipt.mjs",
+    "scripts/verify-device-inventory-receipt.test.mjs"
+  ],
+  "acceptance": {
+    "mounted_router_exercised": "DEFINED_IN_POSTGRESQL_SUITE",
+    "positive_tenant_a_inventory": "DEFINED_IN_POSTGRESQL_SUITE",
+    "positive_tenant_b_inventory": "DEFINED_IN_POSTGRESQL_SUITE",
+    "same_site_zone_binding": "DEFINED_IN_POSTGRESQL_SUITE",
+    "cross_site_zone_rejection": "DEFINED_AT_API_AND_DATABASE",
+    "cross_tenant_zone_rejection": "DEFINED_AT_API_AND_DATABASE",
+    "declared_protocol_truthfulness": "UNVERIFIED_UNTIL_TIMESTAMPED_PROBE",
+    "capability_normalization": "DEFINED_IN_POSTGRESQL_SUITE",
+    "endpoint_or_credential_columns": "REJECTED_BY_PATTERN_ASSERTION",
+    "fresh_caller_reopen": "DEFINED_IN_POSTGRESQL_SUITE",
+    "receipt_validator": {
+      "passed": 5,
+      "failed": 0
+    },
+    "javascript_syntax": "PASS",
+    "typescript_syntax": "PASS",
+    "live_postgresql": "BLOCKED_NOT_EXECUTED",
+    "physical_onvif_rtsp_probe": "BLOCKED_NOT_ATTEMPTED",
+    "exact_head_ci_runs": 0,
+    "independent_reviews": 0,
+    "production_deploy": false,
+    "real_customer_writes": 0,
+    "live_device_contacts": 0,
+    "google_maps_used": false
+  },
+  "risk_assessment": {
+    "immutable_base": "58b77e9c10ca61f4c126e7c49a120ca934b2180b",
+    "immutable_head": "a3ed399a1ae86c213633641dd24ec05badd88a49",
+    "comparison_status": "ahead",
+    "commit_count": 5,
+    "changed_file_count": 4,
+    "comparison_json_sha256": "8916811f2174c871a972fa896735fa367667206d6b4cc5c823dbb3ff77c2b32e",
+    "comparison_json_bytes": 48109,
+    "recommendation": "hold_for_evidence",
+    "workflow_label": "hold_for_evidence",
+    "impact_if_wrong": "moderate: a false acceptance artifact or failing CI gate could misstate tenant/device readiness, but this patch does not change production runtime or schema",
+    "regression_likelihood": "moderate: source and validator checks pass, but the database fixture has not executed",
+    "regression_protection": "partial: focused validator and syntax checks ran; exact-head PostgreSQL and full CI did not",
+    "recoverability": "easy: revert four test/CI files; no persistent migration or production state was introduced",
+    "confidence": "moderate"
+  },
+  "live_observation": {
+    "checked_at": "2026-10-18T15:08:00.000Z",
+    "version_url": "https://hrb.it.com/api/version",
+    "readiness_url": "https://hrb.it.com/ready",
+    "health_url": "https://hrb.it.com/api/health",
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "readiness_http_status": 503,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "health_http_status": 200,
+    "health_ok": true
+  },
+  "blockers": [
+    "No authorized local PostgreSQL; the dedicated suite awaits Canonical CI.",
+    "No exact-head GitHub Actions run for a3ed399a1ae86c213633641dd24ec05badd88a49.",
+    "No independent PR review.",
+    "No authorized physical ONVIF/RTSP device probe.",
+    "Production release identity remains degraded."
+  ],
+  "dependencies": [
+    "HRI-004",
+    "HRI-009",
+    "HRI-010",
+    "task 14 streaming acceptance",
+    "task 24 release gates"
+  ],
+  "next_action": "Proceed to task 14; return task 13 after an exact-head PostgreSQL artifact, independent review and one authorized physical device probe.",
+  "production_changed": false,
+  "real_data_writes": 0,
+  "status": "PASS_CODE_EXACT_SHA_POSTGRESQL_DEVICE_INVENTORY_RECEIPT_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
+}

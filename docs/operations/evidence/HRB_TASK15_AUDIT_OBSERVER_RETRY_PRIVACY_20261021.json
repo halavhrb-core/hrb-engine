@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "evidence_id": "HRB-T15-AUDIT-OBSERVER-RETRY-PRIVACY-20261021",
+  "generated_at": "2026-10-21T19:18:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "task": 15,
+  "round": 61,
+  "objective": "Prevent raw audit-event disclosure and event loss when the NATS audit observer cannot forward an event.",
+  "start_head": "4219805d4e27a8489140a76beaaeb7d9755be7e6",
+  "lock_acquisition_commit": "5612e69b5dfc6d59b7d3078add9b415cc63a80d8",
+  "candidate_sha": "0a00eed87ed550a441c54da3ad6713a425af1e73",
+  "changes": [
+    "Replaced raw audit payload DLQ output with a schema-v1 receipt containing only a fixed error code, SHA-256 digest and byte count.",
+    "Failure receipts use a deterministic namespaced Nats-Msg-Id so identical failure receipts are deduplicable.",
+    "A forward or acknowledgement failure emits the digest-only receipt and NAKs the source for retry instead of ACKing loss.",
+    "If failure-receipt publication also fails, retry is still requested in a finally block.",
+    "The successful path preserves forward-then-ACK order."
+  ],
+  "files": [
+    {
+      "path": "hrb/bridges/nats/audit_receipts.py",
+      "blob_sha": "8364809ce5586651fdaec7fa3639f4dd4833b8b4",
+      "sha256": "8664863e9224c36cd76fed71d8654709b6666f91b18e53385e447a1ff3250b60"
+    },
+    {
+      "path": "hrb/bridges/nats/test_audit_receipts.py",
+      "blob_sha": "924dd5e1a57b13be254f1ad227c1b50937d2a06c",
+      "sha256": "c6667bb8d4d6b8a38bae069166ebb5f779754785d5ba2402efa64675b55c7e9c"
+    },
+    {
+      "path": "hrb/bridges/nats/coordinator.py",
+      "blob_sha": "4ea96d0119aa6323374d1cfeadde06a59c1d353b",
+      "sha256": "18f2cadf853c964f2726431c6c5be3396f3db46101a6557d6f3a871e2e6fdffe"
+    }
+  ],
+  "verification": {
+    "result": "PASS",
+    "assertions_passed": 24,
+    "assertions_failed": 0,
+    "suites": [
+      {
+        "name": "sensor event contract",
+        "passed": 11,
+        "failed": 0
+      },
+      {
+        "name": "persistent inbox decisions",
+        "passed": 7,
+        "failed": 0
+      },
+      {
+        "name": "audit observer retry/privacy",
+        "passed": 6,
+        "failed": 0,
+        "cases": [
+          "digest-only receipt",
+          "deterministic namespaced message id",
+          "non-bytes fail closed",
+          "success forward then ACK",
+          "failure receipt then NAK without ACK",
+          "DLQ failure still NAKs"
+        ]
+      }
+    ],
+    "python_compile": "PASS (7 files)",
+    "exact_github_blobs_matched": 3,
+    "compare_from_lock_acquisition": {
+      "ahead_by": 3,
+      "behind_by": 0,
+      "commits": 3,
+      "files": 3
+    }
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "Existing audit observation failure handling may preserve privacy and retry.",
+      "action": "Inspected coordinator.py and the existing sensor validation/inbox contracts.",
+      "result": "Found raw msg.data copied into the audit DLQ and the source ACKed after forwarding failure."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "A pure routing helper can make success and failure ordering testable without a live broker.",
+      "action": "Added digest-only receipts, namespaced deterministic message IDs, forward/ACK success and receipt/NAK failure orchestration.",
+      "result": "Six focused behavioral cases and Python compilation passed."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "The repair must remain compatible with existing sensor and inbox guarantees.",
+      "action": "Ran all dependency-free event/inbox/audit suites and matched local Git blob identities to the exact GitHub candidate.",
+      "result": "24/24 passed; all three blobs matched; exact candidate has zero Actions, statuses and reviews."
+    }
+  ],
+  "environment": {
+    "database_url": "ABSENT",
+    "nats_url": "ABSENT",
+    "psql": "UNAVAILABLE",
+    "docker": "UNAVAILABLE",
+    "podman": "UNAVAILABLE",
+    "nats_server": "UNAVAILABLE"
+  },
+  "github_gate": {
+    "exact_candidate_workflow_runs": 0,
+    "exact_candidate_statuses": 0,
+    "pull_request_reviews": 0,
+    "pr_number": 76
+  },
+  "risk_assessment": {
+    "recommendation": "hold_for_evidence",
+    "impact_if_wrong": "HIGH: shared audit events could be disclosed or acknowledged without forwarding.",
+    "regression_likelihood": "LOW_TO_MODERATE: dependency-free behavior is covered, but live JetStream redelivery/container behavior is unexecuted.",
+    "recoverability": "Application-only revert; no schema or customer records changed.",
+    "strongest_counterexample": "Forward and DLQ both fail; the finally path still NAKs, but a live disposable JetStream receipt is required."
+  },
+  "acceptance": {
+    "code_contract": "PASS",
+    "raw_payload_non_disclosure": "PASS",
+    "retry_on_forward_failure": "PASS",
+    "retry_on_dlq_failure": "PASS",
+    "sensor_inbox_regression": "PASS",
+    "postgresql_runtime": "BLOCKED",
+    "nats_runtime": "BLOCKED",
+    "container_runtime": "BLOCKED",
+    "physical_sensor": "BLOCKED",
+    "exact_head_ci": "NO_RUN_OBSERVED",
+    "independent_reviews": 0,
+    "production": "NOT_DEPLOYED",
+    "production_writes": 0,
+    "customer_data_writes": 0
+  },
+  "blockers": [
+    "Exact-head disposable NATS redelivery and container-start receipt.",
+    "Exact-head PostgreSQL sensor inbox receipt.",
+    "Approved and exercised inbox retention policy.",
+    "One authorized timestamped physical sensor event.",
+    "Canonical CI and independent review.",
+    "Task-24 guarded deployment and public version/readiness receipts."
+  ],
+  "queue": {
+    "moved_task_to_acceptance_tail": true,
+    "tail_position": "21/21",
+    "next_task": 16
+  },
+  "counts": {
+    "completed": 1,
+    "in_progress": 0,
+    "blocked_acceptance": 21
+  }
+}

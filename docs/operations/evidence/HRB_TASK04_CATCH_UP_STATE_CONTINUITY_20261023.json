@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261023-T04-R3",
+  "round": 73,
+  "scheduled_task": 4,
+  "title": "Bounded and state-digest-backed scheduler catch-up receipt",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "base_sha": "01f21be8d0fe7cd8007f090da91f006b7930d096",
+  "lock_acquisition_commit": "e5714ce05ba43602a23de2d2b7e7ca27882bfcce",
+  "code_candidate": "065a995ebf8808a1dbbe51ac439fe9ab028cf35b",
+  "status": "PASS_CODE_CATCH_UP_STATE_DIGEST_AND_TIMER_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "risk_recommendation": "hold_for_evidence",
+  "recorded_at": "2026-10-23T14:10:00+03:00",
+  "finding": "The scheduler validator accepted stateContinuity=true with only a post-restart stateFileSha256. No pre-restart digest was required, so unchanged durable state across restart was not actually proved. Catch-up was also not bound to a named timer or the latest five-minute schedule interval.",
+  "hypothesis": "Bind catch-up to one reviewed timer/service, require matching pre/post state digests tied to that timer, and bound missed/start/duration timing to the five-minute contract.",
+  "attempts": [
+    {
+      "layer": "direct continuity exploit",
+      "hypothesis": "The existing receipt may already require pre/post durable-state proof.",
+      "action": "Submitted a receipt with stateContinuity=true but no pre/post state digests.",
+      "result": "FAILED_TO_CLOSE",
+      "finding": "The pre-fix validator returned PASS."
+    },
+    {
+      "layer": "digest and timer binding",
+      "hypothesis": "Pre/post equality plus target timer binding can prove continuity without a production restart.",
+      "action": "Required timer/service identity, matching pre/post state digests equal to the target timer state digest, latest five-minute missed due, bounded start/duration, and last-trigger proximity.",
+      "result": "PASS_CODE",
+      "finding": "The same receipt now fails with PRE_RESTART_STATE_DIGEST_INVALID; changed and unbound state also fail."
+    },
+    {
+      "layer": "isolated exact-content gate",
+      "hypothesis": "The stricter contract remains CLI-compatible and rejects timing/timer/digest substitutions.",
+      "action": "Ran two syntax checks, 19 direct/CLI tests, exploit replay, exact Git blob comparison, candidate CI/status/review inspection and fresh public endpoint checks.",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "finding": "19/19 tests, 2/2 syntax, exploit replay and 2/2 exact blobs passed; zero Actions, statuses and reviews."
+    }
+  ],
+  "changed_files": [
+    "scripts/verify-scheduler-runtime-receipt.mjs",
+    "scripts/verify-scheduler-runtime-receipt.test.mjs"
+  ],
+  "verification": {
+    "node_syntax": "2/2 PASS",
+    "focused_tests": "19/19 PASS",
+    "pre_fix_missing_pre_post_state_digests": "ACCEPTED",
+    "post_fix_missing_pre_post_state_digests": "BLOCKED: PRE_RESTART_STATE_DIGEST_INVALID",
+    "exact_git_blobs": {
+      "scripts/verify-scheduler-runtime-receipt.mjs": "569e23e7113dc00ccf83ae76f7a92e31e00160cf",
+      "scripts/verify-scheduler-runtime-receipt.test.mjs": "67a8d883c836ecb167639afbad36e8a3580a1334"
+    },
+    "workflow_runs_for_code_candidate": 0,
+    "commit_statuses_for_code_candidate": 0,
+    "independent_reviews": 0,
+    "live_hrb705_restart_receipt": "NOT_AVAILABLE"
+  },
+  "live_observation": {
+    "observed_at": "2026-10-23T14:05:24+03:00",
+    "api_version_http_status": 200,
+    "api_version_commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "readiness_http_status": 503,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "robots": "HTTP 200 text/html SPA fallback",
+    "sitemap": "HTTP 200 text/html SPA fallback"
+  },
+  "acceptance_boundary": {
+    "reviewed_unit_binding_in_code": true,
+    "catch_up_timer_binding_in_code": true,
+    "pre_post_state_digest_binding_in_code": true,
+    "live_hrb705_restart": false,
+    "production_deployed": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0
+  },
+  "blockers": [
+    "No approved HRB705 maintenance/restart window or fresh exact-head restart/catch-up receipt is available.",
+    "The exact candidate has zero Actions runs, zero statuses and PR #76 has zero independent reviews.",
+    "Production remains on bd02a9c with /ready=503 and release_identity=degraded.",
+    "Task-24 backup, restore, migration, rollback and controlled-release gates remain open."
+  ],
+  "human_action": {
+    "url": "https://github.com/halavhrb-core/hrb-engine/pull/76/files",
+    "action": "Select Ready for review, run Canonical CI for the exact candidate and obtain Review changes → Approve; then execute the documented scheduler restart test during an approved HRB705 window."
+  },
+  "rollback": "Revert the two task-4 candidate commits; no unit installation, daemon reload, timer restart, host reboot, database or production mutation occurred.",
+  "next_action": "Proceed to task 5; return task 4 at final acceptance after exact-head CI, independent review and an authorized HRB705 restart/catch-up receipt."
+}

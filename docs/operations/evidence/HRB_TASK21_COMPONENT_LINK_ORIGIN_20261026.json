@@ -1,0 +1,101 @@
+{
+  "schema_version": "hrb.task21.component-link-origin-integrity.v1",
+  "task_id": "HRB-24-TASK-20261026-T21-R6",
+  "round": 109,
+  "scheduled_task": 21,
+  "recorded_at": "2026-10-26T11:18:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "source_pr": 76,
+  "start_head": "6f88857dd1ed30a063535308635356d45840d258",
+  "lock_acquisition_commit": "5b26632572d0c4f6d4b99972e55dbaafc035c1d8",
+  "code_candidate": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
+  "objective": "Prevent orchestration workspace component links from escaping approved GitHub and HRB origins through URL userinfo, lookalike hosts, alternate ports, or suffix parameters.",
+  "root_cause": "validate_workspace used string-prefix checks. Links such as https://hrb.it.com@evil.example/collect and https://hrb.it.com.evil.example/collect therefore passed as approved HRB components.",
+  "attempts": [
+    {
+      "layer": "pre-fix exploit",
+      "hypothesis": "String-prefix validation accepts an unapproved effective origin.",
+      "action": "Loaded the exact locked-head hrb_workspace.py and validated a one-component workspace using https://hrb.it.com@evil.example/collect.",
+      "result": "PRE_FIX_LOOKALIKE_ORIGIN_ACCEPTED; the workspace returned valid=true."
+    },
+    {
+      "layer": "origin-boundary repair",
+      "hypothesis": "Parsing the URL and requiring HTTPS, exact hostname, no userinfo/port/query/fragment, plus the exact GitHub repository path closes origin confusion.",
+      "action": "Added _validate_component_link and replaced both prefix checks; added allowed and nine denied URL variants.",
+      "result": "Both canonical component URLs remain valid and 9/9 malicious or ambiguous variants fail with UNAPPROVED_COMPONENT_LINK."
+    },
+    {
+      "layer": "exact-byte regression and repository verification",
+      "hypothesis": "The immutable GitHub candidate must pass the focused suite and retain only the intended two-file diff.",
+      "action": "Refetched candidate files, ran 16 dependency-free workspace tests excluding two large linked-fixture hash cases, replayed nine exploit variants, compiled both Python files, matched both Git blobs and compared lock-to-candidate.",
+      "result": "16/16 selected tests, 9/9 exploit rejection, 2/2 py_compile and 2/2 exact blobs pass; compare is ahead 2, behind 0, exactly two files. The two linked-fixture hash tests were not run locally because the isolated checkout intentionally omitted the two 300+ KiB ledger fixtures."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/hrb_workspace.py",
+      "scripts/test-hrb-workspace.py"
+    ],
+    "summary": "Validate component links by parsed exact origin and repository path instead of a raw string prefix."
+  },
+  "tests": {
+    "pre_fix_exploit": "1/1 CONFIRMED",
+    "exact_candidate_selected_workspace": "16/16 PASS",
+    "post_fix_origin_variants": "9/9 REJECTED",
+    "python_compile": "2/2 PASS",
+    "exact_github_blobs": "2/2 MATCH",
+    "verified_blob_shas": {
+      "scripts/hrb_workspace.py": "98b448a630c3d1786a0b80dd50848e551d7ae850",
+      "scripts/test-hrb-workspace.py": "4196ecbd26dfa6e49ab6fca0b1c60dbcc4d123aa"
+    },
+    "compare": {
+      "base": "5b26632572d0c4f6d4b99972e55dbaafc035c1d8",
+      "head": "be099d796fdec7e418a28e3f0509b1b4cc55a0a3",
+      "ahead_by": 2,
+      "behind_by": 0,
+      "changed_files": 2
+    },
+    "not_run": [
+      "test_linked_repository_files_exist_and_are_hashed",
+      "test_missing_linked_file_is_rejected"
+    ]
+  },
+  "acceptance": {
+    "external_processing": false,
+    "permission_expansion": false,
+    "business_execution": false,
+    "exact_candidate_runs": 0,
+    "exact_candidate_statuses": 0,
+    "independent_reviews": 0,
+    "pr_draft": true,
+    "pr_mergeable": false,
+    "blockers": [
+      "FULL_CANONICAL_CI_ABSENT",
+      "INDEPENDENT_REVIEW_ABSENT",
+      "PUBLIC_UPSTREAM_UNAVAILABLE"
+    ]
+  },
+  "live_observation": {
+    "observed_at": "2026-10-26T11:16:00+03:00",
+    "urls": [
+      "https://hrb.it.com/ready",
+      "https://hrb.it.com/",
+      "https://hrb.it.com/robots.txt",
+      "https://hrb.it.com/sitemap.xml"
+    ],
+    "result": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+    "deployed": false
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "provider_api_calls": 0,
+    "google_maps_changed": false
+  },
+  "status": "PASS_CODE_ORCHESTRATION_COMPONENT_LINK_ORIGIN_FAIL_CLOSED_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "dependency": "Run the full exact-head workspace suite and Canonical CI, obtain independent review, recover public upstream, then pass task-24 guarded release gates.",
+  "next_action": "Proceed to task 22; return task 21 at the acceptance tail."
+}

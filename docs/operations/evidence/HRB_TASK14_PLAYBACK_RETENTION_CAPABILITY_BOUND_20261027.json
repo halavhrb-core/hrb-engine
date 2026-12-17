@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261027-T14-R8",
+  "title": "Task 14 recording playback retention capability bound",
+  "recorded_at": "2026-10-27T17:04:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "start_head": "fccf6a7eedaac514f1963c591727a03411d6a090",
+  "lock_commit": "17690366c445ce677b477f279b7702bd73d4a5e3",
+  "code_candidate": "deca80295b5445de1067c959cd0938015051befe",
+  "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "finding": {
+    "path": "siteRecordingArchive.playback -> createPresignedDownload",
+    "pre_fix": "An AVAILABLE recording with only 12 seconds of retention remaining could receive a storage playback capability valid for the fixed 300-second download TTL.",
+    "invariant": "A playback capability must not be issued when retention is expired or too close to expiry, and its TTL must be bounded by both the five-minute storage maximum and remaining retention with a signing margin.",
+    "scope": "Read-only playback capability lifetime; tenant, creator, link, status and retention row predicates remain unchanged."
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "hypothesis": "The fixed download TTL can outlive the database retention boundary.",
+      "action": "Derived the 300-second TTL from exact storage source, reproduced a 12-second remaining-retention case, and asserted capability TTL must not exceed retention.",
+      "result": "EXPECTED PRE-FIX FAILURE 0/1: issued playback TTL 300s exceeds remaining retention 12s."
+    },
+    {
+      "number": 2,
+      "hypothesis": "A pure retention lease plus storage-layer maximum closes both near-expiry and caller-expansion paths.",
+      "action": "Added a five-second signing margin, dynamic TTL calculation, fail-closed invalid/near-expiry handling, storage TTL validation, mounted router binding and Canonical CI wiring.",
+      "result": "PASS 27/27 focused and existing archive tests; helper execution and workflow YAML parse passed."
+    },
+    {
+      "number": 3,
+      "hypothesis": "Exact GitHub bytes and independent live paths can expose upload or deployment drift.",
+      "action": "Re-fetched five changed blobs and matched local Git object ids; checked CI/status/review/compare; tried web connector, terminal HTTPS, then direct browser for cameras/readiness/crawl assets.",
+      "result": "PASS 5/5 exact blobs. Web connector was inaccessible; terminal command was not executed because automated approval review lacked credits; direct browser showed upstream remote connection failure on all four URLs. No deployment claimed."
+    }
+  ],
+  "changed_files": [
+    "server/siteRecordingPlaybackLease.ts",
+    "server/storage.ts",
+    "server/routers/siteRecordingArchive.ts",
+    "scripts/site-recording-playback-retention.test.mjs",
+    ".github/workflows/hrb-canonical-ci.yml"
+  ],
+  "verification": {
+    "pre_fix_exploit": {
+      "command": "node --test scripts/pre-fix-playback-retention-exploit.test.mjs",
+      "result": "EXPECTED_FAIL 0/1",
+      "detail": "issued playback TTL 300s exceeds remaining retention 12s"
+    },
+    "focused_tests": {
+      "command": "node --test scripts/verify-site-recording-client-archive.test.mjs scripts/site-recording-playback-retention.test.mjs scripts/site-recording-archive-upload.test.mjs scripts/site-recording-deletion-lease.test.mjs scripts/verify-site-recording-archive-receipt.test.mjs",
+      "result": "PASS 27/27"
+    },
+    "parser_and_workflow": {
+      "helper_execution": "PASS node --experimental-strip-types server/siteRecordingPlaybackLease.ts",
+      "test_syntax": "PASS node --check scripts/site-recording-playback-retention.test.mjs",
+      "workflow_yaml": "PASS python3 yaml.safe_load"
+    },
+    "exact_git_blobs": {
+      "result": "PASS 5/5",
+      "blobs": {
+        "server/siteRecordingPlaybackLease.ts": "0426a32aa6df1260957c029193ebf1a6b2b56814",
+        "server/storage.ts": "ff290a2f8cff0ac8e5a69e5642eaf4aa7af4a8f0",
+        "server/routers/siteRecordingArchive.ts": "c901444706f97f94ffcfe75a031482317e1485c6",
+        "scripts/site-recording-playback-retention.test.mjs": "b78896de0c6bf1401cf7cb04708c4c6922cb1a21",
+        ".github/workflows/hrb-canonical-ci.yml": "69ead7a4b5daa1d52783447df17d1f5ea78eec4c"
+      }
+    },
+    "compare_from_start": {
+      "status": "ahead",
+      "ahead_by": 6,
+      "behind_by": 0,
+      "files": 6
+    },
+    "compare_to_canonical": {
+      "status": "diverged",
+      "ahead_by": 1044,
+      "behind_by": 17
+    },
+    "exact_head_ci": {
+      "runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "pr_draft": true,
+      "mergeable": false
+    },
+    "runtime": {
+      "postgresql": "BLOCKED_NO_DATABASE_URL_OR_DISPOSABLE_RUNTIME",
+      "minio": "BLOCKED_NO_AUTHORIZED_DISPOSABLE_STORAGE",
+      "physical_recording": "BLOCKED_NO_AUTHORIZED_DEVICE"
+    },
+    "live": {
+      "observed_at": "2026-10-27T17:03:00+03:00",
+      "web_connector": "INACCESSIBLE",
+      "terminal_https": "NOT_EXECUTED_AUTOMATED_APPROVAL_REVIEW_OUT_OF_CREDITS",
+      "direct_browser": {
+        "https://hrb.it.com/monitoring/cameras": "upstream connect error or disconnect/reset before headers; remote connection failure",
+        "https://hrb.it.com/ready": "upstream connect error or disconnect/reset before headers; remote connection failure",
+        "https://hrb.it.com/robots.txt": "upstream connect error or disconnect/reset before headers; remote connection failure",
+        "https://hrb.it.com/sitemap.xml": "upstream connect error or disconnect/reset before headers; remote connection failure"
+      },
+      "production_changed": false
+    }
+  },
+  "outcome": "BLOCKED_ACCEPTANCE_CODE_REPAIRED",
+  "blocked_acceptance": "Requires exact-head Canonical CI/typecheck/build, disposable PostgreSQL and MinIO playback/expiry receipt, authorized physical recording, independent review, canonical reconciliation, upstream recovery and task-24 guarded deployment.",
+  "risk_recommendation": "hold_for_runtime_ci_review_and_canonical_reconciliation",
+  "writes": {
+    "production": 0,
+    "customer_data": 0,
+    "financial": 0,
+    "outbound_messages": 0
+  },
+  "next_action": "Proceed to task 15; return task 14 at the acceptance tail."
+}

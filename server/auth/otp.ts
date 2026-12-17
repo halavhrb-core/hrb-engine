@@ -45,6 +45,7 @@ export async function requestOtp(
 ): Promise<{ success: boolean; message: string; code?: string }> {
   const db = await getDb();
   if (!db) return { success: false, message: "Database unavailable" };
+  email = email.trim().toLowerCase();
 
   // IP-based rate limiting
   if (ipAddress && !checkIpRateLimit(ipAddress)) {
@@ -130,6 +131,7 @@ export async function verifyOtp(
 ): Promise<{ valid: boolean; message: string }> {
   const db = await getDb();
   if (!db) return { valid: false, message: "Database unavailable" };
+  email = email.trim().toLowerCase();
 
   const codeHash = hmacCode(code);
 
@@ -159,7 +161,8 @@ export async function verifyOtp(
       .for("update");
 
     const otpRecord = records[0];
-    if (!otpRecord) return {
+    // A verifier may have waited on the row lock past the expiry deadline.
+    if (!otpRecord || otpRecord.expiresAt.getTime() <= Date.now()) return {
       valid: false,
       message: "رمز التحقق منتهي الصلاحية أو غير صالح",
       action: "otp_verify_failed",
@@ -188,6 +191,14 @@ export async function verifyOtp(
       used: consumed,
       usedAt: consumed ? new Date() : null,
     }).where(eq(otpCodes.id, otpRecord.id));
+
+    if (!valid && consumed) return {
+      valid: false,
+      message: "تم تجاوز الحد الأقصى للمحاولات. يرجى طلب رمز جديد",
+      action: "otp_max_attempts",
+      metadata: { email, purpose, reason: "max_attempts", attempt: attempts },
+      auditStatus: "blocked",
+    };
 
     return valid ? {
       valid: true,

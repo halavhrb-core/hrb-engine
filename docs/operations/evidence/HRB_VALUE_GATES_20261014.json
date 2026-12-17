@@ -1,0 +1,549 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-10-14",
+  "project": "HRB ENGINE",
+  "repository": "halavhrb-core/hrb-engine",
+  "canonicalBranch": "hrb-phase3-orchestration",
+  "executionBranch": "work/hrb-24-e2e-20261014",
+  "production": "https://hrb.it.com",
+  "worktree": "/opt/hrb-24-e2e-20261014",
+  "disclaimer": "24 acceptance-value gates, not 24 claimed completions or a parallel hourly runner; reuse existing TASK_LEDGER idempotency keys and recorded evidence on each implementation.",
+  "parallelAccount": {
+    "scope": [
+      "Finance",
+      "Sales",
+      "Purchasing",
+      "Inventory",
+      "Closing",
+      "ZATCA"
+    ],
+    "branchRule": "isolated worktree, no changes to platform/tenant/integration/agent/camera files, no production merge/deploy",
+    "mergeRule": "SHA + changed-files + shared tests then canonical PR review"
+  },
+  "initialBaseline": {
+    "productionSha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonicalSha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+    "mainSha": "7876744f48652cb32cd99c26815bb4cc4a02a2ff",
+    "dirtyLocalTracked": 15,
+    "dirtyLocalUntracked": 12,
+    "staticTestsPass": 23,
+    "releaseCheckerTestsPass": 6,
+    "runtime": {
+      "cpuLogical": 8,
+      "memoryGiBApprox": 12,
+      "containersUp": 15,
+      "freeDiskGiB": 74,
+      "n8nLocalPublishedActive": 2,
+      "go2rtcStreams": 0
+    },
+    "providerNotes": [
+      "Microsoft client secret present does not prove real OAuth E2E",
+      "Maps server intentionally gated off; no billing dependency accepted",
+      "Cloud n8n ChatGPT connectors failed internally; local n8n health HTTP 200"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "HRB-VALUE-20261014-01",
+      "idempotency_key": "hrb-value-gate-20261014-01",
+      "slot": 1,
+      "title": "مطابقة الإنتاج مع GitHub",
+      "acceptance": "تسجيل SHA الحي وSHA الفرع المعتمد واستجابة /ready مع فصل liveness عن readiness",
+      "owner": "this",
+      "status": "OBSERVED",
+      "gate": "G01",
+      "evidence": "Live /api/version, /ready, remote GitHub compare 2026-10-14"
+    },
+    {
+      "id": "HRB-VALUE-20261014-02",
+      "idempotency_key": "hrb-value-gate-20261014-02",
+      "slot": 2,
+      "title": "عزل مصدر التطوير",
+      "acceptance": "تأكيد Worktree نظيف من SHA معتمد وحفظ 27 تعديلًا دون لمسها أو دمجها",
+      "owner": "this",
+      "status": "WORKTREE_PASS",
+      "gate": "G02",
+      "evidence": "Isolated /opt/hrb-24-e2e-20261014 at 0267dd26; original dirty worktree preserved"
+    },
+    {
+      "id": "HRB-VALUE-20261014-03",
+      "idempotency_key": "hrb-value-gate-20261014-03",
+      "slot": 3,
+      "title": "بوابة قبول إصدار مستقلة",
+      "acceptance": "اختبارات آلية تفشل عند اختلاف SHA ولو قالت النسخة نفسها canonicalAligned=true",
+      "owner": "this",
+      "status": "CODE_TESTED_LIVE_BLOCKED",
+      "gate": "G03",
+      "evidence": "scripts/verify-public-release.mjs; 6 tests PASS; live release gate FAIL as intended"
+    },
+    {
+      "id": "HRB-VALUE-20261014-04",
+      "idempotency_key": "hrb-value-gate-20261014-04",
+      "slot": 4,
+      "title": "إثبات النسخ والاستعادة",
+      "acceptance": "لقطة نسخ واستعادة على PostgreSQL تجريبي مع checksum وبدون إسقاط بيانات الإنتاج",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G04",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-05",
+      "idempotency_key": "hrb-value-gate-20261014-05",
+      "slot": 5,
+      "title": "دخول العميل الواقعي",
+      "acceptance": "تجربة البريد وكلمة المرور والتحويل الصحيح بين تسجيل جديد ودخول وMicrosoft دون افتراض نجاح سر OAuth",
+      "owner": "this",
+      "status": "PASS_MOUNTED_FLOW_CONTRACT_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
+      "gate": "G05",
+      "evidence": {
+        "file": "docs/operations/evidence/HRB_TASK05_IDENTITY_RECOVERY_20261015.json",
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "test_sha": "76719d0050002bbe1a368599a5b4319f670c0e4a",
+        "focused_tests": "5 passed, 0 failed",
+        "production": "not deployed",
+        "microsoft": "blocked by HRI-003"
+      }
+    },
+    {
+      "id": "HRB-VALUE-20261014-06",
+      "idempotency_key": "hrb-value-gate-20261014-06",
+      "slot": 6,
+      "title": "تأسيس مؤسسة",
+      "acceptance": "إنشاء Tenant تجريبي من حساب عميل جديد وإعادة الدخول دون صلاحيات المالك",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G06",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-07",
+      "idempotency_key": "hrb-value-gate-20261014-07",
+      "slot": 7,
+      "title": "فرع وموقع عمل",
+      "acceptance": "إنشاء فرع وموقع وربط المستخدم بالصلاحية المحدودة وإثبات الحفظ بعد التحديث",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G07",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-08",
+      "idempotency_key": "hrb-value-gate-20261014-08",
+      "slot": 8,
+      "title": "عزل المؤسسات المستقلة",
+      "acceptance": "مستخدمان من مؤسستين مختلفتين: قراءة وكتابة ممنوعتان مع 403/404 واختبارات PostgreSQL",
+      "owner": "this",
+      "status": "PASS_CODE_BOUNDARY_LIVE_TENANT_AB_BLOCKED",
+      "gate": "G08",
+      "evidence": {
+        "file": "docs/operations/evidence/HRB_TASK06_TENANT_RBAC_20261015.json",
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "a3416f4814a66a7315686a071633bdab0af1e151",
+        "focused_tests": "6 passed, 0 failed",
+        "production": "not deployed",
+        "live_postgresql": "blocked by HRI-001/HRI-009"
+      }
+    },
+    {
+      "id": "HRB-VALUE-20261014-09",
+      "idempotency_key": "hrb-value-gate-20261014-09",
+      "slot": 9,
+      "title": "تنقل واحد بلا تكرار",
+      "acceptance": "اختبار المسارات الفعلية ومنع صفحات وهمية/روابط المحاسبة المكررة مع روابط قديمة تتحول رسميًا",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G09",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-10",
+      "idempotency_key": "hrb-value-gate-20261014-10",
+      "slot": 10,
+      "title": "لوحة حية للعميل",
+      "acceptance": "ربط مؤشرات Dashboard ببيانات tenant الفعلية بدل mock مع حالات empty/loading/error",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G10",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-11",
+      "idempotency_key": "hrb-value-gate-20261014-11",
+      "slot": 11,
+      "title": "دعوة ومسح QR",
+      "acceptance": "إصدار QR مقيد بموقع/مدة/صلاحية مع إعادة الاستخدام ممنوعة وتجربة كاميرا جوال",
+      "owner": "this",
+      "status": "DIAGNOSED_QR_NOT_IMPLEMENTED",
+      "gate": "G11",
+      "evidence": {
+        "file": "docs/operations/evidence/HRB_TASK09_SMART_CAPTURE_PURPOSE_20261015.json",
+        "finding": "The mounted /smart-capture path is site image capture; installed jsqr/qrcode packages are not invoked. No QR invite issuance, expiry, single-use or camera acceptance is claimed.",
+        "production": "not deployed"
+      }
+    },
+    {
+      "id": "HRB-VALUE-20261014-12",
+      "idempotency_key": "hrb-value-gate-20261014-12",
+      "slot": 12,
+      "title": "التقاط موقع من الهاتف",
+      "acceptance": "الصورة والإحداثيات ووصف الجهاز محفوظة في Tenant الصحيح مع Consent وصلاحية واضحة",
+      "owner": "this",
+      "status": "PASS_CODE_PURPOSE_TENANT_BOUNDARY_PHYSICAL_BLOCKED",
+      "gate": "G12",
+      "evidence": {
+        "file": "docs/operations/evidence/HRB_TASK09_SMART_CAPTURE_PURPOSE_20261015.json",
+        "code_candidate": "25fcade0e67623f7b0d286d58e61f6d417c9b374",
+        "focused_contract": "8/8 exact GitHub-content checks",
+        "tenant_storage": "admitted tenant procedures and tenants/{tenantId}/smart-capture object prefix verified",
+        "physical_device": "blocked by HRI-004",
+        "production": "not deployed"
+      }
+    },
+    {
+      "id": "HRB-VALUE-20261014-13",
+      "idempotency_key": "hrb-value-gate-20261014-13",
+      "slot": 13,
+      "title": "وسائط قابلة للاسترجاع",
+      "acceptance": "رفع صورة أو مقطع حقيقي إلى MinIO والتحقق من التشفير والمالك والتنزيل المأذون والحذف وفق السياسة",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G13",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-14",
+      "idempotency_key": "hrb-value-gate-20261014-14",
+      "slot": 14,
+      "title": "جلسة بث من المتصفح",
+      "acceptance": "اختبار TURN TCP/UDP عمليًا مع إنهاء الجلسة عند سحب الدعوة",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G14",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-15",
+      "idempotency_key": "hrb-value-gate-20261014-15",
+      "slot": 15,
+      "title": "تسجيل مصدر كاميرا معتمد",
+      "acceptance": "ربط مصدر go2rtc واحد من كاميرا مأذونة وإثبات Live frame لا مجرد Container healthy",
+      "owner": "this",
+      "status": "PENDING_PHYSICAL_SOURCE",
+      "gate": "G15",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-16",
+      "idempotency_key": "hrb-value-gate-20261014-16",
+      "slot": 16,
+      "title": "تسجيل فيديو فعلي",
+      "acceptance": "إثبات مقطع غير فارغ بزمن وسلسلة أدلة داخل MinIO وواجهة تشغيل متاحة للمالك المصرح",
+      "owner": "this",
+      "status": "PENDING_PHYSICAL_SOURCE",
+      "gate": "G16",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-17",
+      "idempotency_key": "hrb-value-gate-20261014-17",
+      "slot": 17,
+      "title": "Edge دون اتصال",
+      "acceptance": "انقطاع شبكة ثم تخزين موضعي ومزامنة مع وصول الحدث مرة واحدة بعد العودة",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G17",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-18",
+      "idempotency_key": "hrb-value-gate-20261014-18",
+      "slot": 18,
+      "title": "دعوات برسائل حقيقية",
+      "acceptance": "اختبار Email وSMS وWhatsApp بتسليم موثق مع موافقة المستلم وعدم اعتبار فتح الرابط إرسالاً",
+      "owner": "this",
+      "status": "PENDING_EXTERNAL_PROVIDER",
+      "gate": "G18",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-19",
+      "idempotency_key": "hrb-value-gate-20261014-19",
+      "slot": 19,
+      "title": "عقود موحدة للتكاملات",
+      "acceptance": "Provider status/capabilities/health/retry وربط فعلي لا صفحة اسم؛ Maps اختياري خارج بوابة الحفظ",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G19",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-20",
+      "idempotency_key": "hrb-value-gate-20261014-20",
+      "slot": 20,
+      "title": "منسق وكلاء تشغيلي",
+      "acceptance": "Orchestrator + Ops + Observer بمدخل أحداث وأوامر مقيدة RBAC دون مهام صورية",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G20",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-21",
+      "idempotency_key": "hrb-value-gate-20261014-21",
+      "slot": 21,
+      "title": "تفعيل n8n المحلي",
+      "acceptance": "اختبار workflow منشور محليًا من حدث اصطناعي إلى Task/Alert مع execution receipt وفصل السحابي المعطل",
+      "owner": "this",
+      "status": "PENDING_EXECUTION_RECEIPT",
+      "gate": "G21",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-22",
+      "idempotency_key": "hrb-value-gate-20261014-22",
+      "slot": 22,
+      "title": "إعادة محاولة ومنع ازدواج",
+      "acceptance": "Outbox/DLQ/idempotency والتعافي بعد فشل مزود، وتوقيع Audit عند تغير الحالة",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G22",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-23",
+      "idempotency_key": "hrb-value-gate-20261014-23",
+      "slot": 23,
+      "title": "قبول ثلاث رحلات حقيقية",
+      "acceptance": "تجربة العميل عبر Login/Organization/Branch ثم ERP المشتركة ثم Smart Capture؛ تأكيد الفواتير من فرع الحساب الثاني فقط",
+      "owner": "this",
+      "status": "PENDING_CROSS_TEAM",
+      "gate": "G23",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-24",
+      "idempotency_key": "hrb-value-gate-20261014-24",
+      "slot": 24,
+      "title": "إصدار آمن موثق",
+      "acceptance": "مراجعة PR + CI + PostgreSQL + Playwright + SHA + مراقبة + Safe Deploy + rollback مع إثبات الجوال والإنتاج",
+      "owner": "this",
+      "status": "IN_PROGRESS_REVIEW_AND_EXACT_HEAD_CI_REQUIRED",
+      "gate": "G24",
+      "evidence": "PR #76 adds fail-closed canonical ref refresh before release SHA resolution; local 2/2 tests PASS; final exact-head CI and independent review pending."
+    }
+  ],
+  "policy": {
+    "productionDataWrites": false,
+    "physicalDeviceClaimWithoutCapture": false,
+    "doNotMergeMain": true,
+    "noDestructiveMigrations": true,
+    "releaseIfAllGatesPass": true
+  },
+  "executionRounds": [
+    {
+      "task_id": "HRB-24-P0-RELEASE-IDENTITY",
+      "round": 11,
+      "scheduled_task": 3,
+      "displacement_reason": "Known P0 production/canonical SHA divergence and degraded release_identity takes precedence.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "d31893e7eb7f3c1a280ddf70624c7c3f87a9d795",
+      "reason": "Deployment script resolved origin/hrb-phase3-orchestration without refreshing the server-side tracking ref.",
+      "hypothesis": "A stale origin tracking ref can certify and deploy an obsolete candidate while all comparisons remain locally self-consistent.",
+      "attempts": [
+        {
+          "layer": "public-read-connector",
+          "command": "Open /, /robots.txt, /sitemap.xml, /api/version, /ready",
+          "result": "Tool Internal Error for all URLs; no site conclusion drawn."
+        },
+        {
+          "layer": "cloud-browser",
+          "command": "Inspect live DOM and navigate public crawl assets",
+          "result": "Homepage meta description, canonical, OpenGraph and JSON-LD observed; robots.txt and sitemap.xml observed as text/html SPA fallback. API navigation blocked by client policy."
+        },
+        {
+          "layer": "repository-code-and-isolated-test",
+          "command": "Refresh origin before rev-parse; node --test verify-refresh.test.mjs",
+          "result": "PASS 2/2: fetch precedes rev-parse; fetch exit 23 stops before rev-parse."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/deploy-canonical-safe.sh",
+          "scripts/deploy-rollback.test.mjs"
+        ],
+        "summary": "Added fail-closed git fetch --quiet --no-tags origin \"$BRANCH\" before resolving refs/remotes/origin/$BRANCH^{commit}, plus success/failure regression tests."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_commit": "56c57666f630d72025dbcf6f9a9bee9f3f02cd92",
+        "test_commit": "498e27d5fe754ba66a709cb6540ce6127e0d0a50",
+        "local_test": "2 passed, 0 failed",
+        "live_crawl_assets": "text/html SPA fallback observed 2026-10-15T07:03Z",
+        "exact_head_ci": "startup_failure before job creation on run 38696586082"
+      },
+      "status": "CODE_FIXED_LOCAL_PASS_CI_STARTUP_BLOCKED",
+      "dependency": "Independent PR review and successful exact-head CI; no production deployment until all release gates pass.",
+      "next_action": "Diagnose the workflow startup failure on the final PR head, obtain review, then run the documented safe deploy and verify /api/version, /ready, robots.txt and sitemap.xml.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-15T07:08:58.783Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261015-T04",
+      "round": 12,
+      "scheduled_task": 4,
+      "displacement_reason": null,
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "ae4ac6d9f29fe9b2261b7007614875235e74c76e",
+      "reason": "Monotonic systemd timers did not provide Persistent calendar catch-up after downtime.",
+      "hypothesis": "One persistent calendar activation plus oneshot/nonblocking locks catches the missed run without duplicate overlap.",
+      "attempts": [
+        {
+          "layer": "systemd-timer",
+          "command": "OnCalendar five-minute schedule with Persistent=true",
+          "result": "PASS for both timer contracts."
+        },
+        {
+          "layer": "durable-coordinator-state",
+          "command": "Fresh invocations around persisted next_due=0",
+          "result": "PASS sequence 2,2,0."
+        },
+        {
+          "layer": "exact-head-ci",
+          "command": "Inspect run 38703466398 and commit statuses",
+          "result": "BLOCKED: startup_failure before job creation; zero statuses."
+        }
+      ],
+      "change": {
+        "files": [
+          "ops/systemd/hrb-coordinator.timer",
+          "ops/systemd/hrb-platform-maintenance.timer",
+          "scripts/verify-local-scheduler.test.mjs",
+          "scripts/test-hrb-coordinator.py",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Persistent local five-minute schedules with restart catch-up and duplicate-prevention coverage."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_head": "e91793e1cec5e4ba39ce720a700a7f5b21b61abb",
+        "focused_tests": "15 passed, 0 failed",
+        "exact_head_ci": "startup_failure before jobs on run 38703466398",
+        "evidence_file": "docs/operations/evidence/HRB_TASK04_LOCAL_SCHEDULER_20261015.json"
+      },
+      "status": "CODE_TESTED_LIVE_RESTART_BLOCKED",
+      "dependency": "HRB705 install/reload/restart receipt, exact-head CI and independent review.",
+      "next_action": "Move to task 5; keep task 4 live acceptance and the repository-level Actions gate at the queue tail.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-15T08:26:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261015-T05",
+      "round": 13,
+      "scheduled_task": 7,
+      "displacement_reason": "Resumed documented next task 5 after task 4; task 7 was already processed and was not replayed.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "d00533f53f8c73ac4103f3894a7b5bb382dc9415",
+      "reason": "The initial recovery gap was traced to an unmounted legacy component; the real /login component already completes recovery but lacked an explicit mount-to-flow regression gate.",
+      "hypothesis": "Proving the App mount and the actual LoginPage request/reset path prevents false confidence from tests aimed at dead UI code.",
+      "attempts": [
+        {
+          "layer": "initial-component",
+          "command": "Trace client/src/pages/Login.tsx",
+          "result": "REJECTED: this component is not mounted on /login."
+        },
+        {
+          "layer": "actual-mount-and-flow",
+          "command": "Trace App.tsx → LoginPage.tsx → auth endpoints",
+          "result": "PASS: mounted flow already requests OTP, resets password and follows bounded redirect."
+        },
+        {
+          "layer": "exact-content-contract",
+          "command": "node --test scripts/verify-account-recovery.test.mjs",
+          "result": "PASS 5/5 after one failed mount-regex assertion was corrected to the actual publicPath guard."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-account-recovery.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Added a regression contract for the mounted /login component and real recovery flow; reverted the provisional edit to unmounted Login.tsx."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "test_head": "76719d0050002bbe1a368599a5b4319f670c0e4a",
+        "focused_tests": "5 passed, 0 failed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK05_IDENTITY_RECOVERY_20261015.json"
+      },
+      "status": "PASS_MOUNTED_FLOW_CONTRACT_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
+      "dependency": "Atomic OTP consumption, old-session invalidation, timing mitigation, HRI-003 Microsoft secret/callback, HRI-009 exact-head CI and HRI-010 review.",
+      "next_action": "Proceed to task 6 independently; return to task 5 for the three server hardening items and authorized Microsoft callback.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-15T12:24:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261015-T06",
+      "round": 14,
+      "scheduled_task": 8,
+      "displacement_reason": "Resumed documented task 6; scheduled task 8 was already processed and not replayed.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "ed38e010c0d00d2dd43ee7b8fed4da6fed0e884c",
+      "reason": "Generic tenant-admin middleware checked role before establishing a verified tenant boundary.",
+      "hypothesis": "Deriving adminProcedure from tenantProcedure prevents an admin role from widening into an unscoped or platform operation.",
+      "attempts": [
+        {
+          "layer": "default-branch-discovery",
+          "command": "Search unscoped SQL and role boundaries",
+          "result": "Apparent HR query issue was stale default-branch evidence; PR branch already tenant-scoped."
+        },
+        {
+          "layer": "current-branch-trace",
+          "command": "Trace tRPC/context/membership/global routers",
+          "result": "Found generic adminProcedure did not compose requireTenant; platform global routes already owner-only."
+        },
+        {
+          "layer": "fix-and-contract",
+          "command": "Patch central middleware and run exact-content Node contract",
+          "result": "PASS 6/6."
+        },
+        {
+          "layer": "exact-head-ci",
+          "command": "Inspect run 38774381798",
+          "result": "BLOCKED startup_failure before jobs."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/trpc.ts",
+          "scripts/verify-tenant-rbac-boundaries.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Tenant-admin procedures now establish verified tenant scope before the admin role check; added regression coverage for owner separation and core data/storage paths."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "a3416f4814a66a7315686a071633bdab0af1e151",
+        "focused_tests": "6 passed, 0 failed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK06_TENANT_RBAC_20261015.json",
+        "exact_head_ci": "startup_failure before jobs on run 38774381798"
+      },
+      "status": "PASS_CODE_BOUNDARY_LIVE_TENANT_AB_BLOCKED",
+      "dependency": "Live PostgreSQL Tenant A/B suite, exact-head CI and independent review.",
+      "next_action": "Run cross-tenant read/write/update/delete/aggregate/concurrency tests on disposable PostgreSQL at exact candidate SHA, then continue to task 9.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-15T17:12:00.000Z"
+    },
+    {
+      "round": 15,
+      "task": 9,
+      "recordedAt": "2026-10-15T18:19:00.000Z",
+      "status": "PASS_PURPOSE_AND_TENANT_CONTRACT_QR_RUNTIME_NOT_IMPLEMENTED_DEVICE_ACCEPTANCE_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK09_SMART_CAPTURE_PURPOSE_20261015.json"
+    }
+  ]
+}

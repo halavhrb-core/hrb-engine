@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261025-T10-R6",
+  "generated_at": "2026-10-25T16:08:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "1e44a84ef8c156ef20f389a5e26664221dc7f29e",
+  "lock_acquired_commit": "5a462023740ae9a40b7b56304e5731afde7bba59",
+  "code_candidate": "111435d663719ff03f553b6d576e6f0f0c2747b8",
+  "objective": "Prevent a prior same-size media object from satisfying finalization verification for a later multipart upload session while preserving same-session resume.",
+  "finding": {
+    "severity": "high",
+    "status": "FIXED_ON_BRANCH_ACCEPTANCE_BLOCKED",
+    "path": "The server derived a deterministic object key from tenant/capture/zone/task. finishFinalizing verifies that key before provider completion, so a prior object with matching content type and size could satisfy a later session.",
+    "impact": "A later upload could be recorded as completed while the storage key still referenced stale media from an earlier session; the new multipart state could remain orphaned."
+  },
+  "security_invariant": "Every multipart upload session must own a distinct object key; verification for one session must not be satisfiable by an object created by another session.",
+  "legitimate_behavior": [
+    "A reload resumes the same upload session and therefore the same object key.",
+    "Successive uploads for the same tenant/capture/zone/task receive different keys.",
+    "The existing tenant/capture/zone/task hierarchy, image types and size limits remain unchanged.",
+    "Router and client treat storage keys as opaque values."
+  ],
+  "attempts": [
+    {
+      "layer": "source-to-sink lifecycle trace",
+      "hypothesis": "A task-stable key can let a prior object satisfy verify before the current provider upload is completed.",
+      "action": "Traced begin storage-key derivation through createMultipartUpload, complete, finishFinalizing and verifyStoredObject.",
+      "result": "CONFIRMED: two sessions for the same task derived the same pre-hash key; verification checked only key, content type and size."
+    },
+    {
+      "layer": "minimal session-identity repair",
+      "hypothesis": "Binding the object key to server-generated uploadSessionId closes cross-session stale-object acceptance without changing resume semantics.",
+      "action": "Generated uploadSessionId before provider creation and built the object key with tenant/capture/zone/task/uploadSessionId.",
+      "result": "PASS: same task plus different session IDs now produce different keys; the same session remains deterministic."
+    },
+    {
+      "layer": "bypass, regression and immutable verification",
+      "hypothesis": "A direct caller may parse the old key shape or CI may omit the new invariant.",
+      "action": "Checked router and mounted client consumers, added pure behavior tests, PostgreSQL assertion, source contract and Canonical CI wiring; parsed exact GitHub modules and YAML.",
+      "result": "PASS: 4/4 behavior, 10/10 exact source checks, 5/5 syntax, YAML, six changed blobs and opaque-consumer review."
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "server/smartCaptureMultipartStorageKey.ts",
+      "blob_sha": "3f5d52799bba3613cc621dd325957182ff5a7530",
+      "exact_match": true
+    },
+    {
+      "path": "scripts/verify-smart-capture-multipart-storage-key.test.mjs",
+      "blob_sha": "12d10b7bac48afe14f72f130571469be7492d6f7",
+      "exact_match": true
+    },
+    {
+      "path": "server/smartCaptureMultipartUpload.ts",
+      "blob_sha": "34489801cb1cf6650b5ce21549e2ce792b861a09",
+      "exact_match": true
+    },
+    {
+      "path": "server/smart-capture-multipart.postgres.integration.test.ts",
+      "blob_sha": "343fd39fc871c71bbf3201a9f2c2257b5ac9b7a7",
+      "exact_match": true
+    },
+    {
+      "path": "scripts/verify-resumable-multipart.test.mjs",
+      "blob_sha": "966e698d8fbef6391f4b89d958cb5c539e9d1652",
+      "exact_match": true
+    },
+    {
+      "path": ".github/workflows/hrb-canonical-ci.yml",
+      "blob_sha": "5d27c4fb2df301a10f67c6fe5ed174e0764a94a5",
+      "exact_match": true
+    }
+  ],
+  "validation": {
+    "pre_post_reproduction": {
+      "result": "PASS",
+      "pre_fix_same_key": true,
+      "post_fix_same_key": false
+    },
+    "behavior": {
+      "result": "PASS",
+      "cases": "4/4",
+      "command": "Exact helper and exact test module executed through stripTypeScriptTypes with import redirected to the immutable helper bytes"
+    },
+    "source_contract": {
+      "result": "PASS",
+      "cases": "10/10",
+      "scope": "session identity ordering, legacy key removal, PostgreSQL assertion, CI wiring and opaque direct consumers"
+    },
+    "syntax": {
+      "result": "PASS",
+      "cases": "5/5",
+      "command": "stripTypeScriptTypes + vm.SourceTextModule"
+    },
+    "workflow_yaml": {
+      "result": "PASS",
+      "command": "PyYAML safe_load on exact GitHub bytes"
+    },
+    "exact_github_bytes": {
+      "result": "PASS",
+      "cases": "6/6"
+    },
+    "full_typescript_build": {
+      "result": "BLOCKED",
+      "reason": "Repository checkout and dependencies are absent in the isolated runtime; exact-head Canonical CI has not run."
+    },
+    "postgresql": {
+      "result": "BLOCKED",
+      "reason": "DATABASE_URL, psql, Docker and Podman are absent; the PostgreSQL suite assertion is added but not executed."
+    },
+    "live_minio": {
+      "result": "BLOCKED",
+      "reason": "No authorized disposable MinIO interruption/resume/download acceptance channel was available."
+    },
+    "physical_mobile": {
+      "result": "BLOCKED",
+      "reason": "No authorized physical-device upload was performed."
+    }
+  },
+  "review": {
+    "surviving_route": "No direct router or mounted client consumer parses the old key layout; provider operations and final verification receive the DB key as opaque input.",
+    "regression_check": "Same-session derivation is deterministic and tenant/capture/zone/task hierarchy remains present.",
+    "unresolved": "Exact-head TypeScript/build, PostgreSQL, live MinIO and physical-device checks remain required."
+  },
+  "github_gate": {
+    "compare_from_lock": {
+      "status": "ahead",
+      "ahead_by": 6,
+      "behind_by": 0,
+      "commits": 6,
+      "files": 6
+    },
+    "exact_head_workflow_runs": 0,
+    "exact_head_statuses": 0,
+    "pull_request_reviews": 0,
+    "draft": true,
+    "mergeable": false
+  },
+  "live_observation": {
+    "observed_at": "2026-10-25T16:07:00+03:00",
+    "endpoints": [
+      {
+        "url": "https://hrb.it.com/ready",
+        "body": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      },
+      {
+        "url": "https://hrb.it.com/api/version",
+        "body": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      },
+      {
+        "url": "https://hrb.it.com/robots.txt",
+        "body": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      },
+      {
+        "url": "https://hrb.it.com/sitemap.xml",
+        "body": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+      }
+    ],
+    "accepted_as_release_evidence": false
+  },
+  "safety": {
+    "branch_only": true,
+    "production_deploy": false,
+    "main_merge": false,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps": "DEFERRED"
+  },
+  "blockers": [
+    "Exact-head Canonical CI including TypeScript/build and the new storage-key test",
+    "Independent PR review",
+    "Disposable PostgreSQL and MinIO interruption/resume/download receipt",
+    "Authorized physical-device upload acceptance",
+    "Recovered production upstream and task-24 guarded deployment acceptance"
+  ],
+  "next_task": 11,
+  "outcome": "BLOCKED_ACCEPTANCE_CODE_REPAIRED"
+}

@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "evidence_id": "HRB_TASK11_DIMENSION_BOUND_CALIBRATION_20261029",
+  "task_id": "HRB-24-TASK-20261029-T11-R10",
+  "round": 141,
+  "observed_at": "2026-10-29T13:08:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "code_candidate_sha": "c6591ff4af8ec2d3588bdc04ea0e3705a896ebf3",
+  "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "objective": "Bind AR/LiDAR calibration receipts to the exact persisted dimensions consumed by readiness and local site maps.",
+  "database_precision": {
+    "length_m": "numeric(12,3)",
+    "width_m": "numeric(12,3)",
+    "height_m": "numeric(12,3)",
+    "area_m2": "numeric(14,3)"
+  },
+  "attempts": [
+    {
+      "id": 1,
+      "path": "pre-fix behavior reproduction",
+      "hypothesis": "scope-bound calibration remains valid after dimension mutation",
+      "command": "node --test pre-fix-dimension-bypass.test.mjs",
+      "result": "PASS reproduced: pre-fix validator returned true for length=11 area=55 against a receipt created for length=10 area=50"
+    },
+    {
+      "id": 2,
+      "path": "dimension-bound receipt implementation",
+      "hypothesis": "normalizing and binding length/width/height/area closes the replay gap",
+      "command": "node --test post-fix-dimension-binding.test.mjs scripts/verify-smart-capture-measurement-race.test.mjs scripts/verify-smart-capture-measurement-receipt.test.mjs",
+      "result": "PASS; exact dimensions accepted, changed dimensions and inconsistent area rejected"
+    },
+    {
+      "id": 3,
+      "path": "site-map consumer verification",
+      "hypothesis": "all truth consumers must pass exact database dimensions into the shared validator",
+      "command": "node --test node-tests/siteMapModel.test.ts",
+      "result": "PASS 6/6 after mechanical extension-only Node harness; direct repository test invocation was unavailable because Node ESM does not resolve the extensionless bundler import"
+    }
+  ],
+  "test_summary": {
+    "command": "node --test post-fix-dimension-binding.test.mjs node-tests/siteMapModel.test.ts scripts/verify-smart-capture-measurement-race.test.mjs scripts/verify-smart-capture-measurement-receipt.test.mjs",
+    "passed": 25,
+    "failed": 0,
+    "postgresql_runtime_executed": false
+  },
+  "changes": [
+    "Persist normalized three-decimal length, width, height and area inside sensor calibration evidence.",
+    "Reject calibration if any persisted dimension differs or area is inconsistent with length multiplied by width.",
+    "Pass exact database dimensions through readiness and local site-map truth consumers.",
+    "Require dimensionReceiptBound in the digest-bound PostgreSQL acceptance receipt."
+  ],
+  "github_gate": {
+    "pull_request": 76,
+    "state": "open",
+    "draft": true,
+    "mergeable": false,
+    "mergeable_state": "dirty",
+    "exact_code_candidate_workflow_runs": 0,
+    "exact_code_candidate_statuses": 0,
+    "independent_reviews": 0,
+    "comparison": {
+      "status": "diverged",
+      "ahead_by": 1203,
+      "behind_by": 17
+    }
+  },
+  "live_observation": {
+    "method": "web lookup followed by direct cloud-browser inspection",
+    "endpoints": {
+      "https://hrb.it.com/": "upstream remote connection failure before headers",
+      "https://hrb.it.com/ready": "upstream remote connection failure before headers",
+      "https://hrb.it.com/robots.txt": "upstream remote connection failure before headers",
+      "https://hrb.it.com/sitemap.xml": "upstream remote connection failure before headers"
+    },
+    "release_identity": "NOT_OBSERVABLE_UPSTREAM_UNAVAILABLE",
+    "production_deployed": false
+  },
+  "acceptance_blockers": [
+    "No disposable PostgreSQL runtime or local PostgreSQL/container tooling; the digest-bound integration suite has not executed for this exact candidate.",
+    "Zero exact-candidate GitHub Actions runs, statuses and independent reviews.",
+    "PR #76 is draft, dirty/non-mergeable and 17 canonical commits behind.",
+    "Public HRB upstream is unavailable, so live release identity, readiness, homepage HTML, robots and sitemap cannot be accepted."
+  ],
+  "safety": {
+    "production_changed": false,
+    "deployed": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps_actions": 0
+  },
+  "result": "PASS_CODE_DIMENSION_BOUND_CALIBRATION; hold for disposable PostgreSQL exact-head CI, independent review, canonical reconciliation, upstream recovery and guarded release."
+}

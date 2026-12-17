@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261017-T24",
+  "round": 28,
+  "scheduled_task": 11,
+  "executed_task": 24,
+  "displacement_reason": "Resumed durable next_task=24 instead of replaying already-processed task 11.",
+  "observed_at": "2026-10-17T21:02:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "canonical_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "evaluated_candidate_sha": "07c08de95a64c806335572031484962c7d58fb05",
+  "pull_request": 76,
+  "live": {
+    "version_url": "https://hrb.it.com/api/version",
+    "readiness_url": "https://hrb.it.com/ready",
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "ready": false,
+    "readiness_http_status": 503,
+    "release_identity": "degraded",
+    "database": "ok",
+    "microsoft_identity": "ok",
+    "maps_server": "closed"
+  },
+  "github": {
+    "exact_head_workflow_runs": 0,
+    "independent_reviews": 0,
+    "draft": true,
+    "mergeable": false
+  },
+  "attempts": [
+    {
+      "layer": "public runtime",
+      "action": "Read /api/version and /ready through an independent browser.",
+      "result": "Live SHA remains bd02a9cd; readiness false because release_identity is degraded."
+    },
+    {
+      "layer": "GitHub release controls",
+      "action": "Read PR #76, exact-head workflow runs and reviews.",
+      "result": "Zero exact-head runs and zero reviews; draft PR remains mergeable=false."
+    },
+    {
+      "layer": "fail-closed code",
+      "action": "Added a deterministic release decision evaluator and CI tests.",
+      "result": "9/9 tests passed, including CI, review, P0, backup/restore, tenant isolation, head mismatch and concurrent-deploy blockers."
+    },
+    {
+      "layer": "release decision",
+      "action": "Evaluated current receipts against the code candidate.",
+      "result": "DEPLOY_BLOCKED; deployment was not invoked."
+    }
+  ],
+  "decision": {
+    "preDeployAllowed": false,
+    "releaseAccepted": false,
+    "status": "BLOCKED_RELEASE_GATES",
+    "failed_predeploy_gates": [
+      "exactHeadCiPassed",
+      "independentReviewApproved",
+      "tenantIsolationPassed",
+      "rbacPassed",
+      "backupRestorePassed",
+      "migrationsRollbackPassed",
+      "productionChangesPreserved",
+      "knownP0IsZero"
+    ],
+    "postdeploy_unmet": [
+      "liveReady",
+      "liveMatchesCandidate"
+    ],
+    "deployment_started": false,
+    "rollback_started": false
+  },
+  "tests": {
+    "release_decision": "9 passed, 0 failed",
+    "current_receipt_exit": "expected fail-closed exit 1"
+  },
+  "production_changed": false,
+  "customer_data_writes": 0,
+  "outbound_messages_or_posts": 0,
+  "financial_payments": 0,
+  "next_action": "Return to task 2 for an isolated backup/restore proof while HRI-009 and HRI-010 unblock exact-head CI and independent review."
+}

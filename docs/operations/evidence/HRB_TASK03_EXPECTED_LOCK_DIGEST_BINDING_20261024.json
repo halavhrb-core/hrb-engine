@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "task": 3,
+  "task_id": "HRB-24-TASK-20261024-T03-R4",
+  "generated_at": "2026-10-24T21:06:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "objective": "Bind the active canonical pnpm lock in the server asset receipt to an independently expected lockfile SHA-256 and require a singleton active lock.",
+  "lock": {
+    "owner": "codex-hourly-orchestrator-20261024T2057+03",
+    "acquired_commit": "42d0f5a7c24f7512f4b2faba555119bb9c31df66",
+    "expected_head": "1b06a4417821a495124a435544fb160bb5f76935"
+  },
+  "finding": {
+    "severity": "HIGH_ACCEPTANCE_INTEGRITY",
+    "before": "A co-forged inventory and SBOM with the same substituted canonical lock digest passed because the verifier trusted canonicalNodeLock from the receipt itself.",
+    "exploit": {
+      "expected_lockfile_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "receipt_lockfile_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "pre_fix_result": "PASS"
+    },
+    "root_cause": "The verifier checked only the receipt lock digest format and internal SBOM/package consistency; it accepted no independently expected lockfile digest and did not require exactly one active pnpm-lock.yaml entry.",
+    "after": "The verifier requires EXPECTED_LOCKFILE_SHA256, exactly one active pnpm-lock.yaml, and exact digest equality. The identical replay fails CANONICAL_LOCK_DIGEST_MISMATCH."
+  },
+  "attempts": [
+    {
+      "hypothesis": "Internal inventory/SBOM consistency can be forged together.",
+      "command": "node task3exact/exploit.mjs against the pre-fix verifier",
+      "result": "PASS with expected b*64 and receipt f*64; hypothesis confirmed."
+    },
+    {
+      "hypothesis": "An independently expected lock digest and singleton active lock close substitution and ambiguity.",
+      "command": "Patch verify-server-asset-receipt.mjs and add missing/mismatch/multiple-active-lock tests.",
+      "result": "20/20 Node tests and 2/2 syntax checks PASS; identical exploit fails CANONICAL_LOCK_DIGEST_MISMATCH."
+    },
+    {
+      "hypothesis": "Local success is only usable if immutable GitHub bytes and exact-head gates agree.",
+      "command": "git hash-object both files; GitHub compare/workflow/status/review checks on candidate 50729985fb27a6521003e4126b82a940720e8afa.",
+      "result": "Both blobs match; candidate is two commits ahead with only source/test changes; 0 workflow runs, 0 statuses and 0 independent reviews."
+    }
+  ],
+  "candidate": {
+    "sha": "50729985fb27a6521003e4126b82a940720e8afa",
+    "source": {
+      "path": "scripts/verify-server-asset-receipt.mjs",
+      "blob": "be2bd0fab44bdd64177e7074213c433f1e4e9400"
+    },
+    "test": {
+      "path": "scripts/verify-server-asset-receipt.test.mjs",
+      "blob": "b35bcc5a22d64e953353196b142c41d9616d41b0"
+    },
+    "focused_tests": {
+      "tests": 20,
+      "passed": 20,
+      "failed": 0
+    },
+    "syntax_checks": {
+      "total": 2,
+      "passed": 2
+    },
+    "exact_head_ci": {
+      "workflow_runs": 0,
+      "statuses": 0,
+      "independent_reviews": 0
+    },
+    "comparison_from_lock_acquire": {
+      "ahead_by": 2,
+      "behind_by": 0,
+      "changed_files": 2
+    }
+  },
+  "live_observation": {
+    "observed_at": "2026-10-24T21:04:00+03:00",
+    "ready": "503 text/plain upstream connect error",
+    "api_version": "503 text/plain upstream connect error",
+    "robots": "503 text/plain upstream connect error",
+    "sitemap": "503 text/plain upstream connect error",
+    "accepted_as_deployment_evidence": false
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "hrb705_commands": 0,
+    "image_pushes": 0,
+    "deployed": false,
+    "google_maps": "DEFERRED"
+  },
+  "status": "PASS_CODE_EXPECTED_LOCK_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "blockers": [
+    "No authorized HRB705 runtime inventory/SBOM receipt bound to the approved expected lock digest.",
+    "No exact-candidate GitHub Actions/status receipt.",
+    "No independent PR review.",
+    "Production upstream remains unavailable; no task-24 guarded deployment was attempted."
+  ],
+  "resume_condition": "Generate an authorized exact-candidate HRB705 inventory/SBOM receipt with EXPECTED_LOCKFILE_SHA256 sourced from the reviewed lockfile, obtain green CI and independent review, then pass task-24 guarded release and rollback gates."
+}

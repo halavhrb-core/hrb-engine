@@ -1,0 +1,6 @@
+[provision] FAILED 0000_postgresql_baseline
+    psql:drizzle/0000_postgresql_baseline.sql:12: ERROR:  relation "accounts_id_seq" already exists
+[provision] FAILED 0001_identity_oauth_security
+    psql:drizzle/0001_identity_oauth_security.sql:10: ERROR:  relation "identity_audit_events_id_seq" already exists
+[provision] FAILED 0078_whatsapp_account_identity
+    psql:drizzle/0078_whatsapp_account_identity.sql:8: ERROR:  constraint "whatsapp_webhook_events_payload_digest_ck" for relation "whatsapp_webhook_events" already exists

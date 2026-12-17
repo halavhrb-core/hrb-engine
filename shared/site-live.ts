@@ -30,7 +30,52 @@ export const SITE_SOURCE_OPTIONS = [
     requirements: "بوابة وسائط تصل إلى المسجل وتتحقق من بياناته",
   },
 ] as const;
+
 export type SiteSourceKind = "BROWSER_CAMERA" | "BROWSER_SCREEN";
+
+export const SITE_LOCAL_RECORDING_MAX_SECONDS = 15 * 60;
+export const SITE_RECORDING_TIMESLICE_MS = 1000;
+export const SITE_RECORDING_MIME_TYPES = [
+  "video/webm;codecs=vp9",
+  "video/webm;codecs=vp8",
+  "video/webm",
+  "video/mp4",
+] as const;
+
+export function chooseSiteRecordingMime(
+  isSupported: (mimeType: string) => boolean
+): string | undefined {
+  return SITE_RECORDING_MIME_TYPES.find(isSupported);
+}
+
+export function siteRecordingExtension(mimeType: string): "mp4" | "webm" {
+  return mimeType.toLowerCase().includes("mp4") ? "mp4" : "webm";
+}
+
+export function siteRecordingFilename(
+  timestamp: number,
+  mimeType: string
+): string {
+  return `hrb-site-${timestamp}.${siteRecordingExtension(mimeType)}`;
+}
+
+export function shouldDownloadSiteRecording(input: {
+  recorderFailed: boolean;
+  bytes: number;
+}): boolean {
+  return !input.recorderFailed && Number.isFinite(input.bytes) && input.bytes > 0;
+}
+
+export function siteRecordingCapability(allowed: boolean) {
+  return {
+    mode: allowed ? ("LOCAL_DOWNLOAD" as const) : ("DISABLED" as const),
+    maxDurationSeconds: allowed ? SITE_LOCAL_RECORDING_MAX_SECONDS : 0,
+    serverStored: false,
+    serverPlayback: false,
+    retentionEnforcedByHrb: false,
+  };
+}
+
 export function siteLinkAssessment(source: string) {
   const entry = SITE_SOURCE_OPTIONS.find(x => x.id === source);
   return {

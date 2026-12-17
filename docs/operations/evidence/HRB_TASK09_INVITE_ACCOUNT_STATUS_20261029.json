@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261029-T09-R10",
+  "round": 139,
+  "recorded_at": "2026-10-29T08:04:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "base_sha": "5a333a14015249ece8e96f25ed35d165213abade",
+  "lock_sha": "018d68c57bde6338824e81ef09fc35855078416d",
+  "code_candidate": "d32f85af8f0282f3f4181c51b215cf7ead035f51",
+  "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "objective": "Require explicitly active stored accounts for Smart Capture invite issuance, revocation and redemption even when tenant membership remains active.",
+  "finding": {
+    "boundary_gap": "The invite store checked active tenant membership but did not check users.status for either the issuer or redeemer.",
+    "reproduced": "The exact pre-fix source failed all 3 account-boundary assertions: issuer status, redeemer status and disabled-account PostgreSQL fixtures were absent.",
+    "risk": "A disabled account with a still-active membership could pass the store-level invite boundary, including during an account-disable race."
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "layer": "exact pre-fix source contract",
+      "hypothesis": "Membership status alone leaves disabled stored accounts eligible.",
+      "action": "Ran the new account-status contract against the exact prior store and integration test.",
+      "result": "0/3 PASS: both users.status predicates and disabled-account acceptance fixtures were absent.",
+      "conclusion": "The store boundary did not independently enforce account activation."
+    },
+    {
+      "number": 2,
+      "layer": "bounded store and PostgreSQL fixture repair",
+      "hypothesis": "Adding exact users.status='active' predicates inside the locked issuer query and atomic redemption UPDATE closes the gap.",
+      "action": "Hardened issuer and redeemer SQL and added disabled admin/member fixtures with active tenant membership.",
+      "result": "Account boundary 3/3 PASS; combined current QR URL and account tests 9/9 PASS.",
+      "conclusion": "Code-level issuance/revocation/redemption now fail closed for disabled stored accounts."
+    },
+    {
+      "number": 3,
+      "layer": "independent parser, exact bytes and runtime gates",
+      "hypothesis": "The candidate is syntactically valid and the uploaded GitHub bytes match, while unavailable runtime gates remain explicit.",
+      "action": "Parsed both TypeScript files through Node type stripping + VM module parser, checked both JavaScript tests, refetched three GitHub blobs, inspected exact-head gates and probed five public paths.",
+      "result": "TypeScript 2/2, JavaScript 2/2, exact blobs 3/3; CI/status/review 0/0/0; all five public paths returned 503 text/plain. PostgreSQL and physical QR were not run.",
+      "conclusion": "Candidate code is verified on the PR branch only; live database, device and release acceptance remain blocked."
+    }
+  ],
+  "change": {
+    "files": [
+      {
+        "path": "server/smartCaptureInviteStore.ts",
+        "blob": "efd265c461216779bf7d69f5ec516dc7728eaa65"
+      },
+      {
+        "path": "server/smart-capture-invite.postgres.integration.test.ts",
+        "blob": "ad084953e3933ddcc820f4fb0c4332d7fe0157cc"
+      },
+      {
+        "path": "scripts/verify-smart-capture-invite-account-status.test.mjs",
+        "blob": "01a69b68a1969be96252fa1828e3ccd100447585"
+      }
+    ],
+    "behavior": [
+      "Lock only an admin issuer whose stored account status is exactly active.",
+      "Redeem only for a user whose stored account and tenant membership are both active.",
+      "Cover disabled issuer and redeemer accounts that retain active tenant memberships."
+    ]
+  },
+  "verification": {
+    "node_version": "v24.22.1",
+    "pre_fix_contract": {
+      "passed": 0,
+      "failed": 3
+    },
+    "corrected_contract": {
+      "passed": 3,
+      "failed": 0
+    },
+    "combined_qr_regression": {
+      "passed": 9,
+      "failed": 0
+    },
+    "javascript_syntax": {
+      "passed": 2,
+      "failed": 0
+    },
+    "typescript_parser": {
+      "passed": 2,
+      "failed": 0
+    },
+    "exact_blobs": {
+      "matched": 3,
+      "mismatched": 0
+    },
+    "postgresql": "NOT_RUN_DATABASE_URL_AND_POSTGRESQL_TOOLING_ABSENT",
+    "physical_qr": "NOT_RUN_NO_AUTHORIZED_DEVICE_OR_HRB705",
+    "exact_head_gates": {
+      "workflow_runs": 0,
+      "commit_statuses": 0,
+      "independent_reviews": 0,
+      "pull_request_state": "open draft",
+      "mergeable": false
+    },
+    "branch_compare": {
+      "status": "diverged",
+      "ahead_by": 1177,
+      "behind_by": 17,
+      "merge_base": "0267dd263af43f75e1b3daf3aa3513a920a30ce1"
+    }
+  },
+  "live_observation": {
+    "observed_at": "2026-10-29T07:59:54+03:00",
+    "method": "bounded HTTPS GET/HEAD through managed proxy",
+    "endpoints": {
+      "https://hrb.it.com/": "503 text/plain 98 bytes",
+      "https://hrb.it.com/ready": "503 text/plain 98 bytes",
+      "https://hrb.it.com/api/auth/providers": "503 text/plain 98 bytes",
+      "https://hrb.it.com/robots.txt": "503 text/plain 98 bytes",
+      "https://hrb.it.com/sitemap.xml": "503 text/plain 98 bytes"
+    }
+  },
+  "status": "PASS_CODE_QR_INVITE_ACTIVE_ACCOUNT_BOUNDARY_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "deferred_reason": "Disposable PostgreSQL disable-race acceptance, authorized physical QR redemption/replay/revocation, exact-head CI, independent review, canonical reconciliation, upstream recovery and controlled deployment are absent.",
+  "human_action": {
+    "location": "https://github.com/halavhrb-core/hrb-engine/pull/76/files",
+    "required": "Reconcile the 17 canonical-only commits, run exact-head Canonical CI with the disabled-account PostgreSQL fixtures, approve PR #76, then capture one authorized physical QR redemption/replay/revocation receipt before controlled deployment."
+  },
+  "next_action": "Proceed to task 10; return task 9 at the acceptance tail.",
+  "production_changed": false,
+  "deployed": false,
+  "bearer_tokens_sent": 0,
+  "customer_data_writes": 0,
+  "financial_operations": 0,
+  "outbound_messages": 0
+}

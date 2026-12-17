@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261029-T06-R9",
+  "round": 138,
+  "recorded_at": "2026-10-29T07:04:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "start_head": "66bba0a57de9caa248070097b7c09e1fc9482115",
+  "lock_commit": "eb488b21e9c62e803b29123cf1f3891fe26cd33f",
+  "code_candidate": "e0530ecae705a3c70d631c1189a2593ffb70805d",
+  "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "objective": "Reject canonical-cookie authentication when the current stored account is not explicitly active, before tenant membership can be attached.",
+  "finding": {
+    "boundary": "sdk.authenticateRequest verifies the signed canonical cookie and reloads the stored user but did not test user.status.",
+    "asymmetry": "Bearer access tokens already re-read and require users.status=active; the canonical cookie path did not.",
+    "risk": "A disabled or suspended user with a still-valid canonical cookie and an active tenant_memberships row could continue into createContext, regain tenant scope, and invoke tenant tRPC procedures."
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "layer": "direct pre-fix mounted-path reproduction",
+      "hypothesis": "The canonical session boundary returns a disabled stored user because it checks existence and password-session age but not account status.",
+      "action": "Executed a dependency-free source/decision test against the exact pre-fix sdk.ts boundary with status=disabled.",
+      "result": "1/1 PASS: no active-account gate existed and the disabled user remained accepted by the prior decision.",
+      "conclusion": "The authorization asymmetry was reproduced before repair."
+    },
+    {
+      "number": 2,
+      "layer": "isolated fail-closed repair and regression suite",
+      "hypothesis": "A single exact-active predicate before tenant attachment and before lastSignedIn persistence closes the stale canonical-session path.",
+      "action": "Added accountStatus.ts, enforced it in sdk.authenticateRequest, added behavioral and mounted source contracts, fetched all contract dependencies, converted the isolated test from unavailable Vitest to node:test, and corrected an assertion to inspect the final upsert rather than the OAuth-provisioning upsert.",
+      "result": "Initial incomplete checkout run 6/17; dependency-complete first repair 17/18 due assertion selection; corrected exact-byte-equivalent suite 18/18 PASS. JavaScript syntax 2/2 PASS and TypeScript transform/parser 3/3 PASS.",
+      "conclusion": "Only the exact active state is admitted and the gate runs before the request can refresh lastSignedIn or attach tenant authority."
+    },
+    {
+      "number": 3,
+      "layer": "independent runtime and release acceptance",
+      "hypothesis": "A disposable PostgreSQL user/membership fixture or authorized HRB705 endpoint can independently prove disabled-session revocation.",
+      "action": "Inspected managed network/identity readiness and local PostgreSQL/container tooling; then performed read-only GET probes for /, /ready, /api/auth/providers, /robots.txt and /sitemap.xml.",
+      "result": "No managed policy/identity manifest, DATABASE_URL, psql, Docker or Podman was available. All five public URLs returned HTTP 503 text/plain with 98-byte bodies.",
+      "conclusion": "No PostgreSQL Tenant A/B or HRB705 runtime acceptance can be claimed; no production, customer or financial write occurred."
+    }
+  ],
+  "change": {
+    "files": [
+      {
+        "path": "server/auth/accountStatus.ts",
+        "blob": "80fbcb6c1c8197c2f1d394e5d300d03c0df7a9cb"
+      },
+      {
+        "path": "server/auth/accountStatus.test.ts",
+        "blob": "251340e83c77892cd37cd163bbd2315d52191e17"
+      },
+      {
+        "path": "server/_core/sdk.ts",
+        "blob": "d9824c5bc354e59be923cd5233dadc5cbda65c60"
+      },
+      {
+        "path": "scripts/verify-tenant-rbac-boundaries.test.mjs",
+        "blob": "de59221b3b89419c87cae663870ffed87bd807be"
+      }
+    ],
+    "behavior": [
+      "Canonical-cookie requests now require the exact current database status active.",
+      "Disabled, pending, suspended, malformed and missing statuses fail closed.",
+      "The active-account gate precedes lastSignedIn persistence and tenant membership attachment.",
+      "Bearer-token and canonical-cookie account-state behavior are aligned."
+    ]
+  },
+  "verification": {
+    "node_version": "v24.22.1",
+    "pre_fix_reproduction": "1/1 PASS",
+    "initial_incomplete_checkout": "6/17 PASS; missing fetched contract dependencies and unavailable vitest",
+    "first_dependency_complete_repair": "17/18 PASS; source assertion selected the first OAuth provisioning upsert",
+    "corrected_focused_tests": "18/18 PASS",
+    "javascript_syntax": "2/2 PASS",
+    "typescript_transform_parse": "3/3 PASS",
+    "exact_blobs": "4/4 MATCH",
+    "postgresql": "NOT_RUN_NO_DATABASE_URL_PSQL_DOCKER_OR_PODMAN",
+    "exact_candidate_gates": {
+      "workflow_runs": 0,
+      "commit_statuses": 0,
+      "independent_reviews": 0,
+      "pull_request_state": "open draft",
+      "mergeable": false
+    },
+    "branch_compare": {
+      "status": "diverged",
+      "ahead_by": 1168,
+      "behind_by": 17,
+      "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "merge_base": "0267dd263af43f75e1b3daf3aa3513a920a30ce1"
+    }
+  },
+  "live_observation": {
+    "observed_at": "2026-10-29T07:01:00+03:00",
+    "method": "curl GET with bounded connect and total timeouts",
+    "endpoints": {
+      "https://hrb.it.com/": "503 text/plain 98 bytes",
+      "https://hrb.it.com/ready": "503 text/plain 98 bytes",
+      "https://hrb.it.com/api/auth/providers": "503 text/plain 98 bytes",
+      "https://hrb.it.com/robots.txt": "503 text/plain 98 bytes",
+      "https://hrb.it.com/sitemap.xml": "503 text/plain 98 bytes"
+    }
+  },
+  "status": "PASS_CODE_CANONICAL_SESSION_ACCOUNT_STATUS_FAIL_CLOSED_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "deferred_reason": "Disposable PostgreSQL disabled/suspended Tenant A/B acceptance, exact-head CI, independent review, 17-commit canonical reconciliation, upstream recovery and controlled deployment remain absent.",
+  "human_action": {
+    "location": "https://github.com/halavhrb-core/hrb-engine/pull/76/files",
+    "required": "Reconcile the 17 canonical-only commits in isolation, run exact-head Canonical CI with disposable PostgreSQL disabled-session fixtures, then Review changes → Approve before controlled deployment."
+  },
+  "next_action": "Proceed to task 9 and return task 6 at the acceptance tail.",
+  "production_changed": false,
+  "deployed": false,
+  "customer_data_writes": 0,
+  "financial_operations": 0,
+  "outbound_messages": 0,
+  "google_maps": "DEFERRED"
+}

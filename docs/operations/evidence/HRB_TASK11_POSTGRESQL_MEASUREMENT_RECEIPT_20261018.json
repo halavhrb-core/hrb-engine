@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261018-T11",
+  "idempotency_key": "hrb-24-task-20261018-t11-postgresql-measurement-receipt",
+  "round": 36,
+  "generated_at": "2026-10-18T09:09:00.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "canonical_base": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "round_start_head": "b9f7711465080c9e01896a61950d331e8c213dfa",
+  "code_candidate": "e41523b33d6791d10033a850b7c3ba6d40cd66dc",
+  "objective": "Make task 11 calibrated-measurement save/reopen/tolerance/tenant-isolation acceptance executable against disposable PostgreSQL and bind the receipt to the exact candidate SHA.",
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "The remaining gap is database execution, not measurement arithmetic.",
+      "action": "Inspected the mounted smartCaptureSpatial router, prior task-11 evidence and Canonical CI patterns.",
+      "result": "Existing evidence proved formulas and source contracts only; no exact-SHA PostgreSQL save/reopen/isolation receipt existed."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "A synthetic two-tenant mounted-router test plus a strict receipt can close the branch-side proof gap safely.",
+      "action": "Added server/smart-capture-measurement.postgres.integration.test.ts, a receipt validator with five negative/positive tests, and Canonical CI artifact wiring.",
+      "result": "Local validator 5/5 passed; TypeScript and JavaScript syntax checks passed. PostgreSQL execution remains pending."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "The fixture itself may fail before assertions if parameterized multi-statement SQL uses PostgreSQL extended-query mode.",
+      "action": "Risk-reviewed the immutable diff, split the three parameterized fixture INSERTs into independent execute calls, then reran all local checks.",
+      "result": "The protocol-risk defect was removed; 5/5 validator tests and both syntax checks passed again."
+    }
+  ],
+  "change": {
+    "files": [
+      ".github/workflows/hrb-canonical-ci.yml",
+      "server/smart-capture-measurement.postgres.integration.test.ts",
+      "scripts/verify-smart-capture-measurement-receipt.mjs",
+      "scripts/verify-smart-capture-measurement-receipt.test.mjs"
+    ],
+    "semantics": [
+      "Two runtime-generated synthetic tenants with active membership and legal admission.",
+      "Actual mounted smartCaptureSpatial.saveMeasurements and fresh-caller get.",
+      "Calibrated AR save/reopen with 2% error under a 5% ceiling.",
+      "Above-5% sensor error and missing LiDAR reference fail closed without overwriting accepted evidence.",
+      "Cross-tenant read and write are rejected.",
+      "Receipt requires hrb_test, exact SHA, exact suite digest, syntheticOnly=true and productionDataTouched=false."
+    ]
+  },
+  "verification": {
+    "local": [
+      {
+        "command": "node --test scripts/verify-smart-capture-measurement-receipt.test.mjs",
+        "result": "PASS",
+        "passed": 5,
+        "failed": 0
+      },
+      {
+        "command": "node --experimental-strip-types --check server/smart-capture-measurement.postgres.integration.test.ts",
+        "result": "PASS"
+      },
+      {
+        "command": "node --check scripts/verify-smart-capture-measurement-receipt.mjs",
+        "result": "PASS"
+      },
+      {
+        "command": "workflow anchor inspection",
+        "result": "PASS",
+        "anchors": 6
+      }
+    ],
+    "postgresql_suite": "NOT_RUN_NO_AUTHORIZED_LOCAL_DATABASE",
+    "exact_head_actions_runs": 0,
+    "independent_reviews": 0
+  },
+  "immutable_patch": {
+    "base": "b9f7711465080c9e01896a61950d331e8c213dfa",
+    "head": "e41523b33d6791d10033a850b7c3ba6d40cd66dc",
+    "commits": 5,
+    "files": 4,
+    "patch_sha256": "88eda1fb2dbcc5e7a54c4ec2ca2bd0ea5f3a0703c1a97bdcec82e7e79bc6e23e",
+    "patch_bytes": 20465
+  },
+  "risk_assessment": {
+    "recommendation": "hold_for_evidence",
+    "impact": "moderate",
+    "likelihood": "moderate",
+    "regression_protection": "partial",
+    "recoverability": "easy",
+    "confidence": "moderate",
+    "rationale": "CI/evidence-only change is easy to revert and has local validator coverage, but the new PostgreSQL fixture and exact-head workflow have not executed and no independent reviewer has approved the patch."
+  },
+  "production_observation": {
+    "checked_at": "2026-10-18T09:08:07.000Z",
+    "version": {
+      "http_status": 200,
+      "commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+      "canonicalHead": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+      "canonicalAligned": false
+    },
+    "readiness": {
+      "http_status": 503,
+      "ready": false,
+      "release_identity": "degraded",
+      "database": "ok"
+    },
+    "health": {
+      "http_status": 200,
+      "ok": true
+    },
+    "production_changed": false
+  },
+  "blockers": [
+    "Canonical CI has not executed the PostgreSQL suite at e41523b33d6791d10033a850b7c3ba6d40cd66dc.",
+    "Independent PR review is absent.",
+    "Physical AR/LiDAR reference comparison is unavailable.",
+    "Release identity remains degraded; no deployment is authorized."
+  ],
+  "result": "Branch-only exact-SHA PostgreSQL acceptance contract created; task 11 remains pending until the database artifact, independent review, physical reference evidence and guarded release gates exist.",
+  "next_action": "Proceed to task 12. Return task 11 at the end of the acceptance queue after exact-head PostgreSQL artifact, review and physical-device evidence.",
+  "production_changed": false,
+  "customer_data_writes": 0,
+  "provider_operations": 0
+}

@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261026-T24-R5",
+  "outcome_gate": 24,
+  "title": "Release admission is bound to the canonical branch head",
+  "recorded_at": "2026-10-26T20:06:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "canonical_branch": "hrb-phase3-orchestration",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "dc0332b73c0cee01780508e4ae7794371feb4947",
+  "lease_commit": "f8148cf363fde222cc1642cf71377602e55e2383",
+  "lease_renewal_commit": "dd8416a60164f66dbfadb9fa9fe87fcbfee565c8",
+  "code_candidate": "b0a95f03cb9032dc8480d6910d39951deaf34187",
+  "observed_canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "observed_compare": {
+    "status": "diverged",
+    "candidate_branch_ahead_by": 949,
+    "candidate_branch_behind_by": 17,
+    "merge_base": "0267dd263af43f75e1b3daf3aa3513a920a30ce1"
+  },
+  "objective": "Prevent an unmerged or otherwise noncanonical PR candidate from receiving a deployment-allowed decision even when every other supplied receipt says PASS.",
+  "root_cause": "The evaluator compared candidateSha only to prHeadSha. It accepted but ignored canonicalHeadSha, so the canonical source-of-truth branch was not a pre-deploy gate.",
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "A candidate equal to the PR head but different from the canonical head can still be accepted.",
+      "command": "Invoke the exact pre-fix evaluator with candidateSha=prHeadSha, canonicalHeadSha set to a different valid SHA and all remaining gates passing.",
+      "result": "Reproduced: preDeployAllowed=true, releaseAccepted=true and no canonical failure was reported.",
+      "failure_reason": "canonicalHeadSha was not read or evaluated."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "Requiring candidateSha === canonicalHeadSha as a pre-deploy gate closes the noncanonical release path.",
+      "command": "Add canonicalCandidateHead and negative tests for mismatch and missing canonical head.",
+      "result": "The exploit now returns DEPLOY_BLOCKED with canonicalCandidateHead; 15/15 release-decision tests and 2/2 syntax checks pass.",
+      "failure_reason": null
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "The committed candidate bytes preserve the gate and current repository topology proves the gate is presently blocking.",
+      "command": "Refetch candidate files, compare Git blobs, rerun tests, and compare hrb-phase3-orchestration with work/hrb-24-e2e-20261014.",
+      "result": "15/15 tests, 2/2 syntax and 2/2 exact blobs pass. Canonical is 0a843ac4..., candidate is b0a95f03..., and the branches are diverged; deployment remains blocked.",
+      "failure_reason": null
+    }
+  ],
+  "verification": {
+    "command": "node --test scripts/evaluate-task24-release.test.mjs",
+    "passed": 15,
+    "failed": 0,
+    "syntax_checks": {
+      "passed": 2,
+      "failed": 0
+    },
+    "exact_blob_matches": [
+      {
+        "path": "scripts/evaluate-task24-release.mjs",
+        "blob": "33d825da0ff38ba329cdf903b83badca6328ee80"
+      },
+      {
+        "path": "scripts/evaluate-task24-release.test.mjs",
+        "blob": "78e6cc16ba5ff091cc0ef32611dd8b13882f6da3"
+      }
+    ],
+    "candidate_ci_runs": 0,
+    "candidate_statuses": 0,
+    "independent_reviews": 0
+  },
+  "changes": [
+    "Read and normalize canonicalHeadSha.",
+    "Add canonicalCandidateHead to the pre-deploy gates.",
+    "Reject both a mismatched canonical head and an absent canonical head.",
+    "Return canonicalHeadSha in the decision report and state the canonical requirement in the note."
+  ],
+  "scope": {
+    "production_deployed": false,
+    "customer_data_written": false,
+    "financial_posting": false,
+    "external_payment": false,
+    "outbound_message": false,
+    "google_maps": "deferred"
+  },
+  "status": "PASS_CODE_CANONICAL_HEAD_RELEASE_BINDING_CI_REVIEW_DIVERGENCE_P0_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "deferred": {
+    "position": "acceptance_tail",
+    "reason": "The candidate branch is not the canonical head and is 17 commits behind it; exact-head CI/status, independent review, database recovery receipts, known P0=0, recovered upstream and controlled deployment are absent.",
+    "resume_condition": "Reconcile the candidate with current canonical in an isolated reviewed branch, obtain exact-head green CI and independent approval, produce all candidate-bound receipts including backup/restore and tenant/RBAC, merge through the approved canonical path, then run guarded deployment and live SHA/readiness acceptance.",
+    "human_action_url": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+    "human_action": "Review the 17 canonical-only commits against PR #76, resolve divergence without merging to main, then run Canonical CI and approve only the reconciled exact head."
+  }
+}

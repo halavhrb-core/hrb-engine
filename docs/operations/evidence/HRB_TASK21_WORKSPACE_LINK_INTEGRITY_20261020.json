@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261020-T21-R2",
+  "round": 46,
+  "scheduled_task": 21,
+  "executed_task": 21,
+  "repository": "halavhrb-core/hrb-engine",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "287f47814a1b7274d9ee7384af719207cb00a039",
+  "lock_commit": "7345a92c198d900ad169f37a7a30abd248ac8f7a",
+  "code_candidate": "2d6dfcd12da9e428bbc65fcb4ee1c18915c5a1d9",
+  "reason": "The one-workspace contract linked orchestrator-state to a non-existent filename and accepted GitHub blob links without proving that they resolve inside the exact branch checkout.",
+  "hypothesis": "Fail-closed local link verification can bind every workspace blob component to an existing in-root file and emit SHA-256 receipts before any coordinator dispatch.",
+  "attempts": [
+    {
+      "layer": "direct workspace validation",
+      "action": "Run the existing contract against the configured component inventory.",
+      "result": "The missing orchestrator-state blob link passed because validation checked only the URL prefix."
+    },
+    {
+      "layer": "repository-bound integrity",
+      "action": "Repair the state filename and add exact repository/branch, decoded path containment, regular-file existence and SHA-256 verification.",
+      "result": "Five linked blob components now validate locally; missing files, alternate branches and encoded traversal fail closed."
+    },
+    {
+      "layer": "coordinator execution",
+      "action": "Run 26 unit tests and an actual offline audit-all coordinator cycle with the exact fetched repository files.",
+      "result": "26/26 tests passed; coordinator exited 0, verified five file hashes, dispatched six read-only audits, skipped the model and performed no business action."
+    },
+    {
+      "layer": "exact-head gates",
+      "action": "Inspect candidate Actions, commit statuses and pull-request reviews.",
+      "result": "No runs, statuses or independent reviews were observed; deployment remains blocked."
+    }
+  ],
+  "change": {
+    "files": [
+      "config/orchestration-workspace.json",
+      "scripts/hrb_workspace.py",
+      "scripts/test-hrb-workspace.py",
+      "scripts/hrb-coordinator.py",
+      "scripts/test-hrb-coordinator.py"
+    ],
+    "summary": "Repair the dead state link and make the coordinator fail closed unless every exact-branch blob link exists inside the checkout, returning per-file SHA-256 receipts."
+  },
+  "verification": {
+    "unit_tests": {
+      "command": "python3 -m unittest scripts/test-hrb-workspace.py scripts/test-hrb-coordinator.py",
+      "passed": 26,
+      "failed": 0
+    },
+    "actual_offline_coordinator": {
+      "exit_code": 0,
+      "workspace_id": "hrb-core",
+      "verified_file_count": 5,
+      "specialist_count": 6,
+      "dispatched_read_only": 6,
+      "model_status": "OFFLINE_SKIPPED",
+      "business_execution": false
+    },
+    "negative_cases": [
+      "missing linked file",
+      "alternate blob branch",
+      "percent-decoded path traversal"
+    ],
+    "patch_sha256": "7399353915f8c81d766fa0fec738f8b6f0e011fdd03b100163b2c72628016299",
+    "exact_head_actions": [],
+    "exact_head_statuses": [],
+    "independent_reviews": 0
+  },
+  "live_observation": {
+    "checked_at": "2026-10-20T12:09:49.187Z",
+    "version_url": "https://hrb.it.com/api/version",
+    "readiness_url": "https://hrb.it.com/ready",
+    "health_url": "https://hrb.it.com/api/health",
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "health_ok": true,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "microsoft_identity": "ok",
+    "production_changed": false
+  },
+  "status": "PASS_CODE_WORKSPACE_LINKS_EXISTENCE_AND_HASH_RECEIPT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "limitations": [
+    "Navigation-only repository and pull-request links are not local files and therefore are not hashed.",
+    "Exact-head Actions and independent review are absent.",
+    "The branch change is not deployed; production remains on bd02a9c with degraded release identity."
+  ],
+  "dependency": "Exact-head CI, independent review and task-24 controlled release gates.",
+  "next_action": "Proceed to task 22; return task 21 at the acceptance tail for CI, review and controlled deployment.",
+  "production_write": false,
+  "deployed": false,
+  "external_agent_runs": 0,
+  "customer_data_writes": 0,
+  "financial_operations": 0,
+  "recorded_at": "2026-10-20T12:09:49.187Z"
+}
+

@@ -1,0 +1,113 @@
+{
+  "task_id": "HRB-20261215-RELEASE-RECONCILIATION",
+  "recorded_at": "2026-12-15T04:32:01+03:00",
+  "scope": "draft PR 76 only",
+  "status": "BLOCKED",
+  "canonical": "a855816b31b5a1613f11e335d606883dd5cd8be7",
+  "draft_before_lease": "917eef55062c5c5398a02a2c151d577782352a69",
+  "merge_base": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "task_records_preserved": 164,
+  "changes": [
+    "Reconciled canonical router, OTP row locking, schema and deployment guards with PR 76. Retained both distinct 0072 migrations and verified manifest coverage through 0080.",
+    "Fixed local workflow test compatibility, Python discovery, release verification and fail-closed Git freshness checks. Kept Maps deferred.",
+    "Updated tenant-scoped period reports and export, agricultural validation and spare-parts dispatch. Product-level runtime acceptance remains pending."
+  ],
+  "observed": {
+    "dns": {
+      "date_local": "2026-12-15",
+      "apex": "hrb.it.com",
+      "a": "66.29.137.28",
+      "www_cname": "hrb.it.com",
+      "nameservers": [
+        "dns1.namecheaphosting.com",
+        "dns2.namecheaphosting.com"
+      ],
+      "server1.hrb.it.com": "not resolved from probe"
+    },
+    "http": "200 LiteSpeed response. HRB origin identity unverified.",
+    "https": "curl 60 SEC_E_WRONG_PRINCIPAL. No trusted application result.",
+    "server_readiness": {
+      "n8n_execution": 34791,
+      "outer_status": "success",
+      "ssh": "handshake timeout",
+      "result": "SSH_OUTPUT_UNAVAILABLE"
+    },
+    "actions_before_integration": {
+      "run_id": 49437832996,
+      "path": "BuildFailed",
+      "outcome": "startup_failure",
+      "jobs_observed": 0,
+      "root_cause": "undetermined"
+    }
+  },
+  "local_only": {
+    "node": {
+      "version": "24.24.0",
+      "workflow_test_files": 43,
+      "passed": 375,
+      "failed": 0,
+      "skipped": 0
+    },
+    "python": {
+      "passed": 76,
+      "failed": 0,
+      "skipped": 5,
+      "missing_runtime": "disposable PostgreSQL / NATS"
+    },
+    "parts_preview_and_route_node": 6,
+    "schema_contract_node_adapter": 10,
+    "bash_syntax": 2,
+    "scope": "Isolated fixtures and source contract checks only. Counts overlap with targeted checks and must not be summed as release results."
+  },
+  "deferred": [
+    "Google Maps"
+  ],
+  "pending": [
+    "Verify the active server in the owner hosting account. The public TLS hostname check failed and SSH did not complete a handshake.",
+    "Resolve the GitHub Actions startup failure and require successful pinned CI, build and independent review for this integrated draft.",
+    "Run disposable PostgreSQL/NATS tests, tenant A/B and RBAC checks, backup/restore and rollback rehearsal.",
+    "Prove Microsoft login through callback and session, then complete the signed-in first-customer journey with synthetic data and validate uptime before admission."
+  ],
+  "release": {
+    "full_ci": "unverified",
+    "build": "not_run",
+    "production_change": false,
+    "dns_change": false,
+    "deployed": false,
+    "customer_data_writes": 0,
+    "real_data_admission": "withheld"
+  },
+  "edited_source_git_blobs": {
+    ".github/workflows/hrb-canonical-ci.yml": "3d3f30f9bd0619f4b87f4059a874f9e2e4ee149b",
+    "client/src/App.tsx": "7522b65216745f7de0fbd30f1ec54f9dd88b0d33",
+    "client/src/lib/reportDownload.ts": "6aab469f061b100170d7e709e568e3ea4991c4a2",
+    "client/src/pages/ReportsCenter.tsx": "4ecac121d393df68f48483c22dc458ecd8a70abb",
+    "client/src/pages/inventory/SpareParts.tsx": "37854cba30b0cf708d3cb44cc651444ec6aabdc5",
+    "client/src/pages/inventory/SparePartsDispatch.tsx": "c50efec544b872aef4357f2ba87d02ff7e5c2064",
+    "client/src/pages/inventory/dispatchPreview.ts": "aa6480a5cdfcc0dca89d82ebd927d4c5ee6f9cbf",
+    "hrb/bridges/nats/test_offline_replay_postgres_nats.py": "b7ee348a14be36809819c637e38c1922b0f2203e",
+    "scripts/assert-latest-canonical-schema.sh": "db179cc2a4950be577f999a23d219a47e4e69a20",
+    "scripts/deploy-canonical-safe.sh": "80ed19da1be9479d9bdd22f0305d568067db40fe",
+    "scripts/deploy-rollback.test.mjs": "3732b1681742c74a5142634601059c9ea6a633f3",
+    "scripts/verify-account-recovery.test.mjs": "d50a11d26270619806f7256685c63cd14ff68e86",
+    "scripts/verify-public-release.mjs": "a55565a9985ccadf6b58de27a40abfeadab3b099",
+    "scripts/verify-public-release.test.mjs": "16b03f9400b95cfab8b78cecaa22f5a71ed897d4",
+    "scripts/verify-smart-capture-multipart-storage-key.test.mjs": "39993a91ce86c8d97cb895a31293883415f20cbf",
+    "scripts/verify-smart-capture-purpose.test.mjs": "8073b48517c0e00594195394cf2d8928cdd3e48b",
+    "scripts/verify-spare-parts-dispatch.test.mjs": "e1c5c12250217ae04b429492d34791507e737b2b",
+    "scripts/verify-whatsapp-account-identity.test.mjs": "686a2cb37cfc4987de6183f5c9c428b51ed243ac",
+    "scripts/verify-workflow-startup.test.mjs": "547f91ba4b85603f20c6939be4d6dd72ed6dcd5f",
+    "server/agricultureInput.test.ts": "dacdfe07a0827fa5a72707b730ff742cecd90ce5",
+    "server/agricultureInput.ts": "ce3616e2d8fdfdbebcab96e029dcab73a9ab11c8",
+    "server/auth/otp.ts": "6e9192ba42a1362770ee783fad68e2ac90f31879",
+    "server/deploy-canonical-migration-coverage.contract.test.ts": "2010e4498a112b8e296337b9e3ede50e103d6653",
+    "server/routers/agriculture.ts": "03fe44bfdc37044a9353f493b7def5da3e10cb46",
+    "server/routers/dashboard.ts": "bfc786a03958a68128fcc07c15e51bf45aa2dfb9",
+    "server/routers/ingestion-core.manufacturing-agriculture.db.test.ts": "8af72b3ff7cbd6882b1d4bc53b413c655ffd675e",
+    "server/routers/ingestionCore.ts": "34a682ab17de0145e3b7bdf36f77daa3684a948e",
+    "server/routers/periodReport.ts": "0f4d713c9ba4ec057610a5a2a7ae64b7f3174c6f",
+    "server/routers.ts": "4545e81dc12f12d570a5ad67d296461abe320736",
+    "shared/period-report.test.ts": "1fd97d7d6305bcbaeb75b6d0ff369d07c9ad9451",
+    "shared/period-report.ts": "2087879fa388ed24be13bb4823fa86295879ecd4"
+  }
+}

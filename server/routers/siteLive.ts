@@ -7,6 +7,7 @@ import { requireDb } from "./_helpers";
 import {
   SITE_SOURCE_OPTIONS,
   siteLinkAssessment,
+  siteRecordingCapability,
 } from "../../shared/site-live";
 const access = admittedEnterpriseProcedure("monitoring", "monitoring");
 const secret = z.string().regex(/^[a-f0-9]{64}$/);
@@ -133,6 +134,7 @@ export const siteLiveRouter = router({
       JSON.stringify(x.urls).includes("turn")
     ),
     assessment: siteLinkAssessment("BROWSER_CAMERA"),
+    recording: siteRecordingCapability(true),
   })),
   preview: access
     .input(z.object({ id: z.string().uuid(), token: secret }).strict())
@@ -326,6 +328,7 @@ export const siteLiveRouter = router({
       name: row.name,
       actor,
       allowRecording: row.allow_recording,
+      recording: siteRecordingCapability(row.allow_recording),
       expiresAt: row.session_expires_at,
       iceServers: servers,
     };

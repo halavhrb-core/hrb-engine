@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261017-T23",
+  "round": 27,
+  "scheduled_task": 10,
+  "executed_task": 23,
+  "displacement_reason": "Resumed durable next_task=23 instead of replaying already-processed task 10.",
+  "repository": "halavhrb-core/hrb-engine",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "bd08ddc7df7c88f0be98a39d69425ba15b50e8e7",
+  "code_candidate": "1cd53605328f19f6c18727a1b493004d211cd6aa",
+  "selected_sector": "RETAIL",
+  "reason": "Existing order and receipt paths had strong idempotency and partial-receipt controls, but no single proof contract prevented camera/QR evidence or visual estimation from becoming a final inventory quantity.",
+  "hypothesis": "A synthetic retail journey contract can bind order, purchase, receiver, goods receipt and inventory movement while accepting only counted units or calibrated net weight as authoritative quantity.",
+  "attempts": [
+    {
+      "layer": "existing journeys",
+      "action": "Inspected retailPurchaseWorkflow, inventory movement and commerce.order.v1.",
+      "result": "Retail was the most complete available path: tenant scope, owner approval, receiver, advisory lock, partial receipt and pending inventory/accounting existed."
+    },
+    {
+      "layer": "proof contract",
+      "action": "Added hrb.sector-value-proof.v1 for synthetic RETAIL order→purchase→receipt→inventory.",
+      "result": "Tenant, receiver, invoice, idempotency and stage references are mandatory; upstream and inventory quantities must reconcile."
+    },
+    {
+      "layer": "evidence boundary",
+      "action": "Separated code/camera identity evidence from final quantity; added counted and calibrated-scale paths.",
+      "result": "Visual estimates and camera-only sources fail closed; kg requires device, calibration receipt, timestamp, gross, tare and matching net."
+    },
+    {
+      "layer": "verification",
+      "action": "Ran dependency-free behavior tests and exact GitHub-content checks.",
+      "result": "3/3 behavioral cases and 17/17 source/integration invariants passed."
+    }
+  ],
+  "change": {
+    "files": [
+      "shared/sector-value-proof.ts",
+      "shared/sector-value-proof.test.ts",
+      "scripts/verify-sector-value-proof.test.mjs",
+      ".github/workflows/hrb-canonical-ci.yml"
+    ],
+    "summary": "Synthetic retail value proof with authoritative quantity provenance and no payment/customer writes."
+  },
+  "verification": {
+    "behavioral_tests": {
+      "passed": 3,
+      "failed": 0
+    },
+    "exact_content_checks": {
+      "passed": 17,
+      "failed": 0
+    },
+    "vitest_cases_added": 9,
+    "stages": [
+      "ORDER",
+      "PURCHASE",
+      "RECEIPT",
+      "INVENTORY"
+    ],
+    "quantity_sources_accepted": [
+      "COUNTED",
+      "BARCODE_COUNT",
+      "CALIBRATED_SCALE"
+    ],
+    "visual_estimate_final": false,
+    "external_payment": false,
+    "customer_data_writes": 0,
+    "exact_head_actions": "NO_RUN_OBSERVED",
+    "independent_review": "ABSENT"
+  },
+  "status": "PASS_RETAIL_SYNTHETIC_VALUE_PROOF_MANUFACTURING_AGRICULTURE_PHYSICAL_AND_DEPLOYMENT_BLOCKED",
+  "limitations": [
+    "This proves a synthetic store journey only; no real order, receipt, payment or customer record was written.",
+    "Barcode/QR and camera evidence identify or contextualize an item but never determine final quantity.",
+    "Factory batch/production and farm irrigation/energy/maintenance remain unaccepted until their bounded data and physical evidence are available.",
+    "Exact-head CI, independent review and deployment remain blocked."
+  ],
+  "next_action": "Proceed to task 24 aggregation; keep factory and farm journeys in the acceptance return queue.",
+  "production_changed": false,
+  "deployed": false,
+  "real_data_writes": 0,
+  "financial_payments": 0,
+  "recorded_at": "2026-10-17T15:24:00.000Z"
+}

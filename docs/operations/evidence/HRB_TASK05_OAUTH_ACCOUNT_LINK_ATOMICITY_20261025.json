@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261025-T05-R5",
+  "recorded_at": "2026-10-25T10:04:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "853432ffd184b7e1839b7c64442febe58da953fd",
+  "lease_recovery_head": "5732bfa680acea1d0af446934b0027446e9ea201",
+  "code_candidate": "18345729e7e528a50333318e8d794613f5467740",
+  "finding": {
+    "class": "OAuth account-link replacement and concurrent claim race",
+    "pre_fix": "A verified provider callback with an email matching an existing HRB user overwrote oauthProvider/oauthProviderId without requiring the account to be unlinked; inactive accounts were mutated before rejection.",
+    "invariant": "Email fallback may claim exactly one active pre-provisioned account only when both provider fields are null, in the same conditional UPDATE ... RETURNING mutation. Existing provider identity remains authoritative."
+  },
+  "attempts": [
+    {
+      "layer": "direct shared-router inspection and exploit model",
+      "hypothesis": "Microsoft's verified email can still replace a Google/Apple binding at the account lookup boundary.",
+      "action": "Traced all OAuth callbacks through server/auth/router.ts and replayed the policy with an active Google-bound email match.",
+      "result": "CONFIRMED_PRE_FIX: the old branch updated provider fields solely by user id."
+    },
+    {
+      "layer": "boundary repair and concurrency control",
+      "hypothesis": "A shared eligibility predicate plus database compare-and-set closes replacement and two-callback races.",
+      "action": "Required active + null/null provider state, limited both lookups to two rows, rejected ambiguity, and used conditional UPDATE ... RETURNING. Returning identities also refresh only under active status.",
+      "result": "PASS: first link preserved; cross-provider, half-bound, inactive and lost-race cases fail closed."
+    },
+    {
+      "layer": "immutable GitHub and gate verification",
+      "hypothesis": "Uploaded blobs must match the tested bytes and cannot be accepted without CI/review/live callback.",
+      "action": "Matched four Git blobs to tested local bytes, ran existing Microsoft tenant/nonce/ID-token tests, inspected exact-candidate Actions/status/reviews, and probed four public endpoints.",
+      "result": "4/4 blobs match; 16/16 tests and 2/2 syntax checks pass; 0 runs, 0 statuses, 0 reviews; public upstream still returns connection failure."
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "server/auth/router.ts",
+      "blob": "6b95433533e885064e43f5e7e89e97c22beb02de"
+    },
+    {
+      "path": "server/auth/oauthAccountLinking.ts",
+      "blob": "7e05fb1091bf83e00638f9dd66005ae75ce47660"
+    },
+    {
+      "path": "server/auth/oauthAccountLinking.test.ts",
+      "blob": "53312ed07c366176a47c7a1ab611e1f4ae113898"
+    },
+    {
+      "path": "scripts/verify-microsoft-tenant-binding.test.mjs",
+      "blob": "4345db9b4735fb3ee4738e488cef74ddc1e9082e"
+    }
+  ],
+  "verification": {
+    "source_contract": "5/5 PASS",
+    "typescript_behavior": "11/11 PASS",
+    "total_tests": "16/16 PASS",
+    "syntax": "2/2 PASS",
+    "exact_blobs": "4/4 MATCH",
+    "exact_candidate": {
+      "workflow_runs": 0,
+      "statuses": 0,
+      "independent_reviews": 0
+    },
+    "production_public_probe": {
+      "observed_at": "2026-10-25T10:03:00+03:00",
+      "endpoints": [
+        "https://hrb.it.com/api/version",
+        "https://hrb.it.com/ready",
+        "https://hrb.it.com/robots.txt",
+        "https://hrb.it.com/sitemap.xml"
+      ],
+      "result": "upstream connect error or disconnect/reset before headers; remote connection failure",
+      "current_live_sha": "UNAVAILABLE",
+      "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde"
+    }
+  },
+  "release": {
+    "disposition": "HOLD_FOR_EVIDENCE",
+    "branch_only": true,
+    "deployed": false,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "blockers": [
+      "Authorized configured-tenant Microsoft callback and first-link/returning-link receipt",
+      "Disposable PostgreSQL concurrent double-callback receipt",
+      "Exact-head green Canonical CI",
+      "Independent PR approval",
+      "Recovered public upstream and task-24 controlled release"
+    ],
+    "next_task": 6
+  }
+}

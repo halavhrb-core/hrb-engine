@@ -1,0 +1,246 @@
+{
+  "base": "24cf121a3f5b89b335b5587cf430949977d876f0",
+  "code": "0aeaa1d4ff9c80aa771f853e42450b10e9eb8142",
+  "verified": [
+    {
+      "path": ".github/workflows/hrb705-manual.yml",
+      "expected": "aee4d5f70dc6a385df217a6b5f047e3ea446ba86",
+      "actual": "aee4d5f70dc6a385df217a6b5f047e3ea446ba86",
+      "pass": true
+    },
+    {
+      "path": "ops/hrb705/hrb-autonomy-bg.slice",
+      "expected": "8cb404ed058cfa8056f934c8b09941fcb1c65116",
+      "actual": "8cb404ed058cfa8056f934c8b09941fcb1c65116",
+      "pass": true
+    },
+    {
+      "path": "ops/hrb705/hrb-autonomy.slice",
+      "expected": "bab509b600b5165f41f13d4c1c49861082513e07",
+      "actual": "bab509b600b5165f41f13d4c1c49861082513e07",
+      "pass": true
+    },
+    {
+      "path": "ops/hrb705/hrb-media.slice",
+      "expected": "190e758e85440f71aa2e3aa663d9b54b50825194",
+      "actual": "190e758e85440f71aa2e3aa663d9b54b50825194",
+      "pass": true
+    },
+    {
+      "path": "ops/hrb705/n8n-runtime.service",
+      "expected": "f2e7239844b5491991bb3215381d34beb4194fc0",
+      "actual": "f2e7239844b5491991bb3215381d34beb4194fc0",
+      "pass": true
+    },
+    {
+      "path": "ops/hrb705/n8n-worker.service",
+      "expected": "2bc25eedded9826efc6d7a6580b1f80dedf03c87",
+      "actual": "2bc25eedded9826efc6d7a6580b1f80dedf03c87",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/README.md",
+      "expected": "6fca69a62e01e204474339d7fe636dba7f022a84",
+      "actual": "6fca69a62e01e204474339d7fe636dba7f022a84",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/activate.py",
+      "expected": "28520a98d92d8480db16601718d46151e52285fd",
+      "actual": "28520a98d92d8480db16601718d46151e52285fd",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/activate_test.py",
+      "expected": "c228655025aaa8afa42c6cd4a68eb05bf2aa4123",
+      "actual": "c228655025aaa8afa42c6cd4a68eb05bf2aa4123",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/ci.md",
+      "expected": "56692e011fdc776388be721be1532d81ac843052",
+      "actual": "56692e011fdc776388be721be1532d81ac843052",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/ci.py",
+      "expected": "a1fff75f4096e868c3143b91e8a09b8677b03a9f",
+      "actual": "a1fff75f4096e868c3143b91e8a09b8677b03a9f",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/ci_test.py",
+      "expected": "d660ff4d0d71460c39a660f5df4b619af48178be",
+      "actual": "d660ff4d0d71460c39a660f5df4b619af48178be",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/n8n-gate.mjs",
+      "expected": "c914179d62e779ee1aa950ae6b8f80ae93d6bc45",
+      "actual": "c914179d62e779ee1aa950ae6b8f80ae93d6bc45",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/n8n-gate.test.mjs",
+      "expected": "9adfa65f9a936b20813703f00764f639cb91fce3",
+      "actual": "9adfa65f9a936b20813703f00764f639cb91fce3",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/n8n-service.sh",
+      "expected": "6f054534f3c009de2a8295fca342ec8f16d7ed9d",
+      "actual": "6f054534f3c009de2a8295fca342ec8f16d7ed9d",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/n8n.md",
+      "expected": "90ceae1fe01ecea6645a22e3081ad7b3d0feb71b",
+      "actual": "90ceae1fe01ecea6645a22e3081ad7b3d0feb71b",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/n8n.py",
+      "expected": "f80edde6c380aef8f56bd9e1b65b6b39a327cbff",
+      "actual": "f80edde6c380aef8f56bd9e1b65b6b39a327cbff",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/n8n.sh",
+      "expected": "e47e3991963d42ab2ddf4da75d3447f5faf1cc7b",
+      "actual": "e47e3991963d42ab2ddf4da75d3447f5faf1cc7b",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/n8n_test.py",
+      "expected": "7f9967248702c334777fac75e2a7bc5ed5b3dda0",
+      "actual": "7f9967248702c334777fac75e2a7bc5ed5b3dda0",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/origin.md",
+      "expected": "9366e4a141b3a09b350059ce4ea11110488cb805",
+      "actual": "9366e4a141b3a09b350059ce4ea11110488cb805",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/origin.py",
+      "expected": "09fa85db83ec207f3f3a944641590c03adb5a6e2",
+      "actual": "09fa85db83ec207f3f3a944641590c03adb5a6e2",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/origin.sh",
+      "expected": "7c8a97066899b8325e2f3b424c700a3e9639169e",
+      "actual": "7c8a97066899b8325e2f3b424c700a3e9639169e",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/origin_test.py",
+      "expected": "dc696634b1586900951b3cb6875be2cc9dd0c91e",
+      "actual": "dc696634b1586900951b3cb6875be2cc9dd0c91e",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/postgres.py",
+      "expected": "744c9c2e343d9335ddcf0d31d3d9c373b03fa19d",
+      "actual": "744c9c2e343d9335ddcf0d31d3d9c373b03fa19d",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/register.md",
+      "expected": "8577450d8df17468cfe63187018a201f6dd66d1b",
+      "actual": "8577450d8df17468cfe63187018a201f6dd66d1b",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/register.py",
+      "expected": "93a01eb21398ba1cc9c7c795c6f24832248c74a2",
+      "actual": "93a01eb21398ba1cc9c7c795c6f24832248c74a2",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/register_test.py",
+      "expected": "d2e98cfc496e45dea2a11aa37f7ed10d7aee52c5",
+      "actual": "d2e98cfc496e45dea2a11aa37f7ed10d7aee52c5",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/registry.md",
+      "expected": "fd6f9090dc7d9112807a91c29b54b01ee3cc5f03",
+      "actual": "fd6f9090dc7d9112807a91c29b54b01ee3cc5f03",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/registry.py",
+      "expected": "3eb6c0367f1f3d4b212a7938d1f29f73dfbb4d56",
+      "actual": "3eb6c0367f1f3d4b212a7938d1f29f73dfbb4d56",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/registry.sh",
+      "expected": "e651d796df0d85a49cce870c2a165b769809b998",
+      "actual": "e651d796df0d85a49cce870c2a165b769809b998",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/registry.sql",
+      "expected": "4b89c2ad0f5af78f8a4880bf0c1b87db75d00d4a",
+      "actual": "4b89c2ad0f5af78f8a4880bf0c1b87db75d00d4a",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/registry_test.py",
+      "expected": "c5b112a7e291c61db67e5c7ea888934b40122076",
+      "actual": "c5b112a7e291c61db67e5c7ea888934b40122076",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/resources.md",
+      "expected": "0e329e82a09a6fd4b534a1ff37f79f1cb6bbfc78",
+      "actual": "0e329e82a09a6fd4b534a1ff37f79f1cb6bbfc78",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/resources.py",
+      "expected": "fdd01b171d326646bbb4771641bf2f937d983446",
+      "actual": "fdd01b171d326646bbb4771641bf2f937d983446",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/resources.sh",
+      "expected": "1fa40ae789fb415de2fb4224890486fdc508ed7b",
+      "actual": "1fa40ae789fb415de2fb4224890486fdc508ed7b",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/resources_test.py",
+      "expected": "c19cbd3edce606e9bb4227098fb16602fb6d9c45",
+      "actual": "c19cbd3edce606e9bb4227098fb16602fb6d9c45",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705/test-postgres.py",
+      "expected": "72272dbee8b3f1094138565263861079bbbd7db5",
+      "actual": "72272dbee8b3f1094138565263861079bbbd7db5",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb-register-runner.sh",
+      "expected": "75df7c29974a662b784835abb90c3a61fc9a98a6",
+      "actual": "75df7c29974a662b784835abb90c3a61fc9a98a6",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb-local-ci-runner.sh",
+      "expected": "3c8a0d0b69fecd0f78b69bbdb19be931b206988c",
+      "actual": "3c8a0d0b69fecd0f78b69bbdb19be931b206988c",
+      "pass": true
+    },
+    {
+      "path": "scripts/hrb705-go-live.sh",
+      "expected": "5fed7e227208f47f2cd5ad3dc0659c4fb33931dd",
+      "actual": "5fed7e227208f47f2cd5ad3dc0659c4fb33931dd",
+      "pass": true
+    }
+  ]
+}

@@ -16,5 +16,7 @@ describe('accounting decision gates', () => {
     expect(isStrongAccountingDecision('draft', 'reviewer@hrb.local')).toBe(false);
     expect(isStrongAccountingDecision('posted')).toBe(false);
     expect(isStrongAccountingDecision('posted', 'reviewer@hrb.local')).toBe(true);
+    expect(isStrongAccountingDecision('posted', 'author@hrb.local', 'author@hrb.local')).toBe(false);
+    expect(isStrongAccountingDecision('posted', 'reviewer@hrb.local', 'author@hrb.local')).toBe(true);
   });
 });

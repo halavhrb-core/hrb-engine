@@ -1,0 +1,31 @@
+[Unit]
+Description=HRB705 tenant-bound local executor and PostgreSQL admission guard
+After=postgresql.service local-fs.target
+
+[Service]
+Type=exec
+User=hrb-autonomy
+Slice=hrb-autonomy-bg.slice
+WorkingDirectory=@RELEASE@
+EnvironmentFile=/etc/hrb/autonomy.env
+Environment=NODE_ENV=production
+UnsetEnvironment=HRB_LAB
+ExecStart=/usr/bin/node @RELEASE@/autonomy/run.mjs
+ExecStartPost=/usr/bin/python3 @RELEASE@/scripts/wait-local-autonomy.py
+TimeoutStartSec=75
+Restart=on-failure
+RestartSec=20
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+Nice=19
+IOSchedulingClass=idle
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261024-T23-R4",
+  "outcome_gate": 23,
+  "title": "Canonical sector-value identifiers fail closed",
+  "recorded_at": "2026-10-24T18:04:44+03:00",
+  "branch": "work/hrb-24-e2e-20261014",
+  "candidate_sha": "8816ac8fc0c3f2e7494e2ce74186b15ae122d5a9",
+  "acquired_lock_commit": "78cc00a730da11af70040353d882c8621cbd8948",
+  "acquired_expected_head": "4bf430a9e1ccbd4ce6dfe957ce60968b13273958",
+  "objective": "Reject padded and ASCII-control-contaminated reference identifiers before duplicate detection and sector-value reconciliation.",
+  "defect": {
+    "pre_fix_probe": {
+      "input": [
+        "SKU-1",
+        " SKU-1 "
+      ],
+      "result": {
+        "accepted": true,
+        "authoritativeQuantityLines": 2,
+        "skus": [
+          "SKU-1",
+          " SKU-1 "
+        ]
+      },
+      "risk": "A semantically duplicate identifier could be counted twice as two authoritative quantity lines."
+    },
+    "root_cause": "requiredRef only tested value.trim().length and returned the original uncanonicalized string."
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "hypothesis": "Whitespace variants bypass exact duplicate-SKU detection.",
+      "method": "Synthetic retail proof probe using SKU-1 and a space-padded variant.",
+      "result": "Confirmed: proof accepted two lines."
+    },
+    {
+      "number": 2,
+      "hypothesis": "A central fail-closed requiredRef check can protect all reference fields.",
+      "method": "Reject leading/trailing whitespace and ASCII control characters; add retail, manufacturing and identity regression cases.",
+      "result": "Local source tests passed: Node 11/11, Vitest 10/10, esbuild 3/3."
+    },
+    {
+      "number": 3,
+      "hypothesis": "The committed GitHub bytes reproduce the local repair.",
+      "method": "Materialized the three GitHub blobs and reran the complete focused suite.",
+      "result": "Exact GitHub bytes passed: Node 11/11, Vitest 10/10, esbuild 3/3."
+    }
+  ],
+  "files": [
+    {
+      "path": "shared/sector-value-proof.ts",
+      "blob_sha": "2171f8725ae39eec4d454263f719238809ed63a0"
+    },
+    {
+      "path": "shared/sector-value-proof.test.ts",
+      "blob_sha": "d216698cfd48243c615f3ba06f69d40eca0ae98f"
+    },
+    {
+      "path": "scripts/verify-sector-value-proof.test.mjs",
+      "blob_sha": "4eabaf32be0aec60c4317140090d61ebc1b6b858"
+    }
+  ],
+  "verification": {
+    "exact_compare_from_lock": {
+      "ahead_by": 3,
+      "behind_by": 0,
+      "changed_files": 3
+    },
+    "exact_candidate_gates_at_verification": {
+      "workflow_runs": 0,
+      "combined_status_contexts": 0,
+      "pull_request_reviews": 0
+    },
+    "production": {
+      "checked_at": "2026-10-24T18:04:44+03:00",
+      "endpoints": {
+        "/ready": {
+          "status": 503,
+          "content_type": "text/plain"
+        },
+        "/api/health/version": {
+          "status": 503,
+          "content_type": "text/plain"
+        },
+        "/robots.txt": {
+          "status": 503,
+          "content_type": "text/plain"
+        },
+        "/sitemap.xml": {
+          "status": 503,
+          "content_type": "text/plain"
+        }
+      },
+      "conclusion": "Branch-only change; not deployed and no production readiness claim."
+    }
+  },
+  "safety": {
+    "synthetic_inputs_only": true,
+    "financial_writes": 0,
+    "inventory_movements": 0,
+    "customer_record_writes": 0,
+    "production_writes": 0
+  },
+  "remaining_gate": "Canonical GitHub CI and required review must run before merge or deployment; physical/agriculture provenance still requires approved real evidence."
+}

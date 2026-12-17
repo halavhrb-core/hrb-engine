@@ -6,6 +6,7 @@ on:
     branches:
       - hrb-phase3-orchestration
       - "integrate/**"
+      - work/hrb-24-e2e-20261014
   pull_request:
     branches:
       - main
@@ -25,14 +26,58 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          node-version: "24"
+      - name: Test isolated HRB workloads and intake receipts
+        run: |
+          node --test autonomy/sectors/*.test.mjs
+          node --test autonomy/transport/*.test.mjs
+          node --test integrations/n8n/scripts/operation-guard.test.mjs
+          python3 scripts/test-provision-test-database.py scripts/provision-test-database.sh
       - name: Test the workflow startup validator
         run: |
           node --test scripts/verify-workflow-startup.test.mjs
           node --test scripts/deploy-rollback.test.mjs
+          node --test scripts/verify-public-release.test.mjs
+          node --test scripts/evaluate-task24-release.test.mjs
+          node --test scripts/verify-backup-restore-receipt.test.mjs
+          node --test scripts/verify-local-scheduler.test.mjs
+          node --test scripts/verify-scheduler-runtime-receipt.test.mjs
+          node --test scripts/verify-account-recovery.test.mjs
+          node --test scripts/verify-password-login-concurrency.test.mjs
+          node --test scripts/verify-microsoft-tenant-binding.test.mjs
+          node --test scripts/verify-tenant-rbac-boundaries.test.mjs
+          node --test scripts/verify-tenant-isolation-receipt.test.mjs
+          node --test scripts/verify-smart-capture-purpose.test.mjs
+          node --experimental-strip-types --test scripts/verify-smart-capture-invite-url.test.mjs
+          node --test scripts/verify-resumable-multipart.test.mjs
+          node --experimental-strip-types --test scripts/verify-smart-capture-multipart-storage-key.test.mjs
+          node --test scripts/verify-smart-capture-measurement-receipt.test.mjs
+          node --test scripts/verify-smart-capture-measurement-race.test.mjs
+          node --test scripts/verify-site-map-receipt.test.mjs
+          node --test scripts/verify-site-map-device-placement.test.mjs
+          node --test scripts/verify-device-current-zone-registration.test.mjs
+          node --test scripts/verify-device-admin-authority.test.mjs
+          node --test scripts/verify-device-inventory-receipt.test.mjs
+          node --test scripts/verify-site-recording-archive-receipt.test.mjs
+          node --test scripts/verify-site-recording-client-archive.test.mjs
+          node --experimental-strip-types --test scripts/site-recording-archive-upload.test.mjs
+          node --experimental-strip-types --test scripts/site-recording-deletion-lease.test.mjs
+          node --experimental-strip-types --test scripts/site-recording-playback-retention.test.mjs
+          node --experimental-strip-types --test scripts/site-recording-upload-session-bound.test.mjs
+          node --test scripts/verify-sensor-inbox-receipt.test.mjs
+          node --test scripts/verify-social-adapters.test.mjs
+          node --test scripts/verify-commerce-inbox-receipt.test.mjs
+          node --test scripts/verify-commerce-actor-race.test.mjs
+          node --test scripts/verify-connector-gateway-contract.test.mjs
+          node --test scripts/verify-connector-gateway-mount.test.mjs
+          node --experimental-strip-types --test scripts/verify-sector-value-proof.test.mjs
+          python3 -m unittest scripts/test-hrb-coordinator.py
+          python3 -m unittest scripts/test-hrb-workspace.py
+          node --test autonomy/acceptance/*.test.mjs autonomy/capabilities.test.mjs
+          node autonomy/acceptance/verify.mjs
       - name: Validate every workflow definition
         run: node scripts/verify-workflow-startup.mjs
 
@@ -41,10 +86,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          node-version: "24"
       - name: Reject customer branding as platform identity
         run: node scripts/normalize-hrb-branding.mjs --check
 
@@ -52,22 +97,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          node-version: "24"
       - name: Test PostgreSQL contract detector
         run: node --test scripts/verify-postgresql-contract.test.mjs
       - name: Enforce PostgreSQL-only contract
         run: node scripts/verify-postgresql-contract.mjs
       - name: Upload contract evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: postgresql-contract-${{ github.run_number }}
           path: artifacts/postgresql-contract.json
           retention-days: 90
-
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -88,15 +132,32 @@ jobs:
     env:
       DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: HRB platform identity gate
         run: node scripts/normalize-hrb-branding.mjs --check
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Repeat schema preparation, restore and test concurrent admissions
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGUSER: hrb
+          PGPASSWORD: hrb_ci
+          GUARD_TEST_DSN: dbname=hrb_guard_test
+        run: |
+          set -euo pipefail
+          bash scripts/test-provision-replay.sh
+          python3 -m pip install psycopg2-binary==2.9.10
+          createdb hrb_guard_test
+          trap 'dropdb hrb_guard_test' EXIT
+          python3 integrations/n8n/scripts/test-operation-guard.py
       - name: Disposable migrations UP VERIFY DOWN
         env:
           PGPASSWORD: hrb_ci
@@ -165,6 +226,199 @@ jobs:
         run: pnpm exec vitest run server/owner-admission.integration.test.ts
       - name: Synthetic owner renter live PostgreSQL gate
         run: pnpm exec vitest run server/owner-renter.integration.test.ts
+      - name: Tenant A/B membership, RBAC and CRUD isolation gate
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run server/tenant-isolation.postgres.integration.test.ts
+          node scripts/verify-tenant-isolation-receipt.mjs --write artifacts/tenant-isolation-receipt.json
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-tenant-isolation-receipt.mjs artifacts/tenant-isolation-receipt.json
+      - name: Upload exact-SHA tenant isolation receipt
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: tenant-isolation-receipt-${{ github.run_number }}
+          path: artifacts/tenant-isolation-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Smart Capture QR invite expiry and single-use gate
+        run: pnpm exec vitest run server/smart-capture-invite.postgres.integration.test.ts
+      - name: Smart Capture resumable multipart PostgreSQL gate
+        run: |
+          pnpm exec vitest run client/src/lib/resumableMultipartUpload.test.ts
+          pnpm exec vitest run server/smart-capture-multipart.postgres.integration.test.ts
+      - name: Smart Capture calibrated measurement PostgreSQL gate
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run shared/measurementAccuracy.test.ts
+          pnpm exec vitest run server/smart-capture-measurement.postgres.integration.test.ts
+          node scripts/verify-smart-capture-measurement-receipt.mjs --write artifacts/smart-capture-measurement-receipt.json
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-smart-capture-measurement-receipt.mjs artifacts/smart-capture-measurement-receipt.json
+      - name: Upload exact-SHA Smart Capture measurement receipt
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: smart-capture-measurement-receipt-${{ github.run_number }}
+          path: artifacts/smart-capture-measurement-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Tenant-scoped local site-map PostgreSQL gate
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run shared/siteMapModel.test.ts
+          pnpm exec vitest run server/site-map.postgres.integration.test.ts
+          node scripts/verify-site-map-receipt.mjs --write artifacts/tenant-site-map-receipt.json
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-site-map-receipt.mjs artifacts/tenant-site-map-receipt.json
+      - name: Upload exact-SHA tenant site-map receipt
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: tenant-site-map-receipt-${{ github.run_number }}
+          path: artifacts/tenant-site-map-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Tenant/site/zone device inventory PostgreSQL gate
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run shared/deviceInventoryModel.test.ts
+          pnpm exec vitest run server/device-inventory.postgres.integration.test.ts
+          node scripts/verify-device-inventory-receipt.mjs --write artifacts/tenant-device-inventory-receipt.json
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-device-inventory-receipt.mjs artifacts/tenant-device-inventory-receipt.json
+      - name: Upload exact-SHA tenant device inventory receipt
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: tenant-device-inventory-receipt-${{ github.run_number }}
+          path: artifacts/tenant-device-inventory-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Tenant-scoped site recording archive PostgreSQL gate
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run shared/site-live.test.ts
+          pnpm exec vitest run server/site-recording-archive.postgres.integration.test.ts
+          node scripts/verify-site-recording-archive-receipt.mjs --write artifacts/site-recording-archive-receipt.json
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-site-recording-archive-receipt.mjs artifacts/site-recording-archive-receipt.json
+      - name: Upload exact-SHA site recording archive receipt
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: site-recording-archive-receipt-${{ github.run_number }}
+          path: artifacts/site-recording-archive-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Tenant/device sensor-event inbox PostgreSQL gate
+        run: |
+          set -euo pipefail
+          python3 -m pip install -r hrb/bridges/nats/requirements.txt
+          (
+            cd hrb/bridges/nats
+            HRB_SENSOR_INBOX_POSTGRES_TEST=1 python3 -m unittest -v test_sensor_inbox_postgres.py
+          )
+          node scripts/verify-sensor-inbox-receipt.mjs --write artifacts/sensor-inbox-receipt.json
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-sensor-inbox-receipt.mjs artifacts/sensor-inbox-receipt.json
+      - name: Upload exact-SHA sensor-event inbox receipt
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sensor-inbox-receipt-${{ github.run_number }}
+          path: artifacts/sensor-inbox-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Disposable NATS and PostgreSQL outage replay gate
+        run: |
+          set -euo pipefail
+          node --test scripts/verify-offline-replay-receipt.test.mjs
+          docker run -d --rm --name hrb-task16-nats -p 4222:4222 \
+            nats:2.10.24-alpine -js --user hrb --pass hrb_ci
+          cleanup() {
+            docker logs hrb-task16-nats || true
+            docker stop hrb-task16-nats >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          (
+            cd hrb/bridges/nats
+            HRB_OFFLINE_REPLAY_INTEGRATION_TEST=1 \
+            HRB_OFFLINE_REPLAY_RECEIPT="$GITHUB_WORKSPACE/artifacts/offline-replay-receipt.json" \
+            NATS_TEST_URL=nats://127.0.0.1:4222 \
+            NATS_TEST_USER=hrb \
+            NATS_TEST_PASSWORD=hrb_ci \
+            HRB_SENSOR_INBOX_POSTGRES_TEST=1 \
+            python3 -m unittest discover -v -p 'test_*.py' 2>&1 | tee "$RUNNER_TEMP/hrb-nats.log"
+            grep -q '^OK$' "$RUNNER_TEMP/hrb-nats.log"
+          )
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-offline-replay-receipt.mjs artifacts/offline-replay-receipt.json
+          cleanup
+          trap - EXIT
+      - name: Upload exact-SHA offline replay receipt
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: offline-replay-receipt-${{ github.run_number }}
+          path: artifacts/offline-replay-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Disposable PostgreSQL WhatsApp inbox gate
+        run: |
+          set -euo pipefail
+          node --test scripts/verify-whatsapp-account-identity.test.mjs
+          node --test scripts/verify-whatsapp-inbox-receipt.test.mjs
+          HRB_WHATSAPP_INBOX_POSTGRES_TEST=1 \
+          HRB_WHATSAPP_INBOX_RECEIPT="$GITHUB_WORKSPACE/artifacts/whatsapp-inbox-receipt.json" \
+          HRB_SECRET_ENCRYPTION_KEY=1111111111111111111111111111111111111111111111111111111111111111 \
+            pnpm exec vitest run server/integrations/whatsappStore.postgres.integration.test.ts
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-whatsapp-inbox-receipt.mjs artifacts/whatsapp-inbox-receipt.json
+      - name: Upload exact-SHA WhatsApp inbox receipt
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: whatsapp-inbox-receipt-${{ github.run_number }}
+          path: artifacts/whatsapp-inbox-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Disposable PostgreSQL social lifecycle gate
+        run: |
+          set -euo pipefail
+          node --test scripts/verify-social-lifecycle-receipt.test.mjs
+          HRB_SOCIAL_LIFECYCLE_POSTGRES_TEST=1 \
+          HRB_SOCIAL_LIFECYCLE_RECEIPT="$GITHUB_WORKSPACE/artifacts/social-lifecycle-receipt.json" \
+            pnpm exec vitest run server/social-adapter-lifecycle.postgres.integration.test.ts
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-social-lifecycle-receipt.mjs artifacts/social-lifecycle-receipt.json
+      - name: Upload exact-SHA social lifecycle receipt
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: social-lifecycle-receipt-${{ github.run_number }}
+          path: artifacts/social-lifecycle-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Disposable PostgreSQL commerce order inbox gate
+        run: |
+          set -euo pipefail
+          node --test scripts/verify-commerce-inbox-receipt.test.mjs
+          HRB_COMMERCE_INBOX_POSTGRES_TEST=1 \
+          HRB_COMMERCE_INBOX_RECEIPT="$GITHUB_WORKSPACE/artifacts/commerce-inbox-receipt.json" \
+            pnpm exec vitest run server/commerce-order-inbox.postgres.integration.test.ts
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-commerce-inbox-receipt.mjs artifacts/commerce-inbox-receipt.json
+      - name: Upload exact-SHA commerce order inbox receipt
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: commerce-inbox-receipt-${{ github.run_number }}
+          path: artifacts/commerce-inbox-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Loopback OTLP observability gate
+        run: pnpm exec vitest run server/_core/observability.test.ts
       - name: Unit and integration tests
         run: pnpm test
       - name: PostgreSQL backup and disposable restore gate
@@ -185,9 +439,30 @@ jobs:
           VALUES (1, 'synthetic-backup-restore-evidence');
           SQL
 
+          source_database=$(psql "$DATABASE_URL" -Atc "SELECT current_database()")
+          test "$source_database" = "hrb_test"
           source_table_count=$(psql "$DATABASE_URL" -Atc \
             "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
           test "$source_table_count" -gt 0
+
+          database_fingerprint() {
+            local database_url="$1"
+            local manifest
+            manifest=$(
+              while IFS= read -r table_ident; do
+                row_count=$(psql "$database_url" -v ON_ERROR_STOP=1 -Atc \
+                  "SELECT count(*) FROM public.${table_ident}")
+                row_digest=$(psql "$database_url" -v ON_ERROR_STOP=1 -Atc \
+                  "SELECT md5(COALESCE(string_agg(md5(to_jsonb(t)::text), '' ORDER BY md5(to_jsonb(t)::text)), '')) FROM public.${table_ident} AS t")
+                printf '%s|%s|%s\n' "$table_ident" "$row_count" "$row_digest"
+              done < <(psql "$database_url" -v ON_ERROR_STOP=1 -Atc \
+                "SELECT quote_ident(tablename) FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename")
+            )
+            test -n "$manifest"
+            printf '%s' "$manifest" | sha256sum | awk '{print $1}'
+          }
+
+          source_data_fingerprint=$(database_fingerprint "$DATABASE_URL")
 
           pg_dump --format=custom --no-owner --no-acl \
             --file="$backup_file" "$DATABASE_URL"
@@ -202,8 +477,10 @@ jobs:
             "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
           restored_marker=$(psql "$RESTORE_DATABASE_URL" -Atc \
             "SELECT marker FROM public.hrb_backup_restore_probe WHERE id = 1")
+          restored_data_fingerprint=$(database_fingerprint "$RESTORE_DATABASE_URL")
 
           test "$restored_table_count" = "$source_table_count"
+          test "$restored_data_fingerprint" = "$source_data_fingerprint"
           test "$restored_marker" = "synthetic-backup-restore-evidence"
 
           DATABASE_URL="$RESTORE_DATABASE_URL" \
@@ -211,9 +488,57 @@ jobs:
           DATABASE_URL="$RESTORE_DATABASE_URL" \
             pnpm exec vitest run server/owner-renter.integration.test.ts
 
+          mkdir -p artifacts
+          backup_sha256=$(sha256sum "$backup_file" | awk '{print $1}')
+          backup_bytes=$(stat -c%s "$backup_file")
+          restore_list_file=/tmp/hrb-ci-backup.list
+          pg_restore --list "$backup_file" > "$restore_list_file"
+          restore_list_sha256=$(sha256sum "$restore_list_file" | awk '{print $1}')
+          restore_list_entry_count=$(awk '/^[0-9]+;/{count++} END{print count+0}' "$restore_list_file")
+          test "$backup_bytes" -gt 0
+          test "$restore_list_entry_count" -gt 0
+          observed_at=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
+          cat > artifacts/backup-restore-receipt.json <<JSON
+          {
+            "schemaVersion": 4,
+            "candidateSha": "$GITHUB_SHA",
+            "ciRunId": "$GITHUB_RUN_ID",
+            "ciRunAttempt": "$GITHUB_RUN_ATTEMPT",
+            "backupSha256": "$backup_sha256",
+            "backupBytes": $backup_bytes,
+            "restoreListSha256": "$restore_list_sha256",
+            "restoreListEntryCount": $restore_list_entry_count,
+            "restoredFromBackupSha256": "$backup_sha256",
+            "sourceDatabase": "$source_database",
+            "restoreDatabase": "$restore_database",
+            "sourceTableCount": $source_table_count,
+            "restoredTableCount": $restored_table_count,
+            "sourceDataFingerprint": "$source_data_fingerprint",
+            "restoredDataFingerprint": "$restored_data_fingerprint",
+            "restoredMarker": "$restored_marker",
+            "restoredIntegrationTests": "PASS",
+            "migrationsPlan": "UP_VERIFY_DOWN_PASS",
+            "rollbackPlan": "APPLICATION_ONLY_FORWARD_MIGRATIONS_RETAINED",
+            "observedAt": "$observed_at"
+          }
+          JSON
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            EXPECTED_SOURCE_DATABASE="hrb_test" \
+            EXPECTED_GITHUB_RUN_ID="$GITHUB_RUN_ID" \
+            EXPECTED_GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+            node scripts/verify-backup-restore-receipt.mjs artifacts/backup-restore-receipt.json
+
           echo "BACKUP=PASS"
           echo "RESTORE=PASS"
           echo "RESTORE_TABLE_COUNT=$restored_table_count"
+      - name: Upload exact-SHA backup/restore receipt
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: backup-restore-receipt-${{ github.run_number }}
+          path: artifacts/backup-restore-receipt.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Production build
         run: pnpm build
 
@@ -224,14 +549,16 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          node-version: "24"
           cache: pnpm
-      - name: Test the inventory generator
-        run: node --test scripts/collect-asset-inventory.test.mjs
+      - name: Test repository and live-host inventory contracts
+        run: |
+          node --test scripts/collect-asset-inventory.test.mjs
+          node --test scripts/verify-server-asset-receipt.test.mjs
       - name: Generate repository asset inventory and SPDX SBOM
         env:
           SOURCE_DATE_EPOCH: "1791964800"
@@ -243,7 +570,7 @@ jobs:
           pnpm audit --prod --audit-level=high --json | tee artifacts/pnpm-audit.json
       - name: Upload task 3 evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: hrb-asset-inventory-${{ github.run_number }}
           path: |

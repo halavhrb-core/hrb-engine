@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261017-T19",
+  "round": 24,
+  "generated_at": "2026-10-17T09:38:00.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "6a62f11bc59b1f055f0aaa2bbbb25106727da5c8",
+  "candidate_sha": "c4ed0af0605846f263ebaa3927fda369298d7bb0",
+  "objective": "Harden the commerce/accounting boundary with synthetic duplicate, partial-receipt and concurrent-order evidence without real payments or overlapping the isolated financial-system executor.",
+  "non_overlap": {
+    "lock_acquisition_commit": "5a99dd195472e5bcd0321bd60b473ddcbfc1053e",
+    "financial_pr": 13,
+    "financial_scope": "platform/financial-system/** only",
+    "this_round_scope": ["shared/commerce-order-contract.ts","shared/commerce-order-contract.test.ts","scripts/verify-commerce-order-contract.test.mjs"],
+    "overlap": false
+  },
+  "findings": [
+    "Salla credential probing proves account identity only and returns AUTH_VERIFIED_SYNC_UNTESTED; there is no live order webhook or synchronization proof.",
+    "The existing purchase receipt route already serializes request receipts with PostgreSQL row/advisory locks, supports PARTIALLY_RECEIVED and deduplicates the same idempotency key.",
+    "The existing integration test covers concurrent partial receipt and exactly-once inventory application during matching.",
+    "A mounted commerce inbox would require a narrow central-router patch plus a guarded migration; the GitHub safety gate rejected full-file central registration replacement."
+  ],
+  "attempts": [
+    {
+      "id": 1,
+      "layer": "repository/runtime contract inspection",
+      "action": "Read Salla credential probe, integration router, purchase receipt router, migrations and financial PR ownership.",
+      "result": "PASS_DIAGNOSIS",
+      "evidence": "Salla identity is verified but synchronization remains untested; partial-receipt/idempotency controls already exist."
+    },
+    {
+      "id": 2,
+      "layer": "mounted server and database path",
+      "action": "Prepared a tenant-scoped staged order inbox, migration and DB concurrency test, then attempted narrow registration in server/routers.ts.",
+      "result": "BLOCKED_REVERTED",
+      "evidence": "GitHub rejected the central router full-file replacement as excessive risk. The unmounted router, migration and DB test were deleted; no orphan schema or dead route remains."
+    },
+    {
+      "id": 3,
+      "layer": "independent versioned contract",
+      "action": "Added commerce.order.v1 normalization, duplicate-event decision, stable line ordering and fail-closed inventory/accounting/payment review states.",
+      "result": "PASS",
+      "evidence": "10/10 dependency-free verifier tests and 14/14 exact GitHub-content checks passed."
+    }
+  ],
+  "tests": {
+    "dependency_free_verifier": {"command":"node --test scripts/verify-commerce-order-contract.test.mjs","passed":10,"failed":0},
+    "exact_github_content": {"passed":14,"failed":0},
+    "vitest_cases_added": 6,
+    "existing_db_acceptance_present": [
+      "concurrent 3/10 partial receipt deduplication",
+      "final 7/10 receipt",
+      "concurrent invoice match applies inventory once"
+    ],
+    "exact_head_ci": "UNVERIFIED_NO_RUN_OBSERVED"
+  },
+  "result": {
+    "status": "PASS_CODE_CONTRACT_EXISTING_PARTIAL_RECEIPT_CONTROLS_MOUNTED_ORDER_INBOX_LIVE_SALLA_ACCOUNTING_POSTING_AND_DEPLOYMENT_BLOCKED",
+    "provider": "SALLA",
+    "contract_version": "commerce.order.v1",
+    "provider_sync_verified": false,
+    "live_webhook_accepted": false,
+    "inventory_effect": "PENDING_REVIEW",
+    "accounting_effect": "PENDING_REVIEW",
+    "payment_effect": "NOT_REQUESTED",
+    "real_payment_attempts": 0,
+    "customer_data_writes": 0,
+    "production_changed": false
+  },
+  "github": {
+    "pr": 76,
+    "draft": true,
+    "reviews": 0,
+    "mergeable_reported": false,
+    "compare": {"status":"ahead","ahead_by":169,"behind_by":0,"merge_base":"0267dd263af43f75e1b3daf3aa3513a920a30ce1"}
+  },
+  "blockers": [
+    "The contract is not mounted as a server mutation and has no durable commerce inbox yet.",
+    "No authorized Salla test application/store, webhook signature secret or callback receipt was available.",
+    "No exact-head GitHub Actions run or independent review exists.",
+    "Production release identity remains the previously observed P0 and no deployment was attempted."
+  ],
+  "next_action": "Proceed to task 20 connector gateway. Return task 19 after a minimal central-router patch mechanism is available and an authorized Salla test app/store can prove one signed webhook into a disposable tenant."
+}

@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261027-T05-R7",
+  "round": 116,
+  "recorded_at": "2026-10-27T03:02:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "base_sha": "ed85d00301486df6f9fa5b287d7c4d0ef9ac7235",
+  "lock_sha": "ab3c1b88dc96ee531bec97f585ca41a9c368c1b1",
+  "code_candidate": "b10c38d823be79b9edff37070389ca1265a3e439",
+  "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "objective": "Fail closed on malformed Microsoft Entra object identifiers and guest-routing aliases before OAuth account linking.",
+  "finding": {
+    "oid": "validateMicrosoftIdentityClaims accepted any non-empty oid, including not-a-directory-object-guid.",
+    "graph_email": "Microsoft Graph userPrincipalName fallback accepted any value containing @, including #EXT# guest-routing aliases.",
+    "risk": "A malformed or unstable provider identity could enter the account-linking boundary; a guest routing alias could become the local linking email."
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "layer": "direct pre-fix exploit against exact prior code",
+      "hypothesis": "The claim validator accepts a nonempty value without enforcing the Entra object-id shape.",
+      "action": "Invoked the prior validator model with oid=not-a-directory-object-guid.",
+      "result": {
+        "preFixAccepted": true,
+        "objectId": "not-a-directory-object-guid"
+      },
+      "conclusion": "Vulnerability reproduced."
+    },
+    {
+      "number": 2,
+      "layer": "independent live public path",
+      "hypothesis": "The public provider-discovery boundary may permit a read-only Microsoft configuration check.",
+      "action": "Navigated directly to https://hrb.it.com/api/auth/providers without credentials or callback execution.",
+      "result": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "conclusion": "Blocked before the application; no OAuth callback, account write, secret read or session issuance occurred."
+    },
+    {
+      "number": 3,
+      "layer": "isolated code repair and exact-byte verification",
+      "hypothesis": "Canonical UUID validation, strict email normalization and #EXT# rejection close the two entry paths without changing provider ownership rules.",
+      "action": "Added Microsoft object-id/email helpers, bound Graph id to token oid, expanded behavioral/source-contract regressions and refetched exact GitHub blobs.",
+      "result": "17/17 focused tests PASS; 4/4 TypeScript/JavaScript parser checks PASS; 4/4 exact blob hashes MATCH.",
+      "conclusion": "Code candidate passes isolated acceptance; live callback and database concurrency remain intentionally unclaimed."
+    }
+  ],
+  "change": {
+    "files": [
+      {
+        "path": "server/auth/microsoftIdentity.ts",
+        "blob": "f62664dda1d0fdb7b70df1b6fbda359cc31ce240"
+      },
+      {
+        "path": "server/auth/microsoftIdentity.test.ts",
+        "blob": "1bdffd01d85d851c08d558e976653f35720d07da"
+      },
+      {
+        "path": "server/auth/oauth-adapters.ts",
+        "blob": "f4ff95a2c25f4d54f263d1b4734ce246628c1b57"
+      },
+      {
+        "path": "scripts/verify-microsoft-tenant-binding.test.mjs",
+        "blob": "64d24790b2a182eca0e0c834852c865302eac375"
+      }
+    ],
+    "behavior": [
+      "Require UUID-shaped Microsoft Entra oid and return its lowercase canonical form.",
+      "Reject empty or overlong subjects.",
+      "Normalize Graph mail/userPrincipalName with a strict ASCII email boundary.",
+      "Reject #EXT# guest-routing aliases.",
+      "Require canonical Graph profile id to equal the token-bound object id."
+    ]
+  },
+  "verification": {
+    "node_version": "v24.22.1",
+    "pre_fix_exploit": "1/1 reproduced",
+    "focused_tests": {
+      "command": "node --test server/auth/microsoftIdentity.test.ts scripts/verify-microsoft-tenant-binding.test.mjs",
+      "passed": 17,
+      "failed": 0
+    },
+    "parser_checks": {
+      "passed": 4,
+      "failed": 0,
+      "method": "stripTypeScriptTypes transform + vm.SourceTextModule for three TypeScript files; node --check for the JavaScript contract"
+    },
+    "exact_blobs": {
+      "matched": 4,
+      "mismatched": 0
+    },
+    "exact_head_gates": {
+      "workflow_runs": [
+        {
+          "id": 40423522412,
+          "status": "completed",
+          "conclusion": "startup_failure",
+          "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40423522412"
+        }
+      ],
+      "commit_statuses": 0,
+      "independent_reviews": 0,
+      "pull_request_state": "open draft",
+      "mergeable": false,
+      "mergeable_state": "dirty"
+    },
+    "branch_compare": {
+      "status": "diverged",
+      "ahead_by": 980,
+      "behind_by": 17,
+      "merge_base": "0267dd263af43f75e1b3daf3aa3513a920a30ce1"
+    }
+  },
+  "live_observation": {
+    "observed_at": "2026-10-27T03:01:00+03:00",
+    "method": "Cloud Browser direct navigation",
+    "endpoints": {
+      "https://hrb.it.com/api/auth/providers": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "https://hrb.it.com/": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "https://hrb.it.com/api/version": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "https://hrb.it.com/ready": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "https://hrb.it.com/robots.txt": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure",
+      "https://hrb.it.com/sitemap.xml": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+    }
+  },
+  "status": "PASS_CODE_MICROSOFT_OBJECT_ID_AND_GUEST_ALIAS_HARDENING_CALLBACK_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "deferred_reason": "An authorized configured-tenant Microsoft first-link/returning-link callback and disposable PostgreSQL double-callback race require live credentials, consent and an isolated database; exact-head CI and independent approval are also absent.",
+  "human_action": {
+    "location": "https://github.com/halavhrb-core/hrb-engine/pull/76/files",
+    "required": "Reconcile the 17 canonical-only commits, run exact-head Canonical CI, approve PR #76, then authorize the Microsoft test callback and disposable PostgreSQL concurrency receipt before controlled deployment."
+  },
+  "next_action": "Proceed to task 6; return task 5 at the acceptance tail.",
+  "production_changed": false,
+  "deployed": false,
+  "microsoft_callback_executed": false,
+  "account_writes": 0,
+  "customer_data_writes": 0,
+  "financial_operations": 0,
+  "outbound_messages": 0
+}

@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261025-T13-R6",
+  "title": "Task 13 stale device-zone placement truth",
+  "recorded_at": "2026-10-25T20:18:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_head": "e3496d516acc153b3b951c8e1d5d3a7bfb9d3ceb",
+  "lock_commit": "4a339502e23f60cbd7ca84d302873c4e054f80ec",
+  "code_candidate": "48cd75c25e6884e2e228cb3200ed872093077b45",
+  "finding": {
+    "path": "siteOperations.listDevices -> historical smart_capture_zones LEFT JOIN -> Cameras inventory label",
+    "pre_fix": "Any same-tenant historical zone name was returned for a device even after a newer site session became current, so the inventory presented a stale placement as current while the map classified it unmapped.",
+    "invariant": "A zone name may be presented as a current device placement only when that zone belongs to the deterministic latest Smart Capture session for the same tenant and site.",
+    "legitimate_behavior": "Keep the historical zoneId for audit and repair; keep current-zone and explicitly unmapped devices readable."
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "hypothesis": "The existing unrestricted zone join can reproduce the map/inventory truth split.",
+      "action": "Trace listDevices, local-map projection, mounted Cameras UI and current-zone registration tests.",
+      "result": "Confirmed: listDevices joined any historical zone by tenant+zone_id and Cameras displayed its name as current."
+    },
+    {
+      "number": 2,
+      "hypothesis": "A latest-session CTE plus explicit binding state closes the presentation gap without rewriting history.",
+      "action": "Join zone names only through the deterministic latest site session; add CURRENT/STALE/UNMAPPED and a stale operator label.",
+      "result": "Current placement remains named, historical placement retains zoneId but returns zoneName=null and STALE, null placement returns UNMAPPED."
+    },
+    {
+      "number": 3,
+      "hypothesis": "Focused contracts, PostgreSQL fixture expansion and exact GitHub byte checks can challenge bypass/regression.",
+      "action": "Run source/UI contract, syntax/YAML checks, inspect DB/tool availability, verify exact blobs, compare candidate, Actions/statuses/reviews, and live public endpoints.",
+      "result": "7/7 focused tests passed after one stale assertion was corrected; JavaScript syntax and YAML passed; 4/4 exact blobs matched. PostgreSQL runtime and TypeScript parser were unavailable; candidate has zero runs/statuses/reviews."
+    }
+  ],
+  "changed_files": [
+    "server/routers/siteOperations.ts",
+    "server/device-inventory.postgres.integration.test.ts",
+    "client/src/pages/monitoring/Cameras.tsx",
+    "scripts/verify-device-current-zone-registration.test.mjs"
+  ],
+  "verification": {
+    "source_contract": {
+      "command": "node --test scripts/verify-device-current-zone-registration.test.mjs",
+      "result": "PASS 7/7"
+    },
+    "javascript_syntax": {
+      "command": "node --check scripts/verify-device-current-zone-registration.test.mjs",
+      "result": "PASS"
+    },
+    "workflow_yaml": {
+      "command": "python PyYAML safe_load .github/workflows/hrb-canonical-ci.yml",
+      "result": "PASS"
+    },
+    "exact_git_blobs": {
+      "result": "PASS 4/4",
+      "blobs": {
+        "server/routers/siteOperations.ts": "90e6d8e4d9b27c79bd120cc1237a5392be292437",
+        "server/device-inventory.postgres.integration.test.ts": "f6bf280157549b4c6bd5baa5af4e580b44c1ed3d",
+        "client/src/pages/monitoring/Cameras.tsx": "517d0fe1e29f30f041061a3fe02ec52171a5d4dc",
+        "scripts/verify-device-current-zone-registration.test.mjs": "a3929a56a07c8f98e612cd682bbd1da8e9472e08"
+      }
+    },
+    "compare": {
+      "base": "4a339502e23f60cbd7ca84d302873c4e054f80ec",
+      "head": "48cd75c25e6884e2e228cb3200ed872093077b45",
+      "ahead_by": 5,
+      "behind_by": 0,
+      "files": 4
+    },
+    "postgres": {
+      "result": "BLOCKED",
+      "reason": "DATABASE_URL, psql, Docker and Podman unavailable; integration fixture added but not executed."
+    },
+    "typescript_parser": {
+      "result": "BLOCKED",
+      "reason": "No TypeScript parser/compiler package is available in this execution environment; Node raw --check does not parse TypeScript/TSX."
+    },
+    "exact_head_ci": {
+      "runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "pr_draft": true,
+      "mergeable": false
+    },
+    "production": {
+      "deployed": false,
+      "observed_at": "2026-10-25T20:17:00+03:00",
+      "result": "All four public paths returned upstream remote connection failure before headers.",
+      "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde"
+    }
+  },
+  "outcome": "BLOCKED_ACCEPTANCE_CODE_REPAIRED",
+  "blocked_acceptance": "Requires exact-head Canonical CI/typecheck/build, disposable PostgreSQL historical/current-zone projection receipt, independent review, authorized physical device placement comparison, recovered public upstream and task-24 guarded deployment.",
+  "writes": {
+    "production": 0,
+    "customer_data": 0,
+    "financial": 0,
+    "outbound_messages": 0
+  }
+}

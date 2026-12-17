@@ -6,6 +6,7 @@ import superjson from "superjson";
 import { assertEnterpriseAccess } from "../auth/enterpriseAccess";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 import { isPlatformSupportIdentity } from "../auth/platformSupport";
+import { isTenantAdminRole } from "../auth/tenantAdminRole";
 import { runWithAiExecutionContext } from "./aiExecutionContext";
 import type { TrpcContext } from "./context";
 import { generateCorrelationId } from "./errorHandler";
@@ -291,9 +292,17 @@ export function admittedEnterpriseProcedure(
     );
 }
 
-export const adminProcedure = t.procedure.use(
+/**
+ * Tenant administrators remain tenant-scoped. A database role of `admin` is
+ * not a platform grant and cannot bypass the active server-side membership
+ * requirement. Global control-plane routes must use platformOwnerProcedure.
+ */
+export const adminProcedure = tenantProcedure.use(
   t.middleware(async (opts) => {
-    if (!opts.ctx.user || opts.ctx.user.role !== "admin") {
+    if (
+      opts.ctx.user.role !== "admin" ||
+      !isTenantAdminRole(opts.ctx.user.tenantRole)
+    ) {
       throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     }
     return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user } });
@@ -348,12 +357,10 @@ export function enterpriseAdminProcedure(
   moduleCode: ModuleCode,
   requiredPermissions: string | readonly string[],
 ) {
-  return t.procedure.use(
+  // Compose from adminProcedure so authentication, active server-derived
+  // tenancy and tenant-admin authorization all run before module permissions.
+  return adminProcedure.use(
     t.middleware(async ({ ctx, next }) => {
-      if (!ctx.user || ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
-      }
-
       const enterpriseAccess = await assertEnterpriseAccess(
         ctx.user,
         moduleCode,

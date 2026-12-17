@@ -1,14 +1,17 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261014-T03",
-  "owner": "codex-hourly-orchestrator",
-  "round": 10,
-  "acquired_at": "2026-10-14T07:59:00.000Z",
-  "heartbeat_at": "2026-10-14T08:22:00.000Z",
-  "lease_expires_at": "2026-10-14T08:22:00.000Z",
-  "expected_head": "3c8f9fcbdb34c73b83d170a63f6389c813010ace",
   "status": "RELEASED",
-  "purpose": "Task 3 source asset inventory and audit complete; live HRB705 acceptance remains pending.",
-  "last_action": "Corrected SBOM artifact and exact-SHA CI passed; no n8n workflow, production deployment or customer write.",
-  "released_at": "2026-10-14T08:22:00.000Z"
+  "owner": "codex-hrb-handoff-20261217",
+  "task_id": "HRB705-HANDOFF-20261217",
+  "purpose": "Match private delivery source against Git and preserve offline verification tools on PR 76. No deployment.",
+  "expected_head": "546871d30c58297db89d972dfd0c6dc019b6f5bc",
+  "canonical_head": "8a36af89a7cc0c2043ec74b60ab9a3529435a2e0",
+  "acquired_at": "2026-12-17T09:25:56.895Z",
+  "heartbeat_at": "2026-12-17T09:30:23.418Z",
+  "expires_at": "2026-12-17T09:30:23.418Z",
+  "round": 151,
+  "next_task": 15,
+  "released_at": "2026-12-17T09:30:23.418Z",
+  "result": "HANDOFF_VERIFIED_NO_RELEASE",
+  "evidence": "docs/operations/evidence/hrb705/HRB705-HANDOFF-20261217.json"
 }

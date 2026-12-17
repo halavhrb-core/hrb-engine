@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261021-T12-R3",
+  "idempotency_key": "hrb-24-task-20261021-t12-r3-current-zone-device-placement",
+  "recorded_at": "2026-10-21T09:00:49.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "objective": "Keep device placement on the tenant local site map truthful by binding devices only to zones from the current site session and requiring both location and monitoring authorization.",
+  "start_head": "0821e1aac26a8bd4f3e305b08a6e45bb16dfbb05",
+  "lock_commit": "dbba41ba28eb60f3ae65a8d9e1a1278f87fc0541",
+  "code_candidate": "95f588ff29a5431c40f3abb6eeb61c8617b9ed1c",
+  "attempts": [
+    {
+      "layer": "mounted projection and evidence inspection",
+      "hypothesis": "The current map may be inferring device placement after selecting the latest spatial session.",
+      "action": "Trace the siteMap query, model, mounted dashboard, prior local-map receipt and PostgreSQL receipt.",
+      "result": "Confirmed tenant_devices.zone_id was discarded and all branch devices were listed without distinguishing current-zone, stale-session and unplaced records."
+    },
+    {
+      "layer": "authorization and placement repair",
+      "hypothesis": "Preserving zone identity and intersecting it with the current session can prevent false placement, but the combined endpoint must also enforce monitoring access.",
+      "action": "Project nullable zone_id; attach only exact current-session zone matches; expose stale/null bindings as unmapped; require locations plus monitoring permissions.",
+      "result": "Current-zone devices are shown per zone, stale/null devices remain visible only as unmapped inventory, and locations-only accounts are denied the combined device projection."
+    },
+    {
+      "layer": "isolated verification and exact-head inspection",
+      "hypothesis": "Focused model, source-contract and PostgreSQL fixtures can falsify placement and permission regressions without touching live data.",
+      "action": "Run 12 Node tests, four TypeScript syntax checks, JavaScript syntax, workflow YAML parsing, compare all seven tested blobs to GitHub, then inspect exact-head Actions/statuses/reviews.",
+      "result": "12/12 passed; syntax/YAML passed; seven blobs matched. DATABASE_URL, psql and Docker were absent, and exact head had zero workflow runs, zero statuses and zero reviews."
+    }
+  ],
+  "change": {
+    "files": [
+      "shared/siteMapModel.ts",
+      "shared/siteMapModel.test.ts",
+      "server/routers/siteOperations.ts",
+      "server/site-map.postgres.integration.test.ts",
+      "client/src/pages/locations/LocationsDashboard.tsx",
+      "scripts/verify-site-map-device-placement.test.mjs",
+      ".github/workflows/hrb-canonical-ci.yml"
+    ],
+    "summary": "Preserve nullable device zone identity, map only exact current-session zone bindings, expose unplaced/stale bindings separately, and require monitoring permission in addition to locations permission."
+  },
+  "verification": {
+    "focused_tests": {
+      "command": "node --test shared/siteMapModel.test.ts scripts/verify-site-map-device-placement.test.mjs",
+      "passed": 12,
+      "failed": 0
+    },
+    "syntax": [
+      "shared/siteMapModel.ts PASS",
+      "shared/siteMapModel.test.ts PASS",
+      "server/routers/siteOperations.ts PASS",
+      "server/site-map.postgres.integration.test.ts PASS",
+      "scripts/verify-site-map-device-placement.test.mjs PASS",
+      ".github/workflows/hrb-canonical-ci.yml YAML PASS"
+    ],
+    "exact_blob_match": true,
+    "content_manifest_sha256": "ccea82af9df545ee8e901cada6248f29e82fe82b94a8bc10cb313d6e6c521359",
+    "postgresql_execution": "NOT_RUN_NO_DATABASE_URL_PSQL_OR_DOCKER",
+    "exact_head_ci": {
+      "workflow_runs": 0,
+      "statuses": 0
+    },
+    "independent_reviews": 0
+  },
+  "risk_assessment": {
+    "artifact": {
+      "type": "immutable_commit_range",
+      "base": "dbba41ba28eb60f3ae65a8d9e1a1278f87fc0541",
+      "head": "95f588ff29a5431c40f3abb6eeb61c8617b9ed1c",
+      "ahead_by": 7,
+      "changed_files": 7,
+      "content_manifest_sha256": "ccea82af9df545ee8e901cada6248f29e82fe82b94a8bc10cb313d6e6c521359"
+    },
+    "recommendation": "hold_for_evidence",
+    "workflow_label": "hold_for_evidence",
+    "impact_if_wrong": "high",
+    "regression_likelihood": "moderate",
+    "regression_protection": "partial",
+    "recoverability": "easy",
+    "confidence": "moderate",
+    "boundaries": [
+      {
+        "invariant": "A locations-only role cannot read monitoring device inventory.",
+        "counterexample": "Call siteOperations.siteMap with locations permission but no monitoring permission.",
+        "control": "siteMapRead performs a second server-side assertEnterpriseAccess for monitoring before the query.",
+        "result": "supported_by_source_contract"
+      },
+      {
+        "invariant": "A stale-session or unplaced device is not presented inside a current zone.",
+        "counterexample": "Bind a device to an older session zone or leave zone_id null.",
+        "control": "Only zone IDs from the selected latest session receive devices; all other bindings are unmapped.",
+        "result": "supported_by_unit_and_postgresql_fixture"
+      },
+      {
+        "invariant": "Device projection stays within the authenticated tenant.",
+        "counterexample": "Another tenant has a device or branch with related identifiers.",
+        "control": "Device and branch queries bind tenant_id to ctx.tenantId and require matching branch tenant.",
+        "result": "supported_by_source; live_tenant_ab_unresolved"
+      }
+    ],
+    "auto_merge_exclusions": [
+      "privileged authorization boundary changed",
+      "PostgreSQL integration not executed",
+      "exact-head CI absent",
+      "independent review absent",
+      "physical site/device acceptance absent"
+    ],
+    "status_quo_risk": "Without the patch, the map can imply stale/unplaced devices occupy current zones and locations-only users can receive monitoring inventory.",
+    "required_evidence": [
+      "Run exact-head Canonical CI including the PostgreSQL two-tenant site-map fixture.",
+      "Obtain independent review of the dual-permission boundary and mapping contract.",
+      "Compare one authorized physical site's current device-zone assignments before controlled release."
+    ]
+  },
+  "status": "PASS_CODE_CURRENT_ZONE_DEVICE_PLACEMENT_AND_DUAL_PERMISSION_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "dependency": "Exact-head PostgreSQL two-tenant receipt, independent review, authorized physical site/device comparison and task-24 controlled release gates.",
+  "next_action": "Proceed to task 13; return task 12 at the acceptance tail after database, physical, CI and review evidence.",
+  "production_changed": false,
+  "deployed": false,
+  "customer_data_writes": 0,
+  "financial_operations": 0,
+  "outbound_messages": 0
+}

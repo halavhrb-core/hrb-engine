@@ -21,7 +21,11 @@ describe("customer provider authentication probes", () => {
         { integrationId: "telegram", accessToken: secret },
         request
       )
-    ).toEqual({ verified: true, code: "AUTH_VERIFIED_SYNC_UNTESTED" });
+    ).toEqual({
+      verified: true,
+      code: "AUTH_VERIFIED_SYNC_UNTESTED",
+      providerIdentity: "123",
+    });
     expect(request).toHaveBeenCalledWith(
       "https://api.telegram.org/bot" + secret + "/getMe",
       expect.objectContaining({ method: "GET", redirect: "error" })
@@ -33,6 +37,10 @@ describe("customer provider authentication probes", () => {
       { ok: false },
       null,
       { ok: true, result: { id: 123, is_bot: false } },
+      { ok: true, result: { id: 0, is_bot: true } },
+      { ok: true, result: { id: -1, is_bot: true } },
+      { ok: true, result: { id: 1.5, is_bot: true } },
+      { ok: true, result: { id: Number.MAX_SAFE_INTEGER + 1, is_bot: true } },
     ])
       expect(
         (

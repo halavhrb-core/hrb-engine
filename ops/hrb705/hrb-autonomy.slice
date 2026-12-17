@@ -1,0 +1,9 @@
+[Unit]
+Description=HRB background workload parent
+Before=slices.target
+
+[Slice]
+CPUAccounting=yes
+IOAccounting=yes
+CPUWeight=1
+IOWeight=1

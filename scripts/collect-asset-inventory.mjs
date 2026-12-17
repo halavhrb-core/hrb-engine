@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const EXCLUDED_ROOTS = new Set([".git", "node_modules", "data", "dist", "artifacts"]);
 const ARCHIVED_PREFIXES = ["docs/consolidation/source-variants/", "sources/"];
+const PROBE_CHALLENGE = /^[0-9a-f]{64}$/;
 
 function sha256(content) {
   return createHash("sha256").update(content).digest("hex");
@@ -173,7 +174,15 @@ function safeCommand(command, args) {
   return result.stdout.trim();
 }
 
-export function collectRuntimeSnapshot() {
+export function requireProbeChallenge(value) {
+  if (typeof value !== "string" || !PROBE_CHALLENGE.test(value)) {
+    throw new Error("HRB_ASSET_PROBE_CHALLENGE must be exactly 64 lowercase hex characters");
+  }
+  return value;
+}
+
+export function collectRuntimeSnapshot(probeChallenge = process.env.HRB_ASSET_PROBE_CHALLENGE) {
+  const canonicalProbeChallenge = requireProbeChallenge(probeChallenge);
   const interfaces = os.networkInterfaces();
   const interfaceSummary = Object.entries(interfaces).map(([name, addresses]) => ({
     name,
@@ -190,7 +199,8 @@ export function collectRuntimeSnapshot() {
     capacity: parts[4],
     mount: parts.slice(5).join(" "),
   })) : [];
-  const dockerRows = safeCommand("docker", ["ps", "--format", "{{json .}}"]);
+  const dockerVersion = safeCommand("docker", ["--version"]);
+  const dockerRows = dockerVersion ? safeCommand("docker", ["ps", "-a", "--format", "{{json .}}"]) : null;
   const containers = dockerRows ? dockerRows.split("\n").filter(Boolean).map(line => JSON.parse(line)).map(row => ({
     id: row.ID,
     image: row.Image,
@@ -198,8 +208,14 @@ export function collectRuntimeSnapshot() {
     state: row.State,
     status: row.Status,
   })) : [];
-  const gpuRows = safeCommand("nvidia-smi", ["--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"]);
+  const runningContainers = containers.filter(container => container.state.toLowerCase() === "running").length;
+  const nvidiaSmiVersion = safeCommand("nvidia-smi", ["--version"]);
+  const gpuRows = nvidiaSmiVersion ? safeCommand("nvidia-smi", ["--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"]) : null;
+  const gpu = gpuRows ? gpuRows.split("\n").filter(Boolean) : [];
   return {
+    source: "AUTHORIZED_HOST_RUNTIME_PROBE",
+    probeChallenge: canonicalProbeChallenge,
+    hostIdSha256: sha256(os.hostname()),
     observedAt: new Date().toISOString(),
     platform: os.platform(),
     architecture: os.arch(),
@@ -207,16 +223,24 @@ export function collectRuntimeSnapshot() {
     memory: { totalBytes: os.totalmem(), freeBytes: os.freemem() },
     networkInterfaces: interfaceSummary,
     disks,
-    gpu: gpuRows ? gpuRows.split("\n").filter(Boolean) : [],
+    gpu,
+    gpuProbe: { status: gpu.length > 0 ? "PASS" : nvidiaSmiVersion ? "NOT_PRESENT" : "UNAVAILABLE" },
+    containerProbe: {
+      status: dockerVersion !== null && dockerRows !== null ? "PASS" : "UNAVAILABLE",
+      scope: "ALL",
+      total: containers.length,
+      running: runningContainers,
+    },
     tools: {
       node: process.version,
       python: safeCommand("python3", ["--version"]),
-      docker: safeCommand("docker", ["--version"]),
+      docker: dockerVersion,
       podman: safeCommand("podman", ["--version"]),
       ffmpeg: safeCommand("ffmpeg", ["-version"])?.split("\n")[0] ?? null,
+      nvidiaSmi: nvidiaSmiVersion,
     },
     containers,
-    privacy: "No environment values, command lines, IP addresses, credentials, or mounted-file contents are collected.",
+    privacy: "Hostname is one-way SHA-256 hashed; the non-secret one-time probe challenge is recorded; no environment values, command lines, IP addresses, credentials, or mounted-file contents are collected.",
   };
 }
 

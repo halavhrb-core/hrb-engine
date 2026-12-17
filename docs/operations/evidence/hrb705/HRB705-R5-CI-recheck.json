@@ -1,0 +1,544 @@
+{
+  "schema": 5,
+  "pr": 76,
+  "status": "BLOCKED",
+  "scope": "Local validation of the private review branch",
+  "at": "2026-12-17T08:03:10+00:00",
+  "previous": {
+    "commit": "a918edb0a7b5682dd06f35eaab58713600ed4f6d",
+    "receipt": "docs/operations/evidence/hrb705/HRB705-R5-receipt.json",
+    "sha256": "34b6f34438932993ca67638c33a29577c36c2bde50228733691ea0f24a2022e0"
+  },
+  "source": {
+    "sha": "cd56979ca3dd5113ee3754c6a9d61905901e9e21",
+    "tree": "ef413571ab93330c508ce64d9e08814cb2535823",
+    "tracked": 3852,
+    "checked": 2487,
+    "excluded_by_policy": 1365,
+    "missing": 0,
+    "archive_sha256": "781904f416f169d092a64874c2a3c2ab01006d879ef149dcf090ebfdf6a8dee8",
+    "full_history": false
+  },
+  "github_readback": {
+    "sha": "cd56979ca3dd5113ee3754c6a9d61905901e9e21",
+    "head": "work/hrb-24-e2e-20261014",
+    "state": "open",
+    "draft": true,
+    "base": "8a36af89a7cc0c2043ec74b60ab9a3529435a2e0",
+    "match": true,
+    "files": 7,
+    "matched": 7,
+    "actions": 0
+  },
+  "isolated": {
+    "python_passed": 148,
+    "node_passed": 5,
+    "failed": 0,
+    "skipped": 0,
+    "workflow_definitions": 15,
+    "shell_files": 10,
+    "dry_run_steps": 33
+  },
+  "store": {
+    "allow_release": false,
+    "audit_verified": false,
+    "checked_indexes": 376,
+    "format": "pnpm-v10",
+    "lock_sha256": "141ab36fdb4c9be207fbacbf6e40a55b20375a555db813acbd2ff32f2928a4b4",
+    "locked_packages": 1133,
+    "missing_indexes": 757,
+    "pnpm_install_verified": false,
+    "verified_unique_files": 16500,
+    "first_missing_at_install": "@aws-sdk/client-s3@3.1103.0",
+    "missing_packages_sha256": "3affb54ff56f0efb02c4b16cb2955b9e5b404fe95a2b68eb517b106b18043d3f",
+    "reproduce": "python3 -IB scripts/hrb705/offline_cache.py inventory --repo . --store \"$HRB_CI_PNPM_STORE\""
+  },
+  "package": {
+    "production_accepted": false,
+    "reason": "FULL_HISTORY_REQUIRED",
+    "status": "BLOCKED"
+  },
+  "release_archive_created": false,
+  "git_history": {
+    "shallow": true,
+    "bulk_fetch": "AUTHENTICATION_REQUIRED",
+    "snapshot_verified": true
+  },
+  "actions_dispatched": 0,
+  "deployed": false,
+  "merged": false,
+  "production_writes": 0,
+  "production_accepted": false,
+  "earlier_unresolved": {
+    "live_checks_repeated": false,
+    "from_receipt": "docs/operations/evidence/hrb705/HRB705-R5-receipt.json",
+    "blockers": [
+      "TLS_ALTNAME_INVALID",
+      "SERVER1_DNS_UNRESOLVED",
+      "NO_VERIFIED_HRB705_SESSION_OR_SIGNED_ACCEPTANCE"
+    ],
+    "production_approvals": 0,
+    "required_approvals": 73
+  },
+  "sha256": {
+    "bash.txt": "b056c9e31d57ed08213daab50825ed07e7828170c127d4acc471a910a906aa15",
+    "regression.log": "20ba7710bc1d9a9556d2a974da8d5cd1b8c0671acd7b83198e0f8bd6ed9227fb",
+    "gate.log": "2881e5800577e3fa576ea26fa6d227a39736a78178339fa9b7e97509177a28d0",
+    "workflows.log": "e3fa8e8dec7fce582b1a8fc6be8e187027a13dfec93e5eb6b6180190d40daebc",
+    "lock.json": "5813d13c1e6c610685a22e923fc7cd4bd4d4cc281254f4a56daf69da20f90a34",
+    "r5-plan.json": "0575d85d256d532f72f250a42be892506f2ce617b4477a29aa8bd142025d0949",
+    "dry/receipt.json": "4d08c87f56be4dee619a1595ab558aae15e246578d1a65bd17941811ac18fd4f",
+    "cache-inventory.json": "7ea9d188a525c1746e6b6a4ca0fbfeee59b6da8d28bf3b392e6e117aefc6a89f",
+    "pack.json": "0d8e8dc1d65aab247fd08d5d438a81edf599e778d05d52046ed34ea1dd972162"
+  },
+  "ci": {
+    "sha": "cd56979ca3dd5113ee3754c6a9d61905901e9e21",
+    "scope": "archive",
+    "workflow_sha256": "805e82b65954c79cf9ba45e0d3086cd3786c8ea88c4aa58777084d6a9c9262c6",
+    "source_sha256": "451cb211c8ea90d612de6a49b4eed79f1bc460424eb9917bb2ec5f729d4b7673",
+    "hosted": false,
+    "status": "FAIL",
+    "passed": 3,
+    "failed": 2,
+    "skipped": 1,
+    "test_skips": 0,
+    "steps_passed": 12,
+    "steps_failed": 20,
+    "steps_blocked": 1,
+    "executed": 32,
+    "expected": 33,
+    "previous_executed": 25,
+    "jobs": [
+      {
+        "job": "workflow-definitions",
+        "status": "PASS",
+        "expected": 3,
+        "steps": [
+          {
+            "name": "Test isolated HRB workloads and intake receipts",
+            "source_sha256": "4f1ce49e4354540e2ee8a0550272a9e23d3567bdb1f3c5133dd6e0c3178179be",
+            "local_sha256": "4f1ce49e4354540e2ee8a0550272a9e23d3567bdb1f3c5133dd6e0c3178179be",
+            "log_sha256": "210e64eac1753c9cdc696fba11e110564573f82c7e57306b2a76f1471e08cb30",
+            "exit": 0,
+            "ok": true,
+            "skips": 0,
+            "step": 1,
+            "executed": true
+          },
+          {
+            "name": "Test the workflow startup validator",
+            "source_sha256": "c0765b3cccff6398b08d21ce5143fc2ec4523bdfb780c0d49208a90c0e8f41a0",
+            "local_sha256": "c0765b3cccff6398b08d21ce5143fc2ec4523bdfb780c0d49208a90c0e8f41a0",
+            "log_sha256": "c1439f0376417048ab7581d817f2d7eb2453229191314c6f42f63a9fff94e79e",
+            "exit": 0,
+            "ok": true,
+            "skips": 0,
+            "step": 2,
+            "executed": true
+          },
+          {
+            "name": "Validate every workflow definition",
+            "source_sha256": "a6d0be54900ff1dc5e8fe2ede41e0cd91947ac929d8271a70c4656abc018ac74",
+            "local_sha256": "a6d0be54900ff1dc5e8fe2ede41e0cd91947ac929d8271a70c4656abc018ac74",
+            "log_sha256": "e3fa8e8dec7fce582b1a8fc6be8e187027a13dfec93e5eb6b6180190d40daebc",
+            "exit": 0,
+            "ok": true,
+            "skips": 0,
+            "step": 3,
+            "executed": true
+          }
+        ]
+      },
+      {
+        "job": "platform-identity",
+        "status": "PASS",
+        "expected": 1,
+        "steps": [
+          {
+            "name": "Reject customer branding as platform identity",
+            "source_sha256": "eac45e014f0567a319bf7cd66f63842cc54aabd752003b7e93f2dadd87347be0",
+            "local_sha256": "eac45e014f0567a319bf7cd66f63842cc54aabd752003b7e93f2dadd87347be0",
+            "log_sha256": "4db9f44e92c628b3bade7202473022fe8bf8448c16bc9f4dc7fc34ea78d1d579",
+            "exit": 0,
+            "ok": true,
+            "skips": 0,
+            "step": 1,
+            "executed": true
+          }
+        ]
+      },
+      {
+        "job": "postgresql-contract",
+        "status": "PASS",
+        "expected": 2,
+        "steps": [
+          {
+            "name": "Test PostgreSQL contract detector",
+            "source_sha256": "ca713cf2f6dd3334e5c2c223cd6342d29f50cebecae4cf47d5793d1fc04bde9a",
+            "local_sha256": "ca713cf2f6dd3334e5c2c223cd6342d29f50cebecae4cf47d5793d1fc04bde9a",
+            "log_sha256": "f79a61b2c4ceb1aa4c17416a1e0be0512cdf3ac4d439c7afe1495c0bf342af05",
+            "exit": 0,
+            "ok": true,
+            "skips": 0,
+            "step": 1,
+            "executed": true
+          },
+          {
+            "name": "Enforce PostgreSQL-only contract",
+            "source_sha256": "f3104a7ab1e3123bf5eae21bfdda7cbcc98d97bf69232c6af71f0339ba332d16",
+            "local_sha256": "f3104a7ab1e3123bf5eae21bfdda7cbcc98d97bf69232c6af71f0339ba332d16",
+            "log_sha256": "e104567e30d6924588148ea6885421b12fd7d9817b4479a5c0340443e32bbf5a",
+            "exit": 0,
+            "ok": true,
+            "skips": 0,
+            "step": 2,
+            "executed": true
+          }
+        ]
+      },
+      {
+        "job": "quality",
+        "status": "FAIL",
+        "expected": 24,
+        "steps": [
+          {
+            "name": "pnpm install --frozen-lockfile",
+            "source_sha256": "f733afb2da73a36bd48778fd7502436e384741ad191367d97182afc4909130a5",
+            "local_sha256": "7df62491891dbcc9e2524c0357936bcc5de7317bd1113586db1aade68061391c",
+            "log_sha256": "3c5f402ad6a2c767fdbb5922508d18dc1f4f055986591470428955269f5eab0c",
+            "exit": 1,
+            "ok": false,
+            "skips": 0,
+            "step": 1,
+            "executed": true
+          },
+          {
+            "name": "HRB platform identity gate",
+            "source_sha256": "eac45e014f0567a319bf7cd66f63842cc54aabd752003b7e93f2dadd87347be0",
+            "local_sha256": "eac45e014f0567a319bf7cd66f63842cc54aabd752003b7e93f2dadd87347be0",
+            "log_sha256": "4db9f44e92c628b3bade7202473022fe8bf8448c16bc9f4dc7fc34ea78d1d579",
+            "exit": 0,
+            "ok": true,
+            "skips": 0,
+            "step": 2,
+            "executed": true
+          },
+          {
+            "name": "Repeat schema preparation, restore and test concurrent admissions",
+            "source_sha256": "4097eba4dbc3dccb0662236e1c28dd3d370619cdd43f804ec221070d75a87361",
+            "local_sha256": "4097eba4dbc3dccb0662236e1c28dd3d370619cdd43f804ec221070d75a87361",
+            "log_sha256": "5656b4986227bedad977e304b95858fa15d9ba5e24b977307c6e21cb559932f9",
+            "exit": 1,
+            "ok": false,
+            "skips": 0,
+            "step": 3,
+            "executed": true
+          },
+          {
+            "name": "Disposable migrations UP VERIFY DOWN",
+            "source_sha256": "c0ad301e2104e0c1fb16a6df555e0f9d41c49c0b7401de86db6617ec5cf7313b",
+            "local_sha256": "21c7f5532dc8470044caa63ac31e5a455b23a830184565ff5e023b1149d0e4a5",
+            "log_sha256": "93cd6a55867d0044b8ceeb5bf0583f4892775c9877e6c1b1e772fac7744e7166",
+            "exit": 0,
+            "ok": true,
+            "skips": 0,
+            "step": 4,
+            "executed": true
+          },
+          {
+            "name": "Provision the test database with the full schema",
+            "source_sha256": "dcaa13153deae2e2bd9fca66153cce0cf89cfbb2023ada870b860cab3c627d9c",
+            "local_sha256": "dcaa13153deae2e2bd9fca66153cce0cf89cfbb2023ada870b860cab3c627d9c",
+            "log_sha256": "4ec68aa481c685124eb478c1ed199231402d3320baf4bb866894d262d78cc43e",
+            "exit": 0,
+            "ok": true,
+            "skips": 0,
+            "step": 5,
+            "executed": true
+          },
+          {
+            "name": "Typecheck",
+            "source_sha256": "6552223b93659279b99845a67f2dc3857e0bc30551e3dbb79340dd13bfe18dde",
+            "local_sha256": "6552223b93659279b99845a67f2dc3857e0bc30551e3dbb79340dd13bfe18dde",
+            "log_sha256": "4a27a268faa4d13f3ef202e9e20641a9e9dc3bb2ac156c95f2877c112ad6923b",
+            "exit": 1,
+            "ok": false,
+            "skips": 0,
+            "step": 6,
+            "executed": true
+          },
+          {
+            "name": "Owner admission live PostgreSQL gate",
+            "source_sha256": "10d06d966a51f05f21d4138c06ca64133cd8b8bfd50fbbb022223747791827b9",
+            "local_sha256": "10d06d966a51f05f21d4138c06ca64133cd8b8bfd50fbbb022223747791827b9",
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "exit": 254,
+            "ok": false,
+            "skips": 0,
+            "step": 7,
+            "executed": true
+          },
+          {
+            "name": "Synthetic owner renter live PostgreSQL gate",
+            "source_sha256": "d063388c2cf322f01ab3f874543c85447cbfe40cc133a2cc09f89c91f643f381",
+            "local_sha256": "d063388c2cf322f01ab3f874543c85447cbfe40cc133a2cc09f89c91f643f381",
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "exit": 254,
+            "ok": false,
+            "skips": 0,
+            "step": 8,
+            "executed": true
+          },
+          {
+            "name": "Tenant A/B membership, RBAC and CRUD isolation gate",
+            "source_sha256": "f446293ab2868480e54a489314d56855133adea7ff5b6e74ff0c4e5bb353e7e6",
+            "local_sha256": "f446293ab2868480e54a489314d56855133adea7ff5b6e74ff0c4e5bb353e7e6",
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "exit": 254,
+            "ok": false,
+            "skips": 0,
+            "step": 9,
+            "executed": true
+          },
+          {
+            "name": "Smart Capture QR invite expiry and single-use gate",
+            "source_sha256": "1e05d9bb49f4f34bd65c0449388faef01bf5e4263d74117896bec986284f9fde",
+            "local_sha256": "1e05d9bb49f4f34bd65c0449388faef01bf5e4263d74117896bec986284f9fde",
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "exit": 254,
+            "ok": false,
+            "skips": 0,
+            "step": 10,
+            "executed": true
+          },
+          {
+            "name": "Smart Capture resumable multipart PostgreSQL gate",
+            "source_sha256": "aadb84ef7a9b841947547911f4fd7dc1f0e4e97503f5b82fb6f027612e9d2c64",
+            "local_sha256": "aadb84ef7a9b841947547911f4fd7dc1f0e4e97503f5b82fb6f027612e9d2c64",
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "exit": 254,
+            "ok": false,
+            "skips": 0,
+            "step": 11,
+            "executed": true
+          },
+          {
+            "name": "Smart Capture calibrated measurement PostgreSQL gate",
+            "source_sha256": "b51dc7bb907de57429b52343e6402382f1a3d75d5d12c62eb6678865b29bb07f",
+            "local_sha256": "b51dc7bb907de57429b52343e6402382f1a3d75d5d12c62eb6678865b29bb07f",
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "exit": 254,
+            "ok": false,
+            "skips": 0,
+            "step": 12,
+            "executed": true
+          },
+          {
+            "name": "Tenant-scoped local site-map PostgreSQL gate",
+            "source_sha256": "a144184f9bf2e500b58ffab342d9349c53ef7b6ed9ac585f57e1d861d4d431fb",
+            "local_sha256": "a144184f9bf2e500b58ffab342d9349c53ef7b6ed9ac585f57e1d861d4d431fb",
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "exit": 254,
+            "ok": false,
+            "skips": 0,
+            "step": 13,
+            "executed": true
+          },
+          {
+            "name": "Tenant/site/zone device inventory PostgreSQL gate",
+            "source_sha256": "e79ba20c52997da4b8bf6264810394789c21bbbcd4fe85f89acd8ddda2bb08ce",
+            "local_sha256": "e79ba20c52997da4b8bf6264810394789c21bbbcd4fe85f89acd8ddda2bb08ce",
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "exit": 254,
+            "ok": false,
+            "skips": 0,
+            "step": 14,
+            "executed": true
+          },
+          {
+            "name": "Tenant-scoped site recording archive PostgreSQL gate",
+            "source_sha256": "5957aa249bfcb416bd8349c4cd5fcbf996bc899690fe8cd9b1a137fb575c633a",
+            "local_sha256": "5957aa249bfcb416bd8349c4cd5fcbf996bc899690fe8cd9b1a137fb575c633a",
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "exit": 254,
+            "ok": false,
+            "skips": 0,
+            "step": 15,
+            "executed": true
+          },
+          {
+            "name": "Tenant/device sensor-event inbox PostgreSQL gate",
+            "source_sha256": "47db3edd8900cf12b26d18b01ea163aa54968051f3621661309846af3907f593",
+            "local_sha256": "47db3edd8900cf12b26d18b01ea163aa54968051f3621661309846af3907f593",
+            "log_sha256": "ddffa0138b8202d02c3c57b828722a4421b950ee17f5fd6d664e0687e6482a66",
+            "exit": 0,
+            "ok": true,
+            "skips": 0,
+            "step": 16,
+            "executed": true
+          },
+          {
+            "name": "Disposable NATS and PostgreSQL outage replay gate",
+            "source_sha256": "43387c60ebaaaf78dbf969d4d930b83e1a05a2eaf638aafc944e6e85541f38ed",
+            "local_sha256": "58f1eb2adc9d150a30409aafe0ab896e1599ad21374e63b037f81509885bcd7c",
+            "log_sha256": "53549a4c6f342211704421f5a45396847458aa4e65bae87d1fb9589f609a83a4",
+            "blocked": "NATS_VERSION_REQUIRED",
+            "step": 17,
+            "executed": false
+          },
+          {
+            "name": "Disposable PostgreSQL WhatsApp inbox gate",
+            "source_sha256": "2e6e154de457fc9de781f7ae1cd67d76a396a7bae7009bda56e5114f6451136e",
+            "local_sha256": "2e6e154de457fc9de781f7ae1cd67d76a396a7bae7009bda56e5114f6451136e",
+            "log_sha256": "e004ce07b36819754e8e2a6f6d3c10ab4c7913279fdc1f31dfde43a72a8e0005",
+            "exit": 254,
+            "ok": false,
+            "skips": 0,
+            "step": 18,
+            "executed": true
+          },
+          {
+            "name": "Disposable PostgreSQL social lifecycle gate",
+            "source_sha256": "4a6f9ded6d06527ef2e620e4bba86c8e118c29b666aa175644b036fca5e54079",
+            "local_sha256": "4a6f9ded6d06527ef2e620e4bba86c8e118c29b666aa175644b036fca5e54079",
+            "log_sha256": "38ce1d8dd4651ab6f6b73d29e8ecc35b43aa646f04adc0b0f931141eece1f3a1",
+            "exit": 254,
+            "ok": false,
+            "skips": 0,
+            "step": 19,
+            "executed": true
+          },
+          {
+            "name": "Disposable PostgreSQL commerce order inbox gate",
+            "source_sha256": "5c564909284fa7bfcff258227328a4878568febdb457dffac01c810342e5cdfa",
+            "local_sha256": "5c564909284fa7bfcff258227328a4878568febdb457dffac01c810342e5cdfa",
+            "log_sha256": "cfe0cd51fab1068d4f6de88694e4670de43c36674e97a95c3bca1f2e65246cb8",
+            "exit": 254,
+            "ok": false,
+            "skips": 0,
+            "step": 20,
+            "executed": true
+          },
+          {
+            "name": "Loopback OTLP observability gate",
+            "source_sha256": "d79276077c7dc179c579eeff3d546903674955b2c4b2bd0a7f35ce8ccbcc0367",
+            "local_sha256": "d79276077c7dc179c579eeff3d546903674955b2c4b2bd0a7f35ce8ccbcc0367",
+            "log_sha256": "98bb9c43567b6fc10e95ef62af360f83a4a555098e4d5c4f79f95e728e1a8724",
+            "exit": 254,
+            "ok": false,
+            "skips": 0,
+            "step": 21,
+            "executed": true
+          },
+          {
+            "name": "Unit and integration tests",
+            "source_sha256": "ae7aca4de98e885127fe392c0b60056f3472ed0f0be972870a06df422b3f140a",
+            "local_sha256": "ae7aca4de98e885127fe392c0b60056f3472ed0f0be972870a06df422b3f140a",
+            "log_sha256": "1534b418bb826706a030898176b00fa06c7edc460d1f9b5854fab4e511207876",
+            "exit": 1,
+            "ok": false,
+            "skips": 0,
+            "step": 22,
+            "executed": true
+          },
+          {
+            "name": "PostgreSQL backup and disposable restore gate",
+            "source_sha256": "01859845df131f5d07f03e12d1ec168dc72b7217958ac00baa29172839d2ef56",
+            "local_sha256": "6f5d3a4ee2fb21668897aa23fb8dba198e7b66f4701c2bdf23615b0d7445fe52",
+            "log_sha256": "61262764454c45e80465ae60a5a5580ea4df76961a869ab6f543ab908572349d",
+            "exit": 254,
+            "ok": false,
+            "skips": 0,
+            "step": 23,
+            "executed": true
+          },
+          {
+            "name": "Production build",
+            "source_sha256": "702e948d947e109310cb2bf19c157b5bb8142b88c87e02ae87a7594c9b797893",
+            "local_sha256": "702e948d947e109310cb2bf19c157b5bb8142b88c87e02ae87a7594c9b797893",
+            "log_sha256": "6e4a33ef363592d9b2f1cfee6bd23326400defa066a6f58a979ec0d99108a37a",
+            "exit": 1,
+            "ok": false,
+            "skips": 0,
+            "step": 24,
+            "executed": true
+          }
+        ]
+      },
+      {
+        "job": "asset-inventory",
+        "status": "FAIL",
+        "expected": 3,
+        "steps": [
+          {
+            "name": "Test repository and live-host inventory contracts",
+            "source_sha256": "854e49740e6689659fe1fa1fec1cee811307565ae984713a7f6c828296f54bfb",
+            "local_sha256": "854e49740e6689659fe1fa1fec1cee811307565ae984713a7f6c828296f54bfb",
+            "log_sha256": "02adee13141a69784d580dedb3a955c1babccdd83efa9c91e8e31de1fa6714ab",
+            "exit": 0,
+            "ok": true,
+            "skips": 0,
+            "step": 1,
+            "executed": true
+          },
+          {
+            "name": "Generate repository asset inventory and SPDX SBOM",
+            "source_sha256": "67286feaaac15b6a6c8cd9f1301d4c046f5d2630cda5250b6ddf0b8bd767e78c",
+            "local_sha256": "67286feaaac15b6a6c8cd9f1301d4c046f5d2630cda5250b6ddf0b8bd767e78c",
+            "log_sha256": "6279511d1e50c24e6b82a9808da6439a398b6304dd178c75505f7388388a7d8d",
+            "exit": 0,
+            "ok": true,
+            "skips": 0,
+            "step": 2,
+            "executed": true
+          },
+          {
+            "name": "Audit production Node dependencies at high severity",
+            "source_sha256": "cf913b082dfebc711caf8f6c89cb5369ef164081cb58eab078e51e40da265d5f",
+            "local_sha256": "cf913b082dfebc711caf8f6c89cb5369ef164081cb58eab078e51e40da265d5f",
+            "log_sha256": "29333354cd107536c7eda36902b4b44b1e903dddce16410a3874edbede63fd72",
+            "exit": 1,
+            "ok": false,
+            "skips": 0,
+            "step": 3,
+            "executed": true
+          }
+        ]
+      }
+    ],
+    "receipt_sha256": "385efebf44fff61789b0d431105c3ed017cdda98b96090512857a2803f4eda2f",
+    "observed_nats": "nats-server: v2.14.0",
+    "required_nats": "nats-server: v2.10.24",
+    "release_gate": "CI_NOT_ACCEPTED",
+    "migrations": [
+      "UP",
+      "VERIFY",
+      "DOWN"
+    ],
+    "restore_hashes_matched": true,
+    "restore_sha256": "4f9795af3862ed51187bed75019855a1bc913a16c0f5baa25c9c08ddf3f4835d",
+    "audit": "missing pinned audit",
+    "quality_failures": {
+      "1": "ERR_PNPM_NO_OFFLINE_TARBALL",
+      "3": "psycopg2-binary==2.9.10 missing for Python 3.12",
+      "6": "tsc missing",
+      "7-15": "vitest missing",
+      "18-23": "vitest missing",
+      "24": "vite missing"
+    },
+    "quality_blocked": {
+      "17": "NATS_VERSION_REQUIRED"
+    },
+    "blocked_included_in_skipped": true
+  },
+  "blockers": [
+    "LOCKED_NODE_PACKAGES_MISSING",
+    "PSYCOPG2_BINARY_2_9_10_WHEEL_MISSING",
+    "NATS_2_10_24_REQUIRED",
+    "PINNED_AUDIT_MISSING",
+    "FULL_HISTORY_REQUIRED",
+    "TLS_ALTNAME_INVALID",
+    "SERVER1_DNS_UNRESOLVED",
+    "NO_VERIFIED_HRB705_SESSION_OR_SIGNED_ACCEPTANCE"
+  ]
+}

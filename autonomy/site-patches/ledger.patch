@@ -1,0 +1,263 @@
+diff --git a/public/audit.mjs b/public/audit.mjs
+index 2b4a97c..deed06a 100644
+--- a/public/audit.mjs
++++ b/public/audit.mjs
+@@ -22,7 +22,7 @@ export function auditResults(rows,tools={}){
+   const t=tally(rows)
+   const gaps=earlyCollections(rows)
+   const first=gaps[0]
+-  const ok=t.left===t.clients.filter(c=>c.kind==='debt').reduce((sum,r)=>sum+r.balance,0)&&t.cash===rows.reduce((sum,r)=>sum+cents(r)*({income:1,expense:-1,collection:1,settle:-1}[r.kind]||0),0)
++  const ok=t.netPosition===t.cash+t.left-t.owed&&t.left===t.clients.filter(c=>c.kind==='debt').reduce((sum,r)=>sum+r.balance,0)&&t.cash===rows.reduce((sum,r)=>sum+cents(r)*({income:1,cash_advance:-1,expense:-1,collection:1,settle:-1}[r.kind]||0),0)
+   add('الحقوق والتحصيل',t.left>=0,'المستحق لي '+sar(t.left)+' ريال، والتحصيل '+sar(t.collection)+' ريال.','wallet')
+   add('حركة النقد',ok,'صافي النقد '+sar(t.cash)+' ريال دون الأمانات والحمولات.','store')
+   add('الأرصدة حسب الطرف والوحدة',!t.clients.some(c=>c.balance<0),'عدد الأرصدة السالبة '+fmt(t.clients.filter(c=>c.balance<0).length)+'.')
+diff --git a/public/balances.mjs b/public/balances.mjs
+index 1bee149..f96166a 100644
+--- a/public/balances.mjs
++++ b/public/balances.mjs
+@@ -1,5 +1,5 @@
+ import { analyzeLedger } from './ledger.mjs'
+-import { processRows, schemas } from './domain-live.mjs'
++import { processRows, schemas, canonKind } from './domain-live.mjs'
+ import { guess } from './map.mjs'
+ 
+ const aliases = new Map([
+@@ -24,7 +24,7 @@ function mappedRow(raw) {
+     item[field] = clean
+   }
+   const kind = item.kind.toLowerCase()
+-  item.kind = aliases.get(kind) ?? kind
++  item.kind = aliases.get(kind) ?? canonKind(kind)
+   for (const key of ['amount','date','due']) item[key] = digits(item[key])
+   return item
+ }
+@@ -47,8 +47,8 @@ export function balances(rows) {
+   for (const [shop, group] of groups) {
+     const result = analyzeLedger(group, asOf)
+     if (result.issues.length || result.accepted.length !== group.length) return []
+-    for (const {customer, debt, collection, outstanding, unallocated, possibleOverdue} of result.customers) {
+-      summary.push({shop, customer, debt, collection, outstanding, unallocated, possibleOverdue})
++    for (const {customer, debt, cash_advance, collection, outstanding, unallocated, possibleOverdue} of result.customers) {
++      summary.push({shop, customer, debt, cash_advance, collection, outstanding, unallocated, possibleOverdue})
+     }
+   }
+   return summary
+diff --git a/public/book.mjs b/public/book.mjs
+index 5ed1455..5c7d0ae 100644
+--- a/public/book.mjs
++++ b/public/book.mjs
+@@ -7,13 +7,14 @@ export const presets={
+  trust:{name:'أمانات',shop:'مكان الحفظ',person:'صاحب الأمانة',desc:'وصف إضافي'}
+ }
+ export const actions={
+- family:{income:'قبض مباشر',expense:'دفع مباشر',debt:'لي عنده',collection:'تحصيل حقّي',payable:'عليّ له',settle:'سداد ما عليّ'},
+- retail:{debt:'بيع آجل',collection:'تحصيل',income:'بيع نقدي',expense:'مصروف'},
++ family:{income:'قبض مباشر',expense:'دفع مباشر',cash_advance:'عهدة / سلفة نقدية',debt:'لي عنده',collection:'تحصيل حقّي',payable:'عليّ له',settle:'سداد ما عليّ'},
++ retail:{cash_advance:'عهدة / سلفة نقدية',debt:'بيع آجل',collection:'تحصيل',income:'بيع نقدي',expense:'مصروف'},
+  rent:{debt:'إيجار مستحق',collection:'قبض إيجار',expense:'مصروف عقار'},
+  trust:{deposit:'استلام مبلغ',refund:'ردّ مبلغ',keep:'استلام عيني',giveback:'ردّ عيني'}
+ }
+ export const effects={
+  income:'يزيد صافي النقد مباشرة.',expense:'ينقص صافي النقد مباشرة.',
++ cash_advance:'ينقص النقد ويزيد ذمة الطرف بالمبلغ نفسه. سجّل الاسترداد كتحصيل للطرف نفسه.',
+  debt:'يزيد المستحق لك دون تغيير النقد.',collection:'ينقص المستحق لك ويزيد النقد.',
+  payable:'يزيد المستحق عليك دون تغيير النقد.',settle:'ينقص المستحق عليك وينقص النقد.',
+  deposit:'يزيد المبلغ المحفوظ للغير خارج إيراداتك.',refund:'يُنقص الأمانة النقدية خارج مصروفاتك.',
+@@ -23,20 +24,21 @@ export const category=r=>r.activity||'retail'
+ export const basisOf=r=>r.basis||category(r)
+ export const hasParty=k=>!['income','expense'].includes(k)
+ export const isGoods=k=>['keep','giveback'].includes(k)
+-export const hasDue=k=>['debt','payable','deposit','keep'].includes(k)
++export const hasDue=k=>['debt','cash_advance','payable','deposit','keep'].includes(k)
+ export const paired={collection:'debt',settle:'payable',giveback:'keep',refund:'deposit'}
+ export const opposite={debt:'collection',payable:'settle',keep:'giveback',deposit:'refund'}
+ export const keyFor=(shop,customer,activity='retail')=>JSON.stringify([activity,shop,customer])
+-export const accountKey=r=>JSON.stringify([category(r),r.shop,r.customer,r.ref||'',r.period||'',r.measure||'',paired[r.kind]||r.kind])
++const receivableKind=kind=>kind==='cash_advance'?'debt':(paired[kind]||kind)
++export const accountKey=r=>JSON.stringify([category(r),r.shop,r.customer,r.ref||'',r.period||'',r.measure||'',receivableKind(r.kind)])
+ export const receiptKey=r=>JSON.stringify([category(r),r.shop,r.id])
+ export function tally(records,profiles=[]){
+- const t={income:0,expense:0,collection:0,debt:0,payable:0,settle:0,deposit:0,refund:0},clients=new Map(),goods=new Map()
++ const t={income:0,expense:0,collection:0,cash_advance:0,debt:0,payable:0,settle:0,deposit:0,refund:0},clients=new Map(),goods=new Map()
+  const seen=new Set()
+  for(const r of records){
+   const h=cents(r)
+   if(!isGoods(r.kind))t[r.kind]+=h
+   if(!hasParty(r.kind))continue
+-  const key=accountKey(r),opening=paired[r.kind]||r.kind
++  const key=accountKey(r),opening=receivableKind(r.kind)
+   const c=clients.get(key)||{activity:category(r),basis:basisOf(r),shop:r.shop,customer:r.customer,ref:r.ref||'',period:r.period||'',measure:r.measure||'',kind:opening,balance:0,count:0,scopeName:r.scopeName}
+   c.balance+=(paired[r.kind]?-h:h);c.count++
+   clients.set(key,c)
+@@ -47,9 +49,11 @@ export function tally(records,profiles=[]){
+   if(p.customer&&!seen.has(id))clients.set(id,{activity:category(p),shop:p.shop,customer:p.customer,balance:0,count:0})
+  }
+  for(const c of clients.values())if(c.kind==='keep')goods.set(c.measure,(goods.get(c.measure)||0)+c.balance)
+- t.base=t.income-t.expense;t.left=t.debt-t.collection;t.owed=t.payable-t.settle
+- t.cash=t.base+t.collection-t.settle;t.held=t.deposit-t.refund
+- t.combined=t.base+t.left
++ t.base=t.income-t.expense;t.left=t.debt+t.cash_advance-t.collection;t.owed=t.payable-t.settle
++ t.cash=t.base+t.collection-t.settle-t.cash_advance;t.held=t.deposit-t.refund
++ t.netPosition=t.cash+t.left-t.owed
++ // Preserve v11 for legacy books. A cash advance cannot contribute to that sales metric.
++ t.combined=t.cash_advance?null:t.base+t.left
+  return {...t,clients:[...clients.values()],goods}
+ }
+ export function earlyCollections(rows){
+diff --git a/public/domain-live.mjs b/public/domain-live.mjs
+index 93ce6f2..0e694ce 100644
+--- a/public/domain-live.mjs
++++ b/public/domain-live.mjs
+@@ -34,7 +34,7 @@ const unique=a=>new Set(a).size
+ const count=(rows,p)=>rows.filter(p).length
+ const progress=(passed,n)=>N(passed)+' من '+N(n)
+ const option=(x,dict)=>Object.hasOwn(dict,x.toLowerCase())?dict[x.toLowerCase()]:x.toLowerCase()
+-const kinds={payment:'collection','دين':'debt','آجل':'debt','بيع آجل':'debt','تحصيل':'collection','قبض':'collection','إيراد':'income','دخل':'income','بيع نقدي':'income','مصروف':'expense','مصروفات':'expense'}
++const kinds={'عهدة':'cash_advance','سلفة نقدية':'cash_advance','عهدة نقدية':'cash_advance','عهدة / سلفة نقدية':'cash_advance','استرداد':'collection',payment:'collection','دين':'debt','آجل':'debt','بيع آجل':'debt','تحصيل':'collection','قبض':'collection','إيراد':'income','دخل':'income','بيع نقدي':'income','مصروف':'expense','مصروفات':'expense'}
+ export const canonKind=v=>option(String(v||'').trim(),kinds)
+ function ledger(rows,today,step){
+  const n=rows.length,shops=new Map()
+@@ -46,7 +46,7 @@ function ledger(rows,today,step){
+  const identified=count(rows,r=>!!r.shop)
+  const clean=identified===n&&n<=500
+  step('توزيع الحركات','فرز الحركات حسب رمز كل محل.','store',clean,'عدد المحلات '+N(shops.size)+'، والحركات المنسوبة '+progress(identified,n)+'.','أدخل رمز المحل لكل حركة وأرسل حتى ٥٠٠ حركة في المرة الواحدة.')
+- const totals={debt:0,collection:0,income:0,expense:0,outstanding:0,unallocated:0,cashNet:0}
++ const totals={debt:0,cash_advance:0,collection:0,netPosition:0,income:0,expense:0,outstanding:0,unallocated:0,cashNet:0}
+  let bad=0,replays=0,conflicts=0,seen=0,accepted=0
+  for(const group of shops.values()){
+   const parsed=parseTsv('id\tcustomer\tkind\tamount\tdate\tdue\n'+group.join('\n'))
+@@ -65,9 +65,9 @@ function ledger(rows,today,step){
+  const calc=(title,hint,icon,detail,ok=true,advice='راجع توزّع التحصيل على العملاء والأرصدة الافتتاحية.')=>step(title,hint,icon,usable&&ok,usable?detail:'لم تُحسب النتيجة لعدم اكتمال سلامة الدفتر.',usable?advice:'صحّح الحركات المرفوضة أو المكررة ثم أعد الفحص.')
+  const t=totals
+  calc('المبيعات الآجلة والتحصيل','اجمع الآجل والتحصيل لكل عميل في كل محل قبل تجميع الإجمالي.','wallet','الآجل '+SAR(t.debt)+' ريال، والتحصيل '+SAR(t.collection)+' ريال.')
+- calc('حركة النقد','احسب المبيعات النقدية والتحصيل بعد طرح المصروفات.','store','صافي الحركة النقدية '+SAR(t.cashNet)+' ريال، منها مصروفات '+SAR(t.expense)+' ريال.')
++ calc('حركة النقد','اطرح المصروفات والعهد النقدية من إجمالي النقد المقبوض.','store','صافي الحركة النقدية '+SAR(t.cashNet)+' ريال، منها مصروفات '+SAR(t.expense)+' ريال، وعهد مصروفة '+SAR(t.cash_advance)+' ريال.')
+  calc('توزيع التحصيل','تحقق من التحصيل الزائد عن ديون العميل في البيانات المرفقة.','book','أرصدة العملاء المحسوبة '+N(seen)+'، والتحصيل غير المخصّص '+SAR(t.unallocated)+' ريال.',!t.unallocated)
+- calc('مطابقة الرصيد','طابق الذمم والحركة النقدية ضمن الصفوف المدخلة فقط.','report','المتبقي على العملاء '+SAR(t.outstanding)+' ريال في '+N(shops.size)+' من المحلات.',t.outstanding-t.unallocated===t.debt-t.collection&&t.cashNet===t.income+t.collection-t.expense&&!t.unallocated)
++ calc('مطابقة الرصيد','طابق الذمم والحركة النقدية ضمن الصفوف المدخلة فقط.','report','المتبقي على العملاء '+SAR(t.outstanding)+' ريال في '+N(shops.size)+' من المحلات. صافي المركز '+SAR(t.netPosition)+' ريال.',t.outstanding-t.unallocated===t.debt+t.cash_advance-t.collection&&t.cashNet===t.income+t.collection-t.expense-t.cash_advance&&t.netPosition===t.cashNet+t.outstanding-t.unallocated&&!t.unallocated)
+ }
+ export function processRows(key,rows){
+  if(!Object.hasOwn(schemas,key))throw new TypeError('نوع السجل غير مدعوم.')
+diff --git a/public/ledger.mjs b/public/ledger.mjs
+index ce48111..9464bfe 100644
+--- a/public/ledger.mjs
++++ b/public/ledger.mjs
+@@ -1,9 +1,9 @@
+ function day(s){if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const n=Date.parse(s+"T00:00:00Z");return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===s;}
+ function halalas(x){const s=String(x??"").trim().replace(/[٠-٩]/g,c=>String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g,c=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(c))).replace("٫",".");if(!/^\d{1,10}(\.\d{1,2})?$/.test(s))return null;const [a,b=""]=s.split(".");const v=Number(a)*100+Number(b.padEnd(2,"0"));return v>0&&Number.isSafeInteger(v)?v:null;}
+ function parseTsv(s){if(typeof s!=="string"||s.length>200000)return {rows:[],errors:["FILE_LIMIT"]};const lines=s.replace(/^\uFEFF/,"").split(/\r?\n/).map((text,i)=>({text,lineNumber:i+1})).filter(x=>x.text.trim());if(!lines.length)return {rows:[],errors:[]};if(lines[0].text.trim()!=="id\tcustomer\tkind\tamount\tdate\tdue")return {rows:[],errors:["HEADER_REQUIRED"]};if(lines.length>501)return {rows:[],errors:["ROW_LIMIT"]};const rows=[],errors=[];lines.slice(1).forEach(({text:line,lineNumber})=>{const p=line.split("\t").map(x=>x.trim());if(p.length!==6){errors.push("COLUMN_COUNT:"+lineNumber);return;}const [id,customer,kind,amount,date,due]=p;rows.push({id,customer,kind,amount,date,due});});return {rows,errors};}
+-function analyzeLedger(rows,asOf){const totals={debt:0,collection:0,income:0,expense:0,outstanding:0,unallocated:0,cashNet:0};if(!Array.isArray(rows)||rows.length>500||!day(asOf))return {status:"BLOCKED",accepted:[],customers:[],issues:["INVALID_SCOPE"],tasks:[],totals,posted:false};const issues=[],map=new Map(),tasks=[];for(let i=0;i<rows.length;i++){const r=rows[i]??{},id=String(r.id??"").trim(),customer=String(r.customer??"").trim(),kind=r.kind,amount=halalas(r.amount),date=r.date,due=r.due||"";if(!/^[A-Za-z0-9_-]{1,64}$/.test(id)||customer.length>80||!["debt","collection","income","expense"].includes(kind)||amount===null||!day(date)||date>asOf||(due&&(!day(due)||due<date))||(["debt","collection"].includes(kind)&&!customer)){issues.push("INVALID_ROW:"+(i+1));continue;}const value={id,customer,kind,halalas:amount,date,due},prev=map.get(id);if(!prev)map.set(id,{value,conflict:false});else if(JSON.stringify(prev.value)===JSON.stringify(value))issues.push("REPLAY:"+id);else{prev.conflict=true;issues.push("CONFLICT:"+id);}}
+-const accepted=[...map.values()].filter(x=>!x.conflict).map(x=>x.value),clients=new Map();for(const r of accepted){totals[r.kind]+=r.halalas;if(["debt","collection"].includes(r.kind)){const c=clients.get(r.customer)??{customer:r.customer,debt:0,collection:0,outstanding:0,unallocated:0,possibleOverdue:0};c[r.kind]+=r.halalas;if(r.kind==="debt"&&r.due&&r.due<asOf)c.possibleOverdue++;clients.set(r.customer,c);}}
+-for(const c of clients.values()){c.outstanding=Math.max(0,c.debt-c.collection);c.unallocated=Math.max(0,c.collection-c.debt);totals.outstanding+=c.outstanding;totals.unallocated+=c.unallocated;if(c.outstanding&&c.possibleOverdue)tasks.push({id:"due:"+c.customer,priority:"HIGH",label:"راجع استحقاقات "+c.customer+" وخصص التحصيل على المستندات قبل المطالبة"});if(c.unallocated)tasks.push({id:"credit:"+c.customer,priority:"REVIEW",label:"راجع المقبوضات الزائدة أو الرصيد الافتتاحي: "+c.customer});}totals.cashNet=totals.income+totals.collection-totals.expense;const blocked=issues.some(x=>!x.startsWith("REPLAY:"));if(blocked)tasks.unshift({id:"repair",priority:"HIGH",label:"صحح السجلات المرفوضة والتعارضات قبل الاعتماد"});return {status:blocked?"BLOCKED":accepted.length?"DRAFT_READY":"EMPTY",accepted,customers:[...clients.values()].sort((a,b)=>b.outstanding-a.outstanding),issues,tasks,totals,posted:false};}
++function analyzeLedger(rows,asOf){const totals={debt:0,cash_advance:0,collection:0,income:0,expense:0,outstanding:0,unallocated:0,cashNet:0,netPosition:0};if(!Array.isArray(rows)||rows.length>500||!day(asOf))return {status:"BLOCKED",accepted:[],customers:[],issues:["INVALID_SCOPE"],tasks:[],totals,posted:false};const issues=[],map=new Map(),tasks=[];for(let i=0;i<rows.length;i++){const r=rows[i]??{},id=String(r.id??"").trim(),customer=String(r.customer??"").trim(),kind=r.kind,amount=halalas(r.amount),date=r.date,due=r.due||"";if(!/^[A-Za-z0-9_-]{1,64}$/.test(id)||customer.length>80||!["debt","cash_advance","collection","income","expense"].includes(kind)||amount===null||!day(date)||date>asOf||(due&&(!day(due)||due<date))||(["debt","cash_advance","collection"].includes(kind)&&!customer)){issues.push("INVALID_ROW:"+(i+1));continue;}const value={id,customer,kind,halalas:amount,date,due},prev=map.get(id);if(!prev)map.set(id,{value,conflict:false});else if(JSON.stringify(prev.value)===JSON.stringify(value))issues.push("REPLAY:"+id);else{prev.conflict=true;issues.push("CONFLICT:"+id);}}
++const accepted=[...map.values()].filter(x=>!x.conflict).map(x=>x.value),clients=new Map();for(const r of accepted){totals[r.kind]+=r.halalas;if(["debt","cash_advance","collection"].includes(r.kind)){const c=clients.get(r.customer)??{customer:r.customer,debt:0,cash_advance:0,collection:0,outstanding:0,unallocated:0,possibleOverdue:0};c[r.kind]+=r.halalas;if((r.kind==="debt"||r.kind==="cash_advance")&&r.due&&r.due<asOf)c.possibleOverdue++;clients.set(r.customer,c);}}
++for(const c of clients.values()){c.outstanding=Math.max(0,c.debt+c.cash_advance-c.collection);c.unallocated=Math.max(0,c.collection-c.debt-c.cash_advance);totals.outstanding+=c.outstanding;totals.unallocated+=c.unallocated;if(c.outstanding&&c.possibleOverdue)tasks.push({id:"due:"+c.customer,priority:"HIGH",label:"راجع استحقاقات "+c.customer+" وخصص التحصيل على المستندات قبل المطالبة"});if(c.unallocated)tasks.push({id:"credit:"+c.customer,priority:"REVIEW",label:"راجع المقبوضات الزائدة أو الرصيد الافتتاحي: "+c.customer});}totals.cashNet=totals.income+totals.collection-totals.expense-totals.cash_advance;totals.netPosition=totals.cashNet+totals.outstanding-totals.unallocated;const blocked=issues.some(x=>!x.startsWith("REPLAY:"));if(blocked)tasks.unshift({id:"repair",priority:"HIGH",label:"صحح السجلات المرفوضة والتعارضات قبل الاعتماد"});return {status:blocked?"BLOCKED":accepted.length?"DRAFT_READY":"EMPTY",accepted,customers:[...clients.values()].sort((a,b)=>b.outstanding-a.outstanding),issues,tasks,totals,posted:false};}
+ 
+ export {parseTsv,analyzeLedger};
+ 
+diff --git a/public/main.mjs b/public/main.mjs
+index 2103936..8a30818 100644
+--- a/public/main.mjs
++++ b/public/main.mjs
+@@ -52,7 +52,7 @@ const fmt=x=>x.toLocaleString('ar-SA-u-nu-arab')
+ const clock=x=>new Date(x).toLocaleTimeString('ar-SA-u-nu-arab',{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+ const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+ const formOptions={
+- kind:{debt:'بيع آجل',collection:'تحصيل',income:'بيع نقدي',expense:'مصروف'},
++ kind:{cash_advance:'عهدة / سلفة نقدية',debt:'بيع آجل',collection:'تحصيل',income:'بيع نقدي',expense:'مصروف'},
+  pump:{on:'تعمل',off:'متوقفة'},
+  status:{pending:'معلّق',in_progress:'قيد التنفيذ',approved:'معتمد',completed:'مكتمل',rejected:'مرفوض',cancelled:'ملغى'}
+ }
+@@ -140,7 +140,7 @@ function entry(edit=-1){
+  $('form').onsubmit=e=>{
+   e.preventDefault()
+   const v=Object.fromEntries(new FormData(e.currentTarget))
+-  if(['debt','collection'].includes(v.kind)&&!v.customer?.trim()){$('promptError').textContent='أدخل رمز العميل لتلك الحركة.';return}
++  if(['debt','cash_advance','collection'].includes(v.kind)&&!v.customer?.trim()){$('promptError').textContent='أدخل رمز العميل لتلك الحركة.';return}
+   if(draft.length>=limit&&edit<0){$('promptError').textContent='بلغت الحد الأقصى للأسطر.';return}
+   for(const name of Object.keys(v))v[name]=v[name].trim()
+   const dup=draft.some((r,i)=>i!==edit&&(isBook?r.id===v.id&&r.shop===v.shop:r.reference===v.reference))
+@@ -412,7 +412,7 @@ function browse(){
+     $('needle').placeholder=client?'رمز المحل أو العميل':'رقم الحركة أو العميل'
+    }
+    const card=v=>{
+-      if(client)return '<article class="record"><b>عميل <bdi>'+safe(v.customer)+'</bdi> · محل <bdi>'+safe(v.shop)+'</bdi></b><p>آجل '+price(v.debt)+' · تحصيل '+price(v.collection)+'</p><strong>المتبقي '+price(v.outstanding)+'</strong>'+(v.unallocated?'<p>تحصيل غير مخصّص '+price(v.unallocated)+'</p>':'')+(v.possibleOverdue&&v.outstanding?'<p>راجع تاريخ الاستحقاق وتوزيع التحصيل.</p>':'')+'</article>'
++      if(client)return '<article class="record"><b>عميل <bdi>'+safe(v.customer)+'</bdi> · محل <bdi>'+safe(v.shop)+'</bdi></b><p>آجل '+price(v.debt)+' · عهدة '+price(v.cash_advance)+' · تحصيل '+price(v.collection)+'</p><strong>المتبقي '+price(v.outstanding)+'</strong>'+(v.unallocated?'<p>تحصيل غير مخصّص '+price(v.unallocated)+'</p>':'')+(v.possibleOverdue&&v.outstanding?'<p>راجع تاريخ الاستحقاق وتوزيع التحصيل.</p>':'')+'</article>'
+       const {r,i}=v
+       const line1=isBook?'محل '+safe(r.shop)+' · حركة '+safe(r.id):'طلب '+safe(r.reference)+' · '+safe(r.type)
+       const line2=isBook?safe(statusName(r))+' · '+safe(r.amount)+' ر.س.'+(r.customer?' · عميل '+safe(r.customer):''):safe(r.department)+' · '+safe(statusName(r))+' · مرفقات '+safe(r.attachments)
+diff --git a/public/record.mjs b/public/record.mjs
+index 1071dfb..9f673cd 100644
+--- a/public/record.mjs
++++ b/public/record.mjs
+@@ -166,11 +166,11 @@ function totals(records,t){
+  const retail=records.length&&records.every(r=>basisOf(r)==='retail')
+  const details=[
+   [retail?'البيع النقدي':'القبض المباشر',t.income],['المصروفات والدفع المباشر',t.expense],['الفرق قبل التحصيل والسداد',t.base],
+-  ['الحقوق المسجّلة',t.debt],['المبالغ المحصّلة',t.collection],['الالتزامات المسجّلة',t.payable],['المسدّد منها',t.settle],
++  ['حقوق دون صرف نقدي',t.debt],['العهد والسلف النقدية المصروفة',t.cash_advance],['المبالغ المحصّلة',t.collection],['الالتزامات المسجّلة',t.payable],['المسدّد منها',t.settle],
+   ['صافي النقد بعد التحصيل والسداد',t.cash],['المتبقي لي',t.left],
+-  ...retail?[['البيع النقدي بعد المصروفات مع المتبقي على العملاء',t.combined]]:[]]
++  ['صافي المركز (النقد + المتبقي لي − المتبقي عليّ)',t.netPosition]]
+  el('math').innerHTML=details.map(([label,n])=>'<div class="lineup"><span>'+label+'</span><bdi>'+value(n)+'</bdi></div>').join('')+
+- '<small>'+(retail?'المجموع الأخير يستبعد التحصيل ويضمّ الديون المتبقية. لا يمثّل رصيد الصندوق أو الربح.':'صافي النقد لا يشمل الأمانات أو كشوف الحمولات. تظهر كميات الأمانات في تبويب الأطراف.')+'</small>'
++ '<small>'+'تخفض العهدة النقدية الصندوق وتزيد المستحق لك. لا تشمل النتيجة الأمانات المحفوظة للغير أو كشوف الحمولات.'+'</small>'
+  const gaps=earlyCollections(records)
+  el('alertDate').hidden=!gaps.length
+  el('alertDate').textContent=!gaps.length?'':privateView()?'راجع ترتيب التواريخ في مركز الفحص.':'الحركة '+titleId(gaps[0].id)+' بتاريخ '+gaps[0].date+' سبقت وجود رصيد كافٍ. راجع التاريخ أو الرصيد السابق.'
+diff --git a/tests/cash-advance.test.mjs b/tests/cash-advance.test.mjs
+new file mode 100644
+index 0000000..a8ccb12
+--- /dev/null
++++ b/tests/cash-advance.test.mjs
+@@ -0,0 +1,43 @@
++import {test} from 'node:test'
++import assert from 'node:assert/strict'
++import {localDB} from '../scripts/adapter.mjs'
++import worker from '../dist/server/index.js'
++import {tally,earlyCollections} from '../public/book.mjs'
++import {auditResults} from '../public/audit.mjs'
++import {analyzeLedger} from '../public/ledger.mjs'
++import {balances} from '../public/balances.mjs'
++import {processRows} from '../public/domain-live.mjs'
++const rows=[['income','2000'],['expense','1200'],['cash_advance','25'],['collection','20']].map(
++ ([kind,amount],i)=>({id:'T'+i,customer:i>=2?'P':'',date:'2025-02-10',due:'',shop:'DAY',kind,amount}))
++function setup(){
++ const DB=localDB()
++ return async (records,revision=0,owner='alpha')=>worker.fetch(new Request('https://local.test/api/file',{
++  method: records?'POST':'GET',headers:{'content-type':'application/json','x-hrb-action':'save','oai-authenticated-user-id':owner},
++  ...(records?{body:JSON.stringify({unit:'SAR',hrbFile:'grocery-ledger',revision,records})}:{})
++ }),{DB})
++}
++test('cash_advance: physical cash 795, receivable 5, net position 800, retry, private reload and import agree',async()=>{
++ const api=setup()
++ assert.equal((await api(rows)).status,200)
++ assert.equal((await (await api(rows)).json()).unchanged,true)
++ const {records}=await (await api()).json()
++ assert.equal(records.length,4)
++ assert.deepEqual((await (await api(null,0,'other')).json()).records,[])
++ const t=tally(records)
++ assert.deepEqual([t.cash,t.left,t.netPosition,t.clients[0].balance,t.debt,t.combined],[79500,500,80000,500,0,null])
++ assert.deepEqual(earlyCollections(records),[])
++ assert.ok(auditResults(records).every(r=>r.ok))
++ assert.ok(processRows('ledger',records).every(r=>r.ok))
++ const {totals}=analyzeLedger(records,'2025-02-11')
++ assert.deepEqual([totals.cashNet,totals.outstanding,totals.netPosition],[79500,500,80000])
++ assert.equal(balances(records.map(r=>r.kind==='cash_advance'?{...r,kind:'عهدة نقدية'}:r))[0].outstanding,500)
++})
++test('cash_advance: reject unknown party and over-collection, retain v11 sale on credit',async()=>{
++ const api=setup()
++ for (const changed of [{...rows[2],customer:''},{...rows[3],amount:'26'},{...rows[3],shop:'X'}]){
++  assert.equal((await api(rows.map(r=>r.id===changed.id?changed:r))).status,422)
++ }
++ assert.deepEqual((await (await api()).json()).records,[])
++ const old=tally(rows.map(r=>r.kind==='cash_advance'?{...r,kind:'debt'}:r))
++ assert.deepEqual([old.cash,old.left,old.combined],[82000,500,80500])
++})
+diff --git a/worker/definitions.json b/worker/definitions.json
+index be88b98..787b687 100644
+--- a/worker/definitions.json
++++ b/worker/definitions.json
+@@ -1 +1 @@
+-{"platform":"دفتر HRB","platform_key":"grocery","currency":"SAR","unit":"ريال","halalasPerRiyal":100,"types":{"debt":"بيع آجل","collection":"تحصيل","income":"بيع نقدي","expense":"مصروف","payable":"عليّ","settle":"سداد","deposit":"استلام مبلغ أمانة","refund":"ردّ مبلغ أمانة","keep":"استلام عيني","giveback":"ردّ عيني"},"maxHalalas":100000000,"sources":[{"url":"https://github.com/halavhrb-core/hrb-engine/blob/hrb-phase3-orchestration/platforms/grocery/platform.json","blob":"36bac1b0267123fadb86c1e49a279d2976c5a4d1"},{"url":"https://github.com/halavhrb-core/hrb-engine/blob/39f5db7edbd1fe53a7e3ed628f6b09cd1ece482f/apps/grocery-ledger/server.cjs"},{"url":"https://github.com/halavhrb-core/hrb-engine/blob/hrb-phase3-orchestration/shared/private-work-agents.mjs"}]}
++{"platform":"دفتر HRB","platform_key":"grocery","currency":"SAR","unit":"ريال","halalasPerRiyal":100,"types":{"cash_advance":"عهدة / سلفة نقدية","debt":"بيع آجل","collection":"تحصيل","income":"بيع نقدي","expense":"مصروف","payable":"عليّ","settle":"سداد","deposit":"استلام مبلغ أمانة","refund":"ردّ مبلغ أمانة","keep":"استلام عيني","giveback":"ردّ عيني"},"maxHalalas":100000000,"sources":[{"url":"https://github.com/halavhrb-core/hrb-engine/blob/hrb-phase3-orchestration/platforms/grocery/platform.json","blob":"36bac1b0267123fadb86c1e49a279d2976c5a4d1"},{"url":"https://github.com/halavhrb-core/hrb-engine/blob/39f5db7edbd1fe53a7e3ed628f6b09cd1ece482f/apps/grocery-ledger/server.cjs"},{"url":"https://github.com/halavhrb-core/hrb-engine/blob/hrb-phase3-orchestration/shared/private-work-agents.mjs"}]}

@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261015-T05",
+  "round": 13,
+  "observed_at": "2026-10-15T12:42:00.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "test_sha": "76719d0050002bbe1a368599a5b4319f670c0e4a",
+  "objective": "Verify the real mounted account-recovery path, add a regression gate for it, and keep live Microsoft OAuth separate.",
+  "finding": {
+    "initial_hypothesis": "client/src/pages/Login.tsx stopped after requesting a reset OTP.",
+    "corrected_cause": "The initial file is not mounted on /login. client/src/App.tsx mounts client/src/pages/LoginPage.tsx, whose ForgotPassword flow already performs request, verify, reset and authenticated redirect.",
+    "security_invariant": "CI must cover the mounted /login component; reset input stays schema-validated, server controls the canonical session/redirect, and public response copy does not reveal account existence.",
+    "legitimate_behavior": "An active unique user can request an OTP, submit six digits plus a 12+ character confirmed password, receive the canonical cookie and continue through the bounded redirect."
+  },
+  "attempts": [
+    {
+      "layer": "initial_UI_trace",
+      "hypothesis": "Recovery stops after OTP request.",
+      "result": "REJECTED_AFTER_MOUNT_TRACE",
+      "evidence": [
+        "client/src/pages/Login.tsx is not the /login component."
+      ]
+    },
+    {
+      "layer": "actual_route_and_component",
+      "hypothesis": "App mounts LoginPage and it already completes recovery.",
+      "result": "CONFIRMED",
+      "evidence": [
+        "client/src/App.tsx imports and returns LoginPage for publicPath=/login.",
+        "client/src/pages/LoginPage.tsx posts both forgot-password and reset-password, uses shared schemas and a bounded redirect."
+      ]
+    },
+    {
+      "layer": "candidate_and_exact_content_test",
+      "hypothesis": "A mounted-path repository contract prevents regression without changing dead production code.",
+      "command": "node --test scripts/verify-account-recovery.test.mjs",
+      "result": "PASS_5_OF_5",
+      "evidence": [
+        "scripts/verify-account-recovery.test.mjs",
+        ".github/workflows/hrb-canonical-ci.yml"
+      ]
+    }
+  ],
+  "changes": [
+    "Added a five-test contract that proves /login mounts LoginPage and checks the real recovery flow plus server boundary.",
+    "Added the mounted-path contract to canonical CI.",
+    "Reverted the provisional Login.tsx edit after proving that component is unmounted."
+  ],
+  "tests": {
+    "focused": {
+      "command": "node --test scripts/verify-account-recovery.test.mjs",
+      "passed": 5,
+      "failed": 0
+    },
+    "exact_head_ci": "BLOCKED_STARTUP_FAILURE",
+    "latest_known_run": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38732352907",
+    "live_microsoft_callback": "BLOCKED_HRI_003_INTERACTIVE_CALLBACK",
+    "production_browser": "NOT_RUN_NO_DEPLOYMENT",
+    "live_microsoft_readiness": "PASS_PROVIDER_ENABLED_SECRET_PRESENT"
+  },
+  "independent_review": {
+    "mounted_path": "CONFIRMED",
+    "open_security_findings": [
+      "OTP consumption is not proven atomic under concurrent reset requests.",
+      "Existing long-lived signed sessions are not proven revoked after password reset.",
+      "Known and unknown emails can take measurably different forgot-password paths."
+    ]
+  },
+  "outcome": "NO_BEHAVIOR_CHANGE_EXISTING_FLOW_VERIFIED_TEST_ADDED",
+  "status": "PASS_MOUNTED_FLOW_CONTRACT_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
+  "deployment": {
+    "attempted": false,
+    "production_changed": false,
+    "reason": "No behavior change required; release gates and live Microsoft credentials remain open."
+  },
+  "dependencies": [
+    "HRI-003",
+    "HRI-009",
+    "HRI-010"
+  ],
+  "next_action": "Proceed with task 6 independently; return to task 5 for atomic OTP consumption, post-reset session invalidation, timing mitigation and one authorized Microsoft callback.",
+  "live_observation": {
+    "observed_at": "2026-10-15T12:50:00.000Z",
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonical_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+    "ready_http": 503,
+    "release_identity": "degraded",
+    "database": "ok",
+    "microsoft_identity": "ok",
+    "microsoft_detail": "provider enabled and secret present"
+  }
+}

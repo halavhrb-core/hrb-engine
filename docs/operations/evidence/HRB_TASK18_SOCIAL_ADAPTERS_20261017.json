@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261017-T18",
+  "idempotency_key": "hrb-24-task-20261017-t18",
+  "round": 23,
+  "scheduled_task": 4,
+  "executed_task": 18,
+  "displacement_reason": "Resumed durable next_task=18 instead of replaying scheduled task 4.",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "bc76ffb7a3aa5b959a91a75daf552ae5b5dbcfee",
+  "lease_commit": "588d3b6baa4ec69591484f5439c259c75d917b6f",
+  "code_candidate": "75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2",
+  "reason": "The mounted UI exposed direct provider-service URLs, and its primary setup button called beginConnection only for OAUTH; Instagram, TikTok and Snapchat provider-portal visits therefore had no tracked handoff, callback, identity or scope proof.",
+  "hypothesis": "An explicit independent-adapter truth contract, tracked portal handoff, fail-closed status projection and tenant-scoped local disconnect can prevent false connection claims without publishing or requiring unavailable provider credentials.",
+  "attempts": [
+    {
+      "layer": "mounted UI and repository trace",
+      "action": "Inspected catalog, dashboard, setup component, credential probe and integration router.",
+      "result": "Confirmed direct service links were not connections; provider-portal setup did not invoke beginConnection; only Telegram had a read-only getMe identity probe."
+    },
+    {
+      "layer": "API/database and lifecycle contract",
+      "action": "Added four independent adapter definitions, tracked portal handoff, fail-closed status projection and tenant-scoped local disconnect that deletes encrypted local credentials.",
+      "result": "Instagram/TikTok/Snapchat remain callback/identity/scope NOT_IMPLEMENTED; Telegram may claim identity only after AUTH_OK_NO_SYNC from getMe; every provider remains DRAFT_ONLY."
+    },
+    {
+      "layer": "UI and safety evidence",
+      "action": "Relabelled direct links as not-a-connection, exposed adapter limitations and safe local disconnect, and added Vitest plus dependency-free CI contract tests.",
+      "result": "First exact-content pass was 8/9 because the checker omitted the type-declaration occurrence; corrected the assertion and reran 9/9 PASS."
+    }
+  ],
+  "changes": {
+    "files": [
+      "shared/social-adapters.ts",
+      "shared/social-adapters.test.ts",
+      "client/src/pages/integrations/IntegrationsDashboard.tsx",
+      "client/src/components/CustomerConnectionSetup.tsx",
+      "server/routers/integrations.ts",
+      "shared/connection-setup.ts",
+      "scripts/verify-social-adapters.test.mjs",
+      ".github/workflows/hrb-canonical-ci.yml"
+    ],
+    "summary": "Independent social adapter truth model, tracked provider-portal handoffs, false-connected suppression, draft-only publication and tenant-scoped local secret deletion."
+  },
+  "tests": {
+    "exact_content_initial": "8/9 FAIL: checker counted provider markers without the type declaration.",
+    "exact_content_final": "9/9 PASS",
+    "repository_test_added": "6 Vitest cases plus 8 dependency-free Node contract cases",
+    "exact_head_ci": "No workflow or check run observed yet for 75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2."
+  },
+  "acceptance": {
+    "code": "PASS_BOUNDED",
+    "instagram_oauth_callback_identity_scopes_refresh": "BLOCKED_NOT_IMPLEMENTED",
+    "tiktok_oauth_callback_identity_scopes_refresh": "BLOCKED_NOT_IMPLEMENTED",
+    "snapchat_oauth_callback_identity_scopes_refresh": "BLOCKED_NOT_IMPLEMENTED",
+    "telegram_read_only_identity_contract": "PASS_CODE_LIVE_TOKEN_UNTESTED",
+    "disconnect": "PASS_LOCAL_ONLY_PROVIDER_REVOCATION_UNVERIFIED",
+    "publication": "DRAFT_ONLY_NO_OUTBOUND",
+    "deployment": "NOT_DEPLOYED",
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (last proven; not reverified)",
+    "production_customer_writes": 0,
+    "outbound_messages_or_posts": 0
+  },
+  "blockers": [
+    "Provider app registration, redirect URI, consent and an authorized test account are required before implementing and accepting Instagram/TikTok/Snapchat callbacks, scope reads and refresh.",
+    "Telegram live identity requires an authorized bot token entered through the protected form; none was read or exposed.",
+    "Provider-side token revocation remains separate from the new local-secret deletion receipt.",
+    "Exact-head CI, independent review and guarded deployment are open; PR #76 currently reports mergeable=false."
+  ],
+  "dependency": "HRI-007, HRI-009, HRI-010 and one authorized provider test account/app per live adapter.",
+  "status": "PASS_CODE_SOCIAL_TRUTH_HANDOFF_AND_LOCAL_DISCONNECT_LIVE_OAUTH_SCOPE_REFRESH_PROVIDER_REVOCATION_AND_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 19 commerce/accounting coordination; return task 18 after exact provider app/callback authorization, then implement and test each blocked provider independently.",
+  "recorded_at": "2026-10-17T08:22:00.000Z"
+}

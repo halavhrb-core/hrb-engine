@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261023-T19-R3",
+  "generated_at": "2026-10-23T02:05:21+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_branch": "hrb-phase3-orchestration",
+  "candidate_sha": "f87154c4320125782358b23362621ef2f6287942",
+  "status": "PASS_CODE_COMMERCE_ACTIVE_ACTOR_REPLAY_GATE_POSTGRESQL_SALLA_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "objective": "Require the commerce inbox actor to remain active in the same tenant even on an exact webhook replay, without creating inventory, accounting or payment effects.",
+  "root_cause": "The database INSERT trigger enforced active same-tenant actors only for new rows. Exact-replay deduplication returned before INSERT, so a user suspended or moved after the original insert could still receive a successful replay result.",
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "The durable PostgreSQL inbox and migration may already protect replay actors.",
+      "action": "Inspected the mounted router, commerceOrderInbox transaction, migration 0077 and existing PostgreSQL integration fixture.",
+      "result": "FAILED_TO_CLOSE",
+      "finding": "New inserts were protected by the trigger, but exact replay returned before the trigger ran."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "An application transaction check can close both replay and insert paths without provider or financial side effects.",
+      "action": "Added an active same-tenant user SELECT FOR UPDATE before connection and replay lookup; extended the PostgreSQL fixture to suspend the actor after the first insert and reject the replay.",
+      "result": "PASS_CODE",
+      "finding": "Every accepted path now revalidates and row-locks the active actor inside the transaction."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "A dependency-free exact-source gate can prevent later reordering or removal even without a PostgreSQL runtime in this workspace.",
+      "action": "Added verify-commerce-actor-race.test.mjs, strengthened the signed receipt validator and wired the gate into Canonical CI.",
+      "result": "PASS_LOCAL_BLOCKED_RUNTIME",
+      "finding": "The source/receipt gates passed, while live PostgreSQL execution was unavailable because DATABASE_URL, psql, Docker and Podman were absent."
+    }
+  ],
+  "commits": {
+    "service": "09d7f7aadba6f5b901333fa73f7f95a9a242a81e",
+    "postgres_fixture": "4c3791f11f972fb29f4213650fa6566fae3a5026",
+    "actor_race_gate": "1e9ed3a5cf14a0ada5b7be60ec0248b1bea60a51",
+    "receipt_validator": "42899e8198e0d1ea2404bbb7bdd33857a0ea60a2",
+    "receipt_tests": "b8cd4d6ece90c3276fe3cdb68408ebde43e2ce8a",
+    "candidate": "f87154c4320125782358b23362621ef2f6287942"
+  },
+  "verified_files": [
+    {
+      "path": "server/commerceOrderInbox.ts",
+      "git_blob_sha": "a79d41a98cf9448f900c1e80c730a90aebc272ea",
+      "sha256": "3f0985ecbc04ad53b0229365fe442492da57433cc778461c72f87d1747804e38"
+    },
+    {
+      "path": "server/commerce-order-inbox.postgres.integration.test.ts",
+      "git_blob_sha": "e45979ae840f3c1c50bf752a35e600f4d4a6880f",
+      "sha256": "8631ead269a35aa7f0892a3e4def2d1a9591130986a854c9f7d0984b95397ec2"
+    },
+    {
+      "path": "scripts/verify-commerce-actor-race.test.mjs",
+      "git_blob_sha": "b7ad125d41567dbf429e1ff5a0f099ee268c506b",
+      "sha256": "c2b6f4a7dfe2bce5363d66ebe27ceb01793950ff72f0deef3c881f079b762279"
+    },
+    {
+      "path": "scripts/verify-commerce-inbox-receipt.mjs",
+      "git_blob_sha": "ef590ea28656f4d16aab5678d009985dcf9dc3df",
+      "sha256": "85653d298fe9b11df6fad3c4b75aa978f5dc52c9c041f6d4f42f5df5658e1bed"
+    },
+    {
+      "path": "scripts/verify-commerce-inbox-receipt.test.mjs",
+      "git_blob_sha": "2832dba87cc235cd083c158ca93f73089f5937dc",
+      "sha256": "d8675d506fe99fcc9a8d63aa00d8a61da91ade70828beb4ca029150c661a605c"
+    },
+    {
+      "path": ".github/workflows/hrb-canonical-ci.yml",
+      "git_blob_sha": "c5373c3a00385406008ad36bec4e91146dc6cb8d",
+      "sha256": "060eaa8f01a23975aadb99f40640cba006b52c99b5f7695017ba9cb8006f07ab"
+    }
+  ],
+  "verification": {
+    "node_actor_race": {"passed": 4, "failed": 0},
+    "node_receipt_validator": {"passed": 6, "failed": 0},
+    "vitest_commerce_contract": {"passed": 6, "failed": 0},
+    "focused_total": {"passed": 16, "failed": 0},
+    "typescript_syntax": "PASS_2_FILES",
+    "javascript_syntax": "PASS_3_FILES",
+    "workflow_yaml": "PASS",
+    "postgresql_runtime": "BLOCKED_DATABASE_URL_PSQL_DOCKER_PODMAN_UNAVAILABLE"
+  },
+  "exact_candidate_gates": {
+    "workflow_runs": 0,
+    "commit_statuses": 0,
+    "independent_reviews": 0,
+    "decision": "HOLD_FOR_EVIDENCE"
+  },
+  "side_effects": {
+    "production_writes": 0,
+    "customer_writes": 0,
+    "provider_calls": 0,
+    "inventory_writes": 0,
+    "accounting_writes": 0,
+    "payment_requests": 0
+  },
+  "live_observation": {
+    "checked_at": "2026-10-22T23:05:21Z",
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "readiness_http_status": 503,
+    "release_identity": "degraded",
+    "database": "ok",
+    "microsoft_identity": "ok",
+    "robots": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
+    "sitemap": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
+    "production_claimed_changed": false
+  },
+  "remaining_acceptance": [
+    "Run the PostgreSQL concurrency fixture against an isolated disposable database.",
+    "Receive and verify an authorized synthetic Salla callback/store identity.",
+    "Obtain exact-candidate CI and independent approval.",
+    "Complete the guarded backup/restore/migration/rollback release gates before deployment."
+  ]
+}

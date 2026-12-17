@@ -1,14 +1,15 @@
-/**
- * SparePartsDispatch — صرف قطع الغيار مع القيد المحاسبي التلقائي
- * ميزة جديدة: واجهة صرف قطع الغيار مع تأثيرات حالة حقيقية
- * عند الصرف: يخصم المخزون + ينشئ قيد محاسبي تلقائياً
- */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { Wrench, Package, BookOpen, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
-import { HRBSectorShell, HRBEmptyState } from "@/components/HRBSectorShell";
+import { Wrench, Loader2 } from "lucide-react";
+import { HRBSectorShell } from "@/components/HRBSectorShell";
 import { OperationFeedback, useOperationStatus } from "@/components/OperationFeedback";
 
+import { dispatchPreview, type DispatchPart } from "./dispatchPreview";
+
+const PAGE_SIZE = 100;
+const amount = (halalas: number) => (halalas / 100).toLocaleString("ar-SA", {
+  minimumFractionDigits: 2, maximumFractionDigits: 2,
+});
 const REASONS = [
   { value: "MAINTENANCE", label: "صيانة", icon: "🔧" },
   { value: "DISPATCH", label: "صرف تشغيلي", icon: "🚛" },
@@ -23,6 +24,8 @@ export default function SparePartsDispatch() {
   const utils = trpc.useUtils();
   const opStatus = useOperationStatus();
 
+  const [search, setSearch] = useState("");
+  const [offset, setOffset] = useState(0);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const [form, setForm] = useState({
     partId: 0,
@@ -32,57 +35,92 @@ export default function SparePartsDispatch() {
   });
 
   const changeForm = (next: typeof form) => {
+    if (next.partId === form.partId && next.quantity === form.quantity &&
+        next.reason === form.reason && next.notes === form.notes) return;
     setForm(next);
     setIdempotencyKey(crypto.randomUUID());
   };
 
-  const parts = trpc.spareParts.list.useQuery({ page: 1, limit: 200, search: "" });
+  const parts = trpc.inventory.listSpareParts.useQuery({
+    search, lowStock: false, limit: PAGE_SIZE + 1, offset,
+  });
   const dispatch = trpc.logisticsAccounting.processPartsTransaction.useMutation({
     onMutate: () => {
-      opStatus.startOperation("جاري صرف القطعة وإنشاء القيد المحاسبي...");
+      opStatus.startOperation("جارٍ صرف القطعة وإنشاء مسودة القيد…");
     },
-    onSuccess: (result: any) => {
+    onSuccess: (result) => {
+      const message = result.deduplicated ? "استُعيدت العملية دون تكرار الخصم" : "تم الصرف وإنشاء مسودة قيد";
       opStatus.completeOperation(
-        `تم الصرف: ${result.inventoryUpdate.deductedQuantity} وحدة — القيد ${result.journalEntry.reference} (${result.journalEntry.amount} ر.س)`
+        `${message} — ${result.journalEntry.reference} (${Number(result.journalEntry.amount).toFixed(2)} ر.س)`
       );
-      utils.logisticsAccounting.getInventoryValue.invalidate();
-      utils.logisticsAccounting.getLinkedTransactions.invalidate();
-      utils.spareParts.list.invalidate();
+      void utils.logisticsAccounting.getInventoryValue.invalidate();
+      void utils.logisticsAccounting.getLinkedTransactions.invalidate();
+      void utils.inventory.listSpareParts.invalidate();
+      void utils.inventory.sparePartsSummary.invalidate();
+      void utils.inventory.listSparePartMovements.invalidate();
+      void utils.accounting.getJournalEntries.invalidate();
       setForm({ partId: 0, quantity: 1, reason: "MAINTENANCE", notes: "" });
       setIdempotencyKey(crypto.randomUUID());
     },
-    onError: (err: any) => {
+    onError: (err) => {
       opStatus.failOperation(err.message || "فشل في صرف القطعة");
     },
   });
 
-  const partsList = (parts.data as any)?.data ?? [];
-  const selectedPart = partsList.find((p: any) => p.id === form.partId);
+  const rows = (parts.data ?? []) as DispatchPart[];
+  const partsList = rows.slice(0, PAGE_SIZE);
+  const selectedPart = partsList.find(p => p.id === form.partId);
+  const preview = dispatchPreview(selectedPart, form.quantity);
+  const canSubmit = Boolean(preview) && parts.isSuccess && !parts.isFetching && !dispatch.isPending;
+
+  function selectPage(nextOffset: number) {
+    setOffset(nextOffset);
+    changeForm({ ...form, partId: 0 });
+  }
 
   return (
     <HRBSectorShell
       title="صرف قطع الغيار"
-      subtitle="خصم مخزون + قيد محاسبي تلقائي"
-      backHref="/sectors/inventory"
-      backLabel="المخزون"
+      subtitle="خصم من المخزون وإنشاء مسودة قيد للمراجعة"
+      backHref="/inventory/spare-parts"
+      backLabel="قطع الغيار"
     >
-      <div className="px-4 py-6 max-w-lg mx-auto space-y-6">
-        {/* Part Selection */}
+      <fieldset disabled={dispatch.isPending} className="px-4 py-6 max-w-lg mx-auto space-y-6">
         <div className="space-y-2">
-          <label className="text-sm font-medium text-white">القطعة</label>
+          <label htmlFor="part-search" className="text-sm font-medium">ابحث بالاسم أو رقم القطعة</label>
+          <input id="part-search" type="search" maxLength={120} value={search}
+            onChange={e => { setSearch(e.target.value); selectPage(0); }}
+            className="w-full rounded-xl px-4 py-3 text-sm" style={INPUT_STYLE} />
+          {parts.isError ? (
+            <div role="alert" className="text-sm">
+              تعذّر تحميل القطع.
+              <button type="button" className="mx-2 underline" onClick={() => parts.refetch()}>إعادة المحاولة</button>
+            </div>
+          ) : parts.isFetching ? <p role="status">جارٍ التحميل…</p>
+            : partsList.length === 0 && <p role="status">لا توجد قطع مطابقة في هذه الصفحة.</p>}
+          <label htmlFor="dispatch-part" className="text-sm font-medium text-white">القطعة</label>
           <select
+            id="dispatch-part" disabled={parts.isFetching || !parts.isSuccess}
             value={form.partId}
             onChange={(e) => changeForm({ ...form, partId: Number(e.target.value) })}
             className="w-full rounded-xl px-4 py-3 text-sm outline-none"
             style={INPUT_STYLE}
           >
             <option value={0}>اختر قطعة الغيار...</option>
-            {partsList.map((p: any) => (
+            {partsList.map(p => (
               <option key={p.id} value={p.id}>
-                {p.name} — المتاح: {p.quantity} (رقم: {p.partNumber})
+                {p.name} — المتاح: {p.quantity} (رقم: {p.sku})
               </option>
             ))}
           </select>
+          {(offset > 0 || rows.length > PAGE_SIZE) && (
+            <div className="flex items-center justify-between text-sm">
+              <button type="button" disabled={!offset || parts.isFetching} onClick={() => selectPage(offset - PAGE_SIZE)}>السابق</button>
+              <span>صفحة {1 + offset / PAGE_SIZE}</span>
+              <button type="button" disabled={rows.length <= PAGE_SIZE || parts.isFetching || offset >= 1_000_000}
+                onClick={() => selectPage(offset + PAGE_SIZE)}>التالي</button>
+            </div>
+          )}
         </div>
 
         {/* Selected Part Info */}
@@ -96,7 +134,7 @@ export default function SparePartsDispatch() {
                 <p className="text-sm font-semibold text-white">{selectedPart.name}</p>
                 <div className="flex gap-4 mt-1 text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>
                   <span>المتاح: <strong className="text-white">{selectedPart.quantity}</strong></span>
-                  <span>سعر الوحدة: <strong className="text-white">{Number(selectedPart.costPrice || selectedPart.unitPrice || 0).toLocaleString()} ر.س</strong></span>
+                  <span>تكلفة الوحدة <strong className="text-white">{preview ? amount(preview.unitHalalas) + " ر.س" : "—"}</strong></span>
                 </div>
               </div>
             </div>
@@ -109,7 +147,7 @@ export default function SparePartsDispatch() {
           <input
             type="number"
             min={1}
-            max={selectedPart?.quantity || 999}
+            aria-label="الكمية" step={1} max={Math.min(Number(selectedPart?.quantity ?? 0), 1_000_000)}
             value={form.quantity}
             onChange={(e) => changeForm({ ...form, quantity: Number(e.target.value) })}
             className="w-full rounded-xl px-4 py-3 text-sm outline-none"
@@ -143,6 +181,7 @@ export default function SparePartsDispatch() {
         <div className="space-y-2">
           <label className="text-sm font-medium text-white">ملاحظات (اختياري)</label>
           <textarea
+            aria-label="ملاحظات" maxLength={1000}
             value={form.notes}
             onChange={(e) => changeForm({ ...form, notes: e.target.value })}
             className="w-full rounded-xl px-4 py-3 text-sm outline-none resize-none h-20"
@@ -152,30 +191,31 @@ export default function SparePartsDispatch() {
         </div>
 
         {/* Preview */}
-        {selectedPart && form.quantity > 0 && (
+        {selectedPart && !preview && <p role="alert">تحقق من تكلفة القطعة وأدخل كمية صحيحة ضمن الرصيد المتاح.</p>}
+        {preview && (
           <div className="rounded-2xl border p-4 space-y-2" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.65 0.15 75 / 0.3)" }}>
-            <p className="text-xs font-medium" style={{ color: "oklch(0.65 0.15 75)" }}>معاينة القيد المحاسبي التلقائي</p>
+            <p className="text-xs font-medium" style={{ color: "oklch(0.65 0.15 75)" }}>معاينة مسودة القيد حسب التكلفة الحالية</p>
             <div className="flex justify-between text-sm">
               <span style={{ color: "oklch(0.60 0.01 240)" }}>مدين: {form.reason === "MAINTENANCE" ? "تكلفة الصيانة" : form.reason === "SALE" ? "تكلفة البضاعة" : "مصاريف لوجستية"}</span>
-              <span className="text-white font-semibold">{(form.quantity * Number(selectedPart.costPrice || selectedPart.unitPrice || 0)).toLocaleString()} ر.س</span>
+              <span className="text-white font-semibold">{amount(preview.totalHalalas)} ر.س</span>
             </div>
             <div className="flex justify-between text-sm">
               <span style={{ color: "oklch(0.60 0.01 240)" }}>دائن: مخزون قطع الغيار</span>
-              <span className="text-white font-semibold">{(form.quantity * Number(selectedPart.costPrice || selectedPart.unitPrice || 0)).toLocaleString()} ر.س</span>
+              <span className="text-white font-semibold">{amount(preview.totalHalalas)} ر.س</span>
             </div>
           </div>
         )}
 
         {/* Submit */}
         <button
-          onClick={() => dispatch.mutate({
+          onClick={() => canSubmit && dispatch.mutate({
             partId: form.partId,
             quantity: form.quantity,
             reason: form.reason,
             idempotencyKey,
             notes: form.notes || undefined,
           })}
-          disabled={!form.partId || form.quantity < 1 || dispatch.isPending}
+          disabled={!canSubmit}
           className="w-full py-3 rounded-xl text-sm font-bold text-white disabled:opacity-40 transition-all active:scale-[0.98]"
           style={BTN_PRIMARY}
         >
@@ -185,10 +225,10 @@ export default function SparePartsDispatch() {
               جاري الصرف...
             </span>
           ) : (
-            "صرف القطعة وإنشاء القيد"
+            "صرف القطعة وإنشاء مسودة قيد"
           )}
         </button>
-      </div>
+      </fieldset>
 
       {/* Real Operation Feedback */}
       <OperationFeedback

@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261028-T19-R8",
+  "round": 128,
+  "scheduled_task": 19,
+  "recorded_at": "2026-10-28T16:18:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "source_pr": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "c0dd1cb8406713457f42bcaece16422219bd7c3a",
+  "lock_acquisition_commit": "defddcabd3301557b5cdd432ab269aa4beb54923",
+  "code_candidate": "d71189520d192c1bc2b47cd327c0470295af46db",
+  "objective": "Bind every PostgreSQL commerce acceptance receipt to the exact CI run that produced it without performing provider, accounting, inventory or payment writes.",
+  "root_cause": "The receipt was bound to candidate and reviewed bytes but had no CI run identity, so a receipt from another run could be replayed for the same candidate.",
+  "attempts": [
+    {
+      "layer": "direct pre-fix replay",
+      "hypothesis": "The prior validator ignores run identity.",
+      "action": "Validate a receipt carrying runId 111111 while the current run is 222222.",
+      "result": "PRE_FIX_CROSS_RUN_RECEIPT_REPLAY=REPRODUCED."
+    },
+    {
+      "layer": "isolated fail-closed repair",
+      "hypothesis": "A positive decimal run id compared to GITHUB_RUN_ID prevents cross-run replay.",
+      "action": "Require runId, record GITHUB_RUN_ID in the PostgreSQL receipt and compare it in the CLI validator.",
+      "result": "10/10 focused Node tests PASS including mismatched, missing, zero, negative, prefixed and oversized run ids."
+    },
+    {
+      "layer": "exact bytes and runtime gates",
+      "hypothesis": "The three-file change is complete and no production/provider path is needed.",
+      "action": "Parse exact TypeScript, check both JavaScript files, match Git blobs, inspect CI/review/runtime and probe public URLs.",
+      "result": "3/3 parse/syntax PASS; 3/3 exact Git blobs; 0 runs/statuses/reviews; DATABASE_URL/GITHUB_RUN_ID/SALLA_ACCESS_TOKEN unset; psql/docker/podman absent; public URLs 503."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/verify-commerce-inbox-receipt.mjs",
+      "scripts/verify-commerce-inbox-receipt.test.mjs",
+      "server/commerce-order-inbox.postgres.integration.test.ts"
+    ],
+    "summary": "Require, persist and validate the exact GitHub Actions run id for commerce inbox acceptance receipts."
+  },
+  "tests": {
+    "pre_fix_replay": "1/1 REPRODUCED",
+    "focused_node": "10/10 PASS",
+    "javascript_syntax": "2/2 PASS",
+    "typescript_parse": "1/1 PASS",
+    "exact_github_blobs": "3/3 MATCH",
+    "verified_blob_shas": {
+      "scripts/verify-commerce-inbox-receipt.mjs": "d9a22f0c50235f21f4beb6c7745c1166b5078d5e",
+      "scripts/verify-commerce-inbox-receipt.test.mjs": "1302f1f6c10fd8e5906318beac69584403ed1bf7",
+      "server/commerce-order-inbox.postgres.integration.test.ts": "d424a205462370ab1f508e9efc2f38e66ae29f03"
+    },
+    "candidate_delta": {
+      "base": "defddcabd3301557b5cdd432ab269aa4beb54923",
+      "head": "d71189520d192c1bc2b47cd327c0470295af46db",
+      "changed_files": 3
+    }
+  },
+  "acceptance": {
+    "exact_head_ci": {
+      "runs": 0,
+      "statuses": 0,
+      "independent_reviews": 0
+    },
+    "branch_comparison": {
+      "status": "diverged",
+      "ahead_by": 1085,
+      "behind_by": 17,
+      "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
+    },
+    "postgresql": "NOT_RUN",
+    "authorized_salla": "NOT_RUN",
+    "production_deployed": false
+  },
+  "live_observation": {
+    "observed_at": "2026-10-28T16:15:00+03:00",
+    "endpoints": {
+      "https://hrb.it.com/": "503 text/plain",
+      "https://hrb.it.com/ready": "503 text/plain",
+      "https://hrb.it.com/robots.txt": "503 text/plain",
+      "https://hrb.it.com/sitemap.xml": "503 text/plain"
+    }
+  },
+  "safety": {
+    "production_data_touched": false,
+    "provider_api_contacted": false,
+    "accounting_postings": 0,
+    "inventory_movements": 0,
+    "payment_attempts": 0,
+    "outbound_messages": 0,
+    "google_maps_used": false
+  },
+  "status": "PASS_CODE_COMMERCE_RECEIPT_CI_RUN_BOUND_POSTGRESQL_SALLA_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "dependency": "Exact-head Canonical CI with disposable PostgreSQL and current-run receipt, authorized synthetic Salla callback with zero financial/inventory/payment effects, independent review, canonical reconciliation, upstream recovery and task-24 guarded release.",
+  "next_action": "Proceed to task 20; return task 19 at the acceptance tail."
+}

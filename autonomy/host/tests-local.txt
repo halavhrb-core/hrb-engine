@@ -1,0 +1,16 @@
+waiting for server to start.... done
+server started
+test_atomic_switch_and_rollback_on_failed_health (__main__.TestOrigin.test_atomic_switch_and_rollback_on_failed_health) ... ok
+test_invalid_scope (__main__.TestOrigin.test_invalid_scope) ... ok
+test_local_tls_sni_and_exact_release (__main__.TestOrigin.test_local_tls_sni_and_exact_release) ... ok
+test_n8n_requires_both_health_endpoints (__main__.TestOrigin.test_n8n_requires_both_health_endpoints) ... ok
+test_pin_refusal_changes_nothing (__main__.TestOrigin.test_pin_refusal_changes_nothing) ... ok
+test_postgres_read (__main__.TestOrigin.test_postgres_read) ... ok
+test_reject_wrong_name_untrusted_and_mismatched_key (__main__.TestOrigin.test_reject_wrong_name_untrusted_and_mismatched_key) ... ok
+test_release_mismatch_and_dependency_rejection (__main__.TestOrigin.test_release_mismatch_and_dependency_rejection) ... ok
+test_reload_failure_report (__main__.TestOrigin.test_reload_failure_report) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 2.258s
+
+OK

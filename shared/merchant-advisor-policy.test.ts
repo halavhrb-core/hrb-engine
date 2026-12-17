@@ -7,6 +7,7 @@ describe("merchant advisor topic routing", () => {
     "الكهرباء مرتفعة", "نظافة الأرضيات", "الزجاج مكسور", "البضايع تالفة",
     "محفظة مفقودة", "الواجهة الخارجية", "QR", "Scan BARCODE", "WhatsApp",
     "استراتيجية المشاريع", "كتالوج المتجر", "مخزون المصنع", "ميزان المراجعة",
+    "اعرض الأصول",
     "أَلْوَانُ الْمُلْصَقَات", "فحص إنارة المحل", "QR: تعريف",
   ])("accepts the merchant topic %s without granting execution authority", text => {
     expect(businessScope(text)).toBe(true);

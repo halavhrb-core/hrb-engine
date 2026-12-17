@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261019-T18",
+  "round": 43,
+  "generated_at": "2026-10-19T07:36:38.155Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "source_pr": 76,
+  "start_head": "0f5018c9afdb590fe0a7a29014382056a0c506bb",
+  "lock_acquisition_commit": "125dbd241ef6bc1283f659d47499cb610241df0c",
+  "code_candidate": "8ef3e84270439197dffb6f146025fc6807eafcfd",
+  "objective": "Close the tenant-scoped social adapter local disconnect→reconnect lifecycle with an exact-SHA PostgreSQL receipt contract while making no provider contact and publishing nothing.",
+  "root_cause": "beginConnection returned AWAITING_AUTHORIZATION after a local disconnect but left the durable integration row DISABLED; legacy NOT_CONFIGURED rows could retain stale local-authority fields.",
+  "attempts": [
+    {
+      "layer": "inventory",
+      "hypothesis": "The reconnect mismatch is persisted-state drift rather than UI-only projection.",
+      "action": "Inspected mounted social adapter router, disconnect transaction, state projection, prior task-18 evidence and CI conventions.",
+      "result": "Confirmed DISABLED persisted after beginConnection and identified stale authority keys on legacy rows."
+    },
+    {
+      "layer": "implementation",
+      "hypothesis": "A row-locked, status-bounded rearm can remove only local authority material without downgrading verified tenants.",
+      "action": "Updated beginConnection for DISABLED/NOT_CONFIGURED rows and added a positive two-tenant PostgreSQL lifecycle suite.",
+      "result": "Branch-only implementation preserves non-authority setup metadata, deletes credential/provider identity fields, persists AWAITING_AUTHORIZATION and leaves AUTH_VERIFIED tenant B unchanged."
+    },
+    {
+      "layer": "verification_and_risk",
+      "hypothesis": "Exact-SHA receipt validation plus immutable diff review can expose false acceptance before release.",
+      "action": "Added receipt validator/tests and Canonical CI PostgreSQL gate; ran local deterministic checks and assessed immutable base→candidate patch.",
+      "result": "5/5 validator tests and syntax checks passed; actual PostgreSQL execution, exact-head Actions run and independent review remain absent."
+    }
+  ],
+  "change": {
+    "commits": [
+      "4c02c32b23f71cae7a88ac77d42f0d500bec6939",
+      "21815dbf07e38aa07d7edd8f348cab55877ef44e",
+      "1ce5b4a819a2a4faa149135bdde183b38e34fa49",
+      "ad9a53ac46a96108677641a25a6dd7b505706650",
+      "8ef3e84270439197dffb6f146025fc6807eafcfd"
+    ],
+    "files": [
+      "server/routers/integrations.ts",
+      "server/social-adapter-lifecycle.postgres.integration.test.ts",
+      "scripts/verify-social-lifecycle-receipt.mjs",
+      "scripts/verify-social-lifecycle-receipt.test.mjs",
+      ".github/workflows/hrb-canonical-ci.yml"
+    ],
+    "immutable_patch": {
+      "base": "125dbd241ef6bc1283f659d47499cb610241df0c",
+      "head": "8ef3e84270439197dffb6f146025fc6807eafcfd",
+      "ahead_by": 5,
+      "behind_by": 0,
+      "bytes_utf8": 19637,
+      "sha256": "17925d35667f6d9acc2a6d925ee9a5e5fb1a6f08550a5a92bcda8944e4383857"
+    }
+  },
+  "acceptance_contract": {
+    "disposable_database": "hrb_test only",
+    "synthetic_tenants": 2,
+    "exact_github_sha_required": true,
+    "provider_api_contacted": false,
+    "outbound_messages_or_posts": 0,
+    "proves": [
+      "Tenant A local disconnect clears encryptedCredential, credentialProvider and providerIdentity only.",
+      "Tenant A setup metadata survives and beginConnection durably rearms AWAITING_AUTHORIZATION.",
+      "Tenant B remains byte-for-byte AUTH_VERIFIED and its secret is retained.",
+      "beginConnection cannot downgrade an existing AUTH_VERIFIED row.",
+      "Receipt records providerRevocationVerified=false and outboundOperations=0."
+    ]
+  },
+  "executed_tests": [
+    {
+      "command": "node --test scripts/verify-social-lifecycle-receipt.test.mjs",
+      "result": "PASS",
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "command": "node --experimental-strip-types --check server/social-adapter-lifecycle.postgres.integration.test.ts",
+      "result": "PASS"
+    },
+    {
+      "command": "node --check scripts/verify-social-lifecycle-receipt.mjs && node --check scripts/verify-social-lifecycle-receipt.test.mjs",
+      "result": "PASS"
+    }
+  ],
+  "unavailable_runtime": {
+    "postgresql_executed": false,
+    "reasons": [
+      "DATABASE_URL is unset",
+      "psql and Docker are unavailable",
+      "repository package manifest and node_modules are unavailable in the transient runtime"
+    ],
+    "ci_contract_added": true
+  },
+  "github_gate": {
+    "exact_candidate_runs": 0,
+    "independent_reviews": 0,
+    "pr_draft": true,
+    "mergeable": false,
+    "recommendation": "HOLD_FOR_EVIDENCE"
+  },
+  "patch_risk": {
+    "overall": "HIGH_IMPACT_MODERATE_LIKELIHOOD_PARTIAL_PROTECTION",
+    "impact": "HIGH: privileged tenant credential state and persistent authorization lifecycle.",
+    "likelihood": "MODERATE: affected only on reconnect/legacy states, but stale authority is a real reachable path.",
+    "protection": "PARTIAL: positive PostgreSQL suite and exact-SHA validator exist but have not executed at the candidate SHA.",
+    "recoverability": "MANAGED: code is revertible; already-rearmed rows may require operational reconciliation.",
+    "confidence": "MODERATE",
+    "status_quo_risk": "Reconnect can report a handoff while the row remains disabled, and legacy rows can retain stale local authority material.",
+    "hold_actions": [
+      "Run Canonical CI at the exact head and inspect the exact-SHA PostgreSQL receipt artifact.",
+      "Obtain an independent PR review.",
+      "Perform an explicitly authorized provider callback/account test later; keep every adapter DRAFT_ONLY and outbound count zero."
+    ]
+  },
+  "live_observation": {
+    "observed_at": "2026-10-19T07:36:38.155Z",
+    "version": {
+      "url": "https://hrb.it.com/api/version",
+      "commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+      "canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+      "canonical_aligned": false
+    },
+    "readiness": {
+      "url": "https://hrb.it.com/ready",
+      "ready": false,
+      "release_identity": "degraded",
+      "database": "ok"
+    },
+    "health": {
+      "url": "https://hrb.it.com/api/health",
+      "ok": true
+    },
+    "crawl_assets": [
+      {
+        "url": "https://hrb.it.com/robots.txt",
+        "content_type": "text/html",
+        "result": "SPA fallback; not deployed as a crawl asset"
+      },
+      {
+        "url": "https://hrb.it.com/sitemap.xml",
+        "content_type": "text/html",
+        "result": "SPA fallback; not deployed as a crawl asset"
+      }
+    ]
+  },
+  "production_changed": false,
+  "deployed": false,
+  "real_customer_data_writes": 0,
+  "provider_api_contacted": false,
+  "outbound_messages_or_posts": 0,
+  "status": "PASS_CODE_DURABLE_SOCIAL_RECONNECT_AND_EXACT_SHA_POSTGRESQL_RECEIPT_CONTRACT_DB_PROVIDER_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "dependency": "HRI-006/HRI-007/HRI-009/HRI-010 and task-24 release gates.",
+  "next_action": "Proceed to task 19; return task 18 to the tail after exact-head PostgreSQL artifact, independent review and authorized provider callback/account evidence."
+}

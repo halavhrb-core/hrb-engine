@@ -2,8 +2,8 @@
 Description=HRB independent coordinator dispatch and plan review
 
 [Timer]
-OnBootSec=180
-OnUnitInactiveSec=300
+OnCalendar=*-*-* 09:00:00 Asia/Riyadh
+Persistent=true
 AccuracySec=15
 Unit=hrb-coordinator.service
 

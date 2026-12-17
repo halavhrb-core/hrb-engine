@@ -1,0 +1,92 @@
+{
+  "schema": "hrb.task6.tenant-admin-membership.v1",
+  "task_id": "HRB-24-TASK-20261023-T06-R3",
+  "round": 75,
+  "recorded_at": "2026-10-23T19:13:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "code_candidate": "ecbf1b500cb331ce759b2e236565a70c1ef767ed",
+  "objective": "Prevent a globally-admin identity with an ordinary active tenant membership from receiving tenant-administrator mutations, route permissions or shell presentation.",
+  "attempts": [
+    {
+      "layer": "direct pre-fix boundary reproduction",
+      "hypothesis": "The shared admin boundary and module self-service route elevate user.role=admin without consulting the active tenant membership role.",
+      "action": "Inspect the exact pre-fix adminProcedure and activateCurrentTenantModule sources at babb55546612423ebeec58574a621fdd3aca5131.",
+      "result": "Vulnerable: adminProcedure checked only the global role; module activation used protectedProcedure plus the same global-only check; access presentation also upgraded global admin to tenant admin."
+    },
+    {
+      "layer": "central fail-closed repair",
+      "hypothesis": "An allowlisted elevated role from the exactly-one active server-derived membership must be required in addition to the global admin role.",
+      "action": "Add isTenantAdminRole; compose module activation from adminProcedure; apply the same membership-backed decision to route permissions and shell presentation.",
+      "result": "Ordinary member/viewer/absent/malformed membership roles reject; admin, tenant_admin, owner and business_owner remain explicit accepted tenant roles."
+    },
+    {
+      "layer": "real CI-runner correction and exact-content gate",
+      "hypothesis": "The focused behavioral test and mounted source contract must run in the repository's actual test runners and match the published blobs.",
+      "action": "Run Vitest and the Node source contract; after Vitest rejected the first node:test-formatted file, convert it to a Vitest suite and rerun. Fetch and assert exact GitHub candidate blobs.",
+      "result": "Final: Vitest 2/2 PASS, exact GitHub source gate 8/8 PASS, five changed blobs fetched and matched. The initial Vitest attempt failed with 'No test suite found' and was repaired rather than ignored."
+    }
+  ],
+  "change": {
+    "files": [
+      "server/auth/tenantAdminRole.ts",
+      "server/auth/tenantAdminRole.test.ts",
+      "server/_core/trpc.ts",
+      "server/routers/modules.ts",
+      "scripts/verify-tenant-rbac-boundaries.test.mjs"
+    ],
+    "summary": "Bind every tenant-admin elevation path in the touched boundary to an explicit elevated role from the active server-derived membership."
+  },
+  "exact_blobs": {
+    "server/auth/tenantAdminRole.ts": "5f8d0a00849ed58f659d5b11c422ba31c0100d60",
+    "server/auth/tenantAdminRole.test.ts": "7cd00566a38fed61abee506ce5deecf391f3f1fd",
+    "server/_core/trpc.ts": "c370073a5e8add5cfd2be3cebdbd8ed6e5ab57b4",
+    "server/routers/modules.ts": "b55d18e8ab8678f48c88c54940dd864d588b9e2f",
+    "scripts/verify-tenant-rbac-boundaries.test.mjs": "60ab25ac32cd8b32ef03e88fce3eb00651cf1b80"
+  },
+  "tests": {
+    "vitest_behavior": "2/2 PASS",
+    "exact_github_source_contract": "8/8 PASS",
+    "changed_files": "5 expected files; +63/-10 across the code candidate",
+    "local_postgresql_prerequisites": {
+      "DATABASE_URL": false,
+      "psql": false,
+      "docker": false,
+      "podman": false
+    }
+  },
+  "acceptance": {
+    "exact_head_actions": 0,
+    "exact_head_statuses": 0,
+    "independent_reviews": 0,
+    "live_postgresql_tenant_ab": false,
+    "deployed": false,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0
+  },
+  "live_observation": {
+    "observed_at": "2026-10-23T19:10:47+03:00",
+    "api_version_http": 200,
+    "live_commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonical_head_reported": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "readiness_http": 503,
+    "release_identity": "degraded",
+    "database": "ok",
+    "robots": "200 text/html SPA fallback",
+    "sitemap": "200 text/html SPA fallback"
+  },
+  "status": "PASS_CODE_TENANT_ADMIN_BOUND_TO_ACTIVE_MEMBERSHIP_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "blocker": {
+    "position": "21/21 after state rotation",
+    "reason": "No disposable PostgreSQL Tenant A/B receipt, exact-head Actions/status, independent review or controlled deployment receipt is available.",
+    "human_action": {
+      "url": "https://github.com/halavhrb-core/hrb-engine/pull/76/files",
+      "button": "Ready for review, then Review changes → Approve",
+      "prerequisite": "Run Canonical CI and the Tenant A/B PostgreSQL suite for exact code candidate ecbf1b500cb331ce759b2e236565a70c1ef767ed."
+    }
+  }
+}

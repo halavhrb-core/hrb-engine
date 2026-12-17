@@ -1,0 +1,119 @@
+{
+  "schema_version": "hrb.engineering-evidence.v1",
+  "task_id": "HRB-24-TASK-20261029-T13-R10",
+  "idempotency_key": "hrb-24-task13-verification-freshness-20261029-r143",
+  "recorded_at": "2026-10-29T18:02:21+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "canonical_branch": "hrb-phase3-orchestration",
+  "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "code_candidate": "bf84231fa6023d7ad332d9895d84d39181eb2b28",
+  "objective": "Expire stale protocol/capability probe evidence instead of presenting it indefinitely as current VERIFIED truth.",
+  "finding": {
+    "severity": "P0_ACCEPTANCE_TRUTH",
+    "before": "A syntactically valid probe timestamp had only a future bound. A 30-day-old PROBED record remained VERIFIED with capabilitiesVerified=true.",
+    "risk": "Operators could treat long-expired protocol and capability evidence as current device truth."
+  },
+  "policy": {
+    "maximum_probe_age": "24 hours",
+    "permitted_future_clock_skew": "5 minutes",
+    "behavior_after_expiry": "protocolStatus=UNVERIFIED, protocolVerifiedAt=null, capabilitiesVerified=false"
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "method": "Direct pre-fix domain replay",
+      "command": "node --test pre-fix-stale-verification.test.mjs",
+      "result": "PASS 1/1: reproduced a 30-day-old probe remaining VERIFIED."
+    },
+    {
+      "attempt": 2,
+      "method": "Initial combined model and mounted-source run after repair",
+      "command": "node --test shared/deviceInventoryModel.test.ts scripts/verify-device-current-zone-registration.test.mjs",
+      "result": "5 passed, 2 failed: an old test used ambient current time and the isolated workspace lacked the exact Canonical CI workflow file. No production or database action occurred."
+    },
+    {
+      "attempt": 3,
+      "method": "Fix the test clock, fetch the exact workflow blob, run exact uploaded GitHub contents",
+      "command": "node --test shared/deviceInventoryModel.test.ts scripts/verify-device-current-zone-registration.test.mjs; node --check scripts/verify-device-current-zone-registration.test.mjs",
+      "result": "PASS 14/14; JavaScript syntax PASS; exact local-to-remote content match 5/5."
+    }
+  ],
+  "change": {
+    "domain": "truthfulDeviceVerification now requires verifiedAt >= now-24h and <= now+5m.",
+    "mounted_query": "All protocol status, timestamp and capability projections apply the same lower and upper freshness bounds.",
+    "postgres_fixture": "A PROBED/VERIFIED row at now-24h-1s must project UNVERIFIED with null timestamp and unverified capabilities.",
+    "files": [
+      {
+        "path": "shared/deviceInventoryModel.ts",
+        "blob_sha": "a87c7a6a7bb2e1536708d8aa58c7e1f5a5805333"
+      },
+      {
+        "path": "shared/deviceInventoryModel.test.ts",
+        "blob_sha": "42f578429d2ddf716ab9cadc662b9cfcb1940910"
+      },
+      {
+        "path": "server/routers/siteOperations.ts",
+        "blob_sha": "c0d54c5e27906db78659074a09a25749fc137ce7"
+      },
+      {
+        "path": "server/device-inventory.postgres.integration.test.ts",
+        "blob_sha": "a1952172fe5047617151c4d93acf59f097131d8a"
+      },
+      {
+        "path": "scripts/verify-device-current-zone-registration.test.mjs",
+        "blob_sha": "5f1434d9ad2770d8b83659401ee799ff312c0a52"
+      }
+    ]
+  },
+  "exact_remote_blobs": {
+    "verified": 5,
+    "total": 5,
+    "result": "PASS"
+  },
+  "github_gates": {
+    "exact_candidate_workflow_runs": 0,
+    "combined_statuses": 0,
+    "independent_reviews": 0,
+    "pull_request": {
+      "number": 76,
+      "state": "open",
+      "draft": true,
+      "mergeable": false
+    },
+    "canonical_compare": {
+      "status": "diverged",
+      "ahead_by": 1225,
+      "behind_by": 17
+    }
+  },
+  "live_checks": [
+    {
+      "url": "https://hrb.it.com/ready",
+      "result": "upstream connect error or disconnect/reset before headers; remote connection failure"
+    },
+    {
+      "url": "https://hrb.it.com/",
+      "result": "same upstream remote connection failure"
+    },
+    {
+      "url": "https://hrb.it.com/robots.txt",
+      "result": "same upstream remote connection failure; public asset content not authenticated"
+    },
+    {
+      "url": "https://hrb.it.com/sitemap.xml",
+      "result": "same upstream remote connection failure; public asset content not authenticated"
+    }
+  ],
+  "runtime_limitations": {
+    "postgresql_executed": false,
+    "reason": "No DATABASE_URL, psql, Docker, Podman or authorized HRB705 execution path in this environment.",
+    "physical_device_executed": false,
+    "production_changed": false,
+    "deployed": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0
+  },
+  "result": "PASS_CODE_DEVICE_VERIFICATION_FRESHNESS_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
+}

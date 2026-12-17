@@ -1,0 +1,202 @@
+{
+  "task_id": "HRB-24-TASK-20261019-T16",
+  "idempotency_key": "hrb-24-task-20261019-t16-postgresql-nats-offline-replay",
+  "round": 41,
+  "scheduled_task": 16,
+  "executed_task": 16,
+  "objective": "Execute a synthetic outage/reconnect/replay path across the private SQLite spool, JetStream and the tenant-bound PostgreSQL inbox, while preventing same-stream Nats-Msg-Id suppression.",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "canonical_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "4634599d87171d2276be7202de2fab1beed52a58",
+  "lock_commit": "7094228426ce828f26567a20e9307cb06e5aae21",
+  "lock_renewal_commit": "0217e32a6d70808beacb1ba743e19d5b7f4684fc",
+  "candidate_sha": "664902132dfd2cf13736747c66a86e7036400009",
+  "immutable_patch": {
+    "base": "7094228426ce828f26567a20e9307cb06e5aae21",
+    "head": "664902132dfd2cf13736747c66a86e7036400009",
+    "status": "ahead",
+    "commits": 12,
+    "changed_files": 8,
+    "artifact_format": "ordered concatenation of provider-fetched canonical GitHub commit diffs",
+    "patch_sha256": "e85268d1dff1fe53fabf8d90edc5b568a620ea3a53412c455ea1c8e88d12c280",
+    "patch_bytes": 28323
+  },
+  "status": "PASS_CODE_NATS_ID_COLLISION_FIXED_DISPOSABLE_REPLAY_GATE_RUNTIME_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "root_cause": "Ingress hrb_ingress.sensor... and normalized hrb_events.sensor.v1 share HRB_EVENTS. Reusing the raw event_id as Nats-Msg-Id on both publications allows JetStream stream-level duplicate detection to acknowledge the normalized publish without storing it.",
+  "attempts": [
+    {
+      "layer": "existing_path_and_runtime_inventory",
+      "hypothesis": "The existing SQLite replay and PostgreSQL inbox may already provide an executable end-to-end outage receipt.",
+      "action": "Inspected the spool, mounted coordinator, sensor inbox, stream subjects, local runtimes and candidate CI.",
+      "result": "Local spool and inbox contracts existed, but there was no disposable PostgreSQL+NATS acceptance. Docker, Podman, psql, asyncpg, nats and orjson were unavailable locally."
+    },
+    {
+      "layer": "disposable_integration_and_identity_repair",
+      "hypothesis": "A real JetStream and PostgreSQL test can prove restart/reclaim and long-horizon suppression, provided ingress and normalized outputs use distinct stream message identities.",
+      "action": "Added one disposable integration from SQLite/WAL to JetStream to PostgreSQL and changed normalized publication to Nats-Msg-Id=sensor-output.v1:<event_uuid> through a centralized publish helper.",
+      "result": "The branch now encodes offline retry, SQLite restart, ingress admission, simulated crash, replay and PostgreSQL duplicate suppression. No production broker or database was contacted."
+    },
+    {
+      "layer": "verification_and_immutable_risk_review",
+      "hypothesis": "Focused tests and immutable patch review can expose false-positive receipt or callback defects before provider execution.",
+      "action": "Ran 24 Python cases, five receipt-validator cases and py_compile, then reviewed the immutable 12-commit range.",
+      "result": "Repaired an unawaited synchronous NATS callback, made the crash gate unambiguous and bound the receipt to the exact manifest. All available local tests reran successfully."
+    }
+  ],
+  "changes": [
+    "Normalized output uses sensor-output.v1:<event_uuid>, distinct from the ingress event_id within the shared stream.",
+    "The PostgreSQL admitted publish lifecycle is centralized in sensor_inbox.publish_admitted_event.",
+    "A disposable integration test exercises offline failure, SQLite restart/reclaim, JetStream ingress, registered-device admission, a simulated edge crash, post-window replay, PostgreSQL suppression and exactly one normalized output.",
+    "The integration test itself writes the receipt only after all assertions pass.",
+    "The receipt validator requires the exact candidate SHA, hrb_test, non-production NATS, the exact eight-file manifest and all required gates.",
+    "Canonical CI starts nats:2.10.24-alpine beside disposable PostgreSQL, runs the suite, validates the receipt and retains it for 90 days."
+  ],
+  "tests": {
+    "isolated_python": {
+      "command": "python3 -m unittest -v test_sensor_events.py test_offline_spool.py test_sensor_inbox.py",
+      "passed": 24,
+      "failed": 0
+    },
+    "receipt_validator": {
+      "command": "node --test verify-offline-replay-receipt.test.mjs",
+      "passed": 5,
+      "failed": 0
+    },
+    "syntax": {
+      "command": "python3 -m py_compile sensor_events.py offline_spool.py sensor_inbox.py test_offline_replay_postgres_nats.py test_sensor_events.py test_offline_spool.py test_sensor_inbox.py",
+      "result": "PASS"
+    },
+    "postgresql_nats_integration": {
+      "result": "BLOCKED",
+      "reason": "This runner exposes no Docker/Podman/psql and lacks asyncpg/nats/orjson; exact-head GitHub Actions has zero runs."
+    },
+    "exact_head_github_actions": {
+      "sha": "664902132dfd2cf13736747c66a86e7036400009",
+      "runs": 0,
+      "result": "NO_RUN_OBSERVED"
+    },
+    "independent_reviews": {
+      "count": 0,
+      "result": "BLOCKED"
+    }
+  },
+  "risk_assessment": {
+    "recommendation": "hold_for_evidence",
+    "workflow_label": "hold_for_evidence",
+    "impact_if_wrong": {
+      "rating": "high",
+      "evidence": "The patch changes shared sensor ingress output identity, broker publication and durable inbox transitions."
+    },
+    "regression_likelihood": {
+      "rating": "moderate",
+      "evidence": "Three review defects were repaired and focused tests pass, but PostgreSQL and NATS were not executed on this head."
+    },
+    "regression_protection": {
+      "rating": "partial",
+      "evidence": "Unit, syntax and negative receipt tests pass and CI contains a disposable runtime gate; that gate has not run."
+    },
+    "recoverability": {
+      "rating": "managed",
+      "evidence": "Application publication code and CI can be reverted without a new migration; existing inbox rows remain compatible."
+    },
+    "confidence": {
+      "rating": "moderate",
+      "evidence": "The immutable eight-file range and required manifest are bound, but broker/database/device behavior remains unobserved."
+    },
+    "strongest_counterexamples": [
+      {
+        "boundary": "same-stream dedupe",
+        "counterexample": "Ingress and normalized output carry the same Nats-Msg-Id.",
+        "control": "sensor_output_message_id namespaces normalized output and unit coverage requires it differ from ingress."
+      },
+      {
+        "boundary": "edge crash",
+        "counterexample": "Broker accepts ingress but the local spool crashes before recording DELIVERED.",
+        "control": "Expired lease reclaims the event; PostgreSQL suppresses a previously published normalized event on replay."
+      },
+      {
+        "boundary": "server crash window",
+        "counterexample": "The bridge publishes normalized output but crashes before mark_published.",
+        "control": "Stable normalized output ID allows JetStream window dedupe, but outages beyond that window remain a residual risk and are not claimed exactly-once."
+      },
+      {
+        "boundary": "false receipt",
+        "counterexample": "A hand-written receipt claims PASS without executing the integration.",
+        "control": "The integration writes the receipt only after assertions; the validator binds SHA, environment, broker and exact manifest."
+      }
+    ],
+    "auto_merge_exclusions": [
+      "shared event ingress",
+      "broker message identity",
+      "database lifecycle",
+      "no PostgreSQL/NATS execution",
+      "no exact-head CI",
+      "no independent review"
+    ]
+  },
+  "live_observation": {
+    "checked_at": "2026-10-19T01:07:36.000Z",
+    "version_url": "https://hrb.it.com/api/version",
+    "readiness_url": "https://hrb.it.com/ready",
+    "health_url": "https://hrb.it.com/api/health",
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "readiness_http_status": 503,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "microsoft_identity": "ok",
+    "health_http_status": 200,
+    "health_ok": true,
+    "robots": {
+      "http_status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "result": "SPA_FALLBACK"
+    },
+    "sitemap": {
+      "http_status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "result": "SPA_FALLBACK"
+    },
+    "source": "Fresh read-only HTTPS curl"
+  },
+  "blockers": [
+    "Exact-head GitHub Actions runs: zero.",
+    "Independent PR reviews: zero.",
+    "Disposable PostgreSQL and NATS integration: not executed in this runner.",
+    "Physical adapter disconnect/reconnect and timestamped event: not authorized or available.",
+    "Physical power-loss/UPS and encrypted edge-volume acceptance: not executed.",
+    "Crash after normalized publish but before PostgreSQL mark_published remains bounded only by JetStream's duplicate window.",
+    "Safe production release gates remain open."
+  ],
+  "acceptance": {
+    "distinct_normalized_message_identity": "PASS_SOURCE_AND_UNIT",
+    "sqlite_restart_and_reclaim": "PASS_UNIT",
+    "postgresql_nats_disposable_contract": "PASS_CODE_NOT_EXECUTED",
+    "exact_sha_receipt_validator": "PASS",
+    "exact_head_ci": "NO_RUN_OBSERVED",
+    "independent_reviews": 0,
+    "physical_adapter": "BLOCKED",
+    "physical_power_loss": "BLOCKED",
+    "production": "NOT_DEPLOYED",
+    "customer_data_writes": 0
+  },
+  "evidence_links": [
+    "https://github.com/halavhrb-core/hrb-engine/commit/664902132dfd2cf13736747c66a86e7036400009",
+    "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/hrb/bridges/nats/test_offline_replay_postgres_nats.py",
+    "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/scripts/verify-offline-replay-receipt.mjs",
+    "https://github.com/halavhrb-core/hrb-engine/actions/workflows/hrb-canonical-ci.yml",
+    "https://github.com/halavhrb-core/hrb-engine/pull/76",
+    "https://hrb.it.com/api/version",
+    "https://hrb.it.com/ready"
+  ],
+  "dependency": "Task 3 storage budget, task 13 device inventory, task 15 PostgreSQL inbox, HRI-001/HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+  "next_action": "Proceed to task 17. Return task 16 after exact-head disposable PostgreSQL/NATS evidence, independent review, one authorized physical reconnect and power/volume acceptance.",
+  "production_changed": false,
+  "real_data_writes": 0,
+  "google_maps_used": false,
+  "updated_at": "2026-10-19T01:10:00.000Z"
+}

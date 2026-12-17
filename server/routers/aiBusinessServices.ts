@@ -1,3 +1,4 @@
+import { localMode, prepareLocal } from "../../shared/growth-local";
 import { createHash, randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -11,8 +12,7 @@ import {
   type AiServiceActionMode,
 } from "../../shared/ai-business-services";
 import { aiErrorToArabic, hrbChatCompletion, type ChatMessage } from "../_core/aiProviderAdapter";
-import { assertUserConsent } from "../_core/legalDataAdmission";
-import { assertExternalTextAllowed } from "../_core/privacyGate";
+import { detectSensitiveData } from "../_core/privacyGate";
 import { admittedEnterpriseProcedure, enterpriseProcedure, router } from "../_core/trpc";
 import { recordAuditEvent } from "../auth/auditRecorder";
 import { getDb } from "../db";
@@ -197,7 +197,7 @@ export const aiBusinessServicesRouter = router({
       objective: z.string().trim().min(3).max(1200),
       facts: factMapSchema.default({}),
       sourceRefs: z.array(z.string().trim().min(1).max(300)).max(20).default([]),
-      allowExternalProcessing: z.literal(true),
+      allowExternalProcessing: z.boolean().default(false),
       idempotencyKey: z.string().regex(/^[A-Za-z0-9:_-]{8,96}$/).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
@@ -227,8 +227,10 @@ export const aiBusinessServicesRouter = router({
       });
       const idempotencyKey = input.idempotencyKey ?? sha256(`${tenantId}:${userId}:${normalizedPayload}`).slice(0, 64);
 
-      await assertUserConsent(tenantId, userId, "ai_external_processing");
-      assertExternalTextAllowed(normalizedPayload, input.allowExternalProcessing);
+      if (detectSensitiveData(normalizedPayload).length) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "أزل البيانات الشخصية أو الحساسة قبل التحليل." });
+      }
+      const digest = sha256(normalizedPayload);
 
       const inserted = await db.execute(sql`
         INSERT INTO ai_business_service_actions
@@ -236,7 +238,7 @@ export const aiBusinessServicesRouter = router({
            status, request_snapshot, approval_required, idempotency_key, correlation_id)
         VALUES
           (${actionId}::uuid, ${tenantId}, ${userId}, ${service.id}, ${input.mode}, ${service.executionPolicy},
-           'PROCESSING', ${JSON.stringify({ objective: input.objective, facts: input.facts, sourceRefs: input.sourceRefs })}::jsonb,
+           'PROCESSING', ${JSON.stringify({ objective: input.objective, facts: input.facts, sourceRefs: input.sourceRefs, digest, localOnly: true })}::jsonb,
            false, ${idempotencyKey}, ${correlationId})
         ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
         RETURNING action_id
@@ -247,6 +249,7 @@ export const aiBusinessServicesRouter = router({
           SELECT action_id, service_id, action_mode, status, result_snapshot, approval_required, correlation_id
           FROM ai_business_service_actions
           WHERE tenant_id = ${tenantId} AND idempotency_key = ${idempotencyKey}
+            AND requested_by = ${userId} AND request_snapshot->>'digest' = ${digest}
           LIMIT 1
         `);
         const row = existing.rows[0] as any;
@@ -282,10 +285,14 @@ export const aiBusinessServicesRouter = router({
           agent_id: `ai-business:${service.id}:${input.mode.toLowerCase()}`,
           workflow_id: `ai-business:${service.id}`,
           max_tokens: 8000,
-          external_processing_approved: true,
+          local_only: true,
+          external_processing_approved: false,
         });
         const raw = completion.choices[0]?.message?.content ?? "";
         const result = safeJsonParse(raw);
+        if (result.proposed_actions.some(action => action.external_effect)) {
+          throw new Error("LOCAL_EFFECT_NOT_ALLOWED");
+        }
         assertContentArtifacts(service.id, input.mode, result.status, result.artifacts);
 
         const approvalRequired =
@@ -321,6 +328,7 @@ export const aiBusinessServicesRouter = router({
             status,
             approvalRequired,
             requiredPermission: requiredModePermission(input.mode),
+            localOnly: true, externalCostHalalas: 0, sourceDigest: digest, resultDigest: sha256(raw),
             correlationId,
           },
           auditStatus: approvalRequired ? "pending_approval" : "success",
@@ -348,6 +356,65 @@ export const aiBusinessServicesRouter = router({
           message: safe.message || "تعذر إكمال خدمة HRB بصورة موثوقة",
         });
       }
+    }),
+
+  runLocal: admittedEnterpriseProcedure("ai_services", "ai_services")
+    .input(z.object({
+      serviceId: z.enum(AI_SERVICE_IDS),
+      objective: z.string().trim().min(3).max(1200),
+      facts: factMapSchema,
+      idempotencyKey: z.string().regex(/^[A-Za-z0-9:_-]{8,96}$/).optional(),
+    }).strict())
+    .mutation(async ({ ctx, input }) => {
+      const service = getAiBusinessService(input.serviceId);
+      const mode = localMode(service);
+      assertModePermission(mode, ctx.enterpriseAccess.permissions);
+      const tenantId = ctx.tenantId;
+      const userId = Number(ctx.user!.id);
+      const facts = Object.fromEntries(Object.entries(input.facts).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0));
+      let prepared: ReturnType<typeof prepareLocal>;
+      try { prepared = prepareLocal(service, facts, input.objective); }
+      catch {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "تحقق من الحقول والمرجع والفترة. استخدم أعداداً موجبة للمقام ونسبة لا تتجاوز ١٠٠٪ عند حساب حصة من مجموع." });
+      }
+      const { result, status, approvalRequired } = prepared;
+      const digest = sha256(JSON.stringify([tenantId, userId, service.id, input.objective, facts]));
+      // A dot separates local keys from all keys accepted by the legacy remote procedure.
+      const key = "local.v1." + sha256(JSON.stringify([tenantId, userId, input.idempotencyKey ?? digest]));
+      const actionId = randomUUID();
+      const correlationId = randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase();
+      const db = await requireDb();
+      const inserted = await db.execute(sql`
+        INSERT INTO ai_business_service_actions
+          (action_id, tenant_id, requested_by, service_id, action_mode, execution_policy, status,
+           request_snapshot, result_snapshot, approval_required, idempotency_key, correlation_id)
+        VALUES (${actionId}::uuid, ${tenantId}, ${userId}, ${service.id}, ${mode}, ${service.executionPolicy},
+          ${status}, ${JSON.stringify({objective: input.objective, facts, digest, localOnly:true})}::jsonb,
+          ${JSON.stringify(result)}::jsonb, ${approvalRequired}, ${key}, ${correlationId})
+        ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
+        RETURNING action_id
+      `);
+      if (inserted.rows.length === 0) {
+        const existing = await db.execute(sql`
+          SELECT action_id, status, result_snapshot, approval_required, correlation_id
+          FROM ai_business_service_actions
+          WHERE tenant_id = ${tenantId} AND requested_by = ${userId} AND idempotency_key = ${key}
+            AND request_snapshot->>'digest' = ${digest} AND service_id = ${service.id}
+          LIMIT 1
+        `);
+        const row = existing.rows[0] as Record<string, unknown> | undefined;
+        if (!row) throw new TRPCError({ code: "CONFLICT", message: "استخدم مفتاحاً مستقلاً عند تغيير محتوى الطلب." });
+        return {actionId:String(row.action_id), serviceId:service.id, mode, status:String(row.status),
+          result:row.result_snapshot as typeof result, approvalRequired:Boolean(row.approval_required),
+          correlationId:String(row.correlation_id), deduplicated:true};
+      }
+      await recordAuditEvent({
+        userId, tenantId, action:"ai_business_service_action", entityType:"ai_business_service",
+        entityId:actionId, metadata:{serviceId:service.id, mode, status, approvalRequired, correlationId,
+          localOnly:true, externalCostHalalas:0, sourceDigest:digest, resultDigest:sha256(JSON.stringify(result)), requiredPermission:requiredModePermission(mode)},
+        auditStatus:approvalRequired ? "pending_approval" : "success",
+      });
+      return {actionId, serviceId:service.id, mode, status, result, approvalRequired, correlationId, deduplicated:false};
     }),
 
   approveExternalAction: admittedEnterpriseProcedure("ai_services", "ai_services_approve")

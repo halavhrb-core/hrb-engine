@@ -1,0 +1,19 @@
+const assert=require('node:assert/strict'), fs=require('node:fs')
+const w=JSON.parse(fs.readFileSync(__dirname+'/data.json')).flow
+const source=w.nodes.find(n=>n.name==='سقف التشغيل ومنع التكرار').parameters.jsCode
+const gate=Function('$input','$now','$execution',source)
+const day='2026-12-17'
+function run(n,mode='production',d=day,origin='schedule'){
+ return gate({all:()=>Array.from({length:n},(_,i)=>({json:{run:String(i+1),day:d,origin}}))},{setZone:z=>{assert.equal(z,'Asia/Riyadh');return {toISODate:()=>day}}},{mode,id:'local'})[0].json
+}
+const sched=w.nodes.filter(n=>n.type.endsWith('scheduleTrigger')&&!n.disabled)
+assert.equal(sched.length,1)
+assert.deepEqual(sched[0].parameters.rule.interval,[{field:'days',daysInterval:1,triggerAtHour:9,triggerAtMinute:0}])
+assert.equal(w.settings.timezone,'Asia/Riyadh')
+assert(!w.nodes.some(n=>n.retryOnFail||/webhook|executeWorkflow|errorTrigger/i.test(n.type)))
+assert.equal(run(0).daily,'1')
+for(const c of [1,99,100,101])assert.throws(()=>run(c),/إيقاف/)
+assert.equal(run(100,'production','2026-12-16').daily,'1')
+assert.equal(run(100,'production',day,'manual').daily,'1')
+assert.equal(run(100,'test').origin,'manual')
+console.log('PASS · 1 daily, no retry or webhook, 0→1, blocked 1/99/100/101, midnight reset, manual excluded. No network calls.')

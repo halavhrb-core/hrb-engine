@@ -20,6 +20,7 @@ type RouteMetric = {
 const contextStorage = new AsyncLocalStorage<HrbTraceContext>();
 const recentDurationsMs: number[] = [];
 const routeMetrics = new Map<string, RouteMetric>();
+const MAX_ROUTE_SERIES = 50;
 const statusClasses: Record<string, number> = {
   "2xx": 0,
   "3xx": 0,
@@ -31,6 +32,14 @@ let errors = 0;
 let inFlight = 0;
 let totalDurationMs = 0;
 let maxDurationMs = 0;
+let otlpExporterStatus = {
+  configured: false,
+  state: "DISABLED" as "DISABLED" | "READY" | "EXPORTING" | "OK" | "ERROR",
+  lastAttemptAt: null as string | null,
+  lastSuccessAt: null as string | null,
+  failures: 0,
+};
+let otlpExporterGeneration = 0;
 
 function randomHex(bytes: number): string {
   return randomBytes(bytes).toString("hex");
@@ -70,13 +79,30 @@ export function getCurrentTraceContext(): HrbTraceContext | undefined {
 }
 
 export function normalizeObservabilityPath(value: string): string {
-  const path = (value.split("?")[0] || "/")
-    .replace(
-      /\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?=\/|$)/gi,
-      "/:id",
-    )
-    .replace(/\/\d+(?=\/|$)/g, "/:id");
-  return path.slice(0, 160);
+  const path = value.split("?")[0] || "/";
+  const segments = path.split("/").map(segment => {
+    if (!segment) return segment;
+    if (
+      /^\d+$/.test(segment) ||
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        segment,
+      )
+    ) {
+      return ":id";
+    }
+    const looksOpaque =
+      /^[a-z0-9._~-]{24,}$/i.test(segment) &&
+      (/\d/.test(segment) || /[A-Z._~]/.test(segment));
+    if (
+      /%[0-9a-f]{2}/i.test(segment) ||
+      segment.includes("@") ||
+      looksOpaque
+    ) {
+      return ":redacted";
+    }
+    return segment;
+  });
+  return segments.join("/").slice(0, 160);
 }
 
 export function recordCompletedRequest(input: {
@@ -85,10 +111,11 @@ export function recordCompletedRequest(input: {
   durationMs: number;
 }): void {
   const durationMs = Math.max(0, Math.round(input.durationMs * 100) / 100);
-  const route =
-    routeMetrics.has(input.route) || routeMetrics.size < 50
-      ? input.route
-      : "__other__";
+  const route = routeMetrics.has(input.route)
+    ? input.route
+    : routeMetrics.has("__other__") || routeMetrics.size >= MAX_ROUTE_SERIES - 1
+      ? "__other__"
+      : input.route;
   const metric = routeMetrics.get(route) ?? {
     count: 0,
     errors: 0,
@@ -146,12 +173,216 @@ export function getObservabilitySnapshot() {
     retention: {
       latencySamples: recentDurationsMs.length,
       maximumLatencySamples: 512,
-      maximumRouteSeries: 50,
+      routeSeries: routeMetrics.size,
+      maximumRouteSeries: MAX_ROUTE_SERIES,
     },
+    otlpExporter: { ...otlpExporterStatus },
+  };
+}
+
+export function resolveOtlpMetricsUrl(endpoint?: string): string | null {
+  if (!endpoint?.trim()) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(endpoint);
+  } catch {
+    throw new Error("OTLP_ENDPOINT_INVALID");
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (
+    !["http:", "https:"].includes(parsed.protocol) ||
+    !["127.0.0.1", "[::1]", "localhost"].includes(host) ||
+    parsed.username ||
+    parsed.password ||
+    parsed.search ||
+    parsed.hash
+  ) {
+    throw new Error("OTLP_ENDPOINT_NOT_LOOPBACK");
+  }
+  // Do not leave an accepted loopback name to mutable DNS or /etc/hosts
+  // resolution at connection time. Numeric loopback literals preserve the
+  // destination that this validator actually admitted.
+  if (host === "localhost") parsed.hostname = "127.0.0.1";
+  const basePath = parsed.pathname.replace(/\/+$/, "");
+  parsed.pathname = basePath.endsWith("/v1/metrics")
+    ? basePath
+    : `${basePath}/v1/metrics`;
+  return parsed.toString();
+}
+
+function otlpNumberPoint(timeUnixNano: string, value: number) {
+  return { timeUnixNano, asDouble: Number.isFinite(value) ? value : 0 };
+}
+
+function otlpIntegerPoint(timeUnixNano: string, value: number) {
+  return { timeUnixNano, asInt: String(Math.max(0, Math.trunc(value))) };
+}
+
+export function buildOtlpMetricsPayload(
+  snapshot: ReturnType<typeof getObservabilitySnapshot>,
+  timeUnixNano = (BigInt(Date.now()) * 1_000_000n).toString(),
+) {
+  const sum = (name: string, value: number) => ({
+    name,
+    unit: "{request}",
+    sum: {
+      aggregationTemporality: 2,
+      isMonotonic: true,
+      dataPoints: [otlpIntegerPoint(timeUnixNano, value)],
+    },
+  });
+  const gauge = (name: string, unit: string, value: number) => ({
+    name,
+    unit,
+    gauge: { dataPoints: [otlpNumberPoint(timeUnixNano, value)] },
+  });
+  return {
+    resourceMetrics: [{
+      resource: {
+        attributes: [{
+          key: "service.name",
+          value: { stringValue: "hrb-engine" },
+        }],
+      },
+      scopeMetrics: [{
+        scope: { name: "hrb.observability", version: "1" },
+        metrics: [
+          sum("http.server.request.count", snapshot.requests),
+          sum("http.server.error.count", snapshot.errors),
+          gauge("http.server.active_requests", "{request}", snapshot.inFlight),
+          gauge("http.server.request.duration.average", "ms", snapshot.averageDurationMs),
+          gauge("http.server.request.duration.p95", "ms", snapshot.p95DurationMs),
+          gauge("http.server.request.duration.max", "ms", snapshot.maxDurationMs),
+        ],
+      }],
+    }],
+  };
+}
+
+type OtlpFetch = (
+  input: string,
+  init: RequestInit,
+) => Promise<{ ok: boolean; status: number }>;
+
+export async function exportOtlpMetricsOnce(options: {
+  endpoint?: string;
+  fetchImpl?: OtlpFetch;
+  timeoutMs?: number;
+  timeUnixNano?: string;
+} = {}): Promise<"DISABLED" | "EXPORTED"> {
+  const target = resolveOtlpMetricsUrl(
+    options.endpoint ?? process.env.HRB_OTEL_EXPORTER_OTLP_ENDPOINT,
+  );
+  if (!target) return "DISABLED";
+  const timeoutMs = options.timeoutMs ?? 3_000;
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 10_000) {
+    throw new Error("OTLP_TIMEOUT_INVALID");
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await (options.fetchImpl ?? fetch)(target, {
+      method: "POST",
+      // A loopback collector must not turn its trusted local URL into an
+      // unvalidated remote destination through an HTTP redirect.
+      redirect: "error",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(
+        buildOtlpMetricsPayload(getObservabilitySnapshot(), options.timeUnixNano),
+      ),
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`OTLP_EXPORT_HTTP_${response.status}`);
+    return "EXPORTED";
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export function startOtlpMetricsExporter(options: {
+  endpoint?: string;
+  intervalMs?: number;
+  fetchImpl?: OtlpFetch;
+} = {}): () => void {
+  const endpoint =
+    options.endpoint ?? process.env.HRB_OTEL_EXPORTER_OTLP_ENDPOINT;
+  const target = resolveOtlpMetricsUrl(endpoint);
+  if (!target) {
+    otlpExporterGeneration += 1;
+    otlpExporterStatus = {
+      configured: false,
+      state: "DISABLED",
+      lastAttemptAt: null,
+      lastSuccessAt: null,
+      failures: 0,
+    };
+    return () => undefined;
+  }
+  const intervalMs = options.intervalMs ?? 60_000;
+  if (!Number.isInteger(intervalMs) || intervalMs < 10_000 || intervalMs > 300_000) {
+    throw new Error("OTLP_INTERVAL_INVALID");
+  }
+  const generation = ++otlpExporterGeneration;
+  otlpExporterStatus = {
+    configured: true,
+    state: "READY",
+    lastAttemptAt: null,
+    lastSuccessAt: null,
+    failures: 0,
+  };
+  let stopped = false;
+  let exporting = false;
+  const tick = async () => {
+    if (stopped || exporting || generation !== otlpExporterGeneration) return;
+    exporting = true;
+    if (generation === otlpExporterGeneration) {
+      otlpExporterStatus.state = "EXPORTING";
+      otlpExporterStatus.lastAttemptAt = new Date().toISOString();
+    }
+    try {
+      await exportOtlpMetricsOnce({
+        endpoint: target,
+        fetchImpl: options.fetchImpl,
+      });
+      if (!stopped && generation === otlpExporterGeneration) {
+        otlpExporterStatus.state = "OK";
+        otlpExporterStatus.lastSuccessAt = new Date().toISOString();
+      }
+    } catch {
+      if (!stopped && generation === otlpExporterGeneration) {
+        otlpExporterStatus.state = "ERROR";
+        otlpExporterStatus.failures += 1;
+        console.error(JSON.stringify({
+          event: "hrb.observability.otlp_export_failed",
+          failure_count: otlpExporterStatus.failures,
+        }));
+      }
+    } finally {
+      exporting = false;
+    }
+  };
+  const timer = setInterval(() => void tick(), intervalMs);
+  timer.unref();
+  void tick();
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    clearInterval(timer);
+    if (generation === otlpExporterGeneration) {
+      otlpExporterGeneration += 1;
+      otlpExporterStatus = {
+        configured: false,
+        state: "DISABLED",
+        lastAttemptAt: null,
+        lastSuccessAt: null,
+        failures: 0,
+      };
+    }
   };
 }
 
 export function resetObservabilityForTests(): void {
+  otlpExporterGeneration += 1;
   requests = 0;
   errors = 0;
   inFlight = 0;
@@ -160,6 +391,13 @@ export function resetObservabilityForTests(): void {
   recentDurationsMs.length = 0;
   routeMetrics.clear();
   for (const key of Object.keys(statusClasses)) statusClasses[key] = 0;
+  otlpExporterStatus = {
+    configured: false,
+    state: "DISABLED",
+    lastAttemptAt: null,
+    lastSuccessAt: null,
+    failures: 0,
+  };
 }
 
 export function hrbObservabilityMiddleware(
@@ -212,3 +450,6 @@ export function hrbObservabilityMiddleware(
   res.once("close", complete);
   contextStorage.run(trace, next);
 }
+
+
+

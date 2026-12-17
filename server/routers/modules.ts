@@ -12,10 +12,11 @@ import { tenants } from "../../drizzle/schema";
 import { recordAuditEvent } from "../auth/auditRecorder";
 import { getDb } from "../db";
 import { checkRouteAccess, getModuleForRoute, getUserPermissions } from "../auth/rbac";
-import { platformOwnerProcedure, protectedProcedure, router } from "../_core/trpc";
+import { adminProcedure, platformOwnerProcedure, protectedProcedure, router } from "../_core/trpc";
 import { tenantActivity } from "../auth/tenantActivity";
 import { evaluateLegalDataAdmission } from "../_core/legalDataAdmission";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
+import { isTenantAdminRole } from "../auth/tenantAdminRole";
 
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 type TenantRow = typeof tenants.$inferSelect;
@@ -117,12 +118,13 @@ async function accessForUser(
   shell: "PLATFORM_OWNER" | "TENANT_ADMIN" | "TENANT_USER";
 }> {
   const isPlatformOwner = isPlatformOwnerIdentity({ id: Number(userId), role });
-  const effectiveRole = role === "admin" ? "admin" : tenantRole || role;
+  const isTenantAdmin = role === "admin" && isTenantAdminRole(tenantRole);
+  const effectiveRole = isTenantAdmin ? "admin" : tenantRole || role;
   return {
     role: effectiveRole,
     permissions: await getUserPermissions(effectiveRole, tenantRef || "default"),
     isPlatformOwner,
-    shell: isPlatformOwner ? "PLATFORM_OWNER" : role === "admin" ? "TENANT_ADMIN" : "TENANT_USER",
+    shell: isPlatformOwner ? "PLATFORM_OWNER" : isTenantAdmin ? "TENANT_ADMIN" : "TENANT_USER",
   };
 }
 
@@ -190,7 +192,7 @@ export const modulesRouter = router({
    * select a tenant explicitly through setEnabledModules and can never mutate a
    * customer by inheriting the session tenant.
    */
-  activateCurrentTenantModule: protectedProcedure
+  activateCurrentTenantModule: adminProcedure
     .input(z.object({ moduleCode: z.enum(MODULE_CODES) }))
     .mutation(async ({ ctx, input }) => {
       const isPlatformOwner = isPlatformOwnerIdentity({ id: ctx.user.id, role: ctx.user.role });
@@ -199,9 +201,6 @@ export const modulesRouter = router({
           code: "BAD_REQUEST",
           message: "مالك المنصة يجب أن يحدد المؤسسة صراحةً قبل تعديل حزمها",
         });
-      }
-      if (ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "يتطلب تفعيل الحزمة مدير المؤسسة" });
       }
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "قاعدة البيانات غير متاحة" });
@@ -262,7 +261,9 @@ export const modulesRouter = router({
         });
       }
       const allowed = await checkRouteAccess(
-        ctx.user.role === "admin" ? "admin" : (ctx.user.tenantRole || ctx.user.role),
+        ctx.user.role === "admin" && isTenantAdminRole(ctx.user.tenantRole)
+          ? "admin"
+          : (ctx.user.tenantRole || ctx.user.role),
         input.route,
         ctx.user.tenantId || "default",
         ctx.user.id,

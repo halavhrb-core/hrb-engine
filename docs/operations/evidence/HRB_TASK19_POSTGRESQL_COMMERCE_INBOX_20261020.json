@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261020-T19",
+  "round": 44,
+  "generated_at": "2026-10-20T07:10:43.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "acquisition_sha": "3bc72b49e583e6622edea34cbc2da838a2eab03d",
+  "code_candidate_sha": "3d2252c16230cd5f2c74db6de44a3f2dd44eb727",
+  "objective": "Mount a tenant-scoped durable synthetic Salla order inbox while keeping provider synchronization, accounting, inventory and payment effects fail-closed.",
+  "root_cause": "The existing commerce.order.v1 contract was not registered in appRouter and had no durable tenant-scoped inbox or exact-SHA PostgreSQL receipt.",
+  "changes": [
+    {
+      "path": "drizzle/0077_commerce_order_inbox.sql",
+      "commit": "7f304034ab960f6e8a67e8af30c17b7ea2a86729",
+      "result": "Tenant+connection+event uniqueness, same-tenant verified-Salla and active-actor trigger, review-only state constraints."
+    },
+    {
+      "path": "server/commerceOrderInbox.ts",
+      "commit": "892c53c5637ba96a88ceb18af4d4461e2c8cb0a6",
+      "result": "Transactional staging, advisory serialization, exact replay dedupe, conflicting replay rejection and tenant-scoped list."
+    },
+    {
+      "path": "server/routers/commerceOrders.ts",
+      "commit": "5af5901ea931b9058cce16eaeb00da32b5067fca",
+      "result": "Enterprise-admitted synthetic stage/list procedures."
+    },
+    {
+      "path": "server/routers.ts",
+      "commit": "eb1cfcb1784930f5037dfcd6325790e948e40528",
+      "result": "Mounted commerceOrders once in the central app router."
+    },
+    {
+      "path": "server/commerce-order-inbox.postgres.integration.test.ts",
+      "commit": "aaa3b5e2c9751669a0844f8ef411125a9394fad2",
+      "result": "Two-tenant/two-connection PostgreSQL acceptance and exact-SHA receipt authoring."
+    },
+    {
+      "path": ".github/workflows/hrb-canonical-ci.yml",
+      "commit": "3d2252c16230cd5f2c74db6de44a3f2dd44eb727",
+      "result": "Disposable PostgreSQL gate, strict receipt validation and artifact upload."
+    }
+  ],
+  "attempts": [
+    {
+      "id": 1,
+      "hypothesis": "A dependency-free verifier can close receipt-schema and fail-closed claim errors before database execution.",
+      "command": "node --test scripts/verify-commerce-inbox-receipt.test.mjs && node --check scripts/verify-commerce-inbox-receipt.mjs && node --experimental-strip-types --check server/commerce-order-inbox.postgres.integration.test.ts",
+      "result": "PASS_5_OF_5_AND_SYNTAX",
+      "failure_reason": null
+    },
+    {
+      "id": 2,
+      "hypothesis": "The runtime environment may provide an isolated local PostgreSQL path for the full acceptance suite.",
+      "command": "command -v psql; command -v docker; printenv DATABASE_URL",
+      "result": "BLOCKED_NO_LOCAL_POSTGRESQL_PATH",
+      "failure_reason": "No psql, Docker or DATABASE_URL is available in the isolated runtime; no database test was claimed."
+    },
+    {
+      "id": 3,
+      "hypothesis": "The authorized repository CI service can supply disposable PostgreSQL and exact-SHA evidence.",
+      "command": "Add HRB_COMMERCE_INBOX_POSTGRES_TEST gate to hrb-canonical-ci.yml, then fetch workflow runs/status for 3d2252c16230cd5f2c74db6de44a3f2dd44eb727.",
+      "result": "BLOCKED_ZERO_WORKFLOW_RUNS",
+      "failure_reason": "GitHub reports no workflow runs or combined statuses at the exact code head; the authored gate has not executed."
+    }
+  ],
+  "tests": {
+    "local_validator": {
+      "command": "node --test scripts/verify-commerce-inbox-receipt.test.mjs",
+      "passed": 5,
+      "failed": 0
+    },
+    "local_syntax": {
+      "validator": "PASS",
+      "validator_test": "PASS",
+      "postgres_test_typescript": "PASS"
+    },
+    "exact_github_content": {
+      "passed": 18,
+      "failed": 0,
+      "ref": "3d2252c16230cd5f2c74db6de44a3f2dd44eb727"
+    },
+    "postgresql_integration": "NOT_RUN_NO_LOCAL_POSTGRESQL_AND_NO_GITHUB_RUN",
+    "exact_head_ci": {
+      "runs": 0,
+      "statuses": 0
+    },
+    "independent_reviews": 0
+  },
+  "non_overlap": {
+    "financial_scope": "platform/financial-system/**",
+    "financial_files_changed": 0,
+    "accounting_postings": 0,
+    "inventory_movements": 0,
+    "payment_attempts": 0,
+    "provider_api_calls": 0,
+    "customer_data_writes": 0,
+    "production_writes": 0,
+    "google_maps": "DEFERRED_UNTOUCHED"
+  },
+  "patch_risk_assessment": {
+    "source_type": "provider commit range",
+    "base": "3bc72b49e583e6622edea34cbc2da838a2eab03d",
+    "head": "3d2252c16230cd5f2c74db6de44a3f2dd44eb727",
+    "artifact_sha256": "ce471be6b1494f174908bec319e5fea22cd1f6c0ce70646ae388c5793ec7892c",
+    "artifact_bytes": 29944,
+    "changed_files": 8,
+    "recommendation": "hold_for_evidence",
+    "workflow_label": "hold_for_evidence",
+    "impact_if_wrong": {
+      "rating": "high",
+      "evidence": "Mounted shared runtime route plus additive persistent multi-tenant migration."
+    },
+    "regression_likelihood": {
+      "rating": "moderate",
+      "evidence": "Narrow review-only semantics and independent DB constraints exist, but the database path has not executed."
+    },
+    "regression_protection": {
+      "rating": "partial",
+      "evidence": "5 validator tests and 18 exact-source checks pass; PostgreSQL/CI and independent review are absent."
+    },
+    "recoverability": {
+      "rating": "managed",
+      "evidence": "Router/service can be reverted; additive rows/table require coordinated cleanup and migration remains."
+    },
+    "confidence": {
+      "rating": "moderate",
+      "evidence": "Immutable range and callers are traced; database execution and rollout applicability remain decision-critical unknowns."
+    },
+    "auto_merge_exclusions": [
+      "high impact",
+      "persistent-state migration",
+      "exact-head CI absent",
+      "independent review absent",
+      "production rollout unverified"
+    ],
+    "boundaries": [
+      {
+        "name": "tenant and connection isolation",
+        "counterexample": "Tenant A submits Tenant B connection id.",
+        "control": "Service predicates tenant+connection and migration trigger independently enforces the same tenant; acceptance test is authored but unexecuted.",
+        "status": "SOURCE_SUPPORTED_RUNTIME_PENDING"
+      },
+      {
+        "name": "event replay and concurrency",
+        "counterexample": "Same connection and event id arrives concurrently with changed payload.",
+        "control": "Tenant-scoped advisory lock, unique key, row lock and digest conflict.",
+        "status": "SOURCE_SUPPORTED_RUNTIME_PENDING"
+      },
+      {
+        "name": "financial and provider effects",
+        "counterexample": "Client attempts to convert staged order into posting, inventory movement or payment.",
+        "control": "Strict input excludes effect fields; DB constraints force review-only/not-requested/synthetic and code imports no financial/provider client.",
+        "status": "SUPPORTED"
+      },
+      {
+        "name": "authorization",
+        "counterexample": "Unauthenticated or unadmitted caller stages an order.",
+        "control": "Mounted router uses admittedEnterpriseProcedure for the integrations module/permission.",
+        "status": "SUPPORTED"
+      }
+    ],
+    "bounded_evidence_plan": [
+      "Run the exact-SHA PostgreSQL gate and validate its uploaded commerce-inbox receipt.",
+      "Obtain independent review of migration, mounted router and tenant controls.",
+      "Only after those pass, run guarded migration/rollback acceptance before any release."
+    ]
+  },
+  "live_observation": {
+    "observed_at": "2026-10-20T07:09:00.000Z",
+    "version": {
+      "commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+      "canonicalHead": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+      "canonicalAligned": false
+    },
+    "health": {
+      "ok": true
+    },
+    "readiness": {
+      "ready": false,
+      "release_identity": "degraded",
+      "database": "ok"
+    },
+    "robots": {
+      "content_type": "text/html",
+      "spa_fallback": true
+    },
+    "sitemap": {
+      "content_type": "text/html",
+      "spa_fallback": true
+    },
+    "production_changed": false
+  },
+  "result": {
+    "status": "PASS_CODE_MOUNTED_SYNTHETIC_COMMERCE_INBOX_EXACT_SHA_POSTGRESQL_RECEIPT_ACCOUNTING_INVENTORY_PAYMENT_SALLA_CI_REVIEW_DEPLOYMENT_BLOCKED",
+    "contract_version": "commerce.order.v1",
+    "provider": "SALLA",
+    "provider_sync_verified": false,
+    "live_webhook_accepted": false,
+    "state": "PENDING_REVIEW",
+    "inventory_state": "PENDING_REVIEW",
+    "accounting_state": "PENDING_REVIEW",
+    "payment_state": "NOT_REQUESTED",
+    "production_changed": false
+  },
+  "blockers": [
+    "Exact-SHA PostgreSQL receipt is authored but not executed because no local database exists and GitHub created no workflow run.",
+    "Independent review count is zero.",
+    "No authorized Salla test store/app, signing secret or signed callback receipt exists; live provider synchronization remains blocked.",
+    "Production release identity is still degraded and robots.txt/sitemap.xml remain HTML SPA fallbacks; no deployment was attempted."
+  ],
+  "deferred_position": "TASK_19_MOVED_TO_ACCEPTANCE_TAIL_AFTER_TASK_18",
+  "next_action": "Resume task 20 connector gateway acceptance while task 19 waits at the tail for exact-SHA PostgreSQL CI, review and authorized Salla callback evidence."
+}

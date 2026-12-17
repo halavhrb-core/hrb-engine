@@ -1,0 +1,46 @@
+{
+  "snapshot": "2026-12-17",
+  "engine_ref": "546871d30c58297db89d972dfd0c6dc019b6f5bc",
+  "packages": {
+    "HRB-43-20261217.zip": {
+      "sha256": "ff26e21010a3286b0a69a491560d7b4cc23ad4ebd5b3328161f3b9b572fc675e",
+      "files": 5
+    },
+    "HRB-Start-Here.zip": {
+      "sha256": "810c2587017c5da49e957418dd7fa6c0ab77c52e9a4d3f392329f64fed687749",
+      "files": 374
+    },
+    "HRB-Evidence-2026-12-17.zip": {
+      "sha256": "09edfad287e2d3b975ac1f3c0f92e1f6e11a54066dd3e39557817c13a9821225",
+      "files": 46
+    },
+    "HRB-Autonomy-2026-12-17-R3.zip": {
+      "sha256": "88f6534d70f28035eb15128ead76a8b2237e50d0b5af7e23f0253c6c007c5b7d",
+      "files": 374
+    },
+    "HRB-n8n-Evidence.zip": {
+      "sha256": "bd8c518d40445914cf3373a9d4ee6b526853f92022b3e0e3ab4f867da6f474a3",
+      "files": 8
+    },
+    "HRB705-Activation-R4.zip": {
+      "sha256": "4ae942038b9a6533bd1dbd93438072646be0f0a64c52eee03f958fc269ce1fe0",
+      "files": 199
+    },
+    "inspect-host.sh": {
+      "sha256": "a058f0c6d3853c37960438e658140c53afe9348b35f91817bf13f535e59eff7c"
+    },
+    "HRB-Operations-2026-12-17.html": {
+      "sha256": "b8d635998352d66a5bb352e442f8d74e00c902b79c015aac26f5c3ca2ce5aeeb"
+    }
+  },
+  "references": {
+    "HRB-Autonomy-2026-12-17-R3.zip": {
+      "repository/autonomy/verify-delivery.mjs": "r3/autonomy/verify-delivery.mjs.txt",
+      "repository/autonomy/approvals/verify.mjs": "r3/autonomy/approvals/verify.mjs.txt"
+    },
+    "HRB-n8n-Evidence.zip": {
+      "check-limit.cjs": "n8n/check-limit.cjs.txt",
+      "check_docs.py": "n8n/check_docs.py.txt"
+    }
+  }
+}

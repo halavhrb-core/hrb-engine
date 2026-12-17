@@ -93,23 +93,76 @@ const journal = require("./drizzle/meta/_journal.json");
 for (const entry of journal.entries) console.log(entry.tag);
 ')
 
+# Bootstrap DDL and the one-time 0011a legacy data rewrite must not run twice.
+# The latter would rewrite a fresh incidents table created later by 0012.
+# In a disposable database, require a matching receipt before skipping them.
+# Use a session lock because 0078 contains its own BEGIN / COMMIT.
+bootstrap() {
+  local file="$1" tag="$2" digest required
+  digest="$(node -e 'const fs=require("node:fs");console.log(require("node:crypto")
+    .createHash("sha256").update(fs.readFileSync(process.argv[1])).digest("hex"))' "$file")" || return 1
+  required="$(sed -nE 's/^CREATE (TABLE|UNIQUE INDEX) "([a-z0-9_]+)".*/\2/p' "$file")" || return 1
+  psql -X -qAt -v ON_ERROR_STOP=1 -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
+       -v tag="$tag" -v file="$file" -v digest="$digest" -v required="$required" <<'SQL'
+SELECT pg_advisory_lock(hashtext('hrb.test.bootstrap'), hashtext(:'tag'));
+CREATE SCHEMA IF NOT EXISTS hrb_test_provision;
+CREATE TABLE IF NOT EXISTS hrb_test_provision.bootstrap (
+  name text PRIMARY KEY,
+  digest text NOT NULL CHECK (digest ~ '^[a-f0-9]{64}$')
+);
+SELECT NOT EXISTS (
+  SELECT FROM hrb_test_provision.bootstrap WHERE name = :'tag'
+) AS fresh \gset
+\if :fresh
+  \i :file
+  INSERT INTO hrb_test_provision.bootstrap VALUES (:'tag', :'digest');
+\endif
+-- Changed source or a missing object must fail rather than skipping an error.
+CREATE TEMP TABLE verify_bootstrap (
+  same_digest boolean NOT NULL CHECK (same_digest),
+  intact boolean NOT NULL CHECK (intact)
+);
+INSERT INTO verify_bootstrap
+SELECT (SELECT digest = :'digest' FROM hrb_test_provision.bootstrap WHERE name = :'tag'),
+  CASE WHEN :'tag' = '0011a_reconcile_legacy_incidents' THEN
+    to_regclass('public.incidents') IS NULL OR EXISTS (
+      SELECT FROM information_schema.columns
+      WHERE table_schema='public' AND table_name='incidents'
+            AND column_name='incident_type' AND is_nullable='NO'
+    )
+  WHEN :'tag' = '0078_whatsapp_account_identity' THEN
+    (SELECT count(*) = 2 FROM pg_constraint
+      WHERE conrelid = to_regclass('public.whatsapp_webhook_events') AND convalidated
+      AND conname IN ('whatsapp_webhook_events_payload_digest_ck',
+                      'whatsapp_webhook_events_account_identity_fk'))
+  ELSE
+    :'required' <> '' AND NOT EXISTS (
+      SELECT FROM unnest(string_to_array(:'required', E'\n')) AS r(name)
+      WHERE to_regclass('public.' || quote_ident(name)) IS NULL
+    )
+  END;
+SQL
+}
+
 apply() {
+  case "$2" in
+    0000_postgresql_baseline|0001_identity_oauth_security|0011a_reconcile_legacy_incidents|0078_whatsapp_account_identity)
+      APPLY_OUTPUT="$(bootstrap "$1" "$2" 2>&1)"
+      return $?
+      ;;
+  esac
   # Capture output instead of discarding it. Sending both streams to /dev/null
   # made a genuine failure indistinguishable from a re-run, and the caller then
   # relabelled every real error as "already applied" and exited 0. That is how
   # 0007_sector_operations_foundation silently never ran: the database came up 25
   # tables short, spare_parts and grocery_items did not exist, and the router's
   # correct queries failed at runtime with 42703 in front of the user.
-  APPLY_OUTPUT="$(psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
+  APPLY_OUTPUT="$(psql -X -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
     -q -v ON_ERROR_STOP=1 -f "$1" 2>&1)"
 }
 
-# A migration that fails ONLY because its objects already exist is a genuine
-# re-run. Anything else is a real failure and must stop provisioning.
-is_already_applied() {
-  grep -qiE 'already exists|duplicate (key|object|column)' <<<"$APPLY_OUTPUT"
-}
-
+# A harmless IF NOT EXISTS notice returns zero. A nonzero exit may
+# follow earlier notices or partial DDL and cannot prove a safe replay.
 MIGRATION_FAILURES=0
 
 # A migration written in MySQL cannot run on PostgreSQL, wherever it appears.
@@ -136,12 +189,8 @@ is_legacy_mysql() {
 
 run_migration() {
   local file="$1" tag="$2"
-  if apply "$file"; then
+  if apply "$file" "$tag"; then
     log "applied ${tag}"
-    return 0
-  fi
-  if is_already_applied; then
-    log "skipped ${tag} (already applied)"
     return 0
   fi
   log "FAILED ${tag}"

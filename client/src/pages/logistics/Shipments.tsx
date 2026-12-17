@@ -1,3 +1,4 @@
+import DeliveryPhoto from "./DeliveryPhoto";
 import { useMemo, useState } from "react";
 import { Loader2, Package, Plus, ShieldCheck, X } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -146,6 +147,7 @@ export default function Shipments() {
                 <th className="px-4 py-3 text-right font-medium text-gray-600">القيمة</th>
                 <th className="px-4 py-3 text-right font-medium text-gray-600">التأمين</th>
                 <th className="px-4 py-3 text-right font-medium text-gray-600">الحالة</th>
+                <th className="px-4 py-3 text-right font-medium text-gray-600">إثبات التسليم</th>
               </tr>
             </thead>
             <tbody>
@@ -167,6 +169,9 @@ export default function Shipments() {
                     <span className={`rounded-full px-2 py-1 text-xs font-medium ${statusColor(shipment.status)}`}>
                       {statusLabel(shipment.status)}
                     </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <DeliveryPhoto id={shipment.id} status={shipment.status} refresh={() => shipmentsQuery.refetch()} />
                   </td>
                 </tr>
               ))}

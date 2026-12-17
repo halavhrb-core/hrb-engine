@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261027-T10-R8",
+  "round": 119,
+  "title": "Multipart checkpoint content binding and explicit resume proof",
+  "generated_at": "2026-10-27T08:28:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_head": "1028eea3af782ecb88f906fd97d61569f0728869",
+  "code_candidate": "3302a024ac0e9375b9aa153c550e0c815fc800d2",
+  "issue": {
+    "pre_fix": "Checkpoint identity used only name, MIME type, size and lastModified; two different byte sequences collided. Server begin then silently resumed the active same-actor/type/size session without requiring the opaque session id, allowing already-uploaded parts from the first file to be combined with later parts from another file.",
+    "impact": "Silent mixed-file multipart completion and false capture evidence for one task.",
+    "pre_fix_reproduction": {
+      "command": "node pre_fix_repro.mjs",
+      "result": "PRE_FIX_COLLISION=PASS",
+      "old_photo_bytes": "000000000000",
+      "replacement_photo_bytes": "010101010101",
+      "weak_fingerprints_equal": true
+    }
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "hypothesis": "Mutable file metadata collides for distinct bytes.",
+      "action": "Ran a dependency-free pre-fix model with equal name/type/size/lastModified and different bytes.",
+      "result": "Collision reproduced; old fingerprint equality asserted."
+    },
+    {
+      "number": 2,
+      "hypothesis": "The server begin boundary can turn the client collision into implicit resume.",
+      "action": "Inspected exact PR-head client/server bytes and the active-session branch; checked /smart-capture and /ready live.",
+      "result": "begin returned resume for same actor/type/size without session proof; both live paths failed before application headers with upstream remote connection failure."
+    },
+    {
+      "number": 3,
+      "hypothesis": "Byte-bound checkpoint v2 plus session-id-only resume fails closed without weakening crash recovery.",
+      "action": "Added SHA-256 full-file fingerprinting, invalidated v1 checkpoints, removed invalid checkpoints, rejected metadata-only begin resume, moved FINALIZING recovery to explicit resume, added unit/source/PostgreSQL regressions, and refetched exact GitHub blobs.",
+      "result": "15/15 source gates, 3/3 fingerprint behavior, 5/5 TypeScript parse, 6/6 exact blob matches."
+    }
+  ],
+  "changes": [
+    "client/src/lib/uploadFileFingerprint.ts",
+    "client/src/lib/resumableMultipartUpload.ts",
+    "client/src/lib/resumableMultipartUpload.test.ts",
+    "server/smartCaptureMultipartUpload.ts",
+    "server/smart-capture-multipart.postgres.integration.test.ts",
+    "scripts/verify-resumable-multipart.test.mjs"
+  ],
+  "verification": {
+    "source_contract_tests": {
+      "passed": 15,
+      "failed": 0,
+      "command": "node --test scripts/verify-resumable-multipart.test.mjs"
+    },
+    "fingerprint_behavior": {
+      "passed": 3,
+      "failed": 0,
+      "command": "node --experimental-strip-types --test uploadFileFingerprint.test.mjs"
+    },
+    "typescript_parse": {
+      "passed": 5,
+      "failed": 0,
+      "method": "node:module stripTypeScriptTypes"
+    },
+    "exact_blobs": {
+      "passed": 6,
+      "failed": 0,
+      "values": {
+        "client/src/lib/uploadFileFingerprint.ts": "c5c94b3b90b695520d258701f07dc7151f191a33",
+        "client/src/lib/resumableMultipartUpload.ts": "e5dbcff054d9ff2d105bf21d9ae3c86a9404c408",
+        "client/src/lib/resumableMultipartUpload.test.ts": "fd6b4abe4fb2b6cba854107870defd7cceca0eb0",
+        "server/smartCaptureMultipartUpload.ts": "1ac37e97cd2f37445a805498a36333599b8458a3",
+        "server/smart-capture-multipart.postgres.integration.test.ts": "e34db2ab5290fe7d0722fd13986b28c75b02a489",
+        "scripts/verify-resumable-multipart.test.mjs": "8863222f93b98d4251f9675b5c28b78e6313a607"
+      }
+    },
+    "postgresql": {
+      "result": "NOT_RUN",
+      "reason": "DATABASE_URL, psql, pg_dump, Docker and Podman are absent in the isolated runner."
+    },
+    "minio": {
+      "result": "NOT_RUN",
+      "reason": "No approved disposable MinIO endpoint or credentials were available."
+    },
+    "physical_device": {
+      "result": "NOT_RUN",
+      "reason": "No authorized physical mobile device was connected."
+    }
+  },
+  "github_gate": {
+    "candidate_runs": 0,
+    "candidate_statuses": 0,
+    "independent_reviews": 0,
+    "pr": 76,
+    "pr_state": "OPEN_DRAFT_NOT_MERGEABLE",
+    "comparison": {
+      "status": "diverged",
+      "ahead_by": 1010,
+      "behind_by": 17,
+      "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
+    }
+  },
+  "live_observation": {
+    "observed_at": "2026-10-27T08:24:00+03:00",
+    "endpoints": {
+      "https://hrb.it.com/smart-capture": "upstream remote connection failure before headers",
+      "https://hrb.it.com/ready": "upstream remote connection failure before headers"
+    },
+    "production_changed": false
+  },
+  "safety": {
+    "deployed": false,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "maps_touched": false
+  },
+  "disposition": {
+    "status": "PASS_CODE_MULTIPART_CONTENT_BOUND_EXPLICIT_RESUME_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+    "deferred_to_acceptance_tail": true,
+    "resume_condition": "Run exact-head Canonical CI including Vitest/build and disposable PostgreSQL, execute an approved MinIO interruption/resume/download receipt and authorized physical mobile upload, obtain independent review, reconcile 17 canonical-only commits, restore upstream, then pass task-24 release gates.",
+    "next_task": 11
+  }
+}

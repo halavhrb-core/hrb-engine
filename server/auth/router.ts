@@ -5,7 +5,7 @@
 import { Router, Request, Response } from "express";
 import { recordAuditEvent } from "./auditRecorder";
 import crypto from "crypto";
-import { eq, and } from "drizzle-orm";
+import { eq, and, isNull } from "drizzle-orm";
 import { getDb } from "../db";
 import { users } from "../../drizzle/schema";
 import { requestOtp, verifyOtp } from "./otp";
@@ -17,9 +17,13 @@ import {
   verifyAccessToken,
 } from "./sessions";
 import { googleOAuth, microsoftOAuth, appleOAuth } from "./oauth-adapters";
-import { checkRouteAccess, getUserPermissions } from "./rbac";
+import {
+  checkRouteAccess,
+  resolveCurrentTenantPermissions,
+} from "./rbac";
 import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "./platformOwner";
-import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
+import { isEligibleForVerifiedOAuthLink } from "./oauthAccountLinking";
+import { COOKIE_NAME, OAUTH_STATE_COOKIE, ONE_YEAR_MS } from "@shared/const";
 import { getSessionCookieOptions } from "../_core/cookies";
 import { sdk } from "../_core/sdk";
 
@@ -31,6 +35,14 @@ function getIp(req: Request): string {
 
 const REFRESH_COOKIE_NAME = "hrb_refresh_token";
 const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const FORGOT_PASSWORD_RESPONSE_DELAY_MS = 750;
+
+async function waitForNeutralForgotPasswordResponse(startedAt: number): Promise<void> {
+  const remaining = FORGOT_PASSWORD_RESPONSE_DELAY_MS - (Date.now() - startedAt);
+  if (remaining > 0) {
+    await new Promise<void>((resolve) => setTimeout(resolve, remaining));
+  }
+}
 
 function isSecureRequest(req: Request): boolean {
   const forwarded = req.headers["x-forwarded-proto"];
@@ -157,12 +169,14 @@ authRouter.post("/verify-otp", async (req: Request, res: Response) => {
     );
     setRefreshCookie(req, res, session.refreshToken);
     await setCanonicalSessionCookie(req, res, user);
-    const permissions = await getUserPermissions(
-      user.role,
-      user.tenantId || "default",
-    );
     const identity = { id: user.id, role: user.role };
     const isPlatformOwner = isPlatformOwnerIdentity(identity);
+    const authorization = await resolveCurrentTenantPermissions({
+      userId: user.id,
+      role: user.role,
+      tenantId: isPlatformOwner ? "platform" : user.tenantId || "default",
+    });
+    const permissions = authorization?.permissions ?? [];
     const redirectTo = postLoginPathForIdentity(identity);
     return res.json({
       success: true,
@@ -277,10 +291,16 @@ authRouter.get("/me", async (req: Request, res: Response) => {
     if (user.status !== "active")
       return res.status(403).json({ error: "Account disabled" });
 
-    const permissions = await getUserPermissions(
-      user.role,
-      user.tenantId || "default",
-    );
+    const isPlatformOwner = isPlatformOwnerIdentity({
+      id: user.id,
+      role: user.role,
+    });
+    const authorization = await resolveCurrentTenantPermissions({
+      userId: user.id,
+      role: user.role,
+      tenantId: isPlatformOwner ? "platform" : user.tenantId || "default",
+    });
+    const permissions = authorization?.permissions ?? [];
 
     return res.json({
       id: user.id,
@@ -289,10 +309,7 @@ authRouter.get("/me", async (req: Request, res: Response) => {
       role: user.role,
       tenantId: user.tenantId,
       permissions,
-      isPlatformOwner: isPlatformOwnerIdentity({
-        id: user.id,
-        role: user.role,
-      }),
+      isPlatformOwner,
       status: user.status,
     });
   } catch {
@@ -315,14 +332,12 @@ authRouter.post("/check-access", async (req: Request, res: Response) => {
       payload.tenantId,
       payload.userId,
     );
-    const permissions = await getUserPermissions(
-      payload.role,
-      payload.tenantId,
-    );
+    const authorization = await resolveCurrentTenantPermissions(payload);
+    const permissions = authorization?.permissions ?? [];
     return res.json({
       allowed,
       permissions,
-      role: payload.role,
+      role: authorization?.authorizationRole ?? "unresolved",
       isPlatformOwner: isPlatformOwnerIdentity({
         id: payload.userId,
         role: payload.role,
@@ -337,11 +352,13 @@ authRouter.get("/oauth/:provider", (req: Request, res: Response) => {
   const { provider } = req.params;
   const state = crypto.randomBytes(32).toString("hex");
   const codeVerifier = crypto.randomBytes(32).toString("base64url");
+  const nonce = crypto.randomBytes(32).toString("base64url");
 
-  res.cookie("oauth_state", JSON.stringify({ state, codeVerifier, provider }), {
+  res.cookie(OAUTH_STATE_COOKIE, JSON.stringify({ state, codeVerifier, nonce, provider }), {
     httpOnly: true,
     secure: true,
     sameSite: "lax",
+    path: "/",
     maxAge: 600_000,
   });
 
@@ -365,7 +382,7 @@ authRouter.get("/oauth/:provider", (req: Request, res: Response) => {
             error:
               "Microsoft OAuth not configured. Set MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET.",
           });
-      authUrl = microsoftOAuth.getAuthUrl(state, codeVerifier);
+      authUrl = microsoftOAuth.getAuthUrl(state, codeVerifier, nonce);
       break;
     case "apple":
       if (!appleOAuth.isConfigured())
@@ -393,13 +410,22 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
       return res.redirect("/?auth_error=provider_rejected");
     }
 
-    const cookieData = req.cookies?.oauth_state;
+    const cookieData = req.cookies?.[OAUTH_STATE_COOKIE];
     if (!cookieData) return res.redirect("/?auth_error=invalid_state");
 
-    const { state: savedState, codeVerifier } = JSON.parse(cookieData);
-    if (state !== savedState)
+    const {
+      state: savedState,
+      codeVerifier,
+      nonce,
+      provider: savedProvider,
+    } = JSON.parse(cookieData);
+    res.clearCookie(OAUTH_STATE_COOKIE, { secure: true, sameSite: "lax", path: "/" });
+    if (provider !== savedProvider)
+      return res.redirect("/?auth_error=provider_mismatch");
+    if (typeof state !== "string" || state !== savedState)
       return res.redirect("/?auth_error=state_mismatch");
-    res.clearCookie("oauth_state");
+    if (typeof code !== "string" || !code)
+      return res.redirect("/?auth_error=missing_code");
 
     let userInfo: any;
     switch (provider) {
@@ -411,8 +437,9 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
         break;
       case "microsoft":
         userInfo = await microsoftOAuth.handleCallback(
-          code as string,
+          code,
           codeVerifier,
+          nonce,
         );
         break;
       case "apple":
@@ -434,38 +461,73 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
           eq(users.oauthProviderId, userInfo.providerId),
         ),
       )
-      .limit(1);
+      .limit(2);
+
+    if (userRows.length > 1) {
+      return res.redirect("/?auth_error=account_link_conflict");
+    }
 
     if (userRows.length === 0) {
       userRows = await db
         .select()
         .from(users)
         .where(eq(users.email, userInfo.email))
-        .limit(1);
+        .limit(2);
 
-      if (userRows.length > 0) {
-        await db
-          .update(users)
-          .set({
-            oauthProvider: provider,
-            oauthProviderId: userInfo.providerId,
-            lastSignedIn: new Date(),
-          })
-          .where(eq(users.id, userRows[0].id));
-      } else {
+      if (userRows.length === 0) {
         return res.redirect("/?auth_error=account_not_provisioned");
       }
+      if (userRows.length !== 1) {
+        return res.redirect("/?auth_error=account_link_conflict");
+      }
+
+      const candidate = userRows[0];
+      if (candidate.status !== "active") {
+        return res.redirect("/?auth_error=account_disabled");
+      }
+      if (!isEligibleForVerifiedOAuthLink(candidate)) {
+        return res.redirect("/?auth_error=account_link_conflict");
+      }
+
+      const linkedRows = await db
+        .update(users)
+        .set({
+          oauthProvider: provider,
+          oauthProviderId: userInfo.providerId,
+          lastSignedIn: new Date(),
+        })
+        .where(
+          and(
+            eq(users.id, candidate.id),
+            eq(users.status, "active"),
+            isNull(users.oauthProvider),
+            isNull(users.oauthProviderId),
+          ),
+        )
+        .returning();
+
+      if (linkedRows.length !== 1) {
+        return res.redirect("/?auth_error=account_link_conflict");
+      }
+      userRows = linkedRows;
     } else {
-      await db
+      const activeRows = await db
         .update(users)
         .set({ lastSignedIn: new Date() })
-        .where(eq(users.id, userRows[0].id));
+        .where(
+          and(
+            eq(users.id, userRows[0].id),
+            eq(users.status, "active"),
+          ),
+        )
+        .returning();
+      if (activeRows.length !== 1) {
+        return res.redirect("/?auth_error=account_disabled");
+      }
+      userRows = activeRows;
     }
 
     const user = userRows[0];
-    if (user.status !== "active") {
-      return res.redirect("/?auth_error=account_disabled");
-    }
 
     const session = await createSession(
       user.id,
@@ -566,6 +628,7 @@ authRouter.get("/stats", async (req: Request, res: Response) => {
 });
 
 authRouter.post("/forgot-password", async (req: Request, res: Response) => {
+  const startedAt = Date.now();
   try {
     const email = normalizeEmail(req.body?.email);
     if (!email)
@@ -577,8 +640,16 @@ authRouter.post("/forgot-password", async (req: Request, res: Response) => {
       .from(users)
       .where(and(eq(users.email, email), eq(users.status, "active")))
       .limit(1);
-    if (rows.length === 1)
-      await requestOtp(email, "password_reset", getIp(req));
+
+    // Delivery continues outside the response path. Both known and unknown
+    // addresses therefore receive the same neutral response after the same
+    // minimum delay; SMTP latency cannot become an account-enumeration oracle.
+    if (rows.length === 1) {
+      void requestOtp(email, "password_reset", getIp(req)).catch(() => {
+        console.error("[Auth] Password reset delivery failed; details redacted");
+      });
+    }
+    await waitForNeutralForgotPasswordResponse(startedAt);
     return res
       .status(202)
       .json({
@@ -586,6 +657,7 @@ authRouter.post("/forgot-password", async (req: Request, res: Response) => {
         message: "إذا كان الحساب فعالاً فسيصلك رمز التحقق",
       });
   } catch {
+    await waitForNeutralForgotPasswordResponse(startedAt);
     return res.status(500).json({ error: "خطأ في الخادم" });
   }
 });
@@ -609,3 +681,5 @@ authRouter.get("/verify-cr", async (req: Request, res: Response) => {
     return res.json({ name: null });
   }
 });
+
+

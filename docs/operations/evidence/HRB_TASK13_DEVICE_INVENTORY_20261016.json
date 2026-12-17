@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261016-T13",
+  "round": 19,
+  "scheduled_task": 24,
+  "executed_task": 13,
+  "displaced_reason": "Resumed durable next_task=13 instead of running task 24 before tasks 13-23 were processed.",
+  "generated_at": "2026-10-16T05:28:00.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "178066fc305e31555fd8d754e1fc5b66e19a24df",
+  "code_candidate_sha": "02a22126d83c381a5142795a7b039833301855f2",
+  "objective": "Bind cameras, recorders, sensors and business devices to tenant/site/zone with truthful supplier, capability and protocol evidence while persisting no public device endpoints or credentials.",
+  "diagnosis": {
+    "cause": "tenant_devices isolated tenant/site but had no zone, supplier or capability fields, and connection_method could be mistaken for verified protocol connectivity.",
+    "hypothesis": "Separate declaration from verification, validate zone ownership at API and DB layers, and keep new records UNVERIFIED until a timestamped trusted probe."
+  },
+  "attempts": [
+    {
+      "layer": "schema",
+      "action": "Inspected migrations 0061/0063/0064/0069 and current routers.",
+      "result": "Confirmed zone/session/site relations exist; tenant_devices lacked zone and protocol-evidence fields."
+    },
+    {
+      "layer": "database-boundary",
+      "action": "Added 0072 columns, tenant-zone FK and a trigger requiring zone tenant+site alignment.",
+      "result": "PASS exact-content checks; migration not applied to production."
+    },
+    {
+      "layer": "api-and-ui",
+      "action": "Added strict zone/supplier/capability inputs, normalized declarations, same-site zone lookup, and explicit protocol truth labels.",
+      "result": "PASS exact-content checks; no endpoint/credential persistence."
+    },
+    {
+      "layer": "tests",
+      "action": "Ran deterministic model tests and repository contract checks.",
+      "result": "PASS 3/3 Node tests and 15/15 exact-content checks."
+    },
+    {
+      "layer": "release-gate-review",
+      "action": "Checked safe deploy and latest-schema gate after initial lease release.",
+      "result": "Found 0072 missing; reopened the same task lease, added migration plus three schema assertions and advanced receipts to 0072."
+    },
+    {
+      "layer": "shell-contract",
+      "action": "Ran bash -n on deploy and schema gate scripts.",
+      "result": "PASS 2/2 shell syntax checks."
+    },
+    {
+      "layer": "ci",
+      "action": "Inspected exact final code-head GitHub Actions.",
+      "result": "BLOCKED: run 38853990841 startup_failure before jobs; no DB suite executed."
+    }
+  ],
+  "changes": [
+    "drizzle/0072_device_zone_inventory.sql",
+    "shared/deviceInventoryModel.ts",
+    "shared/deviceInventoryModel.test.ts",
+    "server/routers/siteOperations.ts",
+    "server/routers/site-operations.db.test.ts",
+    "client/src/pages/monitoring/Cameras.tsx",
+    "scripts/deploy-canonical-safe.sh",
+    "scripts/assert-latest-canonical-schema.sh"
+  ],
+  "acceptance": {
+    "tenant_site_zone_boundary": "PASS_CODE_AND_DB_TRIGGER_DEFINED",
+    "protocol_truthfulness": "PASS_DECLARED_STAYS_UNVERIFIED",
+    "public_device_ports": "PASS_NOT_STORED_OR_EXPOSED",
+    "focused_node_tests": {
+      "passed": 3,
+      "failed": 0
+    },
+    "exact_content_checks": {
+      "passed": 20,
+      "failed": 0
+    },
+    "live_postgresql": "BLOCKED",
+    "physical_onvif_rtsp": "BLOCKED",
+    "exact_head_ci": "BLOCKED_STARTUP_FAILURE",
+    "independent_review": "BLOCKED",
+    "production_deploy": false,
+    "mobile_acceptance": false,
+    "real_customer_writes": 0,
+    "shell_syntax": {
+      "passed": 2,
+      "failed": 0
+    }
+  },
+  "workflow_run": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38853990841",
+  "live_sha_last_proven": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+  "canonical_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "status": "PASS_CODE_DEVICE_ZONE_INVENTORY_PROTOCOL_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
+  "dependencies": [
+    "HRI-001",
+    "HRI-004",
+    "HRI-009",
+    "HRI-010",
+    "task 2 restore gate",
+    "task 14 streaming acceptance"
+  ],
+  "next_action": "Proceed to task 14; return task 13 for disposable PostgreSQL migration/Tenant A-B and one authorized physical ONVIF/RTSP probe after CI/server/device access is restored."
+}

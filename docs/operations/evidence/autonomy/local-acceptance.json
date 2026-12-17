@@ -1,0 +1,617 @@
+{
+  "format": "hrb.local.acceptance.v1",
+  "issued_at": "2026-12-17T02:02:31.816Z",
+  "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+  "scope": "Isolated code and preview only. No GitHub CI, n8n live event, release authorization or deployment.",
+  "technical_receipts_local": 10,
+  "n8n_live_updates": 0,
+  "production_approvals": 0,
+  "current_site_tests": 140,
+  "historical_site_tests": 25,
+  "sector_suite_tests": 37,
+  "pending": [
+    "CI-76"
+  ],
+  "chains": [
+    {
+      "ticket": "OFFICE-01",
+      "scope": "LOCAL_SITE",
+      "reviewer": "sector-independent",
+      "tests": 27,
+      "notes": {
+        "base_commit": "e5980b20bd379c5b6dc8c77e0014d799655cce94",
+        "patch_sha256": null,
+        "independent_tap_sha256": "0b5428bd021a724cb091e0b897dd92b2813684602f4025e56d99874add50e399",
+        "independent_binary_identical": true,
+        "independent_worker_sha256": "7ce1db30d980517039342f465e6191226ca9a3a200a0701358643aeab375e8ea"
+      },
+      "events": [
+        {
+          "event": "test_pass",
+          "timestamp": "2026-12-17T01:50:32.541Z",
+          "ticket": "OFFICE-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "cd456cbc157d5650c8f8a01763f6a500b3e3000e6b2c42d7d395424fd259a2fc",
+          "worker_sha256": "7ce1db30d980517039342f465e6191226ca9a3a200a0701358643aeab375e8ea",
+          "proof_sha256": "2ca75a2e9bbd77b103c94371a810e06f2d49bae8e2d93cd3636b5c8c21020784",
+          "previous_sha256": null,
+          "event_sha256": "d5e9f82a5cceb84be65ae1431b969d9f551f1c7d1d2a0b8c530a9e5b3132335f"
+        },
+        {
+          "event": "review_checked",
+          "timestamp": "2026-12-17T01:56:06.086862+00:00",
+          "ticket": "OFFICE-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "cd456cbc157d5650c8f8a01763f6a500b3e3000e6b2c42d7d395424fd259a2fc",
+          "worker_sha256": "7ce1db30d980517039342f465e6191226ca9a3a200a0701358643aeab375e8ea",
+          "proof_sha256": "5d562a5c6d45837f2e0c6053ed1b051b49f60f9133df0346add79b2c350514f6",
+          "previous_sha256": "d5e9f82a5cceb84be65ae1431b969d9f551f1c7d1d2a0b8c530a9e5b3132335f",
+          "event_sha256": "bf7fc62a39ca97df968e6df083ef74816960ba46e38a416666399cd1753559c2"
+        },
+        {
+          "event": "preview_pass",
+          "timestamp": "2026-12-17T01:56:24.681Z",
+          "ticket": "OFFICE-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "cd456cbc157d5650c8f8a01763f6a500b3e3000e6b2c42d7d395424fd259a2fc",
+          "worker_sha256": "7ce1db30d980517039342f465e6191226ca9a3a200a0701358643aeab375e8ea",
+          "proof_sha256": "2adb3697825da4e6fc5fa9f804a6a60608c2e14f096293fc666f57604ca0b00d",
+          "previous_sha256": "bf7fc62a39ca97df968e6df083ef74816960ba46e38a416666399cd1753559c2",
+          "event_sha256": "5bc6b7a643742a7f8c011ee3c4b2e42506f6d9666f022ac28d7ff9bd47e4c78d"
+        },
+        {
+          "event": "technical_receipt",
+          "timestamp": "2026-12-17T02:02:31.816Z",
+          "ticket": "OFFICE-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "cd456cbc157d5650c8f8a01763f6a500b3e3000e6b2c42d7d395424fd259a2fc",
+          "worker_sha256": "7ce1db30d980517039342f465e6191226ca9a3a200a0701358643aeab375e8ea",
+          "proof_sha256": "4cbd755abec6dd94254ed81038e8bd7cbf880aced8589b92b672ebcb706ed67d",
+          "previous_sha256": "5bc6b7a643742a7f8c011ee3c4b2e42506f6d9666f022ac28d7ff9bd47e4c78d",
+          "event_sha256": "a7f7459f5da6a2fbfdede227c289f11f025937cd9efc3a12aeb4d24ef391f91d"
+        }
+      ],
+      "receipt_sha256": "a7f7459f5da6a2fbfdede227c289f11f025937cd9efc3a12aeb4d24ef391f91d"
+    },
+    {
+      "ticket": "FARMS-01",
+      "scope": "LOCAL_SITE",
+      "reviewer": "sector-independent",
+      "tests": 10,
+      "notes": {
+        "base_commit": "bc610162d6213b1c467df1449879db3a192e9fd2",
+        "patch_sha256": "3f473c653bbd386c797dbc24e27db3438cb38933383f373e52cbb3c4ec6b8e5e",
+        "independent_tap_sha256": "1fe368d1f071888fded87c1018c8e72cd920d1ccf4ad27d1598a38b57fbe11ba",
+        "independent_binary_identical": true,
+        "independent_worker_sha256": "e7ad6f8b036e4873d2f3519af4226b80e3caba83478d0abfe7184e2ada94694c"
+      },
+      "events": [
+        {
+          "event": "test_pass",
+          "timestamp": "2026-12-17T01:50:30.665Z",
+          "ticket": "FARMS-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "76b39620ed62dabadafb9d55d1729ecfe055beed6abf392c0b90371a675964bf",
+          "worker_sha256": "e7ad6f8b036e4873d2f3519af4226b80e3caba83478d0abfe7184e2ada94694c",
+          "proof_sha256": "19669cd5401de536da362dcafadf0ad5eda57b0639c3090fa8c792be961539f3",
+          "previous_sha256": null,
+          "event_sha256": "4b0d73d1153118ba9d434d8e35adb5480bd971f91ca2edbb35b5fe69ecde0cb7"
+        },
+        {
+          "event": "review_checked",
+          "timestamp": "2026-12-17T01:56:06.100040+00:00",
+          "ticket": "FARMS-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "76b39620ed62dabadafb9d55d1729ecfe055beed6abf392c0b90371a675964bf",
+          "worker_sha256": "e7ad6f8b036e4873d2f3519af4226b80e3caba83478d0abfe7184e2ada94694c",
+          "proof_sha256": "3dd54eab7fc1d5e51a02adce7b2ed75de16682e6dee06377d6735bd188bb5e67",
+          "previous_sha256": "4b0d73d1153118ba9d434d8e35adb5480bd971f91ca2edbb35b5fe69ecde0cb7",
+          "event_sha256": "78d5f846804c61fa55aca299a449657e36d50601f5dec224c6671efeeb0b4cff"
+        },
+        {
+          "event": "preview_pass",
+          "timestamp": "2026-12-17T01:56:25.350Z",
+          "ticket": "FARMS-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "76b39620ed62dabadafb9d55d1729ecfe055beed6abf392c0b90371a675964bf",
+          "worker_sha256": "e7ad6f8b036e4873d2f3519af4226b80e3caba83478d0abfe7184e2ada94694c",
+          "proof_sha256": "171af31b4716aa52efc2d3e95bd9d4651ee3da04cd9a82bc652636c6f293bdae",
+          "previous_sha256": "78d5f846804c61fa55aca299a449657e36d50601f5dec224c6671efeeb0b4cff",
+          "event_sha256": "7e1cb0a9e4fb09f6d507eebde1fe31c78a80bf1d8046f14e638ecfea59a0f3e5"
+        },
+        {
+          "event": "technical_receipt",
+          "timestamp": "2026-12-17T02:02:31.816Z",
+          "ticket": "FARMS-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "76b39620ed62dabadafb9d55d1729ecfe055beed6abf392c0b90371a675964bf",
+          "worker_sha256": "e7ad6f8b036e4873d2f3519af4226b80e3caba83478d0abfe7184e2ada94694c",
+          "proof_sha256": "40625ab5de91c82e8b42904f481e9e00f927e199008a326564d1972424de27d8",
+          "previous_sha256": "7e1cb0a9e4fb09f6d507eebde1fe31c78a80bf1d8046f14e638ecfea59a0f3e5",
+          "event_sha256": "d2f4fed6f9ad7b0b275714a634badbfa93529285c9ac8b7e6ba54cd3223be809"
+        }
+      ],
+      "receipt_sha256": "d2f4fed6f9ad7b0b275714a634badbfa93529285c9ac8b7e6ba54cd3223be809"
+    },
+    {
+      "ticket": "QA-01",
+      "scope": "LOCAL_SITE",
+      "reviewer": "sector-independent",
+      "tests": 15,
+      "notes": {
+        "base_commit": "301dbc635791daeb4c4f13b122c53070930354ea",
+        "patch_sha256": "29db0f83e06060d9bc95505388a53858a450bad778199155bcf5c56b160c6e93",
+        "independent_tap_sha256": "0426a991bfcbd8a0c6d7b67263421da7c5d150a1b879bca0469e323c2c681329",
+        "independent_binary_identical": true,
+        "independent_worker_sha256": "b49a216760f2d5fd3af28d0eefa4f80e9993bd6197d512950556e591735fb68a"
+      },
+      "events": [
+        {
+          "event": "test_pass",
+          "timestamp": "2026-12-17T01:50:30.491Z",
+          "ticket": "QA-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "f2e80e99ffdcb575d2fcda1a1480444ff46793c6759187307b744525221c6918",
+          "worker_sha256": "b49a216760f2d5fd3af28d0eefa4f80e9993bd6197d512950556e591735fb68a",
+          "proof_sha256": "e2413ddb3c91cf5e14472b11c37f21a5acab6b50a2a056e45356d2ef120dcbca",
+          "previous_sha256": null,
+          "event_sha256": "2f03c9155d735008eff6ab743ef0b21edfd5a52e0d5c3a531a42f1ce325b57b4"
+        },
+        {
+          "event": "review_checked",
+          "timestamp": "2026-12-17T01:56:06.110780+00:00",
+          "ticket": "QA-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "f2e80e99ffdcb575d2fcda1a1480444ff46793c6759187307b744525221c6918",
+          "worker_sha256": "b49a216760f2d5fd3af28d0eefa4f80e9993bd6197d512950556e591735fb68a",
+          "proof_sha256": "8b1d86618ad2e84f11648257f12b2bcccc5b6d74f5ffb0bc12ea48c8cb1d2290",
+          "previous_sha256": "2f03c9155d735008eff6ab743ef0b21edfd5a52e0d5c3a531a42f1ce325b57b4",
+          "event_sha256": "8e1aad43c846e1c962824dc7e35e13d0d4a6ff4ed16e85206e33e0aa7392e5d1"
+        },
+        {
+          "event": "preview_pass",
+          "timestamp": "2026-12-17T01:56:26.014Z",
+          "ticket": "QA-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "f2e80e99ffdcb575d2fcda1a1480444ff46793c6759187307b744525221c6918",
+          "worker_sha256": "b49a216760f2d5fd3af28d0eefa4f80e9993bd6197d512950556e591735fb68a",
+          "proof_sha256": "685a22e9428448d1147c06ce8da1dad7a469a79db787ec652305bc429fa09458",
+          "previous_sha256": "8e1aad43c846e1c962824dc7e35e13d0d4a6ff4ed16e85206e33e0aa7392e5d1",
+          "event_sha256": "bedd4114a63dd939b8505900fbc72f113d37c02f2a221f2aa2f2bf5aa8075520"
+        },
+        {
+          "event": "technical_receipt",
+          "timestamp": "2026-12-17T02:02:31.816Z",
+          "ticket": "QA-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "f2e80e99ffdcb575d2fcda1a1480444ff46793c6759187307b744525221c6918",
+          "worker_sha256": "b49a216760f2d5fd3af28d0eefa4f80e9993bd6197d512950556e591735fb68a",
+          "proof_sha256": "c35c345cfd3b534998aac45449c3807fc2e080f9336ca9e9a073be8b45179732",
+          "previous_sha256": "bedd4114a63dd939b8505900fbc72f113d37c02f2a221f2aa2f2bf5aa8075520",
+          "event_sha256": "85e67b64b00c2009ae3f6073f8204bba58386937635b935c14f40c8727dcdc5b"
+        }
+      ],
+      "receipt_sha256": "85e67b64b00c2009ae3f6073f8204bba58386937635b935c14f40c8727dcdc5b"
+    },
+    {
+      "ticket": "LEDGER-01",
+      "scope": "LOCAL_SITE",
+      "reviewer": "sector-independent",
+      "tests": 32,
+      "notes": {
+        "base_commit": "f849ed0aa8d8d55d7d7cec506642a44191c0e218",
+        "patch_sha256": "75ff4ec3d57cf7ca18e5f293be845a34f5e974402a3a50aa17eba1892e413afd",
+        "independent_tap_sha256": "b379a9074fdba1a84013cc6a053785d7b208f60118e91c7bfa3dc637b5f6e1c1",
+        "independent_binary_identical": true,
+        "independent_worker_sha256": "5c5ba6b9c8c25445e7e82552a80874210a64e8f62ef04b9bd60d19e472937cb9"
+      },
+      "events": [
+        {
+          "event": "test_pass",
+          "timestamp": "2026-12-17T01:50:30.738Z",
+          "ticket": "LEDGER-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "15b9e8bf6ef3a9240c236c2f65d9db36a7704278d72f6bf104ee3415392cb3f7",
+          "worker_sha256": "5c5ba6b9c8c25445e7e82552a80874210a64e8f62ef04b9bd60d19e472937cb9",
+          "proof_sha256": "979c2a6cd495ea2a164b47af919337f57cae4493f619cbcbc891fc6a95966182",
+          "previous_sha256": null,
+          "event_sha256": "3dc613c04d62f6fd2144b01d626e020428fadc872813f6ce9c0cd6acf0f41a71"
+        },
+        {
+          "event": "review_checked",
+          "timestamp": "2026-12-17T01:56:06.134453+00:00",
+          "ticket": "LEDGER-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "15b9e8bf6ef3a9240c236c2f65d9db36a7704278d72f6bf104ee3415392cb3f7",
+          "worker_sha256": "5c5ba6b9c8c25445e7e82552a80874210a64e8f62ef04b9bd60d19e472937cb9",
+          "proof_sha256": "5ae2e04fcc1674d7f008109f8c31f13067e2b9e8f88325b61881b49a894f1d66",
+          "previous_sha256": "3dc613c04d62f6fd2144b01d626e020428fadc872813f6ce9c0cd6acf0f41a71",
+          "event_sha256": "12dc5d266cb5fe6f97f6b79976b6adfa189a3bad733d2a41ea89afaeee86ff61"
+        },
+        {
+          "event": "preview_pass",
+          "timestamp": "2026-12-17T01:56:27.788Z",
+          "ticket": "LEDGER-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "15b9e8bf6ef3a9240c236c2f65d9db36a7704278d72f6bf104ee3415392cb3f7",
+          "worker_sha256": "5c5ba6b9c8c25445e7e82552a80874210a64e8f62ef04b9bd60d19e472937cb9",
+          "proof_sha256": "aef76134d76e7062f6a7954f6fa8bc5776a1efe0265ba79c58cde0ffe0d7f0c7",
+          "previous_sha256": "12dc5d266cb5fe6f97f6b79976b6adfa189a3bad733d2a41ea89afaeee86ff61",
+          "event_sha256": "bf960a3dfffe82147e8b04ad76556104a379e64a0d2b5029c81cbb5f95dd660e"
+        },
+        {
+          "event": "technical_receipt",
+          "timestamp": "2026-12-17T02:02:31.816Z",
+          "ticket": "LEDGER-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "15b9e8bf6ef3a9240c236c2f65d9db36a7704278d72f6bf104ee3415392cb3f7",
+          "worker_sha256": "5c5ba6b9c8c25445e7e82552a80874210a64e8f62ef04b9bd60d19e472937cb9",
+          "proof_sha256": "b57da35136cbb27a2863c1a378e675a6fa5a49198bd46ded96bfde2e6a3a5a32",
+          "previous_sha256": "bf960a3dfffe82147e8b04ad76556104a379e64a0d2b5029c81cbb5f95dd660e",
+          "event_sha256": "a9514a5b6bfcb70822b2581616b14cf46496215ae0e50c6b9cfcf44eb204a5aa"
+        }
+      ],
+      "receipt_sha256": "a9514a5b6bfcb70822b2581616b14cf46496215ae0e50c6b9cfcf44eb204a5aa"
+    },
+    {
+      "ticket": "HUB-01",
+      "scope": "LOCAL_HUB_SIMULATED_TRANSPORT",
+      "reviewer": "sector-independent",
+      "tests": 30,
+      "notes": {
+        "base_commit": "acc843174e846a32012515cb7f7a9183367fd209",
+        "patch_sha256": null,
+        "independent_tap_sha256": "23db68dd9632a6b9bfdb7ff3d0c99717d294585b2d4cd7d80e5e0e23443a4b09",
+        "independent_binary_identical": true,
+        "independent_worker_sha256": "ec6dc3f175d9a2667e2a596a1802f1b18a74671f83a39229de3193d3519f297e"
+      },
+      "events": [
+        {
+          "event": "test_pass",
+          "timestamp": "2026-12-17T01:50:32.053Z",
+          "ticket": "HUB-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "d9eca9e54ad1f8bae0833cf2fd72dbbadd4dbba5148136821513378f9f51ff5d",
+          "worker_sha256": "ec6dc3f175d9a2667e2a596a1802f1b18a74671f83a39229de3193d3519f297e",
+          "proof_sha256": "646993f7e55ea73b177ddbaf8ce74474f63729fd1525c885689b2f10d31d7333",
+          "previous_sha256": null,
+          "event_sha256": "fe0f97d8e3d946da28f045b8aca351a6f1def856b607966e657b84414d78518a"
+        },
+        {
+          "event": "review_checked",
+          "timestamp": "2026-12-17T01:56:06.146489+00:00",
+          "ticket": "HUB-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "d9eca9e54ad1f8bae0833cf2fd72dbbadd4dbba5148136821513378f9f51ff5d",
+          "worker_sha256": "ec6dc3f175d9a2667e2a596a1802f1b18a74671f83a39229de3193d3519f297e",
+          "proof_sha256": "77759d8df62761995a63961f9fc190bcaea7820a5af358678b8a50b619186a4b",
+          "previous_sha256": "fe0f97d8e3d946da28f045b8aca351a6f1def856b607966e657b84414d78518a",
+          "event_sha256": "f6c2345aa04d2f2b50b0562c795415775d8c10e0499842b9c3ed0e4b1c910a33"
+        },
+        {
+          "event": "preview_pass",
+          "timestamp": "2026-12-17T01:56:29.022Z",
+          "ticket": "HUB-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "d9eca9e54ad1f8bae0833cf2fd72dbbadd4dbba5148136821513378f9f51ff5d",
+          "worker_sha256": "ec6dc3f175d9a2667e2a596a1802f1b18a74671f83a39229de3193d3519f297e",
+          "proof_sha256": "932ab56b0c7bc42c6695b38dec7bc7a4759b6d4705e5ef6a1a5b2961fc85531b",
+          "previous_sha256": "f6c2345aa04d2f2b50b0562c795415775d8c10e0499842b9c3ed0e4b1c910a33",
+          "event_sha256": "594f7bd692b56051952a77ea2c47b23c855de0a320fb7d43acd76368337af69d"
+        },
+        {
+          "event": "technical_receipt",
+          "timestamp": "2026-12-17T02:02:31.816Z",
+          "ticket": "HUB-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "d9eca9e54ad1f8bae0833cf2fd72dbbadd4dbba5148136821513378f9f51ff5d",
+          "worker_sha256": "ec6dc3f175d9a2667e2a596a1802f1b18a74671f83a39229de3193d3519f297e",
+          "proof_sha256": "4c7644c5fec7fd096477f457ed923d37f71825306373855bf4dd688e86b59a33",
+          "previous_sha256": "594f7bd692b56051952a77ea2c47b23c855de0a320fb7d43acd76368337af69d",
+          "event_sha256": "a3083f205467b037be5c2e61f03c622a3ee4299ef8a5f7d846f277a6b05a209b"
+        }
+      ],
+      "receipt_sha256": "a3083f205467b037be5c2e61f03c622a3ee4299ef8a5f7d846f277a6b05a209b"
+    },
+    {
+      "ticket": "HOME-01",
+      "scope": "LOCAL_SITE",
+      "reviewer": "sector-independent",
+      "tests": 7,
+      "notes": {
+        "base_commit": "4b605c00630ad8071f5cef9d38861df3688d5233",
+        "patch_sha256": "59dc393edf73ceaa9c0bb8e8b913c969b498d84031cf031f02c846325e15b6f7",
+        "independent_tap_sha256": "59878c593bb534066ac19915705ff69c41976ff882085156ce6ed336907efc84",
+        "independent_binary_identical": true,
+        "independent_worker_sha256": "ab3517394e8905e2ee475a791cb2bc0d96565df6d0647ecc01e03df8dfffe66d"
+      },
+      "events": [
+        {
+          "event": "test_pass",
+          "timestamp": "2026-12-17T01:50:31.884Z",
+          "ticket": "HOME-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "803e57983d61e74d980c3f8fdd2a93429a68208dbeea01235ac41c919db0388a",
+          "worker_sha256": "ab3517394e8905e2ee475a791cb2bc0d96565df6d0647ecc01e03df8dfffe66d",
+          "proof_sha256": "143100e031550cd92b069e9e59683c5c483b8370b98535448a73df8897da9135",
+          "previous_sha256": null,
+          "event_sha256": "80b92ec01229c6ebe9103bc42ae8aa519439805fa17dae6899f13fe3f5a26fc7"
+        },
+        {
+          "event": "review_checked",
+          "timestamp": "2026-12-17T01:56:06.159075+00:00",
+          "ticket": "HOME-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "803e57983d61e74d980c3f8fdd2a93429a68208dbeea01235ac41c919db0388a",
+          "worker_sha256": "ab3517394e8905e2ee475a791cb2bc0d96565df6d0647ecc01e03df8dfffe66d",
+          "proof_sha256": "aa333ec11f2df1612a9055ce75e7e740c1437d1a78ea32d5bb3707db5fabc2f1",
+          "previous_sha256": "80b92ec01229c6ebe9103bc42ae8aa519439805fa17dae6899f13fe3f5a26fc7",
+          "event_sha256": "6fec926f3d2beb214983b1dc3f0c842682d04de99557df4ad17594a564e41d66"
+        },
+        {
+          "event": "preview_pass",
+          "timestamp": "2026-12-17T01:56:29.959Z",
+          "ticket": "HOME-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "803e57983d61e74d980c3f8fdd2a93429a68208dbeea01235ac41c919db0388a",
+          "worker_sha256": "ab3517394e8905e2ee475a791cb2bc0d96565df6d0647ecc01e03df8dfffe66d",
+          "proof_sha256": "237ebb6e20757c37938b24b6df5ea57b373ed8a3d38649c5930ef8b1069226a2",
+          "previous_sha256": "6fec926f3d2beb214983b1dc3f0c842682d04de99557df4ad17594a564e41d66",
+          "event_sha256": "59981af2f44448f8bfe181c0d4be193f3f5aacf4ea600284796dcc9ee5debf90"
+        },
+        {
+          "event": "technical_receipt",
+          "timestamp": "2026-12-17T02:02:31.816Z",
+          "ticket": "HOME-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "803e57983d61e74d980c3f8fdd2a93429a68208dbeea01235ac41c919db0388a",
+          "worker_sha256": "ab3517394e8905e2ee475a791cb2bc0d96565df6d0647ecc01e03df8dfffe66d",
+          "proof_sha256": "e56127a1e85a6c5add714c54d3ced0e509eeefb529a3a3b036ec3a5122d0487b",
+          "previous_sha256": "59981af2f44448f8bfe181c0d4be193f3f5aacf4ea600284796dcc9ee5debf90",
+          "event_sha256": "86136a827dfc7197299e920beffd4fd6e1bf1846a06f27837bea05121489ae5e"
+        }
+      ],
+      "receipt_sha256": "86136a827dfc7197299e920beffd4fd6e1bf1846a06f27837bea05121489ae5e"
+    },
+    {
+      "ticket": "FIN-01",
+      "scope": "LOCAL_SITE",
+      "reviewer": "sector-independent",
+      "tests": 11,
+      "notes": {
+        "base_commit": "97c83090bd54bcd65356feb5fa8fe8cf43f11998",
+        "patch_sha256": "b21aa4d3a28742e6cc37d69ffcbc9f52d6b04b8c9b2ec456a620849e0954ca7f",
+        "independent_tap_sha256": "05c0a377ea4c588bd072720188c6cfeefa7a10e1fcf347c94d7f5566e834cc35",
+        "independent_binary_identical": false,
+        "independent_worker_sha256": "1ebcb0ed2db28c2de37489125e9ca31f33095a48a0627530e871528aa16280ba"
+      },
+      "events": [
+        {
+          "event": "test_pass",
+          "timestamp": "2026-12-17T01:49:25.420Z",
+          "ticket": "FIN-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "b8ac2c7e223b2fb4336c2a9638392ffe931418ccf17802bf802f895a0b8bf7ff",
+          "worker_sha256": "456fd3e8503c068baaaa256196d7f3a707ec7242876fd692d17dfbf1293b4019",
+          "proof_sha256": "07a5ac2555b32655659c7cca458e9b778606ff692af8dcef95b920bec25a1f18",
+          "previous_sha256": null,
+          "event_sha256": "21992ff6efe02c787fe4069432cc7e6d990be45c57fe648e5183f2619635cbed"
+        },
+        {
+          "event": "review_checked",
+          "timestamp": "2026-12-17T01:56:06.170759+00:00",
+          "ticket": "FIN-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "b8ac2c7e223b2fb4336c2a9638392ffe931418ccf17802bf802f895a0b8bf7ff",
+          "worker_sha256": "456fd3e8503c068baaaa256196d7f3a707ec7242876fd692d17dfbf1293b4019",
+          "proof_sha256": "8392e5e6e958dd3dda22c2a04d0b558e119c606aa41ebc08664cf4b8715c9557",
+          "previous_sha256": "21992ff6efe02c787fe4069432cc7e6d990be45c57fe648e5183f2619635cbed",
+          "event_sha256": "9bb15983bd43cb7c1ff5ac42c9bd297c713be410ae34079815a30e09295dc776"
+        },
+        {
+          "event": "preview_pass",
+          "timestamp": "2026-12-17T01:56:30.767Z",
+          "ticket": "FIN-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "b8ac2c7e223b2fb4336c2a9638392ffe931418ccf17802bf802f895a0b8bf7ff",
+          "worker_sha256": "456fd3e8503c068baaaa256196d7f3a707ec7242876fd692d17dfbf1293b4019",
+          "proof_sha256": "313ec2565a8df86f2db5a2757417bded5f1d849f038242aabf5e3e2c00c91a1b",
+          "previous_sha256": "9bb15983bd43cb7c1ff5ac42c9bd297c713be410ae34079815a30e09295dc776",
+          "event_sha256": "aed0814df1ec087918c104b6fddc9b5d7314e7bb3cb7e5f2e05321af5a228015"
+        },
+        {
+          "event": "technical_receipt",
+          "timestamp": "2026-12-17T02:02:31.816Z",
+          "ticket": "FIN-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "b8ac2c7e223b2fb4336c2a9638392ffe931418ccf17802bf802f895a0b8bf7ff",
+          "worker_sha256": "456fd3e8503c068baaaa256196d7f3a707ec7242876fd692d17dfbf1293b4019",
+          "proof_sha256": "b53911994df66ea1277112c608fe9d08472331cc5d01b76a73277ccb135839b9",
+          "previous_sha256": "aed0814df1ec087918c104b6fddc9b5d7314e7bb3cb7e5f2e05321af5a228015",
+          "event_sha256": "598ec2a42932a8d3c8700b756b12f438a1b9cc2a8455f3418d96e8972ea5387b"
+        }
+      ],
+      "receipt_sha256": "598ec2a42932a8d3c8700b756b12f438a1b9cc2a8455f3418d96e8972ea5387b"
+    },
+    {
+      "ticket": "FIELD-01",
+      "scope": "LOCAL_SITE",
+      "reviewer": "sector-independent",
+      "tests": 8,
+      "notes": {
+        "base_commit": "e6096f40652b3582de17d4279ce42b44496fa95b",
+        "patch_sha256": "2ec90abcda4ae8909b942c2fdd0eb48aa169d3f009558df656f5bbccf2a95954",
+        "independent_tap_sha256": "8ea7cc690ebddbff21b82df32b3c8013d4f54ea77f98fca5feccc83762a62d51",
+        "independent_binary_identical": true,
+        "independent_worker_sha256": "b9451ef26f44ffaf27ad002c72977549b66d2e1f3e867271d06c6d2a45bc99eb"
+      },
+      "events": [
+        {
+          "event": "test_pass",
+          "timestamp": "2026-12-17T01:50:32.017Z",
+          "ticket": "FIELD-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "b171d1193f00d1167b6400e644e37837e8b555d7a23c85a4a3f64d297538309c",
+          "worker_sha256": "b9451ef26f44ffaf27ad002c72977549b66d2e1f3e867271d06c6d2a45bc99eb",
+          "proof_sha256": "88146698c30b7a113b0f5addb8ac51678c5129f6b37f83bc60c16319b52acb34",
+          "previous_sha256": null,
+          "event_sha256": "6846c881ddafcaa49183ea821bff8afb0949fa2f8909191fe425df81c57ad786"
+        },
+        {
+          "event": "review_checked",
+          "timestamp": "2026-12-17T01:56:06.181220+00:00",
+          "ticket": "FIELD-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "b171d1193f00d1167b6400e644e37837e8b555d7a23c85a4a3f64d297538309c",
+          "worker_sha256": "b9451ef26f44ffaf27ad002c72977549b66d2e1f3e867271d06c6d2a45bc99eb",
+          "proof_sha256": "03162a0b484bf8c60cff4f11728ef3121e5ba42ec25b8b3cabc0581564f33106",
+          "previous_sha256": "6846c881ddafcaa49183ea821bff8afb0949fa2f8909191fe425df81c57ad786",
+          "event_sha256": "a66b47e78e2ecc31af204cd67667e398751b5ecb5bf8037da60fe09420a62ac0"
+        },
+        {
+          "event": "preview_pass",
+          "timestamp": "2026-12-17T01:56:32.144Z",
+          "ticket": "FIELD-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "b171d1193f00d1167b6400e644e37837e8b555d7a23c85a4a3f64d297538309c",
+          "worker_sha256": "b9451ef26f44ffaf27ad002c72977549b66d2e1f3e867271d06c6d2a45bc99eb",
+          "proof_sha256": "69976d2e83f4f78aeea8db4a2bfc90f6c8b858aadf32e84af15109246b43973c",
+          "previous_sha256": "a66b47e78e2ecc31af204cd67667e398751b5ecb5bf8037da60fe09420a62ac0",
+          "event_sha256": "d976851cf4cbbe4f0337fb02df0dcdd9d1696c01ec64bb5921dfe4e4ab9e6514"
+        },
+        {
+          "event": "technical_receipt",
+          "timestamp": "2026-12-17T02:02:31.816Z",
+          "ticket": "FIELD-01",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "b171d1193f00d1167b6400e644e37837e8b555d7a23c85a4a3f64d297538309c",
+          "worker_sha256": "b9451ef26f44ffaf27ad002c72977549b66d2e1f3e867271d06c6d2a45bc99eb",
+          "proof_sha256": "0e1d983420fed16fae058aa6987a8e54daad04d98f594bdd7d0886679b1bf4e1",
+          "previous_sha256": "d976851cf4cbbe4f0337fb02df0dcdd9d1696c01ec64bb5921dfe4e4ab9e6514",
+          "event_sha256": "65d0d9d5e47fd3fd4d9b3682d4d8925f115b0ac103e18d1b6522ba1afbc8efc3"
+        }
+      ],
+      "receipt_sha256": "65d0d9d5e47fd3fd4d9b3682d4d8925f115b0ac103e18d1b6522ba1afbc8efc3"
+    },
+    {
+      "ticket": "OFFICE-14",
+      "scope": "HISTORICAL_V14_LOCAL",
+      "reviewer": "sector-independent",
+      "tests": 25,
+      "notes": {
+        "base_commit": "870f1a4c7e522d945d9207bd5a8def4cedab7ced",
+        "patch_sha256": null,
+        "independent_tap_sha256": "f56b6501fd3e8916174668b1822b640e47393ba6045b6cf60a9913d4181dcea3",
+        "independent_binary_identical": true,
+        "independent_worker_sha256": "583b74d0712392cd4625ff436cacb1a35a7fc18063cfc4408d7be9e8804ae3de"
+      },
+      "events": [
+        {
+          "event": "test_pass",
+          "timestamp": "2026-12-17T01:51:03.740Z",
+          "ticket": "OFFICE-14",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "74a703b470444b7e6280088df802b6e4b82e7d0b5122bfc25bd5680b8eabd00e",
+          "worker_sha256": "583b74d0712392cd4625ff436cacb1a35a7fc18063cfc4408d7be9e8804ae3de",
+          "proof_sha256": "f0695ae0a10b9c6d50a1103801ddfe077b7f8c7ecb58877e1c74bac3c13e1aea",
+          "previous_sha256": null,
+          "event_sha256": "41cd7eaceeaecfc53985bcd8aa9169f2ffde403affaa21405e09006b689bed51"
+        },
+        {
+          "event": "review_checked",
+          "timestamp": "2026-12-17T01:56:06.196421+00:00",
+          "ticket": "OFFICE-14",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "74a703b470444b7e6280088df802b6e4b82e7d0b5122bfc25bd5680b8eabd00e",
+          "worker_sha256": "583b74d0712392cd4625ff436cacb1a35a7fc18063cfc4408d7be9e8804ae3de",
+          "proof_sha256": "1d6b13611e1035e829c2457071c74f7e42b29f9e816d2b4897b960bd5dcf6d1f",
+          "previous_sha256": "41cd7eaceeaecfc53985bcd8aa9169f2ffde403affaa21405e09006b689bed51",
+          "event_sha256": "acab8d3531217825914224d39d43e5232528a75b19d0d8152297641ebc3f7995"
+        },
+        {
+          "event": "preview_pass",
+          "timestamp": "2026-12-17T01:56:34.785Z",
+          "ticket": "OFFICE-14",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "74a703b470444b7e6280088df802b6e4b82e7d0b5122bfc25bd5680b8eabd00e",
+          "worker_sha256": "583b74d0712392cd4625ff436cacb1a35a7fc18063cfc4408d7be9e8804ae3de",
+          "proof_sha256": "1d8e5897e27b0008b7579b6c65abd9dc14f6c0641fa0c182f76dab0a8c47f198",
+          "previous_sha256": "acab8d3531217825914224d39d43e5232528a75b19d0d8152297641ebc3f7995",
+          "event_sha256": "00e50f63f55d4df3107974d5d657d3213bddac4c5b3c182e0c32ade663f56cf4"
+        },
+        {
+          "event": "technical_receipt",
+          "timestamp": "2026-12-17T02:02:31.816Z",
+          "ticket": "OFFICE-14",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "74a703b470444b7e6280088df802b6e4b82e7d0b5122bfc25bd5680b8eabd00e",
+          "worker_sha256": "583b74d0712392cd4625ff436cacb1a35a7fc18063cfc4408d7be9e8804ae3de",
+          "proof_sha256": "a786aaa83095d9b68455c1b5c6f7586d45765062173cb0dceb5567628ad18250",
+          "previous_sha256": "00e50f63f55d4df3107974d5d657d3213bddac4c5b3c182e0c32ade663f56cf4",
+          "event_sha256": "7c99f123da65af3823ee92cf24c9ace589b475679456cca6256fe40d3b3d9589"
+        }
+      ],
+      "receipt_sha256": "7c99f123da65af3823ee92cf24c9ace589b475679456cca6256fe40d3b3d9589"
+    },
+    {
+      "ticket": "E2E-23",
+      "scope": "LOOPBACK_SYNTHETIC_FARM_JOURNEY_ONLY",
+      "reviewer": "/root/builders",
+      "tests": 37,
+      "notes": {
+        "runtime": "Node source, no compiled worker",
+        "external_calls": 0,
+        "physical_device": false,
+        "production_database": false,
+        "invoice_posted": false
+      },
+      "events": [
+        {
+          "event": "test_pass",
+          "timestamp": "2026-12-17T01:55:07.004Z",
+          "ticket": "E2E-23",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "4b7a93a4742f65e1c79ef692231b30c29e9dfa81ecf28b3f5df9ae06d0fa51ad",
+          "worker_sha256": null,
+          "proof_sha256": "74f15985044a2e4509310fc997a5ed6f6d75dd5adbb9aa9a96f75f8f04b6a5c2",
+          "previous_sha256": null,
+          "event_sha256": "3c3c3d11bc0d62dacb21573a9e6b993d08bf45b4fc7819400387b990afebe150"
+        },
+        {
+          "event": "review_checked",
+          "timestamp": "2026-12-17T01:55:37.607Z",
+          "ticket": "E2E-23",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "4b7a93a4742f65e1c79ef692231b30c29e9dfa81ecf28b3f5df9ae06d0fa51ad",
+          "worker_sha256": null,
+          "proof_sha256": "353d1ea584d2d289ff4ed28ddc5d94c398d895f612207c56dfdc126bd8ef1600",
+          "previous_sha256": "3c3c3d11bc0d62dacb21573a9e6b993d08bf45b4fc7819400387b990afebe150",
+          "event_sha256": "ef3597d1d4d14b864d978ca220ae5bb0df8bb7bec72f10a31d8c228aa1f4ca28"
+        },
+        {
+          "event": "preview_pass",
+          "timestamp": "2026-12-17T01:56:15.580Z",
+          "ticket": "E2E-23",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "4b7a93a4742f65e1c79ef692231b30c29e9dfa81ecf28b3f5df9ae06d0fa51ad",
+          "worker_sha256": null,
+          "proof_sha256": "8ec441e6c8ce497edf41cd2ee6d123a31a3869f7fb9e6f1fb39397f41c04b0aa",
+          "previous_sha256": "ef3597d1d4d14b864d978ca220ae5bb0df8bb7bec72f10a31d8c228aa1f4ca28",
+          "event_sha256": "9eee918387f72400e661b56d9c4b8e714c98fe2a868afd30e924b9eb93a06027"
+        },
+        {
+          "event": "technical_receipt",
+          "timestamp": "2026-12-17T02:02:31.816Z",
+          "ticket": "E2E-23",
+          "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+          "source_sha256": "4b7a93a4742f65e1c79ef692231b30c29e9dfa81ecf28b3f5df9ae06d0fa51ad",
+          "worker_sha256": null,
+          "proof_sha256": "90a10d00a5bffd8666cebce451dee704bf21888db08d79c6696bfd6a108b54d6",
+          "previous_sha256": "9eee918387f72400e661b56d9c4b8e714c98fe2a868afd30e924b9eb93a06027",
+          "event_sha256": "6b511314249ec7f0bea0e847ed0a844dc7c87fbad8684d58810565e9754661f9"
+        }
+      ],
+      "receipt_sha256": "6b511314249ec7f0bea0e847ed0a844dc7c87fbad8684d58810565e9754661f9"
+    }
+  ]
+}

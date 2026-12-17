@@ -13,8 +13,18 @@ import {
 import { hrbVisionAnalysis } from "../_core/visionProvider";
 import { hrbChatCompletion } from "../_core/aiProviderAdapter";
 import { assertUserConsent } from "../_core/legalDataAdmission";
+import { createSmartCaptureMultipartUploadService } from "../smartCaptureMultipartUpload";
+import {
+  calculateMeasurementAccuracy,
+  calculateRectangularAreaM2,
+  isPersistedMeasurementCalibrationValid,
+  MEASUREMENT_SOURCES,
+  normalizeMeasurementDimensions,
+  requiresSensorCalibration,
+} from "../../shared/measurementAccuracy";
 
 const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const multipartUploads = createSmartCaptureMultipartUploadService();
 
 type ZoneSeed = {
   floorNo: number;
@@ -276,20 +286,35 @@ async function refreshReadiness(
 
   const measureResult = await db.execute(sql`
     SELECT
-      COUNT(*) FILTER (WHERE requires_dimensions = true)::int AS required_count,
-      COUNT(*) FILTER (
-        WHERE requires_dimensions = true
-          AND measurement_confirmed = true
-          AND length_m IS NOT NULL
-          AND width_m IS NOT NULL
-          AND (indoor = false OR height_m IS NOT NULL)
-      )::int AS completed_count
+      session_id, zone_id, indoor, measurement_confirmed,
+      length_m, width_m, height_m, area_m2, measurement_source, audit_report
     FROM smart_capture_zones
-    WHERE tenant_id = ${tenantId} AND session_id = ${sessionId}::uuid
+    WHERE tenant_id = ${tenantId}
+      AND session_id = ${sessionId}::uuid
+      AND requires_dimensions = true
   `);
-  const m = measureResult.rows[0] as any;
-  const measureRequired = Number(m?.required_count ?? 0);
-  const measureComplete = Number(m?.completed_count ?? 0);
+  const measurementRows = measureResult.rows as any[];
+  const measureRequired = measurementRows.length;
+  const measureComplete = measurementRows.filter(row =>
+    Boolean(row.measurement_confirmed) &&
+    row.length_m != null &&
+    row.width_m != null &&
+    (!row.indoor || row.height_m != null) &&
+    isPersistedMeasurementCalibrationValid(
+      row.measurement_source,
+      row.audit_report,
+      {
+        sessionId: String(row.session_id),
+        zoneId: String(row.zone_id),
+        dimensions: {
+          lengthM: Number(row.length_m),
+          widthM: Number(row.width_m),
+          heightM: row.height_m == null ? null : Number(row.height_m),
+          areaM2: Number(row.area_m2),
+        },
+      },
+    )
+  ).length;
   const measurementPercent =
     measureRequired > 0
       ? Math.round((measureComplete / measureRequired) * 10000) / 100
@@ -326,6 +351,7 @@ async function refreshReadiness(
       gap_audit_percent = ${auditPercent},
       readiness_percent = ${readinessPercent},
       status = CASE
+        WHEN status IN ('ANALYZING', 'COMPLETED') THEN status
         WHEN ${readinessPercent} >= 100 THEN 'READY_FOR_ANALYSIS'
         WHEN discovery_status = 'DISCOVERED' THEN 'IN_PROGRESS'
         ELSE status
@@ -741,7 +767,9 @@ export const smartCaptureSpatialRouter = router({
         lengthM: z.number().positive().max(100000),
         widthM: z.number().positive().max(100000),
         heightM: z.number().positive().max(1000).optional(),
-        source: z.enum(["MANUAL", "LASER", "TAPE", "PLAN", "LIDAR", "AR"]),
+        source: z.enum(MEASUREMENT_SOURCES),
+        referenceLengthM: z.number().positive().max(1000).optional(),
+        observedReferenceLengthM: z.number().positive().max(1000).optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -767,27 +795,177 @@ export const smartCaptureSpatialRouter = router({
           message: "SMART_CAPTURE_INDOOR_HEIGHT_REQUIRED",
         });
       }
-      const area = Math.round(input.lengthM * input.widthM * 1000) / 1000;
-      await db.execute(sql`
-        UPDATE smart_capture_zones
-        SET
-          length_m = ${input.lengthM},
-          width_m = ${input.widthM},
-          height_m = ${input.heightM ?? null},
-          area_m2 = ${area},
-          measurement_source = ${input.source},
-          measurement_confirmed = true,
-          audit_status = 'NOT_RUN',
-          updated_at = NOW()
-        WHERE tenant_id = ${ctx.tenantId}
-          AND session_id = ${input.sessionId}::uuid
-          AND zone_id = ${input.zoneId}::uuid
-      `);
+      const hasReference = input.referenceLengthM != null;
+      const hasObservedReference = input.observedReferenceLengthM != null;
+      if (hasReference !== hasObservedReference) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "SMART_CAPTURE_CALIBRATION_REFERENCE_PAIR_REQUIRED",
+        });
+      }
+      if (requiresSensorCalibration(input.source) && !hasReference) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "SMART_CAPTURE_SENSOR_CALIBRATION_REQUIRED",
+        });
+      }
+
+      const measurementAccuracy =
+        hasReference && hasObservedReference
+          ? calculateMeasurementAccuracy(
+              input.referenceLengthM!,
+              input.observedReferenceLengthM!,
+            )
+          : null;
+      if (measurementAccuracy && !measurementAccuracy.withinTolerance) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "SMART_CAPTURE_CALIBRATION_ERROR_TOO_HIGH",
+        });
+      }
+
+      const area = calculateRectangularAreaM2(input.lengthM, input.widthM);
+      const persistedDimensions = normalizeMeasurementDimensions({
+        lengthM: input.lengthM,
+        widthM: input.widthM,
+        heightM: input.heightM ?? null,
+        areaM2: area,
+      });
+      const calibrationJson = measurementAccuracy
+        ? JSON.stringify({
+            source: input.source,
+            unit: "m",
+            sessionId: input.sessionId.toLowerCase(),
+            zoneId: input.zoneId.toLowerCase(),
+            dimensions: persistedDimensions,
+            ...measurementAccuracy,
+            verifiedAt: new Date().toISOString(),
+          })
+        : null;
+      const updated = await db.transaction(async tx => {
+        const session = await tx.execute(sql`
+          SELECT s.session_id, s.status, s.final_report
+          FROM smart_capture_sessions AS s
+          WHERE s.tenant_id = ${ctx.tenantId}
+            AND s.session_id = ${input.sessionId}::uuid
+          FOR UPDATE OF s
+        `);
+        const current = session.rows[0] as any;
+        if (
+          !current ||
+          current.status === "ANALYZING" ||
+          current.status === "COMPLETED" ||
+          current.final_report != null
+        ) {
+          return null;
+        }
+        return tx.execute(sql`
+          UPDATE smart_capture_zones
+          SET
+            length_m = ${input.lengthM},
+            width_m = ${input.widthM},
+            height_m = ${input.heightM ?? null},
+            area_m2 = ${area},
+            measurement_source = ${input.source},
+            measurement_confirmed = true,
+            audit_report = CASE
+              WHEN ${calibrationJson} IS NULL
+                THEN COALESCE(audit_report, '{}'::jsonb) - 'measurementCalibration'
+              ELSE
+                (COALESCE(audit_report, '{}'::jsonb) - 'measurementCalibration')
+                || jsonb_build_object(
+                  'measurementCalibration',
+                  ${calibrationJson}::jsonb
+                )
+            END,
+            audit_status = 'NOT_RUN',
+            updated_at = NOW()
+          WHERE tenant_id = ${ctx.tenantId}
+            AND session_id = ${input.sessionId}::uuid
+            AND zone_id = ${input.zoneId}::uuid
+          RETURNING zone_id
+        `);
+      });
+      if (!updated?.rows[0]) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "SMART_CAPTURE_MEASUREMENTS_LOCKED_FOR_ANALYSIS",
+        });
+      }
       return {
         areaM2: area,
+        measurementAccuracy,
         ...(await refreshReadiness(ctx.tenantId, input.sessionId)),
       };
     }),
+
+  beginMultipartTask: admittedTenantProcedure
+    .input(
+      z.object({
+        sessionId: z.string().uuid(),
+        zoneId: z.string().uuid(),
+        taskId: z.string().uuid(),
+        contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+        contentLength: z.number().int().positive().max(8 * 1024 * 1024),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      multipartUploads.begin({
+        tenantId: ctx.tenantId,
+        userId: Number(ctx.user.id),
+        captureSessionId: input.sessionId,
+        zoneId: input.zoneId,
+        taskId: input.taskId,
+        contentType: input.contentType,
+        contentLength: input.contentLength,
+      }),
+    ),
+
+  resumeMultipartTask: admittedTenantProcedure
+    .input(z.object({ uploadSessionId: z.string().uuid() }))
+    .mutation(({ ctx, input }) =>
+      multipartUploads.resume({
+        tenantId: ctx.tenantId,
+        userId: Number(ctx.user.id),
+        uploadSessionId: input.uploadSessionId,
+      }),
+    ),
+
+  presignMultipartPart: admittedTenantProcedure
+    .input(
+      z.object({
+        uploadSessionId: z.string().uuid(),
+        partNumber: z.number().int().min(1).max(10000),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      multipartUploads.presignPart({
+        tenantId: ctx.tenantId,
+        userId: Number(ctx.user.id),
+        uploadSessionId: input.uploadSessionId,
+        partNumber: input.partNumber,
+      }),
+    ),
+
+  completeMultipartTask: admittedTenantProcedure
+    .input(z.object({ uploadSessionId: z.string().uuid() }))
+    .mutation(({ ctx, input }) =>
+      multipartUploads.complete({
+        tenantId: ctx.tenantId,
+        userId: Number(ctx.user.id),
+        uploadSessionId: input.uploadSessionId,
+      }),
+    ),
+
+  abortMultipartTask: admittedTenantProcedure
+    .input(z.object({ uploadSessionId: z.string().uuid() }))
+    .mutation(({ ctx, input }) =>
+      multipartUploads.abort({
+        tenantId: ctx.tenantId,
+        userId: Number(ctx.user.id),
+        uploadSessionId: input.uploadSessionId,
+      }),
+    ),
 
   presignTask: admittedTenantProcedure
     .input(
@@ -1117,6 +1295,8 @@ export const smartCaptureSpatialRouter = router({
           areaM2: z.area_m2 == null ? null : Number(z.area_m2),
           measurementSource: z.measurement_source,
           measurementConfirmed: Boolean(z.measurement_confirmed),
+          measurementCalibration:
+            z.audit_report?.measurementCalibration ?? null,
           userConfirmed: Boolean(z.user_confirmed),
           coveragePercent: Number(z.coverage_percent ?? 0),
           auditStatus: z.audit_status,
@@ -1317,14 +1497,15 @@ export const smartCaptureSpatialRouter = router({
           SET
             audit_status = ${complete ? "PASS" : "NEEDS_MORE"},
             audit_round = ${nextRound},
-            audit_report = ${JSON.stringify({
-              ...auditReport,
-              _hrb: {
-                model: result.model,
-                correlationId: result.correlationId,
-                latencyMs: result.latencyMs,
-              },
-            })}::jsonb,
+            audit_report = COALESCE(audit_report, '{}'::jsonb)
+              || ${JSON.stringify({
+                ...auditReport,
+                _hrb: {
+                  model: result.model,
+                  correlationId: result.correlationId,
+                  latencyMs: result.latencyMs,
+                },
+              })}::jsonb,
             updated_at = NOW()
           WHERE tenant_id = ${ctx.tenantId}
             AND zone_id = ${input.zoneId}::uuid
@@ -1367,6 +1548,21 @@ export const smartCaptureSpatialRouter = router({
           message: "SMART_CAPTURE_SPATIAL_NOT_100_PERCENT",
         });
       }
+      const claim = await db.execute(sql`
+        UPDATE smart_capture_sessions
+        SET status = 'ANALYZING', updated_at = NOW()
+        WHERE tenant_id = ${ctx.tenantId}
+          AND session_id = ${input.sessionId}::uuid
+          AND status NOT IN ('ANALYZING', 'COMPLETED')
+          AND final_report IS NULL
+        RETURNING session_id
+      `);
+      if (!claim.rows[0]) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "SMART_CAPTURE_ANALYSIS_ALREADY_STARTED_OR_COMPLETED",
+        });
+      }
       const zonesResult = await db.execute(sql`
         SELECT *
         FROM smart_capture_zones
@@ -1382,13 +1578,6 @@ export const smartCaptureSpatialRouter = router({
         WHERE tenant_id = ${ctx.tenantId}
           AND session_id = ${input.sessionId}::uuid
       `);
-      await db.execute(sql`
-        UPDATE smart_capture_sessions
-        SET status = 'ANALYZING', updated_at = NOW()
-        WHERE tenant_id = ${ctx.tenantId}
-          AND session_id = ${input.sessionId}::uuid
-      `);
-
       try {
         for (const zone of zones) {
           const images = await zoneImages(
@@ -1662,3 +1851,5 @@ export const smartCaptureSpatialRouter = router({
       }
     }),
 });
+
+

@@ -3,6 +3,7 @@ import { getFabricService, serviceForProvider } from "@shared/integration-fabric
 import { Link, useSearchParams } from "react-router-dom";
 import { integrationShortcuts } from "@shared/integration-shortcuts";
 import { SOCIAL_SERVICE_URLS } from "@shared/social-service-urls";
+import { getSocialAdapter, projectSocialAdapterState } from "@shared/social-adapters";
 import CustomerConnectionSetup from "@/components/CustomerConnectionSetup";
 import type { IntegrationCatalogEntry } from "@shared/integration-catalog";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -109,12 +110,13 @@ export default function IntegrationsDashboard({
   const connections = useMemo(() => {
     const byType = new Map<
       string,
-      { status: string; updated_at: string | Date }
+      { status: string; updated_at: string | Date; last_check_result: string | null }
     >();
     for (const item of centerQuery.data?.connections ?? []) {
       byType.set(item.integration_type, {
         status: item.status,
         updated_at: item.updated_at,
+        last_check_result: item.last_check_result,
       });
     }
     return byType;
@@ -177,6 +179,15 @@ export default function IntegrationsDashboard({
   const begin = async (integrationId: string) => {
     setNotice(null);
     const result = await beginConnection.mutateAsync({ integrationId });
+    if (!result.started) {
+      await centerQuery.refetch();
+      setNotice(
+        result.alreadyEstablished
+          ? `لم يُفتح تفويض جديد لأن الحالة الدائمة ${result.state} محفوظة. افصل الربط محليًا أولاً لبدء تفويض جديد.`
+          : `لم يُفتح تفويض جديد لأن الحالة الدائمة ${result.state} لا تسمح ببدء handoff آمن.`,
+      );
+      return;
+    }
     let handoffUrl = result.startUrl;
     if (integrationId === "microsoft") {
       const login = await microsoftLoginQuery.refetch();
@@ -192,7 +203,9 @@ export default function IntegrationsDashboard({
     if (handoffUrl) {
       window.location.assign(handoffUrl);
       setNotice(
-        "فُتحت بوابة التفويض. بعد إكمالها والعودة لهذه الصفحة سيُعاد فحص الحالة تلقائيًا.",
+        result.connectionMode === "OAUTH"
+          ? "فُتحت بوابة التفويض. بعد callback المتحقق ستُقرأ هوية الحساب وصلاحياته."
+          : "سُجل طلب الإعداد وفُتحت بوابة المزود. فتحها وحده لا يربط الحساب؛ يلزم callback وقراءة هوية وصلاحيات متحققة.",
       );
       return;
     }
@@ -329,22 +342,36 @@ export default function IntegrationsDashboard({
           const connection = connections.get(adapter.id);
           const serviceUrl = SOCIAL_SERVICE_URLS[adapter.id];
           const readiness = operationalReadiness.get(adapter.id);
+          const socialAdapter = getSocialAdapter(adapter.id);
           const persistedStatus =
             (connection?.status as ConnectionStatus | undefined) ??
             "NOT_CONFIGURED";
           // GPS and insurance may never inherit an old ACTIVE label while the
           // server gate still rejects operational data or live-service claims.
-          const status: ConnectionStatus =
+          let status: ConnectionStatus =
             readiness && !readiness.canClaimLiveService
               ? "NOT_CONFIGURED"
               : persistedStatus;
+          const socialState = socialAdapter
+            ? projectSocialAdapterState({
+                id: socialAdapter.id,
+                persistedStatus,
+                lastCheckResult: connection?.last_check_result,
+              })
+            : null;
+          if (
+            socialState &&
+            !socialState.canClaimConnected &&
+            (status === "ACTIVE" || status === "AUTH_VERIFIED")
+          )
+            status = "AWAITING_AUTHORIZATION";
           const view = statusStyle[status] ?? statusStyle.NOT_CONFIGURED;
           const Icon = view.icon;
           const actionLabel =
             adapter.connectionMode === "OAUTH"
               ? `تفويض ${adapter.nameAr}`
               : adapter.connectionMode === "PROVIDER_PORTAL"
-                ? `فتح ${adapter.nameAr}`
+                ? `بدء إعداد ${adapter.nameAr}`
                 : `ربط ${adapter.nameAr}`;
           return (
             <article
@@ -369,6 +396,15 @@ export default function IntegrationsDashboard({
               <p className="mt-4 min-h-10 text-xs leading-5 text-slate-500">
                 {adapter.prerequisiteAr}
               </p>
+              {socialState && (
+                <div className="mt-3 rounded-xl border border-violet-100 bg-violet-50 p-3 text-xs leading-5 text-violet-900">
+                  <p className="font-bold">حالة محول {adapter.nameAr}: {socialState.state}</p>
+                  <p>النشر: مسودة فقط. لا يصبح الحساب متصلًا من فتح موقع المزود.</p>
+                  {!socialState.callbackImplemented && socialAdapter?.authorizationMode === "OAUTH_CALLBACK" && (
+                    <p>callback وقراءة هوية الحساب والصلاحيات لم تُنفذ بعد.</p>
+                  )}
+                </div>
+              )}
               {readiness && (
                 <div
                   className={`mt-3 rounded-xl border p-3 text-xs leading-5 ${readiness.canAcceptOperationalData ? "border-emerald-100 bg-emerald-50 text-emerald-800" : "border-amber-100 bg-amber-50 text-amber-900"}`}
@@ -403,7 +439,7 @@ export default function IntegrationsDashboard({
                     className="inline-flex items-center gap-2 rounded-xl bg-[#0052FF] px-4 py-2.5 text-sm font-bold text-white"
                   >
                     <ExternalLink className="h-4 w-4" />
-                    فتح {adapter.nameAr}
+                    فتح الخدمة فقط — ليس ربطًا
                   </a>
                 )}
                 <button
@@ -413,7 +449,7 @@ export default function IntegrationsDashboard({
                     selectConnector(adapter);
                     if (
                       !catalogOnly &&
-                      adapter.connectionMode === "OAUTH"
+                      adapter.connectionMode !== "SERVER_CONFIGURATION"
                     )
                       void begin(adapter.id).catch(() =>
                         setNotice("تعذر بدء التفويض؛ راجع الإعداد."),
@@ -457,3 +493,4 @@ export default function IntegrationsDashboard({
     </div>
   );
 }
+

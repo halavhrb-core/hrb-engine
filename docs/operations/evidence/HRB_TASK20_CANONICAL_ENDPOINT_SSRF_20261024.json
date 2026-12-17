@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "taskId": "HRB-24-TASK-20261024-T20-R4",
+  "title": "Connector gateway canonical endpoint SSRF guard",
+  "observedAt": "2026-10-24T13:09:30+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "baseHead": "3abf1d5753bada3c5a2f025e901d443d34cbc366",
+  "codeCandidate": "8988b35e56c0a4eb05467c5fd4711c3ef8aeefd7",
+  "finding": {
+    "status": "CLOSED_IN_CANDIDATE",
+    "before": "URL host checks did not canonicalize a trailing root dot and did not decode IPv4-mapped IPv6. localhost., api.internal., ::ffff:127.0.0.1, unspecified and documentation literals could be evaluated as public HTTPS endpoints.",
+    "impact": "A future provider runtime reusing READY evaluation could be directed toward loopback, internal or non-public destinations despite the fail-closed connector policy.",
+    "after": "The central evaluator removes IPv6 brackets and trailing root dots, classifies non-public IPv4 ranges, decodes IPv4-mapped IPv6 and blocks non-public IPv6 ranges before readiness."
+  },
+  "attempts": [
+    {
+      "id": 1,
+      "hypothesis": "WHATWG URL normalization plus existing private-range checks close alternate endpoint spellings.",
+      "action": "Evaluated localhost., api.internal., ::ffff:127.0.0.1, unspecified and documentation addresses.",
+      "result": "FAILED_TO_CLOSE",
+      "evidence": "All exploit inputs reached READY_SYNTHETIC before the repair."
+    },
+    {
+      "id": 2,
+      "hypothesis": "Canonical host normalization and explicit non-public IPv4/IPv6 classification close every exploit form.",
+      "action": "Added trailing-dot normalization, mapped-IPv4 decoding and reserved-range classification with contract and mounted-admission regressions.",
+      "result": "IMPLEMENTATION_ERROR",
+      "evidence": "The first patch over-escaped three regexes; source tests failed 1/19 and runtime suites failed 10 cases, so the patch was not accepted."
+    },
+    {
+      "id": 3,
+      "hypothesis": "Correct literal regexes plus unchanged exploit cases produce fail-closed results without provider contact.",
+      "action": "Corrected the regexes and reran the same source, Vitest and TypeScript gates.",
+      "result": "PASS_CODE",
+      "evidence": "19/19 dependency-free tests, 31/31 Vitest tests and 4/4 TypeScript transpiles passed."
+    }
+  ],
+  "verification": {
+    "dependencyFree": {
+      "passed": 19,
+      "failed": 0
+    },
+    "vitest": {
+      "passed": 31,
+      "failed": 0,
+      "files": 2
+    },
+    "typescriptTranspile": {
+      "passed": 4,
+      "failed": 0
+    },
+    "exactGitHubCompare": {
+      "base": "3abf1d5753bada3c5a2f025e901d443d34cbc366",
+      "head": "8988b35e56c0a4eb05467c5fd4711c3ef8aeefd7",
+      "aheadBy": 7,
+      "files": 4
+    },
+    "exploitResults": {
+      "https://localhost./api": "BLOCKED_ENDPOINT_NOT_PUBLIC_HTTPS",
+      "https://api.internal./v1": "BLOCKED_ENDPOINT_NOT_PUBLIC_HTTPS",
+      "https://[::ffff:127.0.0.1]/api": "BLOCKED_ENDPOINT_NOT_PUBLIC_HTTPS",
+      "https://[::]/api": "BLOCKED_ENDPOINT_NOT_PUBLIC_HTTPS",
+      "https://192.0.2.10/api": "BLOCKED_ENDPOINT_NOT_PUBLIC_HTTPS",
+      "https://[2001:db8::10]/api": "BLOCKED_ENDPOINT_NOT_PUBLIC_HTTPS"
+    }
+  },
+  "artifacts": {
+    "shared/connector-gateway-contract.ts": {
+      "blob": "d9751e74ab5c9ede3cfad2c35f0424b7f70108fa",
+      "sha256": "59ab40bcc08f4595ca18d5c618fb3d4f43ee89cb27ac84d16b39745ad27a3a4d"
+    },
+    "shared/connector-gateway-contract.test.ts": {
+      "blob": "d34b3ce7d62dd2547464b6ee45e250e4efb2c907",
+      "sha256": "3dedaf3699e525f12b398acdac8cadf65e10cf04ab17deeda95d5ce19d495990"
+    },
+    "server/integrations/connectorGatewayAdmission.test.ts": {
+      "blob": "0a42203feebd96fd39c6fdb27cdbee53ab1e7b0e",
+      "sha256": "b4855bc712b37c7647286173158735919988e60191e17ce7e4d3dda2b03592e6"
+    },
+    "scripts/verify-connector-gateway-contract.test.mjs": {
+      "blob": "fe068362efef02c1fc47ebde183ec5bc59590661",
+      "sha256": "612f4f0f7ec9297355fc8eea5ba601e4d85c8c3c436db3bd6e340770cafcb019"
+    }
+  },
+  "safety": {
+    "providerContacted": false,
+    "persisted": false,
+    "liveAdmissionAuthorized": false,
+    "productionWrites": 0,
+    "customerWrites": 0,
+    "financialOperations": 0,
+    "outboundMessages": 0,
+    "googleMapsActivation": 0
+  },
+  "acceptance": {
+    "codeGate": "PASS",
+    "authorizedProviderLiveReceipt": "BLOCKED",
+    "exactHeadActions": 0,
+    "exactHeadStatuses": 0,
+    "independentReviews": 0,
+    "deployment": "NOT_ATTEMPTED"
+  },
+  "status": "PASS_CODE_CONNECTOR_CANONICAL_ENDPOINT_SSRF_FAIL_CLOSED_PROVIDER_CI_REVIEW_DEPLOYMENT_BLOCKED"
+}

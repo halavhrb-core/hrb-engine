@@ -6,6 +6,8 @@ import { getDb } from "../db";
 import { verifyAccessToken } from "./sessions";
 import { isPlatformOwnerIdentity } from "./platformOwner";
 import { isPlatformOwnerRoute } from "../../shared/platform-owner-routes";
+import { resolveActiveTenantAuthorization } from "../_core/tenantMembership";
+import { resolveTenantAuthorizationRole } from "./tenantAdminRole";
 
 export const RBAC_MODULES = [
   "dashboard", "fleet", "tracking", "locations", "manufacturing",
@@ -229,6 +231,42 @@ export function hasAnyPermission(
     || requiredPermissions.some(permission => hasPermission(permissions, permission));
 }
 
+export async function resolveCurrentTenantPermissions(identity: {
+  userId: number;
+  role: string;
+  tenantId: string;
+}): Promise<{ authorizationRole: string; permissions: string[] } | null> {
+  const isPlatformOwner = isPlatformOwnerIdentity({
+    id: identity.userId,
+    role: identity.role,
+  });
+  if (isPlatformOwner && identity.tenantId === "platform") {
+    return {
+      authorizationRole: "admin",
+      permissions: await getUserPermissions("admin", "platform"),
+    };
+  }
+
+  const membership = await resolveActiveTenantAuthorization(
+    identity.userId,
+    identity.tenantId,
+  );
+  if (!membership) return null;
+
+  const authorizationRole = resolveTenantAuthorizationRole(
+    identity.role,
+    membership.tenantRole,
+  );
+  if (!authorizationRole) return null;
+  return {
+    authorizationRole,
+    permissions: await getUserPermissions(
+      authorizationRole,
+      membership.tenantId,
+    ),
+  };
+}
+
 export async function checkRouteAccess(
   role: string,
   route: string,
@@ -246,8 +284,15 @@ export async function checkRouteAccess(
 
   if (isPlatformOwnerRoute(route)) return false;
 
-  const permissions = await getUserPermissions(role, tenantId);
-  return hasPermission(permissions, module);
+  if (!Number.isSafeInteger(userId)) return false;
+  const authorization = await resolveCurrentTenantPermissions({
+    userId: Number(userId),
+    role,
+    tenantId,
+  });
+  return Boolean(
+    authorization && hasPermission(authorization.permissions, module),
+  );
 }
 
 async function auditDeniedAccess(
@@ -282,7 +327,8 @@ export function requireModule(module: string) {
       return res.status(401).json({ error: "الجلسة منتهية — يرجى تسجيل الدخول مجدداً", code: "TOKEN_EXPIRED" });
     }
 
-    const permissions = await getUserPermissions(payload.role, payload.tenantId);
+    const authorization = await resolveCurrentTenantPermissions(payload);
+    const permissions = authorization?.permissions ?? [];
     if (!hasPermission(permissions, module)) {
       await auditDeniedAccess(req, payload, { module });
       return res.status(403).json({
@@ -312,13 +358,17 @@ export function requireRole(...roles: string[]) {
       return res.status(401).json({ error: "الجلسة منتهية", code: "TOKEN_EXPIRED" });
     }
 
-    if (!roles.includes(payload.role)) {
-      await auditDeniedAccess(req, payload, { requiredRoles: roles, actualRole: payload.role });
+    const authorization = await resolveCurrentTenantPermissions(payload);
+    if (!authorization || !roles.includes(authorization.authorizationRole)) {
+      await auditDeniedAccess(req, payload, {
+        requiredRoles: roles,
+        actualRole: authorization?.authorizationRole ?? "unresolved",
+      });
       return res.status(403).json({
         error: "هذا الإجراء يتطلب صلاحية أعلى",
         code: "ROLE_FORBIDDEN",
         requiredRoles: roles,
-        yourRole: payload.role,
+        yourRole: authorization?.authorizationRole ?? "unresolved",
       });
     }
 
@@ -347,7 +397,8 @@ export function autoRbacMiddleware() {
 
     const pathParts = req.path.replace(/^\/api\//, "").split("/").filter(Boolean);
     const module = pathParts[0] || "dashboard";
-    const permissions = await getUserPermissions(payload.role, payload.tenantId);
+    const authorization = await resolveCurrentTenantPermissions(payload);
+    const permissions = authorization?.permissions ?? [];
 
     if (!hasPermission(permissions, module)) {
       await auditDeniedAccess(req, payload, { module });
@@ -359,3 +410,4 @@ export function autoRbacMiddleware() {
     next();
   };
 }
+

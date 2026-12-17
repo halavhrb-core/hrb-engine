@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261029-T04-R7",
+  "idempotency_key": "hrb-24-task04-timer-schedule-drift-bounds-20261029-r136",
+  "recorded_at": "2026-10-29T03:05:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "canonical_branch": "hrb-phase3-orchestration",
+  "round": 136,
+  "scheduled_task": 4,
+  "objective": "Reject scheduler receipts whose last or next activation has drifted outside the reviewed five-minute timer cadence.",
+  "start_head": "54aa8de9e8338c7d09914b9c15d4689194cdeb34",
+  "lock": {
+    "owner": "codex-hourly-orchestrator-20261029T0300+03",
+    "acquired_commit": "57ddc0f59dba5745fd13f9e086558221dd9b360e",
+    "expected_head": "54aa8de9e8338c7d09914b9c15d4689194cdeb34"
+  },
+  "finding": {
+    "before_fix": "A receipt with an active, enabled and persistent timer whose next activation was one year in the future returned PASS after recomputing its bound evidence digest.",
+    "reproduction": "1/1 CONFIRMED_PRE_FIX",
+    "risk": "The acceptance gate could certify a stalled timer despite valid unit digests, recent observation, service success and signed continuity evidence."
+  },
+  "attempts": [
+    {
+      "layer": "direct verifier exploit",
+      "hypothesis": "Only checking nextTriggerAt > observedAt permits arbitrarily delayed activations.",
+      "action": "Set the maintenance timer nextTriggerAt to 2027-10-17, recompute the full evidence digest and validate with matching independent bindings.",
+      "result": "PASS returned before repair."
+    },
+    {
+      "layer": "cadence-bound repair",
+      "hypothesis": "Both last and next activations must stay within the five-minute cadence plus the existing one-minute binding tolerance.",
+      "action": "Reject observedAt-lastTriggerAt or nextTriggerAt-observedAt greater than six minutes.",
+      "result": "The new drift case rejected, but the first full run was 22/23 because an older restart-age fixture now failed earlier with LAST_TRIGGER_STALE."
+    },
+    {
+      "layer": "validation-order correction",
+      "hypothesis": "Preserving the specific restart-age diagnostic keeps existing semantics while enforcing timer drift.",
+      "action": "Validate restart freshness before per-timer cadence checks, then rerun all tests and syntax checks.",
+      "result": "23/23 full tests PASS; two isolated drift rejections PASS; syntax 2/2 PASS; exact blobs 2/2 MATCH."
+    },
+    {
+      "layer": "authorized runtime paths",
+      "hypothesis": "A live authorized scheduler can provide restart/catch-up evidence.",
+      "action": "Inspect managed-network readiness, local host/systemd, Triggercmd inventory and public HRB endpoints.",
+      "result": "No managed readiness snapshot or network policy; local host is not HRB705 and systemd is absent; Triggercmd has no computers; public home/ready/robots/sitemap return 503 text/plain."
+    }
+  ],
+  "change": {
+    "candidate_sha": "2053ffbf9c908ca958bd416f7e0e606081f84596",
+    "commits": [
+      {
+        "sha": "fdc092e7f85480219af0b3abbbdc13fb37a16595",
+        "file": "scripts/verify-scheduler-runtime-receipt.mjs",
+        "blob": "4f88264402167aa49edb982f6626c49bac92ba09"
+      },
+      {
+        "sha": "2053ffbf9c908ca958bd416f7e0e606081f84596",
+        "file": "scripts/verify-scheduler-runtime-receipt.test.mjs",
+        "blob": "aa16747a98dfe35dfea8198d8c9df22fb675a605"
+      }
+    ],
+    "summary": "Require last and next trigger evidence to remain within the five-minute schedule plus one-minute tolerance, while preserving restart-freshness error ordering."
+  },
+  "verification": {
+    "pre_fix_distant_next_activation": "1/1 REPRODUCED_PASS",
+    "first_post_fix_run": "22/23 PASS; existing restart test intercepted by LAST_TRIGGER_STALE",
+    "corrected_full_suite": "23/23 PASS",
+    "isolated_drift_cases": "2/2 PASS",
+    "javascript_syntax": "2/2 PASS",
+    "exact_github_content": "2/2 MATCH"
+  },
+  "candidate_gates": {
+    "workflow_runs": 0,
+    "statuses": 0,
+    "independent_reviews": 0,
+    "pull_request": {
+      "draft": true,
+      "mergeable": false
+    },
+    "canonical_compare": {
+      "status": "diverged",
+      "ahead_by": 1150,
+      "behind_by": 17,
+      "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
+    }
+  },
+  "runtime_attempts": {
+    "managed_environment": "NOT_ESTABLISHED_ENVIRONMENT_STATUS_UNAVAILABLE_NETWORK_POLICY_MISSING",
+    "local_host": "NOT_HRB705",
+    "local_systemd": "NOT_RUNNING_IN_CONTAINER",
+    "triggercmd": "NO_COMPUTERS_FOUND",
+    "desktop_commander": "PREVIOUSLY_OBSERVED_COMMAND_EXECUTION_PAUSED_BY_MONTHLY_USAGE; NOT_RETRIED",
+    "desktop_commander_action": "https://mcp.desktopcommander.app/",
+    "live_hrb_https": {
+      "observed_at": "2026-10-29T03:04:00+03:00",
+      "home": "503 text/plain",
+      "ready": "503 text/plain",
+      "robots": "503 text/plain",
+      "sitemap": "503 text/plain"
+    }
+  },
+  "safety": {
+    "deployment_attempted": false,
+    "production_changed": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "maps_touched": false
+  },
+  "status": "PASS_CODE_TIMER_SCHEDULE_DRIFT_BOUNDS_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "blockers": [
+    "No authorized HRB705 restart/catch-up receipt proving the bounded cadence.",
+    "No managed environment readiness; local container has no systemd and Triggercmd has no computers.",
+    "Desktop Commander remains paused by monthly usage and was not retried.",
+    "Zero exact-candidate CI runs, statuses and independent reviews.",
+    "PR #76 is draft/non-mergeable and 17 canonical commits behind.",
+    "Public home/readiness/crawl paths are 503."
+  ],
+  "resume_condition": "Restore an authorized HRB705 command path, capture a fresh restart/catch-up receipt with bounded last/next activations, run exact-head Canonical CI, obtain independent review, reconcile canonical, recover upstream and pass task-24 controlled release.",
+  "next_action": "Proceed to task 5; return task 4 at the acceptance tail."
+}

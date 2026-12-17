@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261029-T10-R10",
+  "round": 140,
+  "title": "Multipart part write URL lifetime bound to durable upload session",
+  "generated_at": "2026-10-29T09:06:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_head": "3fd7fe2e8efaf05f51e60ed21006b4e3ff48e32c",
+  "lock_commit": "c18805af49b1ae2018c7d1eae447864943d1caa8",
+  "code_candidate": "62b87805457d8f454b59b0b0b36a46e8beedd537",
+  "issue": {
+    "pre_fix": "createPresignedMultipartPart always issued a 900-second provider write URL even when the durable upload session had less than 900 seconds remaining.",
+    "impact": "A part write capability returned immediately before server expiry could outlive the session and its cleanup boundary, allowing an orphan provider write after HRB had stopped accepting the upload."
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "hypothesis": "The mounted multipart route returns the fixed provider TTL without comparing it to the database session expiry.",
+      "action": "Traced SmartCapturePage -> admittedTenantProcedure -> SmartCaptureMultipartUploadService -> S3 presigner and inspected exact PR-head bytes.",
+      "result": "Confirmed: the storage signer always returned 900 seconds and presignPart forwarded it unchanged."
+    },
+    {
+      "number": 2,
+      "hypothesis": "Existing project tests can validate a bounded patch in the isolated candidate.",
+      "action": "Ran Node source gates together with the existing Vitest and multipart key suites after the first patch.",
+      "result": "16 source gates passed; combined command failed because vitest is absent and an existing .mjs fixture contains TypeScript-only syntax. No dependency was installed and no failure was hidden."
+    },
+    {
+      "number": 3,
+      "hypothesis": "A pure TTL boundary plus provider input validation can be tested without PostgreSQL/MinIO dependencies.",
+      "action": "Extracted a deterministic TTL helper, passed the floored remaining lifetime into S3 signing, rejected provider TTL expansion, added runtime boundary cases and a PostgreSQL contract, then refetched exact GitHub blobs.",
+      "result": "19/19 dependency-free runtime/source tests passed; six exact blobs matched the candidate. PostgreSQL/MinIO remained unavailable and were not claimed."
+    }
+  ],
+  "changes": [
+    "server/storage.ts",
+    "server/smartCaptureMultipartTtl.ts",
+    "server/smartCaptureMultipartUpload.ts",
+    "server/smart-capture-multipart.postgres.integration.test.ts",
+    "scripts/smart-capture-multipart-ttl.test.mjs",
+    "scripts/verify-resumable-multipart.test.mjs"
+  ],
+  "verification": {
+    "focused": {
+      "command": "node --test scripts/smart-capture-multipart-ttl.test.mjs scripts/verify-resumable-multipart.test.mjs",
+      "passed": 19,
+      "failed": 0
+    },
+    "initial_combined": {
+      "command": "node --test scripts/verify-resumable-multipart.test.mjs scripts/verify-smart-capture-multipart-storage-key.test.mjs client/src/lib/resumableMultipartUpload.test.ts",
+      "passed": 16,
+      "failed": 2,
+      "reasons": [
+        "vitest package absent in isolated runner",
+        "existing .mjs fixture contains TypeScript-only 'as const' syntax"
+      ]
+    },
+    "exact_blobs": {
+      "server/storage.ts": "80de8d431cdff869db7bada9e077405ee55c4a06",
+      "server/smartCaptureMultipartTtl.ts": "61df69c746fadceb04936f4cbf6b776630512039",
+      "server/smartCaptureMultipartUpload.ts": "5830c3f951d4e36173a2bfc890b73e8b058b8d40",
+      "server/smart-capture-multipart.postgres.integration.test.ts": "42143f2a828dbcd2ffaee56ba6cea0f3e2500fff",
+      "scripts/smart-capture-multipart-ttl.test.mjs": "82d0c028ec82020eff34edb69528eda9f3dd1284",
+      "scripts/verify-resumable-multipart.test.mjs": "6d1b35d559034e4f22e590cd4d627d2fba9e7dd7"
+    },
+    "postgresql": {
+      "result": "NOT_RUN",
+      "reason": "DATABASE_URL, psql, Docker and Podman are absent in the isolated runner."
+    },
+    "minio": {
+      "result": "NOT_RUN",
+      "reason": "No approved disposable MinIO endpoint or credentials were available."
+    }
+  },
+  "github_gate": {
+    "pr": 76,
+    "pr_state": "OPEN_DRAFT_NOT_MERGEABLE",
+    "exact_head_runs": 0,
+    "exact_head_statuses": 0,
+    "independent_reviews": 0,
+    "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "comparison": {
+      "status": "diverged",
+      "ahead_by": 1188,
+      "behind_by": 17
+    }
+  },
+  "live_observation": {
+    "observed_at": "2026-10-29T09:05:00+03:00",
+    "methods": [
+      "web lookup",
+      "direct HTTPS through managed proxy",
+      "cloud browser"
+    ],
+    "endpoints": {
+      "https://hrb.it.com/ready": "upstream remote connection failure before headers",
+      "https://hrb.it.com/robots.txt": "upstream remote connection failure before headers",
+      "https://hrb.it.com/sitemap.xml": "upstream remote connection failure before headers"
+    },
+    "production_changed": false
+  },
+  "safety": {
+    "deployed": false,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "maps_touched": false
+  },
+  "disposition": {
+    "status": "PASS_CODE_MULTIPART_PART_URL_TTL_BOUND_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+    "deferred_to_acceptance_tail": true,
+    "resume_condition": "Run exact-head Canonical CI with Vitest/build and disposable PostgreSQL, execute approved MinIO near-expiry upload/cleanup and authorized physical mobile receipt, obtain independent review, reconcile 17 canonical-only commits, restore upstream and pass task-24 release gates.",
+    "next_task": 11
+  }
+}

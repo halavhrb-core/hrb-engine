@@ -2,7 +2,7 @@ import { getFabricServices, selectFabricPath } from "../integrations/integration
 import { pathSelectionSchema } from "../../shared/integration-fabric";
 import { TRPCError } from "@trpc/server";
 import { encryptSecret, decryptSecret } from "../_core/secretCrypto";
-import { credentialSchema, setupSchema, templateSchema, TEMPLATE_STEPS, type CustomerTemplate } from "../../shared/connection-setup";
+import { credentialSchema, setupIntegrationId, setupSchema, templateSchema, TEMPLATE_STEPS, type CustomerTemplate } from "../../shared/connection-setup";
 import { probeCustomerCredential } from "../integrations/customerCredentialProbe";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -13,6 +13,17 @@ import { resolveTenantId } from "../_core/tenant";
 import { getIntegrationCatalogEntry, INTEGRATION_CATALOG } from "../../shared/integration-catalog";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 import { getOperationalReadiness, projectOperationalReadiness } from "../integrations/operationalReadiness";
+import {
+  SOCIAL_ADAPTER_IDS,
+  canCommitSocialCredential,
+  decideSocialConnectionStart,
+  finalizeCredentialVerification,
+  getSocialAdapter,
+} from "../../shared/social-adapters";
+import {
+  connectorGatewaySyntheticInputSchema,
+  evaluateSyntheticConnectorGateway,
+} from "../integrations/connectorGatewayAdmission";
 
 type IntegrationRow = {
   id: number;
@@ -77,6 +88,17 @@ function requireIntegrationManager(user: { id: number; role: string }) {
 export const integrationsRouter = router({
   serviceCenter: enterpriseProcedure("integrations", "integrations").query(({ctx}) => getFabricServices(ctx.user)),
   selectServicePath: enterpriseProcedure("integrations", "integrations").input(pathSelectionSchema).mutation(({ctx,input}) => { requireIntegrationManager(ctx.user); return selectFabricPath(ctx.user,input); }),
+  /**
+   * Evaluates a caller-supplied provider manifest without contacting or enabling
+   * the provider. Tenant identity and live admission are server-owned fields.
+   */
+  evaluateSyntheticConnector: admittedEnterpriseProcedure("integrations", "integrations")
+    .input(connectorGatewaySyntheticInputSchema)
+    .query(({ ctx, input }) => {
+      requireIntegrationManager(ctx.user);
+      resolveTenantId(ctx.user);
+      return evaluateSyntheticConnectorGateway(input);
+    }),
   /** Non-secret integration catalogue and this tenant's persisted connection state. */
   catalog: platformOwnerProcedure.query(() => ({ catalog: INTEGRATION_CATALOG })),
 
@@ -99,7 +121,7 @@ export const integrationsRouter = router({
    * Starts a tracked provider hand-off for this tenant. It never accepts a secret
    * or marks a provider ACTIVE: the return journey must pass a real health check.
    */
-  beginConnection: enterpriseProcedure("integrations", "integrations").input(z.object({ integrationId: z.string().trim().min(2).max(64) })).mutation(async ({ ctx, input }) => {
+  beginConnection: enterpriseProcedure("integrations", "integrations").input(z.object({ integrationId: z.string().trim().pipe(setupIntegrationId) })).mutation(async ({ ctx, input }) => {
     requireIntegrationManager(ctx.user);
     rejectCameraSetupSave(input.integrationId);
     const entry = getIntegrationCatalogEntry(input.integrationId);
@@ -107,30 +129,52 @@ export const integrationsRouter = router({
     const tenantId = resolveTenantId(ctx.user);
     const db = await getDb();
     if (!db) throw new TRPCError({code:"SERVICE_UNAVAILABLE",message:"تعذر حفظ طلب الربط"});
-    await db.transaction(async tx => {
+    const outcome = await db.transaction(async tx => {
       await tx.execute(sql`SELECT id FROM tenants WHERE id=${tenantId} FOR UPDATE`);
       const found = await tx.execute(sql`SELECT id,status FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${entry.id} ORDER BY id DESC LIMIT 1 FOR UPDATE`);
       const existing = found.rows[0] as {id:number;status:string}|undefined;
-      // Reopening setup must never disable or overwrite an existing connection.
+      const socialStart = getSocialAdapter(entry.id)
+        ? decideSocialConnectionStart(existing?.status)
+        : { started: true, state: "AWAITING_AUTHORIZATION", alreadyEstablished: false };
+      // Reopening an already verified connection must not downgrade it. A local
+      // disconnect (or legacy NOT_CONFIGURED row), however, must be re-armed
+      // durably; returning AWAITING_AUTHORIZATION while leaving DISABLED in the
+      // registry makes the next screen falsely report that setup never started.
       if (!existing) await tx.execute(sql`INSERT INTO integration_registry
         (tenant_id,name,integration_type,status,config,last_checked_at,last_check_result,is_enabled)
         VALUES(${tenantId},${entry.nameAr},${entry.id},'AWAITING_AUTHORIZATION','{}'::jsonb,NOW(),'AWAITING_AUTH',false)`);
+      else if (socialStart.started) await tx.execute(sql`UPDATE integration_registry
+        SET config=(COALESCE(config,'{}'::jsonb)
+              - 'encryptedCredential' - 'credentialProvider' - 'providerIdentity'),
+            status='AWAITING_AUTHORIZATION', is_enabled=false,
+            last_checked_at=NOW(), last_check_result='AWAITING_AUTH', updated_at=NOW()
+        WHERE tenant_id=${tenantId} AND id=${existing.id}
+          AND status IN ('DISABLED','NOT_CONFIGURED','disabled','not_configured')`);
       await tx.execute(sql`INSERT INTO audit_trail(tenant_id,actor_id,action,entity_type,entity_id,new_value)
-        VALUES(${tenantId},${ctx.user.openId},'INTEGRATION_CONNECTION_REQUESTED','integration',${entry.id},${JSON.stringify({mode:entry.connectionMode})}::jsonb)`);
+        VALUES(${tenantId},${ctx.user.openId},
+          ${socialStart.started ? "INTEGRATION_CONNECTION_REQUESTED" : "INTEGRATION_CONNECTION_HANDOFF_SUPPRESSED"},
+          'integration',${entry.id},
+          ${JSON.stringify({
+            mode: entry.connectionMode,
+            durableState: socialStart.state,
+            alreadyEstablished: socialStart.alreadyEstablished,
+          })}::jsonb)`);
+      return socialStart;
     });
     return {
-      started: true as const,
+      started: outcome.started,
       integrationId: entry.id,
       connectionMode: entry.connectionMode,
-      startUrl: entry.startUrl,
+      startUrl: outcome.started ? entry.startUrl : null,
       prerequisiteAr: entry.prerequisiteAr,
-      state: "AWAITING_AUTHORIZATION" as const,
+      state: outcome.state,
+      alreadyEstablished: outcome.alreadyEstablished,
     };
   }),
 
 
   getSetup: enterpriseProcedure("integrations", "integrations")
-    .input(z.object({integrationId:z.string().min(2).max(64)}).strict())
+    .input(z.object({integrationId:setupIntegrationId}).strict())
     .query(async({ctx,input}) => {
       const tenantId = resolveTenantId(ctx.user);
       const rows = await q<{setup:unknown;status:string;last_checked_at:string|null;last_check_result:string|null}>(sql`SELECT config->'setup' AS setup,status,last_checked_at,last_check_result FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${input.integrationId} ORDER BY id DESC LIMIT 1`);
@@ -149,8 +193,13 @@ export const integrationsRouter = router({
       const tenantId=resolveTenantId(ctx.user);
       return db.transaction(async tx=>{
         await tx.execute(sql`SELECT id FROM tenants WHERE id=${tenantId} FOR UPDATE`);
-        const rows=await tx.execute(sql`SELECT id FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${entry.id} ORDER BY id DESC LIMIT 1 FOR UPDATE`);
-        const existing=rows.rows[0] as {id:number}|undefined;
+        const rows=await tx.execute(sql`SELECT id,status FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${entry.id} ORDER BY id DESC LIMIT 1 FOR UPDATE`);
+        const existing=rows.rows[0] as {id:number;status:string}|undefined;
+        if (getSocialAdapter(entry.id) && !canCommitSocialCredential(existing?.status))
+          throw new TRPCError({
+            code:"CONFLICT",
+            message:"انتهت محاولة التفويض أو أُلغي الربط؛ ابدأ التفويض مجددًا",
+          });
         if(existing) await tx.execute(sql`UPDATE integration_registry SET config=COALESCE(config,'{}'::jsonb)||jsonb_build_object('setup',${JSON.stringify(input)}::jsonb),updated_at=NOW() WHERE id=${existing.id} AND tenant_id=${tenantId}`);
         else await tx.execute(sql`INSERT INTO integration_registry(tenant_id,name,integration_type,status,config,is_enabled) VALUES(${tenantId},${entry.nameAr},${entry.id},'AWAITING_AUTHORIZATION',jsonb_build_object('setup',${JSON.stringify(input)}::jsonb),false)`);
         await tx.execute(sql`INSERT INTO audit_trail(tenant_id,actor_id,action,entity_type,entity_id,new_value) VALUES(${tenantId},${ctx.user.openId},'CONNECTION_SETUP_SAVED','integration',${entry.id},'{"metadataOnly":true}'::jsonb)`);
@@ -169,9 +218,23 @@ export const integrationsRouter = router({
       const tenantId=resolveTenantId(ctx.user);
       await db.transaction(async tx=>{
         await tx.execute(sql`SELECT id FROM tenants WHERE id=${tenantId} FOR UPDATE`);
-        const rows=await tx.execute(sql`SELECT id FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${entry.id} ORDER BY id DESC LIMIT 1 FOR UPDATE`);
-        const existing=rows.rows[0] as {id:number}|undefined;
-        const cfg=JSON.stringify({encryptedCredential:encrypted,credentialProvider:entry.id});
+        const rows=await tx.execute(sql`SELECT id,status FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${entry.id} ORDER BY id DESC LIMIT 1 FOR UPDATE`);
+        const existing=rows.rows[0] as {id:number;status:string}|undefined;
+        // A provider proof may finish after the tenant locally disconnects.
+        // Re-check the durable handoff state under the row lock so the stale
+        // proof cannot recreate a social credential that disconnect removed.
+        if (getSocialAdapter(entry.id) && !canCommitSocialCredential(existing?.status))
+          throw new TRPCError({
+            code:"CONFLICT",
+            message:"انتهت محاولة التفويض أو أُلغي الربط؛ ابدأ التفويض مجددًا",
+          });
+        if (!proof.providerIdentity)
+          throw new TRPCError({code:"PRECONDITION_FAILED",message:"تعذر ربط هوية حساب المزود"});
+        const cfg=JSON.stringify({
+          encryptedCredential:encrypted,
+          credentialProvider:entry.id,
+          providerIdentity:proof.providerIdentity,
+        });
         if(existing) await tx.execute(sql`UPDATE integration_registry SET config=COALESCE(config,'{}'::jsonb)||${cfg}::jsonb,status='AUTH_VERIFIED',is_enabled=false,last_checked_at=NOW(),last_check_result='AUTH_OK_NO_SYNC',updated_at=NOW() WHERE tenant_id=${tenantId} AND id=${existing.id}`);
         else await tx.execute(sql`INSERT INTO integration_registry(tenant_id,name,integration_type,status,config,is_enabled,last_checked_at,last_check_result) VALUES(${tenantId},${entry.nameAr},${entry.id},'AUTH_VERIFIED',${cfg}::jsonb,false,NOW(),'AUTH_OK_NO_SYNC')`);
         await tx.execute(sql`INSERT INTO audit_trail(tenant_id,actor_id,action,entity_type,entity_id,new_value) VALUES(${tenantId},${ctx.user.openId},'CONNECTION_AUTH_VERIFIED','integration',${entry.id},'{"syncVerified":false}'::jsonb)`);
@@ -184,16 +247,60 @@ export const integrationsRouter = router({
     .mutation(async({ctx,input})=>{
       requireIntegrationManager(ctx.user);
       const tenantId=resolveTenantId(ctx.user);
-      const rows=await q<{id:number;encrypted:string|null}>(sql`SELECT id,config->>'encryptedCredential' AS encrypted FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${input.integrationId} ORDER BY id DESC LIMIT 1`);
+      const rows=await q<{id:number;encrypted:string|null;provider_identity:string|null}>(sql`SELECT id,config->>'encryptedCredential' AS encrypted,config->>'providerIdentity' AS provider_identity FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${input.integrationId} ORDER BY id DESC LIMIT 1`);
       const row=rows[0];
-      if(!row?.encrypted) throw new TRPCError({code:"PRECONDITION_FAILED",message:"أكمل التفويض أولاً"});
+      if(!row?.encrypted || !row.provider_identity) throw new TRPCError({code:"PRECONDITION_FAILED",message:"أكمل التفويض وربط هوية المزود أولاً"});
       let credential;
       try { credential=credentialSchema.parse(JSON.parse(decryptSecret(row.encrypted))); }
       catch {throw new TRPCError({code:"PRECONDITION_FAILED",message:"تعذر قراءة التفويض المحمي"});}
       if(credential.integrationId!==input.integrationId) throw new TRPCError({code:"PRECONDITION_FAILED",message:"تفويض غير مطابق"});
       const proof=await probeCustomerCredential(credential);
-      await exec(sql`UPDATE integration_registry SET status=${proof.verified?"AUTH_VERIFIED":"DEGRADED"},is_enabled=false,last_checked_at=NOW(),last_check_result=${proof.verified?"AUTH_OK_NO_SYNC":proof.code==="RATE_LIMITED"?"RATE_LIMITED":"AUTH_FAILED"},updated_at=NOW() WHERE tenant_id=${tenantId} AND id=${row.id} AND config->>'encryptedCredential'=${row.encrypted}`);
-      return {...proof,syncVerified:false};
+      const identityMatches =
+        proof.verified && proof.providerIdentity === row.provider_identity;
+      const effectiveProof = identityMatches
+        ? proof
+        : {
+            verified: false as const,
+            code: proof.verified ? "PROVIDER_IDENTITY_CHANGED" : proof.code,
+          };
+      const persisted=await q<{id:number}>(sql`UPDATE integration_registry SET status=${effectiveProof.verified?"AUTH_VERIFIED":"DEGRADED"},is_enabled=false,last_checked_at=NOW(),last_check_result=${effectiveProof.verified?"AUTH_OK_NO_SYNC":effectiveProof.code==="RATE_LIMITED"?"RATE_LIMITED":"AUTH_FAILED"},updated_at=NOW() WHERE tenant_id=${tenantId} AND id=${row.id} AND config->>'encryptedCredential'=${row.encrypted} AND config->>'providerIdentity'=${row.provider_identity} RETURNING id`);
+      return finalizeCredentialVerification(effectiveProof, persisted.length === 1);
+    }),
+
+  disconnectSocial: enterpriseProcedure("integrations","integrations")
+    .input(z.object({ integrationId: z.enum(SOCIAL_ADAPTER_IDS) }).strict())
+    .mutation(async ({ ctx, input }) => {
+      requireIntegrationManager(ctx.user);
+      const tenantId = resolveTenantId(ctx.user);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE" });
+      return db.transaction(async tx => {
+        const rows = await tx.execute(sql`SELECT id FROM integration_registry
+          WHERE tenant_id=${tenantId} AND integration_type=${input.integrationId}
+          ORDER BY id DESC LIMIT 1 FOR UPDATE`);
+        const row = rows.rows[0] as { id: number } | undefined;
+        if (!row)
+          return {
+            disconnected: false,
+            state: "NOT_CONNECTED" as const,
+            providerRevocationVerified: false as const,
+          };
+        await tx.execute(sql`UPDATE integration_registry
+          SET config=(COALESCE(config,'{}'::jsonb) - 'encryptedCredential' - 'credentialProvider' - 'providerIdentity'),
+              status='DISABLED', is_enabled=false, last_checked_at=NOW(),
+              last_check_result='DISCONNECTED_LOCAL', updated_at=NOW()
+          WHERE tenant_id=${tenantId} AND id=${row.id}`);
+        await tx.execute(sql`INSERT INTO audit_trail
+          (tenant_id,actor_id,action,entity_type,entity_id,new_value)
+          VALUES(${tenantId},${ctx.user.openId},'SOCIAL_CONNECTION_DISCONNECTED_LOCAL',
+            'integration',${input.integrationId},
+            '{"providerRevocationVerified":false,"outboundMessages":0}'::jsonb)`);
+        return {
+          disconnected: true,
+          state: "DISCONNECTED_LOCAL" as const,
+          providerRevocationVerified: false as const,
+        };
+      });
     }),
 
   listTemplates: enterpriseProcedure("integrations","integrations").query(async({ctx})=>{
@@ -296,3 +403,5 @@ export const integrationsRouter = router({
     return { ...(integrations[0] ?? {}), ...(keys[0] ?? {}) };
   }),
 });
+
+

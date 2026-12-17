@@ -16,6 +16,7 @@ import { assertUserConsent } from '../_core/legalDataAdmission';
 import { getDb } from '../db';
 import { invokeLLM } from '../_core/llm';
 import { resolveTenantId } from './_helpers';
+import { accountingViews } from './accountingViews';
 
 const accountingProcedure = admittedEnterpriseProcedure('accounting', 'accounting');
 
@@ -199,6 +200,7 @@ const accountType = z.enum(['asset', 'liability', 'equity', 'revenue', 'expense'
 const entryStatus = z.enum(['draft', 'posted', 'void']);
 
 export const accountingRouter = router({
+  ...accountingViews,
   getAccounts: accountingProcedure
     .input(z.object({ type: accountType.optional() }).optional())
     .query(async ({ ctx, input }) => {

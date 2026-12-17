@@ -1,0 +1,18 @@
+sha256 c2a4461cd7fcd14056c2dd47a581b208c8e62a5155890d73e6677723cc5ba2b4
+journal fresh psql=0 expected=0 actual=0 PASS
+journal harmless replay psql=0 expected=0 actual=0 PASS
+journal real error psql=3 expected=1 actual=1 PASS
+journal notice then error psql=3 expected=1 actual=0 FAIL
+journal unique violation psql=3 expected=1 actual=0 FAIL
+journal duplicate table psql=3 expected=1 actual=0 FAIL
+journal notice then disconnect psql=2 expected=1 actual=0 FAIL
+journal client failure psql=1 expected=1 actual=1 PASS
+post-journal fresh psql=0 expected=0 actual=0 PASS
+post-journal harmless replay psql=0 expected=0 actual=0 PASS
+post-journal real error psql=3 expected=1 actual=1 PASS
+post-journal notice then error psql=3 expected=1 actual=0 FAIL
+post-journal unique violation psql=3 expected=1 actual=0 FAIL
+post-journal duplicate table psql=3 expected=1 actual=0 FAIL
+post-journal notice then disconnect psql=2 expected=1 actual=0 FAIL
+post-journal client failure psql=1 expected=1 actual=1 PASS
+passed 8 of 16

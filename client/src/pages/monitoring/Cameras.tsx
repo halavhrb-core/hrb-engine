@@ -16,11 +16,19 @@ const kinds = [
   "GATE",
   "ACCESS_CONTROL",
 ] as const;
+const protocols = ["UNCONFIGURED", "EDGE", "ONVIF", "RTSP", "ISAPI", "USB", "NETWORK"] as const;
+const capabilities = ["LIVE_VIDEO", "RECORDING", "MOTION", "TEMPERATURE", "HUMIDITY", "WEIGHT", "ACCESS_EVENT", "BARCODE_SCAN"] as const;
 export default function Cameras() {
   const utils = trpc.useUtils();
   const list = trpc.siteOperations.listDevices.useQuery({});
   const sites = trpc.siteOperations.listSites.useQuery();
+  const siteMaps = trpc.siteOperations.siteMap.useQuery();
   const access = trpc.modules.current.useQuery();
+  const canEdit = access.data?.access.role === "admin";
+  const recordings = trpc.siteRecordingArchive.list.useQuery(
+    {},
+    { enabled: Boolean(canEdit) }
+  );
   const [siteId, setSiteId] = useState(
     new URLSearchParams(window.location.search).get("siteId") ?? ""
   );
@@ -29,11 +37,22 @@ export default function Cameras() {
   const [model, setModel] = useState("");
   const [manufacturer, setManufacturer] = useState("");
   const [channel, setChannel] = useState("");
+  const [zoneId, setZoneId] = useState("");
+  const [supplierName, setSupplierName] = useState("");
+  const [connectionMethod, setConnectionMethod] =
+    useState<(typeof protocols)[number]>("UNCONFIGURED");
+  const [declaredCapabilities, setDeclaredCapabilities] = useState<
+    Array<(typeof capabilities)[number]>
+  >([]);
   const [message, setMessage] = useState("");
+  const [playbackUrl, setPlaybackUrl] = useState("");
   const create = trpc.siteOperations.registerDevice.useMutation({
     onSuccess: async () => {
       await utils.siteOperations.listDevices.invalidate();
       setName("");
+      setZoneId("");
+      setSupplierName("");
+      setDeclaredCapabilities([]);
       setMessage(
         "حُفظ الجهاز. الاتصال الفعلي غير متحقق حتى ربط الموصل المعتمد."
       );
@@ -44,7 +63,27 @@ export default function Cameras() {
     onSuccess: () => utils.siteOperations.listDevices.invalidate(),
     onError: e => setMessage(e.message),
   });
-  const canEdit = access.data?.access.role === "admin";
+  const playback = trpc.siteRecordingArchive.playback.useMutation({
+    onSuccess: data => {
+      setPlaybackUrl(data.playbackUrl);
+      setMessage(
+        `رابط التشغيل مؤقت لمدة ${data.expiresInSeconds / 60} دقائق`
+      );
+    },
+    onError: error => setMessage(error.message),
+  });
+  const removeRecording = trpc.siteRecordingArchive.remove.useMutation({
+    onSuccess: async () => {
+      setPlaybackUrl("");
+      await utils.siteRecordingArchive.list.invalidate();
+      setMessage("حُذف التسجيل من أرشيف HRB");
+    },
+    onError: error => setMessage(error.message),
+  });
+  const selectedZones =
+    siteMaps.data
+      ?.find(site => site.id === Number(siteId))
+      ?.floors.flatMap(floor => floor.zones) ?? [];
   return (
     <main dir="rtl" className="mx-auto max-w-5xl space-y-5 p-6">
       <h1 className="text-2xl font-bold">كاميرات وأجهزة أعمال المؤسسة</h1>
@@ -92,6 +131,79 @@ export default function Cameras() {
         </section>
       )}
       {canEdit && (
+        <section
+          aria-label="أرشيف تسجيلات المواقع"
+          className="space-y-3 rounded-xl border p-4"
+        >
+          <h2 className="font-bold">أرشيف تسجيلات المواقع</h2>
+          <p className="text-sm">
+            يعرض التسجيلات التي تحقق الخادم من نوعها وحجمها ولم تنته مدة
+            الاحتفاظ بها. التشغيل يستخدم رابطًا قصير العمر ولا يكشف مفتاح
+            التخزين.
+          </p>
+          {playbackUrl && (
+            <video
+              src={playbackUrl}
+              controls
+              playsInline
+              className="aspect-video w-full rounded-xl bg-black"
+            />
+          )}
+          {recordings.isLoading ? (
+            <p role="status">جارٍ تحميل الأرشيف…</p>
+          ) : recordings.data?.length ? (
+            <ul className="space-y-2">
+              {recordings.data.map(recording => (
+                <li
+                  key={recording.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
+                >
+                  <span className="text-sm">
+                    {Math.ceil(Number(recording.durationSeconds) / 60)} دقيقة ·{" "}
+                    {(Number(recording.sizeBytes) / 1024 / 1024).toFixed(1)} MB
+                    · ينتهي{" "}
+                    {new Date(recording.retentionExpiresAt).toLocaleDateString(
+                      "ar-SA"
+                    )}
+                  </span>
+                  <span className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={playback.isPending}
+                      onClick={() =>
+                        playback.mutate({ recordingId: String(recording.id) })
+                      }
+                      className="rounded-lg border px-3 py-2"
+                    >
+                      تشغيل
+                    </button>
+                    <button
+                      type="button"
+                      disabled={removeRecording.isPending}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            "حذف التسجيل نهائيًا من أرشيف HRB؟"
+                          )
+                        )
+                          removeRecording.mutate({
+                            recordingId: String(recording.id),
+                          });
+                      }}
+                      className="rounded-lg border border-red-300 px-3 py-2 text-red-700"
+                    >
+                      حذف
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>لا توجد تسجيلات متاحة وغير منتهية.</p>
+          )}
+        </section>
+      )}
+      {canEdit && (
         <form
           className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2"
           onSubmit={e => {
@@ -103,7 +215,10 @@ export default function Cameras() {
               manufacturer,
               model,
               ...(channel ? { channel: Number(channel) } : {}),
-              connectionMethod: "UNCONFIGURED",
+              ...(zoneId ? { zoneId } : {}),
+              ...(supplierName ? { supplierName } : {}),
+              capabilities: declaredCapabilities,
+              connectionMethod,
             });
           }}
         >
@@ -113,12 +228,30 @@ export default function Cameras() {
               required
               className="block w-full rounded border p-2"
               value={siteId}
-              onChange={e => setSiteId(e.target.value)}
+              onChange={e => {
+                setSiteId(e.target.value);
+                setZoneId("");
+              }}
             >
               <option value="">اختر الموقع</option>
               {sites.data?.map(s => (
                 <option key={s.id} value={s.id}>
                   {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            المنطقة — إن كانت موثقة في خريطة الموقع
+            <select
+              className="block w-full rounded border p-2"
+              value={zoneId}
+              onChange={e => setZoneId(e.target.value)}
+            >
+              <option value="">دون منطقة محددة</option>
+              {selectedZones.map(zone => (
+                <option key={zone.zoneId} value={zone.zoneId}>
+                  {zone.nameAr} · الطابق {zone.floorNo}
                 </option>
               ))}
             </select>
@@ -165,6 +298,48 @@ export default function Cameras() {
             />
           </label>
           <label>
+            المورد — إن وجد
+            <input
+              maxLength={160}
+              className="block w-full rounded border p-2"
+              value={supplierName}
+              onChange={e => setSupplierName(e.target.value)}
+            />
+          </label>
+          <label>
+            طريقة الاتصال المعلنة
+            <select
+              className="block w-full rounded border p-2"
+              value={connectionMethod}
+              onChange={e => setConnectionMethod(e.target.value as typeof connectionMethod)}
+            >
+              {protocols.map(protocol => (
+                <option key={protocol}>{protocol}</option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="space-y-2 sm:col-span-2">
+            <legend className="font-medium">القدرات المعلنة — لا تعني أنها مختبرة</legend>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {capabilities.map(capability => (
+                <label key={capability} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={declaredCapabilities.includes(capability)}
+                    onChange={e =>
+                      setDeclaredCapabilities(current =>
+                        e.target.checked
+                          ? [...current, capability]
+                          : current.filter(item => item !== capability),
+                      )
+                    }
+                  />
+                  {capability}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label>
             القناة — إن وجدت
             <input
               type="number"
@@ -202,6 +377,24 @@ export default function Cameras() {
             {d.model ?? "غير مكتمل"} · القناة: {d.channel ?? "غير مكتمل"}
           </p>
           <p>
+            المنطقة: {d.zoneBindingStatus === "STALE"
+              ? "ربط تاريخي — يحتاج إعادة ربط"
+              : d.zoneName ?? "غير محددة"} · المورد: {d.supplierName ?? "غير مسجل"}
+          </p>
+          <p>
+            البروتوكول المعلن: {d.connectionMethod} · التحقق:{" "}
+            {d.protocolStatus === "VERIFIED" ? "متحقق" : d.protocolStatus === "FAILED" ? "فشل التحقق" : "غير متحقق"}
+            {d.protocolVerifiedAt ? ` · ${new Date(d.protocolVerifiedAt).toLocaleString("ar-SA")}` : ""}
+          </p>
+          <p>
+            القدرات: {d.capabilities.length ? d.capabilities.join("، ") : "غير مسجلة"} · المصدر:{" "}
+            {d.capabilitiesVerified
+              ? "فحص موصل متحقق"
+              : d.capabilitySource === "PROBED"
+                ? "فحص غير موثق"
+                : "إقرار فقط"}
+          </p>
+          <p>
             الحالة:{" "}
             {d.status === "UNKNOWN"
               ? "غير متحقق"
@@ -227,3 +420,4 @@ export default function Cameras() {
     </main>
   );
 }
+

@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261020-T24-R2",
+  "round": 49,
+  "scheduled_task": 24,
+  "observed_at": "2026-10-20T21:18:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_sha": "359818e05748d28f6595200315e9471a71e32284",
+  "code_candidate_sha": "149446467cc1e50fb046e99f1b2e08173c46af4d",
+  "pull_request": 76,
+  "reason": "The mounted commerce inbox depended on migration 0077, but the guarded production deployment manifest ended at 0076 and its schema/reporting checks ended at 0076/0075.",
+  "hypothesis": "Adding 0077 to the guarded ordered manifest and independently asserting its table, constraints, trigger and review index will prevent a code/schema split release.",
+  "attempts": [
+    {
+      "layer": "release-path inventory",
+      "action": "Compared changed migrations, deploy-canonical-safe.sh and assert-latest-canonical-schema.sh.",
+      "result": "Confirmed 0077 existed and the mounted router depended on it, while production deployment and schema reporting omitted it."
+    },
+    {
+      "layer": "release-path repair",
+      "action": "Added 0077 after 0076, added four schema assertions, and changed both precheck/final schema-through receipts to 0077.",
+      "result": "Candidate release now applies and verifies the commerce inbox before cutover."
+    },
+    {
+      "layer": "isolated regression verification",
+      "action": "Ran shell syntax checks and the real deploy rollback/ref-refresh test suite.",
+      "result": "New 0077 test passed; two existing canonical-ref fixture tests initially failed because literal escaped newlines prevented execution. Corrected the fixture and reran 6/6 successfully."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/deploy-canonical-safe.sh",
+      "scripts/assert-latest-canonical-schema.sh",
+      "scripts/deploy-rollback.test.mjs"
+    ],
+    "commits": [
+      "55479e2c513773eb5a29c3a107cd4dc0156e2efb",
+      "f720c5b4f69cc559dee46f501755600151cb287d",
+      "029b1b07796d3ca066ec0ce2e66190d78d7e441e",
+      "149446467cc1e50fb046e99f1b2e08173c46af4d"
+    ],
+    "blobs": {
+      "deploy": "bed939591c2645bbc0e5bd4a5dc752d8482b0891",
+      "schema_verifier": "d7d524f79b59604cd6b01f1b60aa4524eadeebb1",
+      "regression_test": "f86fc01ab5021d3e4d0c77db32fd4f3be2f45b70"
+    }
+  },
+  "tests": {
+    "shell_syntax": [
+      "scripts/deploy-canonical-safe.sh PASS",
+      "scripts/assert-latest-canonical-schema.sh PASS"
+    ],
+    "node": "scripts/deploy-rollback.test.mjs: 6 passed, 0 failed",
+    "covered": [
+      "application-only rollback before/after switch",
+      "SSH fallback checkout preservation",
+      "fresh canonical ref order",
+      "fetch failure fail-closed",
+      "0077 manifest ordering/schema assertions/reporting"
+    ]
+  },
+  "github": {
+    "exact_head_workflow_runs": 0,
+    "exact_head_statuses": 0,
+    "independent_reviews": 0,
+    "draft": true,
+    "mergeable": false
+  },
+  "release_decision": {
+    "preDeployAllowed": false,
+    "releaseAccepted": false,
+    "status": "DEPLOY_BLOCKED",
+    "blockers": [
+      "exact-head CI absent",
+      "independent review absent",
+      "known P0 remains open",
+      "live PostgreSQL migration/restore receipt absent",
+      "production SHA/readiness acceptance not freshly verified"
+    ]
+  },
+  "risk": {
+    "recommendation": "hold_for_evidence",
+    "workflow_label": "hold_for_evidence",
+    "impact_if_wrong": "high",
+    "regression_likelihood": "low_to_moderate",
+    "regression_protection": "partial",
+    "recoverability": "application rollback available; forward database migration is intentionally not auto-reverted",
+    "confidence": "moderate",
+    "note": "No merge or deployment recommendation without exact-head CI, independent review, disposable/live PostgreSQL evidence and recovery receipts."
+  },
+  "production_changed": false,
+  "deployed": false,
+  "customer_data_writes": 0,
+  "financial_operations": 0,
+  "next_action": "Return to task 2 for exact-SHA backup/restore acceptance while task 24 waits at the acceptance tail for CI, review and controlled deployment evidence."
+}

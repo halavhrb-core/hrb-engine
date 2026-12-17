@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261021-T06-R3",
+  "idempotency_key": "hrb-24-task-20261021-t06-r3-enterprise-admin-tenancy",
+  "round": 54,
+  "scheduled_task": 6,
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_head": "986179d98949d623ed12ee8b938bfb73ebb0b18d",
+  "lock": {
+    "acquisition_commit": "cafb9a21ddbd8fa9d570cd57cd872b9e3cd16f08",
+    "owner": "codex-hourly-orchestrator-20261021T0356+03"
+  },
+  "code_candidate": "1d5e372ba5ed42b0ea2fab29332484ef9c281c34",
+  "finding": "enterpriseAdminProcedure still composed from raw t.procedure. It checked the global admin role and module permission but did not itself require the authenticated active server-derived tenant boundary that adminProcedure already guarantees.",
+  "hypothesis": "Composing enterpriseAdminProcedure from adminProcedure forces user, active tenant membership and tenant-admin authorization to run before module permission checks without granting platform-owner authority.",
+  "attempts": [
+    {
+      "layer": "PRIOR_BOUNDARY_AND_MOUNT_INSPECTION",
+      "action": "Inspect the earlier task-6 receipt, current trpc composition and the exact branch regression suite.",
+      "result": "FAIL_ENTERPRISE_ADMIN_COMPOSITION",
+      "reason": "adminProcedure was tenant-scoped, but enterpriseAdminProcedure independently started from raw t.procedure."
+    },
+    {
+      "layer": "CENTRAL_COMPOSITION_REPAIR",
+      "action": "Build enterpriseAdminProcedure on adminProcedure, then apply assertEnterpriseAccess for the requested module permissions.",
+      "result": "PASS_CODE",
+      "evidence": "Authentication, active server-derived tenancy and tenant-admin role now precede module access."
+    },
+    {
+      "layer": "EXACT_CONTENT_VERIFICATION",
+      "action": "Run seven tenant/RBAC contracts and TypeScript/JavaScript syntax checks against exact candidate blobs; verify Canonical CI registration and inspect Actions/status/reviews.",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "evidence": "7/7 tests and syntax pass; CI command registered; zero workflow runs, statuses and reviews."
+    }
+  ],
+  "change": {
+    "files": [
+      "server/_core/trpc.ts",
+      "scripts/verify-tenant-rbac-boundaries.test.mjs"
+    ],
+    "summary": "Require the central active-tenant admin boundary before enterprise module permission checks."
+  },
+  "exact_content": {
+    "trpc_blob": "a00c751e09c576253f76cdceee12f13c299652fb",
+    "test_blob": "a2f52102845ae3483952b7b276a2181732139100",
+    "workflow_blob": "b4b061b463f167ae465771e19060bcd9821fa62f",
+    "local_matches_github": true,
+    "canonical_ci_registered": true
+  },
+  "tests": {
+    "command": "node --test scripts/verify-tenant-rbac-boundaries.test.mjs && node --experimental-strip-types --check server/_core/trpc.ts && node --check scripts/verify-tenant-rbac-boundaries.test.mjs",
+    "passed": 7,
+    "failed": 0,
+    "candidate_workflow_runs": 0,
+    "candidate_statuses": 0,
+    "pull_request_reviews": 0
+  },
+  "acceptance": {
+    "enterprise_admin_active_tenant_composition": "PASS_CODE",
+    "platform_owner_separation": "PASS_CODE",
+    "live_postgresql_tenant_ab": "BLOCKED_NOT_EXECUTED",
+    "exact_head_ci": "BLOCKED_ZERO_RUNS_OR_STATUSES",
+    "independent_review": "BLOCKED_ZERO_REVIEWS",
+    "production_deployment": "NOT_EXECUTED",
+    "customer_writes": 0
+  },
+  "status": "PASS_CODE_ENTERPRISE_ADMIN_TENANT_BOUNDARY_LIVE_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "dependency": "Disposable PostgreSQL Tenant A/B execution, green exact-head Canonical CI, independent review and task-24 guarded release gates.",
+  "next_action": "Proceed to task 9; return task 6 at the acceptance tail after Tenant A/B PostgreSQL, CI and review evidence exist.",
+  "production_write": false,
+  "deployed": false,
+  "customer_data_writes": 0,
+  "recorded_at": "2026-10-21T01:10:00.000Z"
+}

@@ -1,0 +1,118 @@
+{
+  "schema_version": "hrb.engineering-evidence.v1",
+  "task_id": "HRB-24-TASK-20261029-T12-R10",
+  "idempotency_key": "hrb-24-task12-persisted-dimension-consistency-20261029-r142",
+  "recorded_at": "2026-10-29T14:05:28+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "canonical_branch": "hrb-phase3-orchestration",
+  "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "code_candidate": "7ae3606422510317dfa730422e581543e26647f8",
+  "objective": "Fail closed when persisted site-map length/width/area are absent, non-finite, invalid, or internally inconsistent; bind the task-12 receipt to this gate.",
+  "finding": {
+    "severity": "P0_ACCEPTANCE_TRUTH",
+    "before": "A confirmed LASER/TAPE/PLAN zone could remain MEASURED using only areaM2>0 even when persisted lengthM×widthM did not equal areaM2.",
+    "risk": "The local map could expose an invented or stale measured area after database drift or partial tampering."
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "method": "Pre-fix behavioral reproduction against a mechanical Node-compatible copy of the exact model",
+      "command": "node --test pre-fix-area-mismatch.test.mjs",
+      "result": "PASS 1/1: reproduced incorrect MEASURED projection for length=4,width=3,area=999."
+    },
+    {
+      "attempt": 2,
+      "method": "Focused model/source/receipt verification immediately after repair",
+      "command": "node --test node-tests/siteMapModel.post2.test.ts scripts/verify-site-map-device-placement.test.mjs scripts/verify-site-map-receipt.test.mjs",
+      "result": "14 passed; one source-contract file could not open because LocationsDashboard.tsx had not yet been copied into the isolated workspace. This was an isolated-fixture gap, not a repeated code attempt."
+    },
+    {
+      "attempt": 3,
+      "method": "Fetch the exact mounted UI blob, then rerun the complete focused contract",
+      "command": "node --test node-tests/siteMapModel.post2.test.ts scripts/verify-site-map-device-placement.test.mjs scripts/verify-site-map-receipt.test.mjs",
+      "result": "PASS 24/24, 0 failed."
+    }
+  ],
+  "change": {
+    "model": "MEASURED now requires finite normalized length, width and area, deterministic rectangular area agreement, and the existing source/calibration validator.",
+    "postgres_fixture": "The integration fixture now mutates area_m2 from 50 to 55 after reopen and requires NOT_MEASURED, null projected area, and corrected summary, then restores 50.",
+    "receipt": "Required gate persistedDimensionConsistency added.",
+    "files": [
+      {
+        "path": "shared/siteMapModel.ts",
+        "blob_sha": "7c7fb2d73fcf33cf77487257f6f39c5f09694bef"
+      },
+      {
+        "path": "shared/siteMapModel.test.ts",
+        "blob_sha": "2d52725d7cc5492285eebb58a51e18d6555bd91b"
+      },
+      {
+        "path": "server/site-map.postgres.integration.test.ts",
+        "blob_sha": "e40f69075ce8f6eb289ca1777608f12eafc69b89"
+      },
+      {
+        "path": "scripts/verify-site-map-device-placement.test.mjs",
+        "blob_sha": "acd032f231a37aaea824245c51a911c788de37a0"
+      },
+      {
+        "path": "scripts/verify-site-map-receipt.mjs",
+        "blob_sha": "c3eb931902f2ac277b9bee760e11922af2df417d"
+      },
+      {
+        "path": "scripts/verify-site-map-receipt.test.mjs",
+        "blob_sha": "0fc8a63c6be76c0c8fce81acb102c433746b1e11"
+      }
+    ]
+  },
+  "exact_remote_blobs": {
+    "verified": 6,
+    "total": 6,
+    "result": "PASS"
+  },
+  "github_gates": {
+    "exact_candidate_workflow_runs": 0,
+    "combined_statuses": 0,
+    "independent_reviews": 0,
+    "pull_request": {
+      "number": 76,
+      "state": "open",
+      "draft": true,
+      "mergeable": false
+    },
+    "canonical_compare": {
+      "status": "diverged",
+      "ahead_by": 1214,
+      "behind_by": 17
+    }
+  },
+  "live_checks": [
+    {
+      "url": "https://hrb.it.com/ready",
+      "result": "upstream connect error or disconnect/reset before headers; remote connection failure"
+    },
+    {
+      "url": "https://hrb.it.com/robots.txt",
+      "result": "same upstream remote connection failure; public asset content could not be authenticated"
+    },
+    {
+      "url": "https://hrb.it.com/sitemap.xml",
+      "result": "same upstream remote connection failure; public asset content could not be authenticated"
+    },
+    {
+      "url": "https://hrb.it.com/",
+      "result": "same upstream remote connection failure; live HTML SEO elements could not be authenticated"
+    }
+  ],
+  "runtime_limitations": {
+    "postgresql_executed": false,
+    "reason": "This environment exposes no psql, Docker or Podman runtime and no authorized HRB705 connector.",
+    "physical_site_executed": false,
+    "production_changed": false,
+    "deployed": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0
+  },
+  "result": "PASS_CODE_PERSISTED_DIMENSION_CONSISTENCY_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
+}

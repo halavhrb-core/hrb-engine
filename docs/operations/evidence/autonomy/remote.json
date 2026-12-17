@@ -1,0 +1,56 @@
+{
+  "commit": "77de29c2dceccc9c4598c7acd93ae2c95cc6c260",
+  "runs": [
+    {
+      "run": 49956028210,
+      "event": "pull_request",
+      "path": "BuildFailed",
+      "workflow": 322651096,
+      "conclusion": "startup_failure",
+      "jobs": 0,
+      "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/49956028210"
+    },
+    {
+      "run": 49956022376,
+      "event": "push",
+      "path": ".github/workflows/hrb-canonical-ci.yml",
+      "workflow": 330506173,
+      "conclusion": "startup_failure",
+      "jobs": 0,
+      "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/49956022376"
+    }
+  ],
+  "annotation_both": "The job was not started because recent account payments have failed or your spending limit needs to be increased.",
+  "self_hosted_runners_configured": 0,
+  "billing_changes": 0,
+  "server": {
+    "probe": "21d4fef2-8493-4156-9cb4-4487d65ee335",
+    "observed_at": "2026-12-17T02:07:45.847Z",
+    "checks": [
+      {
+        "job": "21d4fef2-8493-4156-9cb4-4487d65ee335",
+        "provider": "alternate",
+        "state": "failed",
+        "answer": "HTTP_530\n224 مللي ثانية"
+      },
+      {
+        "job": "21d4fef2-8493-4156-9cb4-4487d65ee335",
+        "provider": "compute",
+        "state": "failed",
+        "answer": "لم يُربط اعتماد قراءة Compute Engine بالمشروع. لا توجد نتيجة مؤكدة للجهاز.\n0 مللي ثانية"
+      },
+      {
+        "job": "21d4fef2-8493-4156-9cb4-4487d65ee335",
+        "provider": "health",
+        "state": "failed",
+        "answer": "HTTP 526 · /api/health\nتعذّر التحقق من شهادة TLS للموقع. يلزم التأكد من أن الشهادة تشمل اسم hrb.it.com.\n1257 مللي ثانية"
+      },
+      {
+        "job": "21d4fef2-8493-4156-9cb4-4487d65ee335",
+        "provider": "probe",
+        "state": "received",
+        "answer": "اكتمل إرسال طلب فحص إلى n8n واستلام الرد المطابق.\nرقم تنفيذ n8n · 34898\n4239 مللي ثانية"
+      }
+    ]
+  }
+}

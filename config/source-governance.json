@@ -64,7 +64,8 @@
       "tags": [
         "operations",
         "repository",
-        "governance"
+        "governance",
+        "mission-platform-maintenance"
       ],
       "owner": "HRB"
     },
@@ -84,7 +85,8 @@
       "tags": [
         "operations",
         "repository",
-        "deployment"
+        "deployment",
+        "mission-platform-maintenance"
       ],
       "owner": "HRB"
     },
@@ -231,7 +233,9 @@
       "path": "server/routers/inventory.ts",
       "type": "CANONICAL_REPOSITORY_SOURCE",
       "tags": [
-        "mission-inventory"
+        "mission-inventory",
+        "mission-spare-parts",
+        "mission-spare-parts-stock-integrity"
       ],
       "owner": "HRB"
     },
@@ -240,7 +244,8 @@
       "path": "server/routers/retailPurchaseWorkflow.ts",
       "type": "CANONICAL_REPOSITORY_SOURCE",
       "tags": [
-        "mission-inventory"
+        "mission-inventory",
+        "mission-spare-parts-procurement"
       ],
       "owner": "HRB"
     },
@@ -355,6 +360,380 @@
     {
       "id": "mission-source-32",
       "path": "config/source-bound-agents.json",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-coordinator"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-scripts-build-smart-edge-mjs",
+      "path": "scripts/build-smart-edge.mjs",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-platform-maintenance"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-scripts-platform-maintenance-py",
+      "path": "scripts/platform-maintenance.py",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-platform-maintenance"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-config-platform-maintenance-profile-json",
+      "path": "config/platform-maintenance-profile.json",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-platform-maintenance"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-accounting-ts",
+      "path": "server/routers/accounting.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-accounting"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-chartofaccounts-ts",
+      "path": "server/routers/chartOfAccounts.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-accounting"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-client-src-pages-accounting-accountingdashboard-tsx",
+      "path": "client/src/pages/accounting/AccountingDashboard.tsx",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-accounting"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-shared-private-work-agents-mjs",
+      "path": "shared/private-work-agents.mjs",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-accounting"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-shared-office-services-mjs",
+      "path": "shared/office-services.mjs",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-saudi-compliance"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-shared-office-readiness-mjs",
+      "path": "shared/office-readiness.mjs",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-saudi-compliance"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-shared-resident-investment-readiness-mjs",
+      "path": "shared/resident-investment-readiness.mjs",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-saudi-compliance"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-shipments-ts",
+      "path": "server/routers/shipments.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-logistics",
+        "mission-logistics-dispatch"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-trips-ts",
+      "path": "server/routers/trips.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-logistics",
+        "mission-logistics-dispatch"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-vehicles-ts",
+      "path": "server/routers/vehicles.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-logistics",
+        "mission-fleet-readiness"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-operationalassets-ts",
+      "path": "server/routers/operationalAssets.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-fleet-readiness"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-sectoroperations-ts",
+      "path": "server/routers/sectorOperations.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-spare-parts",
+        "mission-spare-parts-stock-integrity",
+        "mission-grocery-freshness"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-services-developmentservices-ts",
+      "path": "server/services/developmentServices.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-spare-parts-procurement",
+        "mission-market-research",
+        "mission-preventive-maintenance"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-retailoperationalcontrols-ts",
+      "path": "server/routers/retailOperationalControls.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-grocery-freshness"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-manufacturing-ts",
+      "path": "server/routers/manufacturing.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-manufacturing",
+        "mission-manufacturing-batch-integrity",
+        "mission-manufacturing-distribution"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-client-src-pages-locations-factories-tsx",
+      "path": "client/src/pages/locations/Factories.tsx",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-manufacturing"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-shared-sector-value-proof-ts",
+      "path": "shared/sector-value-proof.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-manufacturing",
+        "mission-manufacturing-batch-integrity"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-retailclosure-ts",
+      "path": "server/routers/retailClosure.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-manufacturing-distribution"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-agriculture-ts",
+      "path": "server/routers/agriculture.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-agriculture",
+        "mission-agriculture-cycle-readiness",
+        "mission-agriculture-irrigation-readiness"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-agricultureinput-ts",
+      "path": "server/agricultureInput.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-agriculture",
+        "mission-agriculture-cycle-readiness"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-evidenceoperations-ts",
+      "path": "server/routers/evidenceOperations.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-agriculture-irrigation-readiness"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-integrations-ts",
+      "path": "server/routers/integrations.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-integrations"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-msoauth-ts",
+      "path": "server/routers/msOAuth.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-integrations"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-retailconnectorcontracts-ts",
+      "path": "server/routers/retailConnectorContracts.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-integrations"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-decisionpulse-ts",
+      "path": "server/routers/decisionPulse.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-market-research"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-aibusinessservices-ts",
+      "path": "server/routers/aiBusinessServices.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-market-research"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-shared-ai-business-services-ts",
+      "path": "shared/ai-business-services.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-market-research"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-client-src-pages-loginpage-tsx",
+      "path": "client/src/pages/LoginPage.tsx",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-customer-onboarding"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-businessonboarding-ts",
+      "path": "server/routers/businessOnboarding.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-customer-onboarding"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-modules-ts",
+      "path": "server/routers/modules.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-customer-onboarding"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-server-routers-projects-ts",
+      "path": "server/routers/projects.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-smart-capture",
+        "mission-coordinator"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-client-src-pages-projects-boq-tsx",
+      "path": "client/src/pages/projects/BOQ.tsx",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-smart-capture"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-client-src-pages-projects-contracts-tsx",
+      "path": "client/src/pages/projects/Contracts.tsx",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-smart-capture"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-client-src-pages-projects-progressclaims-tsx",
+      "path": "client/src/pages/projects/ProgressClaims.tsx",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-smart-capture"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-shared-project-files-ts",
+      "path": "shared/project-files.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-smart-capture"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-scripts-hrb-coordinator-py",
+      "path": "scripts/hrb-coordinator.py",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-coordinator"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "repo-config-orchestration-workspace-json",
+      "path": "config/orchestration-workspace.json",
       "type": "CANONICAL_REPOSITORY_SOURCE",
       "tags": [
         "mission-coordinator"

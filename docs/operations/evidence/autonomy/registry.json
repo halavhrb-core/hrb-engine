@@ -1,0 +1,300 @@
+{
+  "checked": 29,
+  "specialists": 28,
+  "legacy_references": 42,
+  "linked": 42,
+  "tests": 12,
+  "failed": 0,
+  "skipped": 0,
+  "mission_proof": [
+    {
+      "agent": "homepage",
+      "task": "homepage",
+      "handler": "local:dashboard",
+      "sources": {
+        "client/src/pages/Dashboard.tsx": "63a8b0ae59fb2cd95ca972130e6de338aae93cb107ae7dbf697909d648302740",
+        "client/src/pages/admin/AdminDashboard.tsx": "d9d8d753bfe00a67c22b628e5cf7bd7e6e01fbe42ab9e0bf38027b513fa22e0f",
+        "client/src/index.css": "349ab8bfa9d8b191ce7622b762804afecb221846096a2193230d37c71d176076"
+      }
+    },
+    {
+      "agent": "customer-onboarding",
+      "task": "onboarding",
+      "handler": "local:onboarding",
+      "sources": {
+        "client/src/pages/LoginPage.tsx": "53598c3ce341bd7c2d52f3ddf99532e4901d1b5932901ad0511c298ddd41e7aa",
+        "server/routers/businessOnboarding.ts": "4d0c5403c462217faf55cb76ae839f48a7eb2180ec169fce00c3d5eeb1cdaa37",
+        "server/routers/modules.ts": "0bf1717299ee5e1c74bfb17301b646655b835f1a9f7c3af0359fd79c9a5c3c3e"
+      }
+    },
+    {
+      "agent": "accounting",
+      "task": "accounting",
+      "handler": "local:advanceLedger",
+      "sources": {
+        "server/routers/accounting.ts": "bd41df2ff116eeaa9991f40df7ae018f10ccc05e959b3a48855eacd26694bd67",
+        "server/routers/chartOfAccounts.ts": "5666d6b94decdf017b587184cd190d0535a758e4969057c98533b6dab7cfa7f8",
+        "client/src/pages/accounting/AccountingDashboard.tsx": "aa7c05f1e2794c0046e6a681ba4875c42b2fb64d7c531c45360fbb2e8f804eab",
+        "shared/private-work-agents.mjs": "db73e195410a0fe37a79227b6664c6f83f8cc662ca66a63a35dce36acbcc47bf"
+      }
+    },
+    {
+      "agent": "cameras",
+      "task": "cameras",
+      "handler": "local:archiveEvidence",
+      "sources": {
+        "client/src/pages/monitoring/Cameras.tsx": "07e650e12ce58693d8a9e4c4f8ce81edb2d609cb9cbe18159ea875e42a7d9371",
+        "server/routers/siteOperations.ts": "0b7cc4da1a9280a787281d214794da4b4aae3030f0c73c7711e83ecae3914d58",
+        "server/routers/retailVisualControl.ts": "c8c2b294241c55d48f8e36deb5b26754a2ba36da2c09e104af45a39e30f49c16"
+      }
+    },
+    {
+      "agent": "smart-capture",
+      "task": "smart-capture",
+      "handler": "local:constructionSurvey",
+      "sources": {
+        "client/src/pages/SmartCapturePage.tsx": "6bb804e318286e49c210477166e64717cc1e6a244dcdd49cb0eda331dfd3e917",
+        "server/routers/smartCapture.ts": "78274d75512402fafe61000e2fc861743b76fbf5a9b6839f60be63c60423fa93",
+        "server/routers/smartCaptureSpatial.ts": "01af54d0f5a7ba85e308aeced97f32110ad0efe33f28fcd4b4ff20bcfa5ffe86",
+        "server/routers/projects.ts": "50bcd7b7129cb02551d476e1bbe7922537aa112a4bf11384214e622584cd4c51",
+        "client/src/pages/projects/BOQ.tsx": "56105c2c3ebabc290518ce4151ade95205e505384fac2513993bec8ed6efad69",
+        "client/src/pages/projects/Contracts.tsx": "cac8f91c3d02c07d30d4e4ea5b09bdf27ccaa141c965f6c5ae05fdb1792d4346",
+        "client/src/pages/projects/ProgressClaims.tsx": "3ab5dae5bf649c73ba86c4fd44d96f5c429b4c329db17f436eeed21c82a2a51b",
+        "shared/project-files.ts": "00c5237f437feeb67fd5e1efa1c6ee550589a34dcf65c71b22a5e6eff712f1d0"
+      }
+    },
+    {
+      "agent": "integrations",
+      "task": "integrations",
+      "handler": "local:syncReceipt",
+      "sources": {
+        "server/routers/integrations.ts": "05855aea1d5a897deb1351e25ec99cca8f6848a754f30721d84e8958320de334",
+        "server/routers/msOAuth.ts": "5d8580e88156d37a8d8a26ac157268cd208e3d8a2c5ecdd2b0ae7c1ab7bf75ba",
+        "server/routers/retailConnectorContracts.ts": "dc911c208b185fa45c8cf910776985d20568c596dd9110c2e8c5e4cdf398da1f"
+      }
+    },
+    {
+      "agent": "manufacturing",
+      "task": "manufacturing",
+      "handler": "local:recipeCost",
+      "sources": {
+        "server/routers/manufacturing.ts": "e76e656c5fb8b4403f86ebd3dce9d0717f20967f26b8429cb82a4c7b18456cc3",
+        "client/src/pages/locations/Factories.tsx": "5056aec83d29d5b5398f4828c115e39fa202e0ab924b3937de662a56f6b45e34",
+        "shared/sector-value-proof.ts": "cb723561b2a73ad1d43ed2420cbcbbb9ebab2e8b94ac9775440bb9767bbc70cc"
+      }
+    },
+    {
+      "agent": "inventory",
+      "task": "inventory",
+      "handler": "local:inventoryTransfer",
+      "sources": {
+        "server/routers/inventory.ts": "d0de687db7bfb3295e5d0a3aa915f6cabea147a94bb9276752f28b820c9f74be",
+        "server/routers/retailPurchaseWorkflow.ts": "d0e60f60ae070ebd75002ddfb01b08dc3d61839eb80421ccc3ee577859a59156",
+        "client/src/pages/inventory/InventoryItems.tsx": "5d9790e839d38817e3b569ff177324514469af2aa4486ecb62c40e8febd8d9f1"
+      }
+    },
+    {
+      "agent": "preventive-maintenance",
+      "task": "maintenance",
+      "handler": "local:maintenanceOrder",
+      "sources": {
+        "server/routers/ownerMaintenance.ts": "e26521b664da33350800c13712b947cf9ecf10e95f48613668ab5ec1fe3f481e",
+        "client/src/pages/sectors/MaintenanceSector.tsx": "7b86fc5c64454dd26058c4680cc02c27fa5c77d820124582eb0540a177d51697",
+        "server/services/developmentServices.ts": "541a8a4ab6a730740d5deb71af8818dc153daed63e316c60818396334b2c2079"
+      }
+    },
+    {
+      "agent": "hr",
+      "task": "hr",
+      "handler": "local:payroll",
+      "sources": {
+        "server/routers/hr.ts": "50acc2c9c61091bd30b3ac7906dec96a30aad7421365146db79cabd618bf0a9c",
+        "client/src/pages/hr/Payroll.tsx": "1670da827b98adcf4ea2f7604a367342960ae4313d388eaea8c3a08a409d08b2"
+      }
+    },
+    {
+      "agent": "ai-automation",
+      "task": "ai-automation",
+      "handler": "local:dialogReceipt",
+      "sources": {
+        "server/_core/aiProviderAdapter.ts": "20ff3602cbaa0e85a7581fe6a901aefde6d3642df90c8e40e47591ce0b0dce49",
+        "server/routers/tenantAdvisor.ts": "4db6a64c7d468965017d3b6d7b2088fa5fe40c4d583330c4b4307e072df74867",
+        "server/routers/ownerExecutionBridge.ts": "3eed2211ca07e940a116be6110a2c1fa80436923c18977dda116ec4a6084619d"
+      }
+    },
+    {
+      "agent": "market-research",
+      "task": "suggestions",
+      "handler": "local:priceStudy",
+      "sources": {
+        "server/routers/decisionPulse.ts": "8f2a2c65a64d08c5d6b37d0c26e2fe99b6539357d1ac973ade0d62cf00d5cbf1",
+        "server/routers/aiBusinessServices.ts": "69665904248ddc9a16a101bacf443dffe26916727e57062d52747ae18b4a60d7",
+        "server/services/developmentServices.ts": "541a8a4ab6a730740d5deb71af8818dc153daed63e316c60818396334b2c2079",
+        "shared/ai-business-services.ts": "001f9ede4552a8b96b93655b9f1fb6a91aa16f444704893e5dddd1ade55e2b59"
+      }
+    },
+    {
+      "agent": "platform-maintenance",
+      "task": "deployment",
+      "handler": "local:releaseCheck",
+      "sources": {
+        "scripts/build-smart-edge.mjs": "cf7598e4256417a6986363f7199b06d457964711da54d04390d251d64b66e11b",
+        "docs/operations/HRB_OPERATING_SOURCE.md": "d9c526f593ce678a78a7d15ce89cac46a6816af1279c14c248200b33fa5d614a",
+        "AGENTS.md": "81dca6980819c2844ac35e0d1e5563838d33f3790445a331f563aae7623a1ad1",
+        "scripts/platform-maintenance.py": "d849d3dd298b509ffa3e511c16f60118cd2e949a850f249a6d5dca25d1606223",
+        "config/platform-maintenance-profile.json": "c2a1bb9420af4d371a0af149fb9bcfa7a5b2199cfca1a0f7b1719cc263baf69e"
+      }
+    },
+    {
+      "agent": "quality-review",
+      "task": "quality",
+      "handler": "local:review",
+      "sources": {
+        "server/auth/rbac.ts": "16367c885817881ae0d6ccec888de07fa441948a255078bb5496f323b2e53b99",
+        "server/_core/privacyGate.ts": "aa83a3e583b551f46a0aae3a6ca5ade0cce17ebd20f35ed1eb0e90e44730efda",
+        "server/services/operationsSnapshot.ts": "15f77f1a048a6c97c5a754231336157ea0661c1328d55baab909f24e09041394"
+      }
+    },
+    {
+      "agent": "coordinator",
+      "task": "coordinator",
+      "handler": "local:planProjects",
+      "sources": {
+        "server/routers/aiOrchestrator.ts": "4211785f72fde39b0799df729a47bf9732e46d7579be2efe0681b0dea23beb62",
+        "docs/operations/TASK_LEDGER.json": "6d6121918e6b8c7559dc3ebaee9634a6af7b8129e6328fa88417714d201ccd5b",
+        "config/source-bound-agents.json": "61cd3daf5fbbf4149cf3b43a9d3c43674082c9f8391c2688e53bcdadf191950c",
+        "server/routers/projects.ts": "50bcd7b7129cb02551d476e1bbe7922537aa112a4bf11384214e622584cd4c51",
+        "scripts/hrb-coordinator.py": "9401c320551a4533a84fbaec3a3f4ecbb57725aea6d80b1c8843e55de4598769",
+        "config/orchestration-workspace.json": "323ae469feb191df8e989d3051ff29d89d2c4ac9b1abb3a2a88f00dfb991710c"
+      }
+    },
+    {
+      "agent": "saudi-compliance",
+      "task": "saudi-compliance",
+      "handler": "local:prepareOffice",
+      "sources": {
+        "shared/office-services.mjs": "ed71cfe8c491720c382e5d13441d40ef69d99c5d5888d0359500390b1db0bd4d",
+        "shared/office-readiness.mjs": "b8f64ccc03a6e6b32b42a5aab58ee37702d31367e48f646a160577de74f4351c",
+        "shared/resident-investment-readiness.mjs": "14ef07e21a35ac89075508a698b23e455aa3b73370446dcb4c1ba2c737fb8e3d"
+      }
+    },
+    {
+      "agent": "logistics",
+      "task": "logistics",
+      "handler": "local:shipmentProof",
+      "sources": {
+        "server/routers/shipments.ts": "f601e78c597969b8ee6d8308ff6926fdfe9b96c7172709c51bea595e06981ea9",
+        "server/routers/trips.ts": "200cbde13444a3a74950051644219eae3e2482b8598c783dd03d387221e438be",
+        "server/routers/vehicles.ts": "28bb0bceba49236d8a983efd41edb1dfd9589e29f8eac517ec00f9b7d1fe9474"
+      }
+    },
+    {
+      "agent": "logistics-dispatch",
+      "task": "logistics-dispatch",
+      "handler": "local:routePlan",
+      "sources": {
+        "server/routers/trips.ts": "200cbde13444a3a74950051644219eae3e2482b8598c783dd03d387221e438be",
+        "server/routers/shipments.ts": "f601e78c597969b8ee6d8308ff6926fdfe9b96c7172709c51bea595e06981ea9"
+      }
+    },
+    {
+      "agent": "fleet-readiness",
+      "task": "fleet-readiness",
+      "handler": "local:vehicleCheck",
+      "sources": {
+        "server/routers/vehicles.ts": "28bb0bceba49236d8a983efd41edb1dfd9589e29f8eac517ec00f9b7d1fe9474",
+        "server/routers/operationalAssets.ts": "5f0fd558f88a9863ef4bbc08eb3a5c8a81ac0c6549c4461d34a6ff0f4f018972"
+      }
+    },
+    {
+      "agent": "spare-parts",
+      "task": "spare-parts",
+      "handler": "local:partMovement",
+      "sources": {
+        "server/routers/sectorOperations.ts": "f3ae644a803eb71432230dca43174a6f4ee4d625e58e2716554ed4d581f2f241",
+        "server/routers/inventory.ts": "d0de687db7bfb3295e5d0a3aa915f6cabea147a94bb9276752f28b820c9f74be"
+      }
+    },
+    {
+      "agent": "spare-parts-stock-integrity",
+      "task": "spare-parts-stock-integrity",
+      "handler": "local:stockIntegrity",
+      "sources": {
+        "server/routers/sectorOperations.ts": "f3ae644a803eb71432230dca43174a6f4ee4d625e58e2716554ed4d581f2f241",
+        "server/routers/inventory.ts": "d0de687db7bfb3295e5d0a3aa915f6cabea147a94bb9276752f28b820c9f74be"
+      }
+    },
+    {
+      "agent": "spare-parts-procurement",
+      "task": "spare-parts-procurement",
+      "handler": "local:procurement",
+      "sources": {
+        "server/routers/retailPurchaseWorkflow.ts": "d0e60f60ae070ebd75002ddfb01b08dc3d61839eb80421ccc3ee577859a59156",
+        "server/services/developmentServices.ts": "541a8a4ab6a730740d5deb71af8818dc153daed63e316c60818396334b2c2079"
+      }
+    },
+    {
+      "agent": "grocery-freshness",
+      "task": "grocery-freshness",
+      "handler": "local:freshness",
+      "sources": {
+        "server/routers/sectorOperations.ts": "f3ae644a803eb71432230dca43174a6f4ee4d625e58e2716554ed4d581f2f241",
+        "server/routers/retailOperationalControls.ts": "013364c584a770d00e7360b8194f21713db4c1924897f68a7dd53d30dc2ece60"
+      }
+    },
+    {
+      "agent": "manufacturing-batch-integrity",
+      "task": "manufacturing-batch-integrity",
+      "handler": "local:batchBalance",
+      "sources": {
+        "shared/sector-value-proof.ts": "cb723561b2a73ad1d43ed2420cbcbbb9ebab2e8b94ac9775440bb9767bbc70cc",
+        "server/routers/manufacturing.ts": "e76e656c5fb8b4403f86ebd3dce9d0717f20967f26b8429cb82a4c7b18456cc3"
+      }
+    },
+    {
+      "agent": "manufacturing-distribution",
+      "task": "manufacturing-distribution",
+      "handler": "local:distribution",
+      "sources": {
+        "server/routers/manufacturing.ts": "e76e656c5fb8b4403f86ebd3dce9d0717f20967f26b8429cb82a4c7b18456cc3",
+        "server/routers/retailClosure.ts": "55720b16152dc7656495c9e10be32a5a3d282af1ae4b1f7dc8f2de00ab409dde"
+      }
+    },
+    {
+      "agent": "agriculture",
+      "task": "agriculture",
+      "handler": "local:farmJourney",
+      "sources": {
+        "server/routers/agriculture.ts": "1c75b865136732beced1c4d18ae573db3be80ccf9ba406addd1da35ff1776cfd",
+        "server/agricultureInput.ts": "44e920e74181c57b10be17ad9b0a40d5a7283bb367e4c93dbf688e2581dcdae1"
+      }
+    },
+    {
+      "agent": "agriculture-cycle-readiness",
+      "task": "agriculture-cycle-readiness",
+      "handler": "local:cropWindow",
+      "sources": {
+        "server/routers/agriculture.ts": "1c75b865136732beced1c4d18ae573db3be80ccf9ba406addd1da35ff1776cfd",
+        "server/agricultureInput.ts": "44e920e74181c57b10be17ad9b0a40d5a7283bb367e4c93dbf688e2581dcdae1"
+      }
+    },
+    {
+      "agent": "agriculture-irrigation-readiness",
+      "task": "agriculture-irrigation-readiness",
+      "handler": "local:waterEnergy",
+      "sources": {
+        "server/routers/agriculture.ts": "1c75b865136732beced1c4d18ae573db3be80ccf9ba406addd1da35ff1776cfd",
+        "server/routers/evidenceOperations.ts": "b3c84538b4b47dcf90bd04b782081aa3258e3dc7f4076cf2f5a70758660f8d55"
+      }
+    },
+    {
+      "agent": "tenant-context",
+      "task": "tenant-context",
+      "handler": "local:tenantLookup",
+      "sources": {
+        "server/routers/sourceAgent.ts": "6e8b663a186261303b5ea6f6c063a39f6eb53479962dd857f94f9feeba892169",
+        "server/routers/sourceStore.ts": "1336d8bbdaeffebc265468ef2d02b31d7f5624dbaa76b3f76361619863e57d1d"
+      }
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { compileApp } from "../../autonomy/builders/generate.mjs";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { aiErrorToArabic, getProviderState, hrbChatCompletion } from "../_core/aiProviderAdapter";
@@ -34,7 +35,7 @@ function ownerInvocation(input: {
   prompt: string;
   context?: string;
   maxTokens?: number;
-  externalProcessingApproved: true;
+  externalProcessingApproved: boolean;
 }) {
   return hrbChatCompletion({
     messages: [
@@ -46,19 +47,18 @@ function ownerInvocation(input: {
     user_id: input.userId,
     agent_id: `owner-${input.taskType}-assistant`,
     request_kind: `owner_${input.taskType}_task`,
-    external_processing_approved: input.externalProcessingApproved,
+    local_only: true,
+    external_processing_approved: false,
   });
 }
 
 export const aiOrchestratorRouter = router({
   /**
-   * A paid/external AI probe is never public. It requires the explicit platform
-   * owner plus a one-call external-processing approval, and it flows through the
-   * same gateway and usage ledger as every governed owner task.
+   * The owner probe preserves the legacy request shape but always targets the local model.
    */
   test: platformOwnerProcedure
-    .input(z.object({ externalProcessingApproved: z.literal(true) }))
-    .mutation(async ({ ctx, input }) => {
+    .input(z.object({ externalProcessingApproved: z.boolean().default(false) }))
+    .mutation(async ({ ctx }) => {
       const tenantId = resolveTenantId(ctx.user);
       try {
         const result = await hrbChatCompletion({
@@ -68,7 +68,8 @@ export const aiOrchestratorRouter = router({
           user_id: String(ctx.user.id),
           agent_id: "owner-ai-gateway-probe",
           request_kind: "provider_test",
-          external_processing_approved: input.externalProcessingApproved,
+          local_only: true,
+          external_processing_approved: false,
         });
         return {
           success: true as const,
@@ -89,13 +90,19 @@ export const aiOrchestratorRouter = router({
       }
     }),
 
+  buildPreview: platformOwnerProcedure
+    .input(z.object({ description: z.string().trim().min(3).max(1200) }))
+    .mutation(({ ctx, input }) => compileApp(input.description, {
+      tenant: resolveTenantId(ctx.user), author: String(ctx.user.id), budgetHalalas: 0,
+    })),
+
   execute: platformOwnerProcedure
     .input(z.object({
       taskType,
       prompt: z.string().trim().min(1).max(20_000),
       context: z.string().trim().max(20_000).optional(),
       maxTokens: z.number().int().min(32).max(8_000).optional(),
-      externalProcessingApproved: z.literal(true),
+      externalProcessingApproved: z.boolean().default(false),
     }))
     .mutation(async ({ ctx, input }) => {
       const tenantId = resolveTenantId(ctx.user);
@@ -170,6 +177,7 @@ export const aiOrchestratorRouter = router({
       gateway: {
         externalProcessingEnabled: process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED === "true",
         runtimeStates: {
+          local: getProviderState("hrb-local-coordinator"),
           n8n: getProviderState("n8n"),
           openai: getProviderState("openai"),
           deepseek: getProviderState("deepseek"),

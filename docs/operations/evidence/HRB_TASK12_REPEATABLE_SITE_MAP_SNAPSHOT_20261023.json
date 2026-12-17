@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261023-T12-R4",
+  "idempotency_key": "hrb-24-task-20261023-t12-r4-repeatable-site-map-snapshot",
+  "generated_at": "2026-10-23T23:10:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pr": 76,
+  "objective": "Prevent one site-map response from mixing different PostgreSQL snapshots when a newer spatial session or device change commits between projection queries.",
+  "start_head": "6e1cb1b18ab18dd0b20195b3bea1396f1c3a6a04",
+  "lock_commit": "fd9fb666b75207112e336332a03be0192420a55b",
+  "code_candidate": "890f085b3711504f2c7317ab466ad59ff8bc7b08",
+  "reproduced_gap": {
+    "source_commit": "6e1cb1b18ab18dd0b20195b3bea1396f1c3a6a04",
+    "result": "REPRODUCED",
+    "transaction_present": false,
+    "independent_db_execute_calls": 6,
+    "independent_latest_session_ctes": 3,
+    "failure_mode": "A new latest session can commit after sessionRows but before zone/access/finding queries, leaving the model with session A and evidence rows from session B."
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "Repeated latest-session CTEs run in one consistent database snapshot.",
+      "action": "Inspect the exact siteMap block and count transaction boundaries, db.execute calls and repeated latest CTEs.",
+      "result": "FAILED: no transaction, six independent reads and three independently evaluated latest-session CTEs."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "The mounted PostgreSQL suite can execute the real route locally.",
+      "action": "Run direct installed Vitest for server/site-map.postgres.integration.test.ts.",
+      "result": "BLOCKED: one suite/one case collected and skipped because DATABASE_URL is absent; no database pass claimed."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "A read-only REPEATABLE READ transaction can preserve one request-wide snapshot without changing the projection contract.",
+      "action": "Move isolation setup and all six projection reads into one transaction; add an exact source-order/transaction contract and rerun focused tests.",
+      "result": "PASS: 13/13 focused tests, TypeScript transpilation and JavaScript syntax passed; exact two-file candidate blobs match."
+    }
+  ],
+  "change": [
+    {
+      "path": "server/routers/siteOperations.ts",
+      "blob": "30c8c7e1275d79e04a2b8b5f9a11f7d24395e7ff",
+      "purpose": "Run the complete local-map projection inside a read-only REPEATABLE READ PostgreSQL transaction."
+    },
+    {
+      "path": "scripts/verify-site-map-device-placement.test.mjs",
+      "blob": "9ec79f83822a8a5b1f4d703ca9283ce2eb84c098",
+      "purpose": "Require the isolation statement and all six reads to share the transaction."
+    }
+  ],
+  "verification": [
+    {
+      "name": "site-map model and mounted source contract",
+      "command": "node --test shared/siteMapModel.test.ts scripts/verify-site-map-device-placement.test.mjs",
+      "result": "PASS",
+      "count": "13/13"
+    },
+    {
+      "name": "TypeScript isolated transpilation and JavaScript syntax",
+      "result": "PASS",
+      "count": "2/2"
+    },
+    {
+      "name": "PostgreSQL mounted suite",
+      "command": "node node_modules/vitest/vitest.mjs run server/site-map.postgres.integration.test.ts",
+      "result": "SKIPPED_NO_DATABASE_URL",
+      "count": "1 suite / 1 test skipped"
+    },
+    {
+      "name": "exact GitHub blobs",
+      "result": "PASS",
+      "count": "2/2"
+    },
+    {
+      "name": "candidate diff isolation",
+      "result": "PASS",
+      "details": "2 expected files; 2 commits ahead of corrected lock; 0 behind"
+    }
+  ],
+  "github_gate": {
+    "exact_candidate_workflow_runs": 0,
+    "exact_candidate_statuses": 0,
+    "independent_reviews": 0,
+    "pr_draft": true,
+    "merge": false,
+    "deploy": false
+  },
+  "live_observation": {
+    "observed_at": "2026-10-23T23:09:00+03:00",
+    "api_version_http": 200,
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "reported_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "ready_http": 503,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "robots": "200 text/html SPA fallback",
+    "sitemap": "200 text/html SPA fallback"
+  },
+  "hold_for_evidence": [
+    "Execute the exact candidate PostgreSQL fixture with a concurrent latest-session/device change and capture the artifact.",
+    "Obtain exact-head CI/status and independent review.",
+    "Compare one authorized physical site/device placement and pass task-24 controlled release."
+  ],
+  "safety": "Branch-only. Google Maps remains deferred. No production, customer, provider, physical-device, financial or outbound write occurred."
+}

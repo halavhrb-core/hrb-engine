@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261025-T11-R6",
+  "idempotency_key": "hrb-24-task11-calibration-scope-binding-20261025-r99",
+  "generated_at": "2026-10-25T17:15:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pr": 76,
+  "objective": "Prevent a valid AR/LiDAR calibration receipt from being replayed across capture sessions or zones while preserving non-sensor measurement behavior.",
+  "start_head": "7c1da44ef10516ae463f1ed66390e0bcd0eb3e4e",
+  "lock_commit": "9be93a5e23b6f7f788b9029ef33ed6b2249c073e",
+  "code_candidate": "c549c221b93d14da4719e22b1ebbed78047f7950",
+  "reproduced_gap": {
+    "command": "node --input-type=module -e <prior persisted-calibration predicate with copied receipt>",
+    "result": "PASS",
+    "priorPredicateAcceptedCopiedReceipt": true,
+    "sourceReceipt": {
+      "sessionId": "11111111-1111-4111-8111-111111111111",
+      "zoneId": "22222222-2222-4222-8222-222222222222"
+    },
+    "targetScope": {
+      "sessionId": "33333333-3333-4333-8333-333333333333",
+      "zoneId": "different"
+    }
+  },
+  "changes": [
+    {
+      "path": "shared/measurementAccuracy.ts",
+      "blob": "2f0027c8206247eb01d43ccc4630ba3cf8826259",
+      "purpose": "Require exact persisted sessionId and zoneId for sensor calibration receipts."
+    },
+    {
+      "path": "shared/measurementAccuracy.test.ts",
+      "blob": "7f63682ab2f1adf810f823a950540dce41586673",
+      "purpose": "Cover valid scope, copied session, copied zone, tampering and non-sensor behavior."
+    },
+    {
+      "path": "server/routers/smartCaptureSpatial.ts",
+      "blob": "d94b92538d7f24d978449e57228c08555a30ce96",
+      "purpose": "Persist canonical capture scope and validate against row identities during readiness."
+    },
+    {
+      "path": "scripts/verify-smart-capture-measurement-race.test.mjs",
+      "blob": "45c3a16ea55e34495680cec2623f154464ce3aee",
+      "purpose": "Bind mounted-source readiness and write order to the capture scope."
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "A mathematically valid receipt copied across capture scope is still counted.",
+      "command": "independent prior-predicate exploit",
+      "result": "REPRODUCED",
+      "evidence": "copiedToDifferentSessionAndZone=true"
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "The exact mounted-source suite can validate the candidate in an isolated workspace.",
+      "command": "node --test scripts/verify-smart-capture-measurement-race.test.mjs",
+      "result": "PARTIAL_7_OF_8",
+      "reason": "Reference PostgreSQL acceptance source file was absent from the isolated workspace; no database result was claimed."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "Adding the unchanged reference file and importing exact candidate TypeScript validates source and runtime behavior.",
+      "command": "node --test; node --experimental-strip-types behavioral import; exact GitHub blob/gate checks",
+      "result": "PASS",
+      "evidence": "8/8 source tests; 4/4 behavior; TypeScript import PASS; JavaScript syntax PASS; 5/5 GitHub blobs."
+    }
+  ],
+  "verification": [
+    {
+      "name": "mounted measurement/readiness source contract",
+      "result": "PASS",
+      "count": "8/8"
+    },
+    {
+      "name": "direct calibration-scope behavior",
+      "result": "PASS",
+      "count": "4/4"
+    },
+    {
+      "name": "TypeScript module import and JavaScript syntax",
+      "result": "PASS",
+      "count": "2/2"
+    },
+    {
+      "name": "exact GitHub candidate blobs",
+      "result": "PASS",
+      "count": "5/5"
+    },
+    {
+      "name": "candidate diff isolation",
+      "result": "PASS",
+      "details": "4 expected modified files; 4 commits ahead of lock; 0 behind"
+    }
+  ],
+  "github_gate": {
+    "exact_candidate_workflow_runs": 0,
+    "exact_candidate_statuses": 0,
+    "independent_reviews": 0,
+    "pr_draft": true,
+    "mergeable": false,
+    "deploy": false
+  },
+  "live_observation": {
+    "observed_at": "2026-10-25T17:14:00+03:00",
+    "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
+    "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "ready": false,
+    "release_identity": "UNKNOWN_CURRENT_LAST_KNOWN_DEGRADED",
+    "endpoints": {
+      "ready": "upstream remote connection failure before headers",
+      "api_version": "upstream remote connection failure before headers",
+      "robots": "upstream remote connection failure before headers",
+      "sitemap": "upstream remote connection failure before headers"
+    },
+    "transient_failure_not_used_as_acceptance": true
+  },
+  "acceptance": {
+    "code": "PASS",
+    "cross_scope_replay": "REJECTED",
+    "disposable_postgresql": "UNVERIFIED",
+    "physical_lidar_ar": "BLOCKED_HRI_004",
+    "exact_head_ci": "PENDING",
+    "independent_review": "PENDING",
+    "production_deploy": "NOT_ATTEMPTED"
+  },
+  "hold_for_evidence": [
+    "Disposable PostgreSQL save/reopen acceptance with two sessions and two zones.",
+    "Physical AR/LiDAR reference comparison on an approved device.",
+    "Exact-candidate Canonical CI and independent approval.",
+    "Task 24 controlled release and live acceptance."
+  ],
+  "safety": "Branch-only. No HRB705, production, customer, financial, physical-device, provider or outbound write occurred."
+}

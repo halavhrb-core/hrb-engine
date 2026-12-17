@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "taskId": "HRB-24-TASK-20261028-T17-R8",
+  "idempotencyKey": "hrb-24-task17-outbound-exact-approval-20261028-r126",
+  "observedAt": "2026-10-28T12:03:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pullRequest": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "startHead": "99e0096dd722b1c493b69270bef7364b6a075bf4",
+  "lockCommit": "4e1fc5380a84785c9e099baae1c6add742af13ac",
+  "codeCandidate": "7b8e1755bafcb0346ffcb3986ffbeb45d7c86f41",
+  "canonicalHead": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "finding": "Test-mode outbound traffic was limited by recipient but any syntactically valid template and parameter content could reach the Meta fetch boundary without an independently approved template or exact request-body receipt.",
+  "repair": {
+    "templateApproval": "WHATSAPP_TEST_TEMPLATES must explicitly contain the exact valid template name.",
+    "payloadApproval": "WHATSAPP_TEST_PAYLOAD_SHA256 must contain the SHA-256 of the exact serialized request body, binding recipient, template, language, parameter order and content.",
+    "failClosed": "Missing or mismatched approval returns before fetch.",
+    "metaApiContacted": false,
+    "outboundMessages": 0,
+    "productionDataTouched": false,
+    "customerDataWrites": 0,
+    "financialOperations": 0
+  },
+  "attempts": [
+    {
+      "path": "Direct pre-fix behavioral exploit",
+      "hypothesis": "Recipient allowlisting alone still permits unapproved template/content.",
+      "command": "node --experimental-strip-types pre-fix-exploit.mjs",
+      "result": "1/1 REPRODUCED: unapproved_template reached the mocked fetch boundary and returned success."
+    },
+    {
+      "path": "Isolated fail-closed repair and behavior",
+      "hypothesis": "Separate template and exact-payload approvals prevent unintended test traffic before any network call.",
+      "command": "node --experimental-strip-types post-fix-behavior.mjs",
+      "result": "3/3 PASS: unapproved template rejected; changed/unapproved payload rejected; exact approved synthetic body reached one mocked fetch."
+    },
+    {
+      "path": "Syntax, existing WhatsApp gates and exact branch bytes",
+      "hypothesis": "The focused change preserves the durable inbox gates and is exactly represented on GitHub.",
+      "command": "Node type-strip/module parse; node --test existing receipt/identity suites; Git blob comparison; exact-head CI/status/review and live probes",
+      "result": "The first raw node --check attempt could not parse TypeScript types; the distinct stripTypeScriptTypes plus ESM check passed 2/2. Existing gates passed 11/11, exact blobs matched 2/2. Exact candidate has 0 workflow runs, 0 statuses and 0 reviews; all four live URLs return 503 text/plain upstream failure."
+    }
+  ],
+  "verification": {
+    "preFixExploit": "1/1 REPRODUCED",
+    "postFixBehavior": "3/3 PASS",
+    "typeStripModuleParse": "2/2 PASS",
+    "existingWhatsAppIdentityAndReceipt": "11/11 PASS",
+    "exactBlobs": "2/2 MATCH",
+    "blobShas": {
+      "server/integrations/whatsapp.ts": "173b6343c9cad2440ea447a2a1ed3ea31bcf8554",
+      "server/integrations/whatsappOutboundApproval.test.ts": "ecec96e9536efad24e23833672ec2bae9c8caa44"
+    },
+    "fileSha256": {
+      "server/integrations/whatsapp.ts": "207eb011c6ea4c1596931d83965912e08de0485994be590fc05ec24f29d2ae4c",
+      "server/integrations/whatsappOutboundApproval.test.ts": "96985522ea35616bbcc56131de9c27fac6bd79dfdeeb5326efb8ccbf66c33de9"
+    },
+    "candidateGates": {
+      "workflowRuns": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "pullRequestDraft": true,
+      "pullRequestMergeable": false
+    },
+    "branchComparison": {
+      "status": "diverged",
+      "aheadBy": 1066,
+      "behindBy": 17
+    }
+  },
+  "runtimeAcceptance": {
+    "executed": false,
+    "reason": "DATABASE_URL, WhatsApp credentials/recipient/template/payload approvals, psql, Docker and Podman are absent.",
+    "metaApiContacted": false,
+    "outboundMessages": 0
+  },
+  "liveObservation": {
+    "checkedAt": "2026-10-28T12:02:00+03:00",
+    "root": "503 text/plain upstream remote connection failure",
+    "ready": "503 text/plain upstream remote connection failure",
+    "robots": "503 text/plain upstream remote connection failure",
+    "sitemap": "503 text/plain upstream remote connection failure",
+    "productionDeployed": false
+  },
+  "deferredAcceptance": {
+    "position": "TAIL",
+    "blockers": [
+      "exact-candidate disposable numeric-loopback PostgreSQL receipt",
+      "authorized Meta callback/WABA/phone identity proof",
+      "explicitly approved synthetic recipient, template and exact payload digest",
+      "exact-head CI and independent review",
+      "canonical reconciliation, upstream recovery and task-24 guarded deployment"
+    ],
+    "humanAction": "Open PR #76 Files, reconcile the 17 canonical-only commits, configure a separately authorized Meta test account plus synthetic recipient/template/payload approvals, run Canonical CI, then Review changes -> Approve only after exact-head success.",
+    "resumeCondition": "Provide the isolated runtime and authorized approvals, obtain exact-head green CI and independent review, reconcile canonical, recover upstream and pass task-24 release gates."
+  },
+  "status": "PASS_CODE_WHATSAPP_EXACT_OUTBOUND_APPROVAL_POSTGRESQL_META_RECIPIENT_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED"
+}

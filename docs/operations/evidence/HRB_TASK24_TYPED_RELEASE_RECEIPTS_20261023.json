@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261023-T24-R3",
+  "round": 70,
+  "scheduled_task": 24,
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "base_sha": "f96f41061b8040dc7af571a4534df7294b42fcf6",
+  "code_candidate": "300aa0cf50971f4ade821f46db71ded7c3007b84",
+  "issue": "Release receipts for independentApprovals and knownP0 were coerced with Number(), so string values could satisfy high-risk release gates.",
+  "attempts": [
+    {
+      "layer": "direct evaluator exploit",
+      "hypothesis": "String numeric receipts may pass because Number(\"1\") and Number(\"0\") are accepted.",
+      "command": "evaluateTask24Release({...allPass, independentApprovals:\"1\", knownP0:\"0\"})",
+      "result": "CONFIRMED_BEFORE_FIX: preDeployAllowed=true and releaseAccepted=true."
+    },
+    {
+      "layer": "typed fail-closed repair",
+      "action": "Require integer-typed independentApprovals and knownP0 before comparing their values; add a regression test.",
+      "result": "PASS: identical string receipts now block independentReviewApproved and knownP0IsZero."
+    },
+    {
+      "layer": "isolated and exact-content verification",
+      "action": "Run 10 Node tests, two syntax checks, direct post-fix replay, current blocked-release CLI receipt and exact GitHub blob/CI/review inspection.",
+      "result": "10/10 tests, 2/2 syntax and 2/2 exact blobs pass; current decision exits 1 with eight predeploy failures; exact-head Actions/status/reviews remain empty."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/evaluate-task24-release.mjs",
+      "scripts/evaluate-task24-release.test.mjs"
+    ],
+    "summary": "Reject string-coerced independent-review and known-P0 receipts at the release decision boundary.",
+    "source_blob": "bd8f7b8381b63aa2e78e22fbccb2d669f8d26592",
+    "test_blob": "156069cf72105c7b68fc066d8f1ff940b60526c2",
+    "source_sha256": "ae78f62c1510da5eb2b0909f0f39ff0761aacae7cedf33524068f51728035722",
+    "test_sha256": "3c6ed1714c66e752dab06d642c6d6ea15b7c98bd91772e5a215e39c7b0bd869f"
+  },
+  "verification": {
+    "pre_fix_exploit": {
+      "preDeployAllowed": true,
+      "releaseAccepted": true,
+      "independentReviewApproved": true,
+      "knownP0IsZero": true
+    },
+    "post_fix_exploit": {
+      "preDeployAllowed": false,
+      "releaseAccepted": false,
+      "failures": [
+        "independentReviewApproved",
+        "knownP0IsZero"
+      ]
+    },
+    "behavioral_tests": {
+      "passed": 10,
+      "failed": 0
+    },
+    "syntax_checks": {
+      "passed": 2,
+      "failed": 0
+    },
+    "current_release_decision": {
+      "exit_code": 1,
+      "decision": "DEPLOY_BLOCKED",
+      "predeploy_failures": [
+        "exactHeadCiPassed",
+        "independentReviewApproved",
+        "tenantIsolationPassed",
+        "rbacPassed",
+        "backupRestorePassed",
+        "migrationsRollbackPassed",
+        "productionChangesPreserved",
+        "knownP0IsZero"
+      ],
+      "postdeploy_failures": [
+        "liveReady",
+        "liveMatchesCandidate"
+      ]
+    },
+    "exact_branch_content": "PASS",
+    "exact_head_actions_runs": 0,
+    "exact_head_statuses": 0,
+    "independent_reviews": 0,
+    "production_probe": {
+      "checked_at": "2026-10-23T07:00:24Z",
+      "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+      "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+      "readiness_http_status": 503,
+      "ready": false,
+      "release_identity": "degraded",
+      "database": "ok",
+      "robots": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
+      "sitemap": "HTTP_200_TEXT_HTML_SPA_FALLBACK"
+    },
+    "production_changed": false,
+    "deployed": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0
+  },
+  "status": "PASS_CODE_TYPED_RELEASE_RECEIPTS_DEPLOY_BLOCKED_CI_REVIEW_DB_RECOVERY_P0_LIVE_ACCEPTANCE",
+  "limitations": [
+    "The evaluator hardening is branch-only and does not close the known production release-identity P0.",
+    "Exact-head GitHub Actions runs, statuses and independent reviews are absent.",
+    "Tenant/RBAC, backup/restore, migrations/rollback and production-change preservation still lack exact-candidate acceptance receipts.",
+    "Production remains on the old noncanonical SHA with readiness 503; public crawl assets remain SPA HTML fallbacks."
+  ],
+  "next_action": "Move task 24 to the final acceptance tail and resume task 2; do not deploy until all release gates pass with typed exact-candidate receipts.",
+  "recorded_at": "2026-10-23T07:04:00Z"
+}

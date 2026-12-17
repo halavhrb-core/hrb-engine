@@ -335,3 +335,14 @@ export const DEVELOPMENT_SERVICES = [
 export function getDevelopmentService(id: string) {
   return DEVELOPMENT_SERVICES.find(service => service.id === id);
 }
+
+// Server only. Selecting a handler does not publish it or grant permissions.
+// The backend supplies an authenticated principal and local dependencies.
+export async function loadLocalCapability(id: string) {
+  const service = getDevelopmentService(id);
+  if (!service || service.customerExecutable || service.customerVisible) {
+    throw new Error("UNKNOWN_INTERNAL_SERVICE");
+  }
+  const { resolveLocal } = await import("../../autonomy/capabilities.mjs");
+  return resolveLocal(service.id);
+}

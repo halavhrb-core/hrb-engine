@@ -39,6 +39,10 @@ const post36Migrations = readdirSync(resolve(root, "drizzle"))
 describe("canonical deployment migration coverage", () => {
   it("cannot leave a sequential migration after 0036 outside the canonical deploy array", () => {
     expect(post36Migrations.length).toBeGreaterThanOrEqual(17);
+    expect(post36Migrations).toContain("0072_operational_assets.sql");
+    expect(post36Migrations).toContain("0072_device_zone_inventory.sql");
+    expect(post36Migrations).toContain("0080_sensor_event_active_scope.sql");
+    expect(post36Migrations).toContain("0081_hr_case_files.sql");
     for (const file of post36Migrations) {
       expect(
         deploy,
@@ -65,7 +69,9 @@ describe("canonical deployment migration coverage", () => {
       'bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$DB_NAME"'
     );
     expect(deploy).toContain("LATEST_CANONICAL_MIGRATIONS=PASS");
-    expect(latestAssert).toContain("LATEST_SCHEMA_THROUGH=0072");
+    expect(latestAssert).toContain("LATEST_SCHEMA_THROUGH=0081");
+    expect(latestAssert).toContain("HR_CASES_SCHEMA=PASS");
+    expect(deploy).toContain("HR_CASES_SCHEMA=PASS");
     expect(latestAssert).toContain("AI_BUSINESS_SERVICES_SCHEMA=PASS");
     expect(deploy).toContain("RETAIL_CLOSURE_SCHEMA=PASS");
   });
@@ -114,6 +120,25 @@ describe("canonical deployment migration coverage", () => {
       "OPERATIONAL_ALERT_SITE_FK",
       "RETAIL_RECEIPT_IDEMPOTENCY_COLUMN",
       "RETAIL_RECEIPT_IDEMPOTENCY_INDEX",
+      "OPERATIONAL_ASSET_MOVEMENT_APPEND_ONLY",
+      "DEVICE_ZONE_SCOPE_TRIGGER",
+      "SMART_CAPTURE_INVITE_TABLE",
+      "SMART_CAPTURE_MULTIPART_ACTIVE_TASK_UQ",
+      "SITE_RECORDING_ARCHIVE_TABLE",
+      "SENSOR_EVENT_DEVICE_SCOPE_TRIGGER",
+      "COMMERCE_ORDER_INBOX_SCOPE_TRIGGER",
+      "WHATSAPP_EVENT_IDENTITY_FOREIGN_KEY",
+      "SITE_RECORDING_DELETE_LEASE_CONSTRAINT",
+      "SENSOR_EVENT_ACTIVE_TENANT_SCOPE",
+      "SENSOR_EVENT_ACTIVE_SITE_SCOPE",
+      "HR_CASE_TABLE",
+      "HR_CASE_COLUMNS",
+      "HR_CASE_REQUEST_KEY",
+      "HR_CASE_EMPLOYEE_SCOPE",
+      "HR_CASE_TENANT_FK",
+      "HR_CASE_EVIDENCE_CHECKS",
+      "HR_CASE_DISTINCT_RECORDS",
+      "HR_CASE_PAGE_INDEX",
     ])
       expect(latestAssert).toContain(marker);
   });
@@ -163,7 +188,7 @@ describe("canonical deployment migration coverage", () => {
       'wait_for_service_active "hrb-frontend.service" "HRB_FRONTEND"'
     );
     expect(deploy).toContain("FAIL=${marker}_SERVICE_STATE:${state:-unknown}");
-    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0072");
+    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0081");
     expect(deploy).not.toContain("LATEST_SCHEMA_THROUGH=0059");
   });
 

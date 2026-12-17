@@ -1,0 +1,90 @@
+{
+  "schema": "hrb.task13.tenant-admin-authority.v1",
+  "task_id": "HRB-24-TASK-20261024-T13-R4",
+  "round": 80,
+  "recorded_at": "2026-10-24T02:03:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "47856a7de90ee709b50e0821be2bb8d77139ec92",
+  "code_candidate": "38b88b3fff685535cde37545d4ae534dc0f72f4c",
+  "canonical_head_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "finding": {
+    "severity": "HIGH",
+    "before": "Site/device writes checked only users.role=admin. A global admin with tenantRole=member passed writable(), and a request with stale elevated context was not revalidated inside the mutation transaction.",
+    "after": "All site/device writes require an elevated server-derived tenant role at the front boundary and lock/revalidate the active database user plus elevated membership inside the write transaction."
+  },
+  "attempts": [
+    {
+      "layer": "direct pre-fix authorization replay",
+      "hypothesis": "The local writable predicate upgrades any global admin regardless of tenant membership role.",
+      "action": "Evaluate the exact former role predicate for owner, ordinary-member global admin and non-admin owner.",
+      "result": "ordinary member returned before=ALLOW; repaired predicate returns after=DENY."
+    },
+    {
+      "layer": "front and transactional authority repair",
+      "hypothesis": "Combining the membership role front gate with row-locked current authority prevents both ordinary-member access and concurrent/stale downgrade races.",
+      "action": "Require isTenantAdminRole and call assertCurrentTenantAdmin inside saveSite/registerDevice/archiveDevice transactions; extend the PostgreSQL fixture and source contract.",
+      "result": "16/16 combined dependency-free site-map/device tests passed; three TypeScript syntax checks passed across the focused runs."
+    },
+    {
+      "layer": "runtime and exact-branch gate",
+      "hypothesis": "The exact branch should contain the four reviewed blobs and Canonical CI wiring; a disposable PostgreSQL runtime is needed for row-lock behavior.",
+      "action": "Collect the mounted Vitest PostgreSQL suite, parse workflow YAML through PyYAML after the Node yaml module was absent, compare exact Git blobs, and inspect candidate Actions/status/reviews.",
+      "result": "5 PostgreSQL cases collected and skipped because DATABASE_URL is absent; PyYAML PASS; four exact blobs matched; 0 Actions, 0 statuses and 0 reviews."
+    }
+  ],
+  "changes": [
+    {
+      "path": "server/routers/siteOperations.ts",
+      "blob": "5cfc8b839f72f2e34f47cde4e6558114fc1615a3"
+    },
+    {
+      "path": "server/device-inventory.postgres.integration.test.ts",
+      "blob": "12682883feeb8f9b78a5f640ba11a03d295f98c0"
+    },
+    {
+      "path": "scripts/verify-device-admin-authority.test.mjs",
+      "blob": "8bd92fe126c04cc35645083dc6690d40e6fb4700"
+    },
+    {
+      "path": ".github/workflows/hrb-canonical-ci.yml",
+      "blob": "bfde0f244073bd16edf59ebd1aa1974b87d4d865"
+    }
+  ],
+  "tests": {
+    "node_combined": "16/16 PASS",
+    "authority_contract": "3/3 PASS",
+    "current_zone_and_site_map": "13/13 PASS",
+    "typescript_syntax": "2/2 PASS in final combined command; earlier focused checks also passed",
+    "workflow_yaml": "PASS via PyYAML; Node yaml module unavailable",
+    "postgresql": "1 suite, 5 tests collected, 5 skipped; DATABASE_URL absent",
+    "exact_blobs": "4/4 MATCH",
+    "candidate_actions": 0,
+    "candidate_statuses": 0,
+    "independent_reviews": 0
+  },
+  "production_observation": {
+    "observed_at": "2026-10-24T01:59:17+03:00",
+    "api_version_http": 200,
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "ready_http": 503,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "robots": "200 text/html SPA fallback",
+    "sitemap": "200 text/html SPA fallback",
+    "deployed": false
+  },
+  "safety": {
+    "production_write": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "physical_device_contact": false,
+    "google_maps_touched": false
+  },
+  "status": "PASS_CODE_SITE_DEVICE_TENANT_ADMIN_CURRENT_AUTHORITY_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "dependency": "Exact-head PostgreSQL authority-downgrade concurrency receipt, independent PR review, authorized physical device acceptance, and task-24 controlled release gates.",
+  "next_action": "Proceed to task 14; return task 13 at the final acceptance position."
+}

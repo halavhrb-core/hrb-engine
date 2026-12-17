@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /login
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /settings
+Disallow: /inventory/
+Disallow: /accounting/
+
+Sitemap: https://hrb.it.com/sitemap.xml

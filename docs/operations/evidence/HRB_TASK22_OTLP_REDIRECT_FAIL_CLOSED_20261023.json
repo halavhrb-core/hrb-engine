@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261023-T22-R3",
+  "generated_at": "2026-10-23T08:01:46+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "candidate_sha": "4d455013cdd339c746866be3f659c7655956dac1",
+  "objective": "Prevent a trusted loopback OTLP collector from redirecting aggregate HRB metrics to an unvalidated destination.",
+  "root_cause": "The OTLP endpoint validator admitted only loopback URLs, but fetch used its default follow redirect policy. A local collector response could therefore redirect the POST beyond the validated loopback boundary.",
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "A loopback redirect is followed by the current exporter.",
+      "command": "Real ephemeral 127.0.0.1 server: /v1/metrics returns HTTP 307 to /outside.",
+      "result": "FAIL_BEFORE_FIX",
+      "receipt": {
+        "export_result": "EXPORTED",
+        "visited_paths": [
+          "/v1/metrics",
+          "/outside"
+        ]
+      }
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "RequestInit redirect=error keeps the connection within the validated destination.",
+      "change": [
+        "server/_core/observability.ts",
+        "server/_core/observability.test.ts"
+      ],
+      "result": "PASS",
+      "receipt": {
+        "export_result": "REJECTED",
+        "visited_paths": [
+          "/v1/metrics"
+        ]
+      }
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "Dependency-free behavior, syntax and exact GitHub bytes can validate the bounded patch while full Vitest remains a CI gate.",
+      "result": "PASS_LOCAL_CI_REVIEW_BLOCKED",
+      "receipt": {
+        "behavior_checks": "8/8",
+        "syntax_checks": "2/2",
+        "exact_blobs": "2/2",
+        "vitest_local": "UNAVAILABLE",
+        "workflow_runs": 0,
+        "statuses": 0,
+        "independent_reviews": 0
+      }
+    }
+  ],
+  "verification": {
+    "behavioral_checks": {
+      "passed": 8,
+      "failed": 0
+    },
+    "typescript_syntax": {
+      "passed": 2,
+      "failed": 0
+    },
+    "pre_fix_redirect_paths": [
+      "/v1/metrics",
+      "/outside"
+    ],
+    "post_fix_redirect_paths": [
+      "/v1/metrics"
+    ],
+    "source_blob": "77d138db73f032c9a7e9519b4a2e5fee8a28bc8c",
+    "test_blob": "c28ce3b1b645ec2a650465ebd2f08292e9910263",
+    "source_sha256": "95a225e8909744d8d7b5ef53521628487957348b4eec25ecc24d4b1cd2267805",
+    "test_sha256": "cc35a538796313095a98cdd4d7e6be5a2fbb8536e4d8903de9b3b5307eb7a81f"
+  },
+  "live_observation": {
+    "checked_at": "2026-10-23T05:01:00Z",
+    "version_http_status": 200,
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "readiness_http_status": 503,
+    "ready": false,
+    "release_identity": "degraded",
+    "robots": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
+    "sitemap": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
+    "production_claimed_changed": false
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "external_collector_contacted": false,
+    "google_maps": "DEFERRED"
+  },
+  "status": "PASS_CODE_OTLP_REDIRECT_FAIL_CLOSED_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+  "blocker": {
+    "reason": "Vitest dependencies are absent locally and exact-head Actions/status/review counts are zero; no authorized live collector acceptance exists.",
+    "human_action_url": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+    "required_action": "Run Canonical CI, obtain independent approval, then validate an approved loopback collector and task-24 controlled release."
+  },
+  "next_task": 23
+}

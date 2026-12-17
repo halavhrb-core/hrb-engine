@@ -1,0 +1,110 @@
+{
+  "task_id": "HRB-24-TASK-20261016-T15",
+  "idempotency_key": "hrb-24-task-20261016-t15",
+  "round": 21,
+  "scheduled_task": 6,
+  "executed_task": 15,
+  "displaced_reason": "Resumed durable next_task=15 instead of replaying the scheduled task 6 package.",
+  "objective": "Validate timestamped sensor events with explicit units and quality on the existing NATS fabric, bind tenant/device scope, and keep physical-device acceptance fail-closed.",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "canonical_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "cbb38b04ee34e641a8efeaa497877e437f8c9de4",
+  "lock_commit": "3366f9b1732df849399ca6e25774a2a4f7d71cf5",
+  "candidate_sha": "f0a8553125ff13fcaf595b84aecd67cd765070b6",
+  "last_proven_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+  "live_reverified": false,
+  "status": "PASS_CODE_SENSOR_EVENT_CONTRACT_TENANT_DEVICE_SUBJECT_BOUND_PHYSICAL_EVENT_AND_PERSISTENT_INBOX_BLOCKED",
+  "hypothesis": "A dedicated versioned ingress on the existing JetStream can reject malformed or cross-scoped events, preserve offline timestamps, and retry infrastructure failure without pretending that an adapter or physical sensor has been accepted.",
+  "attempts": [
+    {
+      "layer": "existing NATS and event architecture",
+      "action": "Inspected the NATS coordinator, stream subjects, kernel publisher, tenant device inventory and reference event-envelope requirements.",
+      "result": "Found HRB_EVENTS already present, but the event router acknowledged every event without validating timestamp, unit, quality, tenant/device scope or producing a durable failure receipt."
+    },
+    {
+      "layer": "versioned validation and retry semantics",
+      "action": "Added a strict v1 sensor envelope and dedicated JetStream ingress; valid messages publish to the existing HRB_EVENTS stream, infrastructure errors NAK for retry, and invalid payloads go to a digest-only DLQ receipt.",
+      "result": "Local pure-Python suite passed 8/8 before subject-scope hardening; no new broker, package or customer record was created."
+    },
+    {
+      "layer": "tenant/device boundary review",
+      "action": "Changed ingress from a fixed subject to hrb_ingress.sensor.v1.<tenant_uuid>.<device_uuid> and required both subject identities to equal the payload.",
+      "result": "Two additional cases passed; mismatched tenant/device payloads now fail closed before normalized publication."
+    },
+    {
+      "layer": "exact GitHub content and CI",
+      "action": "Verified the committed blobs and twenty source/CI invariants, then inspected the exact-head workflow run.",
+      "result": "20/20 exact-content checks passed. Run 38885393588 ended startup_failure with zero jobs, so CI and deployment remain blocked."
+    }
+  ],
+  "changes": [
+    "Strict schema_version=1 sensor envelope requires event, tenant, device, site, event type, occurred_at, protocol, quality, value and unit.",
+    "Event/unit/type rules cover temperature, humidity, weight, power, motion, access and connectivity without claiming an adapter exists.",
+    "Ingress subject tenant and device UUIDs must exactly match the payload.",
+    "More-than-five-minute future timestamps fail; older offline events are preserved and marked delayed.",
+    "UNCERTAIN/BAD quality requires a bounded reason.",
+    "Valid events use event_id as Nats-Msg-Id and publish into the existing HRB_EVENTS stream.",
+    "Validation failures publish only error code and SHA-256 digest to HRB_DLQ; raw payload is not echoed.",
+    "Unexpected infrastructure failures NAK the source for retry rather than acknowledging loss.",
+    "Canonical CI now discovers the focused Python tests."
+  ],
+  "tests": {
+    "isolated_python": {
+      "command": "python3 -m unittest -v test_sensor_events.py && python3 -m py_compile sensor_events.py test_sensor_events.py",
+      "passed": 10,
+      "failed": 0,
+      "cases": [
+        "timestamp/unit/quality normalization",
+        "unit mismatch",
+        "boolean-vs-number type safety",
+        "quality reason",
+        "future skew",
+        "offline delayed event",
+        "tenant/device UUIDs",
+        "subject tenant/device binding",
+        "unscoped subject rejection",
+        "DLQ raw-payload non-disclosure"
+      ]
+    },
+    "exact_github_content": {
+      "passed": 20,
+      "failed": 0,
+      "commit": "f0a8553125ff13fcaf595b84aecd67cd765070b6"
+    },
+    "github_actions": {
+      "run_id": 38885393588,
+      "conclusion": "startup_failure",
+      "jobs_started": false
+    }
+  },
+  "blockers": [
+    "Exact-head GitHub Actions run 38885393588 failed before any job started.",
+    "No authorized MQTT/Modbus/ONVIF adapter credential or reachable physical sensor was available.",
+    "No PostgreSQL inbox/registered-device lookup is connected to this bridge; subject binding prevents accidental cross-tenant mismatch but cannot replace per-adapter NATS authorization.",
+    "JetStream Nats-Msg-Id suppresses redelivery within the configured duplicate window; durable long-horizon inbox deduplication remains open.",
+    "Independent review and safe production release gates remain open."
+  ],
+  "acceptance": {
+    "code_contract": "PASS",
+    "tenant_device_subject_binding": "PASS",
+    "synthetic_event_contract": "PASS",
+    "registered_device_database_binding": "BLOCKED",
+    "long_horizon_inbox_deduplication": "BLOCKED",
+    "real_mqtt_modbus_onvif_event": "BLOCKED",
+    "production": "NOT_DEPLOYED",
+    "customer_data_writes": 0
+  },
+  "evidence_links": [
+    "https://github.com/halavhrb-core/hrb-engine/commit/3ff9a3cd31fb867766fc0ed884fbfff5dc4ee9d0",
+    "https://github.com/halavhrb-core/hrb-engine/commit/f0a8553125ff13fcaf595b84aecd67cd765070b6",
+    "https://github.com/halavhrb-core/hrb-engine/actions/runs/38885393588",
+    "https://github.com/halavhrb-core/hrb-engine/pull/76"
+  ],
+  "dependency": "Task 13 registered-device inventory; task 16 offline synchronization; HRI-001/HRI-004/HRI-009/HRI-010; authorized adapter credentials and a durable PostgreSQL inbox.",
+  "next_action": "Proceed to task 16 outage/reconnect semantics. Return task 15 for registered-device DB lookup, long-horizon inbox dedupe and one authorized timestamped physical event after the listed gates recover.",
+  "production_changed": false,
+  "real_data_writes": 0,
+  "updated_at": "2026-10-16T10:12:17.000Z"
+}

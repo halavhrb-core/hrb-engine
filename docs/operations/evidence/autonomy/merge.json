@@ -1,0 +1,15 @@
+{
+  "legacy_kept": 166,
+  "concurrent_kept": "HRB-20261217-SERVICE-REVIEW",
+  "total": 167,
+  "source_branch_76_count": 166,
+  "distinct_addition_97": "HRB-TEN-TASKS-20261215",
+  "status": "RECONCILED",
+  "files": {
+    "docs/operations/TASK_LEDGER.json": "6d6121918e6b8c7559dc3ebaee9634a6af7b8129e6328fa88417714d201ccd5b",
+    "docs/operations/CURRENT_STATE.md": "8113582f512b861225c562aaf15daf7a06cf42e7eda5609134ee526f5e254233"
+  },
+  "tests": 8,
+  "failed": 0,
+  "skipped": 0
+}

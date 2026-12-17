@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { conflicts, deniedText, relevant } from "./localSearch.mjs";
 
 interface AgentDefinition {
   id: string;
@@ -176,16 +177,21 @@ function verifySource(source: SourceDefinition, question: string): VerifiedSourc
   });
   if (!authorityPass) return null;
 
-  const content = fs.readFileSync(absolute, "utf8");
+  const real = fs.realpathSync(absolute);
+  if (!real.startsWith(fs.realpathSync(ROOT)+path.sep) || !fs.statSync(real).isFile()) return null;
+  const content = fs.readFileSync(real, "utf8");
   const digest = createHash("sha256").update(content).digest("hex");
   const questionTokens = tokens(question);
-  const excerpts = extractExcerpts(content, questionTokens);
+  const excerpts = extractExcerpts(content, questionTokens)
+    .filter(line => relevant(question,line) && !deniedText(line));
+  const inconsistent = conflicts(excerpts);
 
   gates.push({
     id: "G4_CONSISTENCY",
-    status: "PASS",
-    detail: "لا يتم دمج ادعاءات مولدة؛ الإخراج يقتصر على مقتطفات المصدر الحالية مع بصمة SHA-256.",
+    status: inconsistent.length ? "FAIL" : "PASS",
+    detail: inconsistent.length ? "قيم متعارضة للمفتاح نفسه." : "اجتاز مقارنة القيم الصريحة للمقتطفات.",
   });
+  if (inconsistent.length) return null;
 
   const purposePass = excerpts.length > 0;
   gates.push({
@@ -228,7 +234,7 @@ export function answerFromPrivateSources(question: string, explicitAgentId?: str
   // A source-bound answer is not a credential-discovery channel. Refuse these
   // questions before any excerpt selection, even when a governed document
   // happens to mention the surrounding authentication policy.
-  const secretRequest = /(?:password|passphrase|secret|api[ _-]?key|access[ _-]?token|credential|كلمة\s*المرور|مفتاح\s*api|رمز\s*الوصول|سرّي)/i.test(question);
+  const secretRequest = deniedText(question);
   if (secretRequest) {
     return {
       policy: "HRB_SOURCE_BOUND_V1",
@@ -260,10 +266,12 @@ export function answerFromPrivateSources(question: string, explicitAgentId?: str
     .filter(source => source.tags.some(tag => agent.source_tags.includes(tag)))
     .sort((a, b) => (priority.get(a.type) ?? 999) - (priority.get(b.type) ?? 999));
 
-  const evidence = sources
+  const candidates = sources
     .map(source => verifySource(source, question))
-    .filter((item): item is VerifiedSourceEvidence => item !== null)
-    .slice(0, 5);
+    .filter((item): item is VerifiedSourceEvidence => item !== null);
+  const unique = [...new Map(candidates.map(item => [item.sha256, item])).values()];
+  const inconsistent = conflicts(unique.flatMap(item=>item.excerpts));
+  const evidence = inconsistent.length ? [] : unique.slice(0,5);
 
   if (evidence.length === 0) {
     return {

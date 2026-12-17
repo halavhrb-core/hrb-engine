@@ -1,10 +1,13 @@
+import { assertLegalDataAdmission } from "../_core/legalDataAdmission";
+import * as proofStore from "../storage";
+import { MAX_PROOF_BYTES, PROOF_PROTOCOL, evidenceRef, parseDeliveryImage, persistDeliveryImage, readDeliveryImage } from "./deliveryProof";
 import { resolveTenantId } from "./_helpers";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { customers, shipments } from "../../drizzle/schema";
+import { customers, deliveryEvidence, shipments } from "../../drizzle/schema";
 import { getDb } from "../db";
-import { enterpriseProcedure, router } from "../_core/trpc";
+import { admittedEnterpriseProcedure, enterpriseProcedure, router } from "../_core/trpc";
 import { nanoid } from "nanoid";
 import { listInput, buildListFilters, pageOffset, countRows, requireDb } from "./_pagination";
 
@@ -194,37 +197,107 @@ export const shipmentsRouter = router({
       };
     }),
 
+  deliveryProof: admittedEnterpriseProcedure("logistics", "fleet")
+    .input(z.object({ id: z.number().int().positive() }).strict())
+    .query(async ({ ctx, input }) => {
+      const db = requireDb(await getDb());
+      const tenantId = resolveTenantId(ctx.user);
+      const [record] = await db
+        .select({
+          metadata: deliveryEvidence.metadata, digest: deliveryEvidence.contentSha256,
+          ref: deliveryEvidence.evidenceReference, capturedAt: deliveryEvidence.capturedAt,
+        })
+        .from(deliveryEvidence)
+        .innerJoin(shipments, and(
+          eq(shipments.tenantId, deliveryEvidence.tenantId),
+          eq(shipments.id, deliveryEvidence.shipmentId),
+        ))
+        .where(and(
+          eq(deliveryEvidence.tenantId, tenantId), eq(deliveryEvidence.shipmentId, input.id),
+          eq(deliveryEvidence.evidenceType, "PHOTO"),
+          sql`${deliveryEvidence.metadata}->>'protocol' = ${PROOF_PROTOCOL}`,
+        )).orderBy(desc(deliveryEvidence.id)).limit(1);
+      if (!record?.digest || record.ref !== evidenceRef(input.id, record.digest)) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "لم يُعثر على مرفق موثّق لهذه الشحنة." });
+      }
+      try {
+        const image = await readDeliveryImage(proofStore, tenantId, input.id, record.digest, record.metadata);
+        return { contentType: image.contentType, base64: image.bytes.toString("base64"),
+          sha256: record.digest, capturedAt: record.capturedAt };
+      } catch {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "تعذّر التحقق من محتوى المرفق المحفوظ." });
+      }
+    }),
+
   updateStatus: fleetProcedure
     .input(z.object({
       id: z.number().int().positive(),
       status: shipmentStatus,
-    }))
+      photo: z.object({
+        contentType: z.enum(["image/jpeg", "image/png"]),
+        base64: z.string().min(1).max(Math.ceil(MAX_PROOF_BYTES / 3) * 4),
+      }).strict().optional(),
+    }).strict())
     .mutation(async ({ ctx, input }) => {
       const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
-      const rows = await db
-        .select({ status: shipments.status })
-        .from(shipments)
-        .where(and(eq(shipments.id, input.id), eq(shipments.tenantId, tenantId)))
-        .limit(1);
-      const currentStatus = rows[0]?.status;
-
-      if (!currentStatus) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "الشحنة غير موجودة" });
+      const confirming = input.status === "pod_confirmed";
+      if (confirming) await assertLegalDataAdmission(tenantId);
+      const image = input.photo && confirming
+        ? parseDeliveryImage(input.photo.base64, input.photo.contentType) : null;
+      if ((confirming && !image) || (!confirming && input.photo)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "يتطلب تأكيد التسليم صورة JPEG أو PNG صالحة." });
       }
-
-      if (!ALLOWED_TRANSITIONS[currentStatus].includes(input.status)) {
-        throw new TRPCError({
-          code: "CONFLICT",
-          message: `الانتقال من ${currentStatus} إلى ${input.status} غير مسموح`,
-        });
-      }
-
-      await db
-        .update(shipments)
-        .set({ status: input.status })
-        .where(and(eq(shipments.id, input.id), eq(shipments.tenantId, tenantId)));
-      return { success: true, previousStatus: currentStatus, status: input.status };
+      return db.transaction(async tx => {
+        // Serialize competing confirmations for this shipment. The generic
+        // ingestion path accepts opaque references and cannot authorize PoD.
+        const [shipment] = await tx.select({ status: shipments.status }).from(shipments)
+          .where(and(eq(shipments.id, input.id), eq(shipments.tenantId, tenantId)))
+          .limit(1).for("update");
+        if (!shipment) throw new TRPCError({ code: "NOT_FOUND", message: "الشحنة غير موجودة" });
+        const currentStatus = shipment.status;
+        if (image && currentStatus === "pod_confirmed") {
+          const [saved] = await tx.select({ metadata: deliveryEvidence.metadata, id: deliveryEvidence.id })
+            .from(deliveryEvidence).where(and(
+              eq(deliveryEvidence.tenantId, tenantId), eq(deliveryEvidence.shipmentId, input.id),
+              eq(deliveryEvidence.evidenceType, "PHOTO"), eq(deliveryEvidence.contentSha256, image.digest),
+              eq(deliveryEvidence.evidenceReference, evidenceRef(input.id, image.digest)),
+            )).limit(1);
+          if (!saved) throw new TRPCError({ code: "CONFLICT", message: "سبق تأكيد التسليم بمرفق آخر." });
+          try {
+            await readDeliveryImage(proofStore, tenantId, input.id, image.digest, saved.metadata);
+          } catch {
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "تعذّر التحقق من المرفق السابق." });
+          }
+          return { success: true, previousStatus: currentStatus, status: input.status, proofId: saved.id, replayed: true };
+        }
+        if (!ALLOWED_TRANSITIONS[currentStatus]?.includes(input.status)) {
+          throw new TRPCError({ code: "CONFLICT", message: "انتقال حالة الشحنة غير مسموح." });
+        }
+        let proofId: number | null = null;
+        if (image) {
+          const receivedAt = Date.now();
+          let metadata;
+          try {
+            metadata = await persistDeliveryImage(proofStore, tenantId, input.id, image);
+          } catch {
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "لم يُحفظ المرفق أو لم تتطابق بصمته. لم تُؤكد الشحنة." });
+          }
+          const [record] = await tx.insert(deliveryEvidence).values({
+            tenantId, shipmentId: input.id, evidenceType: "PHOTO",
+            evidenceReference: evidenceRef(input.id, image.digest), contentSha256: image.digest,
+            capturedAt: receivedAt, capturedBy: ctx.user.id, metadata,
+          }).returning({ id: deliveryEvidence.id });
+          if (!record?.id) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "تعذّر تسجيل إثبات التسليم." });
+          proofId = record.id;
+        }
+        const [updated] = await tx.update(shipments)
+          .set({ status: input.status, ...(input.status === "delivered" ? { deliveredAt: new Date() } : {}) })
+          .where(and(eq(shipments.id, input.id), eq(shipments.tenantId, tenantId), eq(shipments.status, currentStatus)))
+          .returning({ id: shipments.id });
+        if (!updated) throw new TRPCError({ code: "CONFLICT", message: "تغيّرت الشحنة. أعد تحميل بياناتها." });
+        return { success: true, previousStatus: currentStatus, status: input.status, proofId, replayed: false };
+      });
     }),
 
   stats: fleetProcedure.query(async ({ ctx }) => {

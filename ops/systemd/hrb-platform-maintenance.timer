@@ -1,9 +1,9 @@
 [Unit]
-Description=HRB first agent independent five-minute maintenance schedule
+Description=HRB first agent independent daily maintenance schedule
 
 [Timer]
-OnBootSec=120
-OnUnitActiveSec=300
+OnCalendar=*-*-* 09:00:00 Asia/Riyadh
+Persistent=true
 AccuracySec=15
 Unit=hrb-platform-maintenance.service
 

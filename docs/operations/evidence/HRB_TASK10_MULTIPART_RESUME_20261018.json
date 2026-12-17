@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261018-T10",
+  "round": 35,
+  "generated_at": "2026-10-18T03:12:00.000Z",
+  "objective": "Add durable tenant-bound S3-compatible multipart resumability to the mounted spatial Smart Capture image path without claiming baseline/video/live-storage acceptance.",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "4c4f5c8f8b399c6dc181804a91c4e3d7730f7c0d",
+  "lock_commit": "dabeb333dfec2ab0505e49917aa600fd7aeb8bd7",
+  "code_candidate": "3a196340f8de40f7d08cab80411990d8d63a3455",
+  "immutable_patch": {
+    "base": "dabeb333dfec2ab0505e49917aa600fd7aeb8bd7",
+    "head": "3a196340f8de40f7d08cab80411990d8d63a3455",
+    "commits": 2,
+    "files": 12,
+    "diff_sha256": "83f716f0ad5abb388c1341a1b9ea3fc1f80059674f7881981837b1f26bad5897",
+    "diff_bytes": 70889
+  },
+  "attempts": [
+    {
+      "layer": "inventory",
+      "hypothesis": "The existing image retry might already preserve upload progress.",
+      "action": "Traced both mounted Smart Capture upload paths and the presigned object boundary.",
+      "result": "Only same-URL whole-object retry existed; no multipart session, persisted provider upload id, part listing, completion race guard or expiry cleanup."
+    },
+    {
+      "layer": "database_server_storage_and_mounted_ui",
+      "hypothesis": "A server-owned multipart session can safely resume parts without exposing the provider upload id.",
+      "action": "Added migration 0074, tenant/actor/session-bound state, S3 multipart operations, admitted router procedures, mounted spatial uploader and fingerprinted browser checkpoint.",
+      "result": "The branch now creates, lists, signs, completes and aborts parts; provider-confirmed parts are skipped on resume and finalization is one-winner."
+    },
+    {
+      "layer": "verification_and_recovery",
+      "hypothesis": "The boundary remains safe under reload, short parts, concurrent completion and stalled cleanup.",
+      "action": "Added source/runtime/PostgreSQL contracts, repaired expiry claims for FINALIZING/ABORTING, ran local focused checks and queried exact-head Actions/reviews.",
+      "result": "10/10 source tests, 3/3 client runtime tests, 3 TypeScript syntax checks and 2 shell syntax checks passed; PostgreSQL, live MinIO, physical device, exact-head CI and review remain unavailable."
+    }
+  ],
+  "change": {
+    "summary": "Native S3-compatible multipart image resume for the mounted spatial Smart Capture path.",
+    "boundaries": [
+      "Maximum remains 8 MiB and safe image MIME types only.",
+      "Provider upload id is retained server-side; browser receives only short-lived per-part URLs.",
+      "Sessions bind tenant, actor, capture session, zone/task, storage key, type, size and part geometry.",
+      "CREATED/UPLOADING/FINALIZING/ABORTING expiry is claimed with PostgreSQL row locking and provider abort is attempted.",
+      "Provider abort failure may leave orphan parts until the storage lifecycle removes them.",
+      "Baseline image flow remains whole-object retry and video is not implemented."
+    ],
+    "files": [
+      ".github/workflows/hrb-canonical-ci.yml",
+      "client/src/lib/resumableMultipartUpload.test.ts",
+      "client/src/lib/resumableMultipartUpload.ts",
+      "client/src/pages/SmartCapturePage.tsx",
+      "drizzle/0074_smart_capture_multipart_uploads.sql",
+      "scripts/assert-latest-canonical-schema.sh",
+      "scripts/deploy-canonical-safe.sh",
+      "scripts/verify-resumable-multipart.test.mjs",
+      "server/routers/smartCaptureSpatial.ts",
+      "server/smart-capture-multipart.postgres.integration.test.ts",
+      "server/smartCaptureMultipartUpload.ts",
+      "server/storage.ts"
+    ]
+  },
+  "tests": {
+    "source_contract": {
+      "command": "node --test scripts/verify-resumable-multipart.test.mjs",
+      "result": "PASS",
+      "passed": 10,
+      "failed": 0
+    },
+    "client_runtime": {
+      "command": "node --experimental-strip-types --test scripts/resumableMultipartUpload.node.test.mjs",
+      "result": "PASS",
+      "passed": 3,
+      "failed": 0,
+      "note": "test-only extension shim; candidate source unchanged"
+    },
+    "typescript_syntax": {
+      "result": "PASS",
+      "files": 3
+    },
+    "shell_syntax": {
+      "result": "PASS",
+      "files": 2
+    },
+    "postgresql": {
+      "result": "BLOCKED",
+      "reason": "No authorized local database; five-case suite awaits Canonical CI."
+    },
+    "live_minio": {
+      "result": "BLOCKED",
+      "reason": "No verified HRB705 storage command channel; no real object was written."
+    },
+    "physical_device": {
+      "result": "BLOCKED",
+      "reason": "No authorized physical mobile session."
+    },
+    "exact_head_actions": {
+      "result": "BLOCKED_NO_RUN_OBSERVED",
+      "head": "3a196340f8de40f7d08cab80411990d8d63a3455",
+      "runs": 0
+    },
+    "independent_review": {
+      "result": "BLOCKED",
+      "reviews": 0
+    }
+  },
+  "acceptance": {
+    "mounted_spatial_part_resume": "PASS_CODE",
+    "baseline_smart_capture_resume": "BLOCKED_NOT_IMPLEMENTED",
+    "video_resume": "BLOCKED_NOT_IMPLEMENTED",
+    "exact_postgresql": "BLOCKED",
+    "live_minio_interruption_resume_download": "BLOCKED",
+    "physical_mobile": "BLOCKED",
+    "exact_head_ci": "BLOCKED",
+    "independent_review": "BLOCKED",
+    "deployment": "BLOCKED"
+  },
+  "risk_assessment": {
+    "workflow_recommendation": "hold_for_evidence",
+    "impact": "high",
+    "likelihood": "moderate",
+    "regression_protection": "partial",
+    "recoverability": "managed",
+    "confidence": "moderate",
+    "status_quo_risk": "The mounted spatial capture path loses whole-object progress under interruption; the baseline path still does.",
+    "boundary_challenges": [
+      {
+        "counterexample": "A user guesses another tenant or actor upload session.",
+        "control": "Admitted tenant procedure plus tenant/actor/session predicates and tenant-prefixed storage key.",
+        "evidence": "Source-covered; PostgreSQL runtime not yet executed."
+      },
+      {
+        "counterexample": "A derived presigned part URL is reused.",
+        "control": "URL is bound to object key, upload id and part number and expires after 15 minutes.",
+        "evidence": "Source-covered; live MinIO/CORS not yet verified."
+      },
+      {
+        "counterexample": "Two clients complete the same upload.",
+        "control": "Atomic one-winner transition to FINALIZING.",
+        "evidence": "PostgreSQL test added; not executed."
+      },
+      {
+        "counterexample": "Process crashes during finalizing or aborting.",
+        "control": "Expiry claims FINALIZING/ABORTING with SKIP LOCKED and retries provider abort.",
+        "evidence": "Source-covered; provider outage can still leave orphan parts until lifecycle."
+      },
+      {
+        "counterexample": "Browser reload loses local state.",
+        "control": "Fingerprint checkpoint plus provider ListParts.",
+        "evidence": "3/3 local client runtime tests passed."
+      }
+    ],
+    "hold_reasons": [
+      "Persistent schema migration.",
+      "Privileged shared storage boundary.",
+      "No exact-head CI run.",
+      "No independent review.",
+      "No live PostgreSQL/MinIO/device evidence.",
+      "Baseline and video resume remain absent."
+    ]
+  },
+  "production_observation": {
+    "checked_at": "2026-10-18T03:11:00.000Z",
+    "version_url": "https://hrb.it.com/api/version",
+    "ready_url": "https://hrb.it.com/ready",
+    "health_url": "https://hrb.it.com/api/health",
+    "live_commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "health_ok": true
+  },
+  "production_changed": false,
+  "real_data_writes": 0,
+  "result": "PASS_CODE_SPATIAL_MULTIPART_RESUME_BASELINE_VIDEO_DB_MINIO_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 11; return task 10 after exact-head PostgreSQL/MinIO/mobile evidence and independent review."
+}

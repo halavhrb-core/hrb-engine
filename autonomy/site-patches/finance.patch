@@ -1,0 +1,108 @@
+diff --git a/app/command-center.tsx b/app/command-center.tsx
+index 55745b2..fc381a8 100644
+--- a/app/command-center.tsx
++++ b/app/command-center.tsx
+@@ -1,6 +1,7 @@
+ 'use client';
+ import { useRef, useState } from 'react';
+ import Link from 'next/link';
++import { readPayments } from './payment-totals';
+ type Check = { id: string; name: string; state: 'pass' | 'blocked' | 'unverified'; detail: string; checkedAt: string; source?: string };
+ type Report = { checkedAt: string; checks: Check[] };
+ const labels = { pass: 'اجتاز الفحص', blocked: 'يحتاج معالجة', unverified: 'غير متحقق' };
+@@ -14,6 +15,7 @@ export default function CommandCenter() {
+   const [connectPath, setConnectPath] = useState('');
+   const [filter, setFilter] = useState('all');
+   const [history, setHistory] = useState<Report[]>([]);
++  const [review, setReview] = useState('');
+   const lock = useRef(false);
+   async function run() {
+     if (lock.current) return;
+@@ -61,6 +63,19 @@ export default function CommandCenter() {
+         <div className="serviceGrid">{!report ? services.map((name, i) => <article className="serviceCard" key={name}><span className="serviceNumber">{String(i + 1).padStart(2, '0')}</span><h3>{name}</h3><span className="badge unverified">لم يُفحص بعد</span></article>) : checks.filter(c => filter === 'all' || c.state === filter).map((check, i) => <article className="serviceCard" key={check.id}><div className="cardTop"><span className="serviceNumber">{String(i + 1).padStart(2, '0')}</span><span className={`badge ${check.state}`}>{labels[check.state]}</span></div><h3>{check.name}</h3><p>{check.detail}</p><div className="cardFoot"><time dateTime={check.checkedAt}>{time(check.checkedAt)}</time>{check.source && <a href={check.source} target="_blank" rel="noopener noreferrer">المصدر ↗</a>}</div></article>)}</div>
+         {report && !checks.some(c => filter === 'all' || c.state === filter) && <p className="notice">لا توجد نتائج ضمن هذا التصنيف.</p>}
+       </section>
++      <section className="section" aria-labelledby="payments-title">
++        <h2 id="payments-title">جمع الدفعات محليًا</h2>
++        <p>أدخل كل دفعة في سطر مستقل. لا تُحفظ البيانات ولا تُرسل.</p>
++        <label htmlFor="payments">المرجع ثم العملة ثم المبلغ</label>
++        <textarea id="payments" dir="ltr" rows={5} placeholder="P1 USD 20.00" autoComplete="off" spellCheck={false}
++          className="paymentInput" onChange={e => {
++            try {
++              const { count, totals } = readPayments(e.target.value);
++              setReview(count ? count + ' دفعات فريدة · USD ' + (totals.USD/100).toFixed(2) + ' · SAR ' + (totals.SAR/100).toFixed(2) : '');
++            } catch (err) { setReview(err instanceof Error ? err.message : 'تعذّر حساب الدفعات.'); }
++          }} />
++        <output aria-live="polite" htmlFor="payments">{review}</output>
++      </section>
+       <section id="matrix" className="financialSection"><div><p className="eyebrow">مصفوفة الجاهزية المالية</p><h2>الإثبات قبل الاعتماد</h2><p>احتُفظ بنطاق النواة المالية السابقة. أرقام الاختبارات المعروضة سابقًا تاريخية؛ لم تُعتمد كحالة تشغيل حالية.</p></div><div className="gateList">{['دفتر الأستاذ والقيود', 'عزل المستأجر والكيان والفرع', 'محاسبة الإيجارات IFRS 16', 'تكامل الفوترة ZATCA', 'مراجعة واعتماد المقترحات', 'PostgreSQL والنسخ والاستعادة'].map(name => <div key={name}><span>{name}</span><span className="badge unverified">يتطلب دليلًا حديثًا</span></div>)}</div></section>
+       <section id="history" className="section"><div className="sectionHead"><div><p className="eyebrow">هذه الجلسة</p><h2>سجل الفحص</h2></div><span className="muted">آخر 5 فحوصات · يزول عند إعادة تحميل الصفحة</span></div>{history.length ? history.map((entry, i) => <div className="historyRow" key={`${entry.checkedAt}-${i}`}><time>{time(entry.checkedAt)}</time><span>{entry.checks.filter(c => c.state === 'pass').length} اجتازت · {entry.checks.filter(c => c.state === 'blocked').length} تحتاج معالجة</span><span>فحص للقراءة فقط</span></div>) : <p className="notice">ستظهر هنا نتائج الفحوصات التي تبدأها من الزر المركزي.</p>}</section>
+       <footer><b>HRB · مركز التحكم المالي</b><span>المشروع الشخصي care-audio-lab مستقل عن هذه اللوحة.</span><a href="https://hrb.it.com/login" target="_blank" rel="noopener noreferrer">فتح منصة HRB ↗</a></footer>
+diff --git a/app/globals.css b/app/globals.css
+index 9709eef..acd7ec8 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -4,3 +4,4 @@
+ @media(max-width:1000px){.controlPanel{grid-template-columns:1fr 240px}.controlSummary{grid-column:1/-1;display:flex;align-items:center;gap:20px;border:0;border-top:1px solid #ffffff26;padding:18px 0 0}.controlSummary p{margin:0}.statusKey{border:0;padding:0;margin-right:auto}.metrics{grid-template-columns:repeat(2,1fr)}.serviceGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.financialSection{grid-template-columns:1fr;gap:15px}}
+ @media(max-width:650px){.topbar{position:static;padding:16px 20px;flex-wrap:wrap;gap:14px}.topbar nav{order:3;width:100%;justify-content:space-between;gap:12px}.workspaceBody{padding:24px 18px}.heading{display:block}.timestamp{margin-top:12px}.controlPanel{display:flex;flex-direction:column;padding:26px 22px;gap:30px;text-align:center}.controlCopy p{margin-bottom:12px}.commandButton{width:220px;min-height:220px}.controlSummary{display:block;width:100%;padding-top:22px}.summaryNumber{text-align:center;margin:0!important}.statusKey{display:none}.metrics{gap:10px}.metrics article{padding:14px;display:block}.metrics span{display:block}.metrics b{font-size:28px}.sectionHead{display:block}.filters{margin-top:18px}.serviceGrid{grid-template-columns:1fr}.financialSection{padding:24px 18px}.gateList>div{align-items:start;flex-direction:column;gap:8px}.historyRow{flex-wrap:wrap;gap:8px}.section{padding:30px 0}}
+ @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
++.paymentInput{display:block;width:100%;padding:1rem;border:1px solid #bfd3d5;border-radius:.75rem;resize:vertical;color:inherit;background:transparent;}
+diff --git a/app/payment-totals.ts b/app/payment-totals.ts
+new file mode 100644
+index 0000000..945f2e0
+--- /dev/null
++++ b/app/payment-totals.ts
+@@ -0,0 +1,34 @@
++type Payment = { id: string, currency: 'USD'|'SAR', amount: string };
++
++// Session data only. Keep a payment ID unique across currencies and accept exact retries.
++export function sumPayments(rows: readonly Payment[]) {
++  if (!Array.isArray(rows) || rows.length > 1000) throw Error('راجع عدد الدفعات.');
++  const amounts = new Map<string, { currency: Payment['currency'], cents: number }>();
++  const totals = { USD: 0, SAR: 0 };
++  for (const row of rows) {
++    if (!row || typeof row.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(row.id) ||
++        !['USD','SAR'].includes(row.currency) || typeof row.amount !== 'string' ||
++        !/^\d{1,10}(?:\.\d{1,2})?$/.test(row.amount)) throw Error('راجع المرجع والعملة والمبلغ.');
++    const [whole, fraction = ''] = row.amount.split('.');
++    const cents = Number(whole) * 100 + Number(fraction.padEnd(2,'0'));
++    if (!cents) throw Error('المبلغ يجب أن يكون أكبر من صفر.');
++    const saved = amounts.get(row.id);
++    if (saved) {
++      if (saved.currency !== row.currency || saved.cents !== cents) throw Error('تعارض في بيانات مرجع مكرر.');
++      continue;
++    }
++    amounts.set(row.id, {currency: row.currency, cents});
++    totals[row.currency as Payment['currency']] += cents;
++  }
++  return { count: amounts.size, totals };
++}
++
++export function readPayments(input: string) {
++  return sumPayments(input.trim().split(/\r?\n/).filter(line => line.trim()).map(line => {
++    const fields = line.trim().split(/\s+/);
++    if (fields.length !== 3) throw Error('أدخل مرجعًا وعملة ومبلغًا لكل دفعة.');
++    const [id, currency, value] = fields;
++    const amount = value.replace(/[٠-٩۰-۹]/g, ch => String(ch.charCodeAt(0) % 16)).replace('٫', '.');
++    return { id, currency: currency as Payment['currency'], amount };
++  }));
++}
+diff --git a/tests/payment-totals.test.mjs b/tests/payment-totals.test.mjs
+new file mode 100644
+index 0000000..7f2e5cf
+--- /dev/null
++++ b/tests/payment-totals.test.mjs
+@@ -0,0 +1,13 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { readPayments } from '../app/payment-totals.ts';
++const entries='A USD 20\nB USD 20\nC USD 11.88\nD USD ١١٫٨٨';
++test('FIN-01 four distinct payments, retries and separate currency columns',()=>{
++  assert.deepEqual(readPayments(entries),{ count:4,totals:{USD:6376,SAR:0} });
++  assert.deepEqual(readPayments(entries+'\nA USD 20.00\nE SAR 1.01'),{count:5,totals:{USD:6376,SAR:101}});
++  assert.equal(readPayments('').count,0);
++});
++test('FIN-01 conflicts and malformed amounts do not return partial totals',()=>{
++  for(const bad of ['A SAR 20','A USD 1','E USD 1.001','E USD -1','E XYZ 7','E SAR 0','E USD 1 5'])
++    assert.throws(()=>readPayments(entries+'\n'+bad));
++});

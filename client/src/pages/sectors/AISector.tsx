@@ -1,3 +1,4 @@
+import { indicators, localMode, matchLocalServices } from "@shared/growth-local";
 import { useMemo, useState } from "react";
 import LocalContentTools from "@/components/LocalContentTools";
 import SectorLayout from "@/components/SectorLayout";
@@ -104,6 +105,10 @@ export default function AISector() {
   const modulesQuery = trpc.modules.current.useQuery(undefined, { retry: 1, staleTime: 30_000 });
   const recentQuery = trpc.chat.recent.useQuery({ limit: 12 }, { retry: 1, refetchOnWindowFocus: false });
   const runMutation = trpc.chat.run.useMutation();
+  const localMutation = trpc.chat.runLocal.useMutation({ retry: false });
+  const busy = localMutation.isPending || runMutation.isPending;
+  const [measure, setMeasure] = useState({left:"",right:"",period:"",evidence:""});
+  const [question, setQuestion] = useState("");
   const approveMutation = trpc.chat.approveExternalAction.useMutation();
   const [selectedServiceId, setSelectedServiceId] = useState<AiBusinessServiceId | null>(null);
   const [objective, setObjective] = useState("");
@@ -113,6 +118,7 @@ export default function AISector() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const services = catalogQuery.data?.services ?? [];
+  const matches = matchLocalServices(services, question);
   const selectedService = useMemo(
     () => services.find(service => service.id === selectedServiceId) ?? null,
     [services, selectedServiceId],
@@ -140,7 +146,7 @@ export default function AISector() {
     });
   };
 
-  const runService = async (mode: AiServiceActionMode) => {
+  const runService = async (mode: AiServiceActionMode, local = false) => {
     if (!canUseMode(mode)) {
       setNotice("هذا الزر غير مفوض لهذا الدور. يمكن لمدير المؤسسة تعديل الصلاحية دون توسيع بقية صلاحيات الحساب.");
       return;
@@ -168,7 +174,11 @@ export default function AISector() {
         .filter(([key, value]) => key.length > 0 && value.length > 0),
     );
     try {
-      const response = await runMutation.mutateAsync({
+      const response = local ? await localMutation.mutateAsync({
+        serviceId: selectedServiceId,
+        objective: objective.trim(),
+        facts: selectedService?.executionPolicy === "READ_ONLY_ANALYSIS" ? {...factMap, ...measure} : factMap,
+      }) : await runMutation.mutateAsync({
         serviceId: selectedServiceId,
         mode,
         objective: objective.trim(),
@@ -178,7 +188,9 @@ export default function AISector() {
       });
       setResult(response as ActionResult);
       void recentQuery.refetch();
-      if (response.status === "NEEDS_INPUT") {
+      if (local) {
+        setNotice("إيصال محلي " + response.correlationId + " · لم يتم إرسال أي طلب خارجي.");
+      } else if (response.status === "NEEDS_INPUT") {
         setNotice("لم تخمّن HRB المعلومات الناقصة؛ المطلوب ظاهر في النتيجة أدناه.");
       } else if (response.approvalRequired) {
         setNotice("تم تجهيز الإجراء، وتوقف قبل الأثر الخارجي إلى أن يعتمده صاحب صلاحية الاعتماد.");
@@ -237,16 +249,27 @@ export default function AISector() {
               <h2 className="font-black text-foreground">الخدمات</h2>
               <p className="mt-1 text-xs text-muted-foreground">ظهور الخدمة لا يمنح تجهيزاً أو تنفيذاً أو اعتماداً. كل مستوى صلاحية منفصل ويتحقق منه الخادم.</p>
             </div>
+            <label className="mb-4 block font-bold">وكيل شات العملاء · ما الخدمة التي تحتاجها؟
+              <input className="mt-2 block w-full rounded-lg border bg-background p-3 font-normal"
+                maxLength={160} placeholder="أريد دراسة جدوى" value={question}
+                onChange={event => setQuestion(event.target.value)} />
+            </label>
+            {question.trim() && <p className="mb-3 text-sm" role="status">
+              {matches.length ? "اختر الخدمة الأقرب وسأعرض الحقول اللازمة. بقي سؤالك على الجهاز." :
+                "لم أجد تطابقاً. جرّب اسم الخدمة أو امسح البحث لعرض الكتالوج."}
+            </p>}
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {services.map(service => {
+              {matches.map(service => {
                 const Icon = SERVICE_ICONS[service.id] ?? Lightbulb;
                 const selected = selectedServiceId === service.id;
                 return (
                   <button
                     type="button"
                     key={service.id}
+                    disabled={busy}
                     onClick={() => {
                       setSelectedServiceId(service.id);
+                      setMeasure({left:"",right:"",period:"",evidence:""});
                       setFacts(service.inputFields.map(field => ({ key: field.key, value: "" })));
                       setResult(null);
                       setNotice(null);
@@ -329,6 +352,29 @@ export default function AISector() {
               </div>
             </div>
 
+            <aside className="mt-5 rounded-xl border border-emerald-600/30 p-4">
+              <h3 className="font-bold">المعالجة المحلية داخل المنصة</h3>
+              <p className="my-2 text-sm">تُحفظ المدخلات والنتيجة في سجل المنشأة دون إرسالها لمزود خارجي. تكرار المدخلات نفسها يسترجع الإيصال السابق.</p>
+              {selectedService.executionPolicy === "READ_ONLY_ANALYSIS" && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(["left","right","period","evidence"] as const).map((key,i) => (
+                    <label key={key} className="text-sm">
+                      {[...indicators[selectedService.id].slice(0,2),"فترة القياس","مرجع الأرقام"][i]}
+                      <input className="mt-1 block w-full rounded-lg border bg-background p-2"
+                        value={measure[key]} maxLength={160}
+                        onChange={event => setMeasure({...measure,[key]:event.target.value})} />
+                    </label>
+                  ))}
+                </div>
+              )}
+              <button type="button" className="mt-3 rounded-xl bg-emerald-800 p-3 font-bold text-white disabled:opacity-50"
+                disabled={busy || !canUseMode(localMode(selectedService))}
+                onClick={() => void runService(localMode(selectedService), true)}>
+                {busy ? "جارٍ العمل…" : selectedService.executionPolicy === "READ_ONLY_ANALYSIS" ? "احسب المؤشر الأولي" :
+                  selectedService.executionPolicy === "INTERNAL_ARTIFACT" ? "أنشئ مسودة نصية" : "احفظ طلباً للاعتماد"}
+              </button>
+            </aside>
+            <p className="mt-5 text-sm font-bold">الخيارات التالية تتطلب معالجة خارجية بموافقة مسبقة</p>
             <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {(Object.keys(MODE_LABELS) as AiServiceActionMode[]).map(mode => {
                 const allowed = canUseMode(mode);
@@ -336,7 +382,7 @@ export default function AISector() {
                   <button
                     type="button"
                     key={mode}
-                    disabled={runMutation.isPending || !allowed}
+                    disabled={busy || !allowed}
                     onClick={() => void runService(mode)}
                     title={allowed ? MODE_LABELS[mode].detail : "هذا الدور لا يملك صلاحية هذا المستوى"}
                     className={`min-h-20 rounded-2xl border px-3 py-3 text-right transition disabled:cursor-not-allowed disabled:opacity-50 ${mode === "EXECUTE" ? "border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/15" : "border-border bg-background hover:bg-muted"}`}

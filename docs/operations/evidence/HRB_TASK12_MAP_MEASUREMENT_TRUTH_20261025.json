@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261025-T12-R6",
+  "idempotency_key": "hrb-24-task12-map-measurement-truth-20261025-r100",
+  "generated_at": "2026-10-25T18:16:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pr": 76,
+  "objective": "Prevent the local site map from reporting uncalibrated or cross-scope AR/LiDAR areas as measured when readiness correctly rejects them.",
+  "start_head": "34688402ab8b79881b9ba15b9417cf6d6ceac29e",
+  "lock_commit": "29786dfe2c01e56d3b3cf095d701baa9fd2d4579",
+  "code_candidate": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
+  "reproduced_gap": {
+    "command": "node --experimental-strip-types --input-type=module -e <exact current siteMapModel projection>",
+    "result": "REPRODUCED",
+    "fixture": {
+      "measurementSource": "AR",
+      "measurementConfirmed": true,
+      "areaM2": 25,
+      "auditReport": "missing"
+    },
+    "priorMeasurementState": "MEASURED",
+    "priorMeasuredZones": 1
+  },
+  "changes": [
+    {
+      "path": "shared/siteMapModel.ts",
+      "blob": "54b1480dab659edba31632c5e60fc11b9c1861dc",
+      "purpose": "Use the persisted calibration validator before projecting MEASURED."
+    },
+    {
+      "path": "shared/siteMapModel.test.ts",
+      "blob": "b38df81991ec2004708959eae032a1e51f2941a1",
+      "purpose": "Cover missing, valid and cross-zone copied sensor receipts."
+    },
+    {
+      "path": "server/routers/siteOperations.ts",
+      "blob": "72ac63142c7d39390ea66f9ae395944c97439356",
+      "purpose": "Project audit_report from the repeatable-read snapshot."
+    },
+    {
+      "path": "scripts/verify-site-map-device-placement.test.mjs",
+      "blob": "6077e0a8c01c548f2d18fcb54853090d1da97302",
+      "purpose": "Bind mounted route/model source to the shared calibration truth gate."
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "The map can label a sensor area measured without the calibration evidence required by readiness.",
+      "command": "exact current module exploit fixture",
+      "result": "REPRODUCED",
+      "evidence": "AR + positive area + confirmed + missing auditReport => MEASURED."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "Node raw TypeScript test execution can run the focused suite directly.",
+      "command": "node --experimental-strip-types --test shared/siteMapModel.test.ts",
+      "result": "BLOCKED_BEFORE_TEST",
+      "reason": "Node does not resolve the project-standard extensionless TypeScript import ./measurementAccuracy; no failing product assertion was claimed."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "Mounted source contracts plus exact-module VM evaluation and parser checks can validate the repair without rewriting candidate imports.",
+      "command": "node --test source contract; stripTypeScriptTypes + vm.SourceTextModule behavior; parse four TS files; exact blob and diff checks",
+      "result": "PASS",
+      "evidence": "9/9 source; 4/4 behavior; 4/4 TypeScript parse; JavaScript syntax; 4/4 blobs."
+    }
+  ],
+  "verification": [
+    {
+      "name": "mounted site-map source contract",
+      "result": "PASS",
+      "count": "9/9"
+    },
+    {
+      "name": "exact-module measurement truth behavior",
+      "result": "PASS",
+      "count": "4/4"
+    },
+    {
+      "name": "TypeScript parser coverage",
+      "result": "PASS",
+      "count": "4/4"
+    },
+    {
+      "name": "JavaScript syntax",
+      "result": "PASS",
+      "count": "1/1"
+    },
+    {
+      "name": "exact GitHub candidate blobs",
+      "result": "PASS",
+      "count": "4/4"
+    },
+    {
+      "name": "candidate diff isolation",
+      "result": "PASS",
+      "details": "4 expected modified files; 4 commits ahead of lock; 0 behind"
+    }
+  ],
+  "github_gate": {
+    "exact_candidate_workflow_runs": 0,
+    "exact_candidate_statuses": 0,
+    "independent_reviews": 0,
+    "pr_draft": true,
+    "mergeable": false,
+    "deploy": false
+  },
+  "live_observation": {
+    "observed_at": "2026-10-25T18:14:00+03:00",
+    "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
+    "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "ready": false,
+    "release_identity": "UNKNOWN_CURRENT_LAST_KNOWN_DEGRADED",
+    "endpoints": {
+      "ready": "upstream remote connection failure before headers",
+      "api_version": "upstream remote connection failure before headers",
+      "robots": "upstream remote connection failure before headers",
+      "sitemap": "upstream remote connection failure before headers"
+    },
+    "transient_failure_not_used_as_acceptance": true
+  },
+  "acceptance": {
+    "code": "PASS",
+    "uncalibrated_sensor_area": "NOT_MEASURED",
+    "cross_scope_sensor_receipt": "NOT_MEASURED",
+    "valid_same_scope_sensor_receipt": "MEASURED",
+    "disposable_postgresql": "UNVERIFIED",
+    "physical_site_device": "UNVERIFIED",
+    "exact_head_ci": "PENDING",
+    "independent_review": "PENDING",
+    "production_deploy": "NOT_ATTEMPTED"
+  },
+  "hold_for_evidence": [
+    "Run exact-candidate PostgreSQL projection with valid, missing and copied sensor calibration rows.",
+    "Compare one authorized physical site/device map.",
+    "Obtain exact-head Canonical CI and independent approval.",
+    "Restore public upstream and pass task-24 controlled release."
+  ],
+  "safety": "Branch-only. Google Maps remains deferred. No HRB705, production, customer, financial, provider, physical-device or outbound write occurred."
+}

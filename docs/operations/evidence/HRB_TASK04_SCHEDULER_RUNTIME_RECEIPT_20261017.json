@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261017-T04",
+  "idempotency_key": "hrb-24-task-20261017-t04-acceptance-tail",
+  "round": 31,
+  "scheduled_task": 16,
+  "executed_task": 4,
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_head": "1d641a37c0ee58d50dc16c49d2545a9539739fab",
+  "lock": {
+    "acquisition_commit": "d8bb7e94147224240bb7117b13990f66e52eeebc",
+    "owner": "codex-hourly-orchestrator-20261017T2355+03",
+    "overlap": "PASS_NO_COMPETING_WRITE_PROVEN"
+  },
+  "candidate_sha": "2e93f3afdd248818edbc1fd4348142598cf5a462",
+  "finding": "The persistent calendar timers, oneshot services, nonblocking locks and durable-state restart tests were already present, but live acceptance had no machine-readable exact-SHA receipt proving both installed timers are enabled/active, the services last succeeded, a real restart occurred, exactly one missed activation caught up, durable state survived and no overlap occurred.",
+  "hypothesis": "A fresh host-bound scheduler receipt with installed-unit digests, restart identity and ordered catch-up evidence can prevent static unit files or synthetic tests from being mistaken for HRB705 live acceptance.",
+  "changes": [
+    {
+      "path": "scripts/verify-scheduler-runtime-receipt.mjs",
+      "change": "Fail-closed validator for exact SHA, hashed host/boot identity, both expected timer-service mappings, enabled/active/persistent state, installed-unit/state digests, service result, trigger times and one ordered non-overlapping catch-up after a proven restart."
+    },
+    {
+      "path": "scripts/verify-scheduler-runtime-receipt.test.mjs",
+      "change": "Ten cases covering valid receipt plus stale/unbound, incomplete/duplicate timer, inactive/failed service, missing digest, unchanged reboot identity, zero/duplicate catch-up, overlap/state loss and raw host/credential leakage."
+    },
+    {
+      "path": ".github/workflows/hrb-canonical-ci.yml",
+      "change": "Registers the runtime receipt contract beside the existing static scheduler tests."
+    }
+  ],
+  "attempts": [
+    {
+      "layer": "STATIC_AND_STATE",
+      "hypothesis": "Existing timer and restart tests may already prove HRB705 live operation.",
+      "action": "Read task-4 evidence, systemd contract test and coordinator restart evidence.",
+      "result": "FAIL_LIVE_ACCEPTANCE",
+      "reason": "They prove repository semantics only; no current host, installed-unit, restart or journal receipt exists."
+    },
+    {
+      "layer": "RUNTIME_RECEIPT_CONTRACT",
+      "hypothesis": "A strict host-bound schema can make the missing live experiment objectively verifiable.",
+      "action": "Added validator and ten focused cases, then verified the exact committed content and CI binding.",
+      "result": "PASS_CODE",
+      "evidence": "10/10 tests; expected timers, sensitive-field rejection and CI wiring present."
+    },
+    {
+      "layer": "INDEPENDENT_EXECUTION",
+      "hypothesis": "Exact-head Actions can independently run the new contract.",
+      "action": "Queried workflow runs and PR reviews for candidate 2e93f3afdd248818edbc1fd4348142598cf5a462.",
+      "result": "BLOCKED",
+      "reason": "Zero workflow runs and zero reviews; HRB705 command path was unavailable, so no restart was attempted."
+    }
+  ],
+  "acceptance": {
+    "static_timer_contract": "PASS_HISTORICAL",
+    "runtime_receipt_validator": "PASS_CODE",
+    "live_hrb705_restart_receipt": "BLOCKED",
+    "exact_head_ci": "BLOCKED_ZERO_RUNS",
+    "independent_review": "BLOCKED_ZERO_REVIEWS",
+    "production_install_or_restart": "NOT_EXECUTED",
+    "customer_writes": 0
+  },
+  "tests": {
+    "focused": {
+      "count": 10,
+      "pass": 10,
+      "fail": 0
+    },
+    "exact_head_workflow_runs": 0,
+    "pull_request_reviews": 0
+  },
+  "live": {
+    "status": "UNVERIFIED_THIS_ROUND",
+    "last_known_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "note": "No production unit installation, daemon-reload, timer restart or host reboot was performed."
+  },
+  "status": "PASS_CODE_LIVE_SCHEDULER_RESTART_RECEIPT_BLOCKED",
+  "dependency": [
+    "HRI-001",
+    "HRI-009",
+    "HRI-010",
+    "Approved HRB705 maintenance/restart window"
+  ],
+  "next_action": "After restoring the approved HRB705 command path, pin the candidate SHA, preserve local production changes, install and hash the two reviewed timer/service pairs, capture pre/post restart identities and systemd/journal/state evidence, then validate exactly one catch-up with zero overlap before any release claim.",
+  "recorded_at": "2026-10-17T21:05:00.000Z"
+}

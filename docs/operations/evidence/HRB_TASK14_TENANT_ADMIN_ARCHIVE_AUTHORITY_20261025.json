@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261025-T14-R6",
+  "title": "Task 14 recording archive tenant-admin authority boundary",
+  "recorded_at": "2026-10-25T21:18:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_head": "01b44b2ac942fa3cad5d06ce00f82623e495dac7",
+  "lock_commit": "21ec7632adeb460b587efc55871ca8f20b3939ad",
+  "code_candidate": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
+  "finding": {
+    "path": "siteRecordingArchive prepare/finalize/remove/purgeExpired",
+    "pre_fix": "The UI hid archive administration from ordinary tenant members, but the server mutation guard checked only the global users.role=admin claim. A global admin with an ordinary or stale tenant membership could reach archive mutations for recordings they created.",
+    "invariant": "Every archive mutation must require both the global admin role and a current active elevated membership for the same tenant, revalidated from the database inside the mutation transaction.",
+    "legitimate_behavior": "Creator-bound list and playback remain available to admitted users; tenant, creator, link, object-proof, retention and exact delete-token constraints remain unchanged."
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "hypothesis": "The client-only canEdit boundary is not mirrored by the server mutation guard.",
+      "action": "Trace mounted Cameras permissions, admittedEnterpriseProcedure context, router mutation guards and tenant-role normalization.",
+      "result": "Confirmed all four archive mutations used a global-role-only guard while the UI required tenant administration."
+    },
+    {
+      "number": 2,
+      "hypothesis": "A dual front gate plus locked current-membership recheck closes both ordinary-member and stale-session paths.",
+      "action": "Require isTenantAdminRole at the procedure boundary and lock active users+tenant_memberships authority inside each prepare/finalize/remove/purgeExpired transaction.",
+      "result": "All four mutations now fail closed unless the current database identity is active global admin plus active elevated tenant member."
+    },
+    {
+      "number": 3,
+      "hypothesis": "Source contracts, a downgrade integration fixture and exact GitHub bytes can challenge bypass and regressions.",
+      "action": "Add a PostgreSQL stale-owner-claim downgrade case, run archive/deletion contracts, parse workflow YAML, verify 3 exact blobs, compare candidate, inspect CI/status/reviews and probe four public endpoints.",
+      "result": "14/14 focused tests and YAML passed after correcting one escaped test matcher; 3/3 blobs matched. PostgreSQL and TypeScript compiler remain unavailable; exact head has zero runs/statuses/reviews; public upstream still fails before headers."
+    }
+  ],
+  "changed_files": [
+    "server/routers/siteRecordingArchive.ts",
+    "scripts/verify-site-recording-client-archive.test.mjs",
+    "server/site-recording-archive.postgres.integration.test.ts"
+  ],
+  "verification": {
+    "focused_contracts": {
+      "command": "node --test scripts/verify-site-recording-client-archive.test.mjs scripts/site-recording-deletion-lease.test.mjs",
+      "result": "PASS 14/14"
+    },
+    "workflow_yaml": {
+      "command": "python3 PyYAML safe_load .github/workflows/hrb-canonical-ci.yml",
+      "result": "PASS"
+    },
+    "exact_git_blobs": {
+      "result": "PASS 3/3",
+      "blobs": {
+        "server/routers/siteRecordingArchive.ts": "c122b2356318b1c6784fe18e9a1f03ca583fe482",
+        "scripts/verify-site-recording-client-archive.test.mjs": "538b556d4944e7f446da55bc75c11c2c59e6304d",
+        "server/site-recording-archive.postgres.integration.test.ts": "e1d3e4bf1971a6c7c999cfe0598810073efc72e8"
+      }
+    },
+    "compare": {
+      "base": "21ec7632adeb460b587efc55871ca8f20b3939ad",
+      "head": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
+      "ahead_by": 4,
+      "behind_by": 0,
+      "files": 3
+    },
+    "postgresql": {
+      "result": "BLOCKED",
+      "reason": "DATABASE_URL, psql, Docker and Podman unavailable; stale-membership integration fixture committed but not executed."
+    },
+    "typescript_parser": {
+      "result": "BLOCKED",
+      "reason": "No TypeScript parser/compiler package is available; Node raw --check rejects TypeScript annotations."
+    },
+    "exact_head_ci": {
+      "runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "pr_draft": true,
+      "mergeable": false
+    },
+    "production": {
+      "deployed": false,
+      "observed_at": "2026-10-25T21:17:00+03:00",
+      "result": "/, /ready, /robots.txt and /sitemap.xml returned upstream remote connection failure before headers.",
+      "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde"
+    }
+  },
+  "review": {
+    "reads_preserved": "list and playback remain creator- and tenant-bound admitted reads.",
+    "writes_hardened": "prepare, finalize, remove and purgeExpired require current tenant-admin authority inside their transactions.",
+    "delete_recovery_preserved": "Exact delete claim token and stale lease recovery behavior are unchanged.",
+    "cross_tenant_expansion": false
+  },
+  "outcome": "BLOCKED_ACCEPTANCE_CODE_REPAIRED",
+  "blocked_acceptance": "Requires exact-head Canonical CI/typecheck/build, disposable PostgreSQL downgrade/concurrency receipt, MinIO archive lifecycle receipt, independent review, authorized physical recording/device acceptance, recovered public upstream and task-24 guarded deployment.",
+  "writes": {
+    "production": 0,
+    "customer_data": 0,
+    "financial": 0,
+    "outbound_messages": 0
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "HRB_TASK04_CATCH_UP_EVIDENCE_DIGEST_BINDING_20261027",
+  "taskId": "HRB-24-TASK-20261027-T04-R6",
+  "recordedAt": "2026-10-27T02:18:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pullRequest": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "canonicalBranch": "hrb-phase3-orchestration",
+  "canonicalShaObserved": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "startHead": "90dae039ce0cf4ea61b798d9c9a6cc345059bc05",
+  "lockCommit": "98c0c0ba7b207f3806485770551116d022a9418a",
+  "candidateSha": "c6dcf0e7ebf214fe69d30b2e66543eb9c757f045",
+  "finding": "The scheduler verifier accepted an arbitrary catchUp.evidenceDigestSha256 and therefore did not bind the claimed restart/catch-up sequence to independently expected evidence.",
+  "attempts": [
+    {
+      "layer": "direct authorized device connector",
+      "hypothesis": "HRB705 may be available for a fresh restart/catch-up receipt.",
+      "command": "Desktop Commander list_devices",
+      "result": "Only unrelated offline DESKTOP-BTVLHB5 appeared; HRB705 absent and no command executed."
+    },
+    {
+      "layer": "approved alternate command connector",
+      "hypothesis": "TRIGGERcmd may expose an authorized HRB705 command path.",
+      "command": "TRIGGERcmd list_commands",
+      "result": "No computers found; no remote command executed."
+    },
+    {
+      "layer": "isolated verifier repair",
+      "hypothesis": "Canonical hashing plus an independently supplied expected digest prevents arbitrary or coherently rewritten continuity evidence.",
+      "command": "node exploit-scheduler-digest.mjs; node --test verify-scheduler-runtime-receipt.test.mjs; node --check ...",
+      "result": "Pre-fix arbitrary f*64 digest returned PASS. First post-fix run exposed a stale fixture digest (21/22); the fixture was corrected to recompute after timestamp mutation, then 22/22 tests and 2/2 syntax checks passed."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/verify-scheduler-runtime-receipt.mjs",
+      "scripts/verify-scheduler-runtime-receipt.test.mjs"
+    ],
+    "sourceCommit": "8825075ccd6c7fe81e75078dc3aa2078be168161",
+    "candidateCommit": "c6dcf0e7ebf214fe69d30b2e66543eb9c757f045",
+    "sourceBlob": "a535def3cc15d378faa5295c833807ec818e4962",
+    "testBlob": "bfafddd24a20af54199179355ea027061b542b5f",
+    "summary": "Compute a canonical SHA-256 over the complete scheduler continuity payload, require receipt equality, and require an independently supplied EXPECTED_CATCH_UP_EVIDENCE_SHA256."
+  },
+  "verification": {
+    "preFixExploit": "PASS with arbitrary evidenceDigestSha256=ffffffff...ffffffff",
+    "firstPostFixRun": "21/22 PASS; CLI fixture changed timestamps after hashing",
+    "correctedPostFixRun": "22/22 PASS, 0 fail",
+    "syntax": "2/2 PASS",
+    "exactGitBlobs": "2/2 MATCH",
+    "workflowRuns": 0,
+    "commitStatuses": 0,
+    "pullRequestReviews": 0,
+    "branchComparison": {
+      "status": "diverged",
+      "aheadBy": 971,
+      "behindBy": 17,
+      "canonicalHead": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+      "mergeBase": "0267dd263af43f75e1b3daf3aa3513a920a30ce1"
+    }
+  },
+  "production": {
+    "changed": false,
+    "deployed": false,
+    "observedAt": "2026-10-27T02:15:00+03:00",
+    "endpoints": [
+      "https://hrb.it.com/",
+      "https://hrb.it.com/api/version",
+      "https://hrb.it.com/ready",
+      "https://hrb.it.com/robots.txt",
+      "https://hrb.it.com/sitemap.xml"
+    ],
+    "result": "All five paths returned upstream connect error or disconnect/reset before headers; no application HTML, readiness or crawl-asset acceptance could be established."
+  },
+  "customerDataWrites": 0,
+  "financialOperations": 0,
+  "outboundMessages": 0,
+  "status": "PASS_CODE_CATCH_UP_EVIDENCE_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "blockers": [
+    "No authorized HRB705 restart/catch-up receipt or independently transmitted evidence digest.",
+    "Exact candidate has zero Actions runs/statuses and PR #76 has zero reviews.",
+    "Work branch remains 17 canonical commits behind.",
+    "Public upstream is unavailable; deployment acceptance cannot run."
+  ],
+  "riskRecommendation": "hold_for_hrb705_ci_review_and_canonical_reconciliation",
+  "nextAction": "Proceed to task 5; return task 4 at the acceptance tail."
+}

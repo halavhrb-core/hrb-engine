@@ -16,6 +16,7 @@ flock -w 120 9 || { echo 'FAIL=DEPLOY_LOCK_TIMEOUT'; exit 64; }
 
 REPO="${HRB_REPO_DIR:-/opt/hrb-engine}"
 BRANCH="${HRB_CANONICAL_BRANCH:-hrb-phase3-orchestration}"
+[ "$BRANCH" = hrb-phase3-orchestration ] || { echo 'FAIL=UNAPPROVED_CANONICAL_BRANCH'; exit 65; }
 RELEASES="${HRB_RELEASES_DIR:-/opt/hrb-engine-releases}"
 CURRENT="${HRB_CURRENT_LINK:-/opt/hrb-engine-current}"
 PREVIOUS="${HRB_PREVIOUS_LINK:-/opt/hrb-engine-previous}"
@@ -40,8 +41,9 @@ read_env() {
 
 JWT_SECRET_VALUE="$(read_env JWT_SECRET || true)"
 DATABASE_URL_VALUE="$(read_env DATABASE_URL || true)"
-MAP_BROWSER_KEY="$(read_env VITE_GOOGLE_MAPS_BROWSER_KEY || true)"
-MAP_SERVER_KEY="$(read_env GOOGLE_MAPS_SERVER_API_KEY || true)"
+# Maps is deferred. Do not look up the keys, inject them into Vite, or call Google.
+# Empty overrides also prevent Vite from loading a key from an environment file.
+export VITE_GOOGLE_MAPS_BROWSER_KEY='' GOOGLE_MAPS_SERVER_API_KEY='' HRB_GOOGLE_MAPS_SERVER_ENABLED=false
 MS_CLIENT_ID="$(read_env MICROSOFT_CLIENT_ID || true)"
 MS_TENANT_ID="$(read_env MICROSOFT_TENANT_ID || true)"
 MS_CLIENT_SECRET="$(read_env MICROSOFT_CLIENT_SECRET || true)"
@@ -74,12 +76,8 @@ else
 fi
 echo "N8N_OWNER_EXECUTION_CHANNEL=$OWNER_EXECUTION_CHANNEL"
 
-MAP_BROWSER_READY=0
-MAP_SERVER_READY=0
-printf '%s' "$MAP_BROWSER_KEY" | grep -Eq '^AIza[0-9A-Za-z_-]{35}$' && MAP_BROWSER_READY=1 || true
-printf '%s' "$MAP_SERVER_KEY" | grep -Eq '^AIza[0-9A-Za-z_-]{35}$' && MAP_SERVER_READY=1 || true
-[ "$MAP_BROWSER_READY" -eq 1 ] && echo 'MAP_BROWSER_CONFIGURATION=PRESENT' || echo 'MAP_BROWSER_CONFIGURATION=PENDING_EXTERNAL_INPUT'
-[ "$MAP_SERVER_READY" -eq 1 ] && echo 'MAP_SERVER_CONFIGURATION=PRESENT' || echo 'MAP_SERVER_CONFIGURATION=PENDING_EXTERNAL_INPUT'
+echo 'MAP_BROWSER_CONFIGURATION=DEFERRED'
+echo 'MAP_SERVER_CONFIGURATION=DEFERRED'
 
 S3_READY=1
 for name in HRB_S3_ENDPOINT HRB_S3_BUCKET HRB_S3_REGION HRB_S3_ACCESS_KEY_ID HRB_S3_SECRET_ACCESS_KEY; do
@@ -87,7 +85,26 @@ for name in HRB_S3_ENDPOINT HRB_S3_BUCKET HRB_S3_REGION HRB_S3_ACCESS_KEY_ID HRB
 done
 [ "$S3_READY" -eq 1 ] && echo 'S3_CONFIGURATION=PRESENT' || echo 'S3_CONFIGURATION=PENDING_EXTERNAL_INPUT'
 
-REMOTE_SHA="$(git -C "$REPO" rev-parse "origin/$BRANCH")"
+refresh_canonical_ref() {
+  # Never certify a candidate from a potentially stale server-side tracking ref.
+  # Fetch is intentionally fail-closed: a deployment without fresh origin evidence must stop.
+  # Command substitutions can clear errexit. Explicitly propagate the fetch status.
+  git -C "$REPO" fetch --quiet --no-tags origin "refs/heads/$BRANCH:refs/remotes/origin/$BRANCH" || return $?
+  git -C "$REPO" rev-parse --verify "refs/remotes/origin/$BRANCH^{commit}"
+}
+
+assert_canonical_current() {
+  local latest
+  latest="$(refresh_canonical_ref)" || return $?
+  [ "$latest" = "$REMOTE_SHA" ] || { echo 'FAIL=CANONICAL_HEAD_CHANGED'; return 65; }
+}
+
+REMOTE_SHA="$(refresh_canonical_ref)"
+[[ "$REMOTE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'FAIL=INVALID_REMOTE_SHA'; exit 65; }
+if [ -n "${EXPECTED_SHA:-}" ] && [ "$EXPECTED_SHA" != "$REMOTE_SHA" ]; then
+  echo 'FAIL=EXPECTED_SHA_MISMATCH'
+  exit 65
+fi
 RELEASE="$(pwd -P)"
 HEAD_SHA="$(git rev-parse HEAD)"
 [ "$HEAD_SHA" = "$REMOTE_SHA" ] || { echo "FAIL=RELEASE_SHA_MISMATCH:$HEAD_SHA:$REMOTE_SHA"; exit 65; }
@@ -111,13 +128,15 @@ echo 'TYPECHECK=PASS'
 node --test scripts/verify-workflow-startup.test.mjs
 node --test scripts/verify-release-identity.test.mjs
 node --test scripts/deploy-rollback.test.mjs
+node --test scripts/verify-public-release.test.mjs
+node --test scripts/verify-whatsapp-account-identity.test.mjs
 node scripts/verify-workflow-startup.mjs
 node --test scripts/verify-postgresql-contract.test.mjs
 node scripts/verify-postgresql-contract.mjs
 echo 'STATIC_CONTRACT_GATES=PASS'
 
 BUILD_STARTED_MS="$(date +%s%3N)"
-VITE_GOOGLE_MAPS_BROWSER_KEY="$MAP_BROWSER_KEY" "$PNPM_BIN" build
+"$PNPM_BIN" build
 test -f dist/index.js
 test -d dist/public
 test -f dist/smart-edge/hrb-smart-edge.mjs
@@ -145,32 +164,7 @@ runuser -u "$RUNTIME_USER" -- test -r "$RELEASE/dist/smart-edge/hrb-camera-recov
 echo 'RUNTIME_ARTIFACT_PERMISSIONS=PASS'
 echo 'BUILD=PASS'
 
-if [ "$MAP_BROWSER_READY" -eq 1 ]; then
-  if VITE_GOOGLE_MAPS_BROWSER_KEY="$MAP_BROWSER_KEY" node - <<'NODE'
-const fs = require('fs');
-const path = require('path');
-const needle = process.env.VITE_GOOGLE_MAPS_BROWSER_KEY;
-let found = false;
-function walk(dir) {
-  for (const name of fs.readdirSync(dir)) {
-    const p = path.join(dir, name);
-    const st = fs.statSync(p);
-    if (st.isDirectory()) walk(p);
-    else if (/\.(js|html)$/.test(name) && fs.readFileSync(p, 'utf8').includes(needle)) found = true;
-  }
-}
-walk('dist/public');
-process.exit(found ? 0 : 1);
-NODE
-  then
-    echo 'MAP_BROWSER_BUILD_BINDING=PASS'
-  else
-    echo 'FAIL=MAP_BROWSER_BUILD_BINDING'
-    exit 66
-  fi
-else
-  echo 'MAP_BROWSER_BUILD_BINDING=PENDING_EXTERNAL_INPUT'
-fi
+echo 'MAP_BROWSER_BUILD_BINDING=DEFERRED'
 
 docker inspect hrb-postgres >/dev/null
 DB_USER="$(docker exec hrb-postgres sh -lc 'printf %s "$POSTGRES_USER"')"
@@ -250,6 +244,16 @@ MIGRATIONS=(
   drizzle/0070_retail_goods_receipt_idempotency.sql
   drizzle/0071_whatsapp_business_inbox.sql
   drizzle/0072_operational_assets.sql
+  drizzle/0072_device_zone_inventory.sql
+  drizzle/0073_smart_capture_qr_invites.sql
+  drizzle/0074_smart_capture_multipart_uploads.sql
+  drizzle/0075_site_live_recordings.sql
+  drizzle/0076_sensor_event_inbox.sql
+  drizzle/0077_commerce_order_inbox.sql
+  drizzle/0078_whatsapp_account_identity.sql
+  drizzle/0079_site_recording_delete_lease.sql
+  drizzle/0080_sensor_event_active_scope.sql
+  drizzle/0081_hr_case_files.sql
 )
 for f in "${MIGRATIONS[@]}"; do [ -f "$f" ] || { echo "FAIL=MIGRATION_FILE_MISSING:$f"; exit 65; }; done
 
@@ -328,7 +332,7 @@ process.stdout.write(u.toString());
 NODE
 )"
 TEST_STARTED_MS="$(date +%s%3N)"
-DATABASE_URL="$TEST_DATABASE_URL" JWT_SECRET="$JWT_SECRET_VALUE" DEFAULT_TENANT_ID="$DEFAULT_TENANT_ID" VITE_GOOGLE_MAPS_BROWSER_KEY="$MAP_BROWSER_KEY" GOOGLE_MAPS_SERVER_API_KEY="$MAP_SERVER_KEY" "$PNPM_BIN" test
+DATABASE_URL="$TEST_DATABASE_URL" JWT_SECRET="$JWT_SECRET_VALUE" DEFAULT_TENANT_ID="$DEFAULT_TENANT_ID" "$PNPM_BIN" test
 TEST_FINISHED_MS="$(date +%s%3N)"
 TEST_DURATION_MS="$((TEST_FINISHED_MS - TEST_STARTED_MS))"
 echo 'DISPOSABLE_DATABASE_TESTS=PASS'
@@ -351,41 +355,14 @@ if printf '%s' "$MS_CLIENT_ID" | grep -Eq '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[1-5][
 fi
 echo "MICROSOFT_CREDENTIAL_PROBE=$MS_CREDENTIAL_STATE"
 
-MAP_SERVER_STATE=NOT_CONFIGURED
-if [ "$MAP_SERVER_READY" -eq 1 ]; then
-  set +e
-  MAP_PROBE_STATUS="$(GOOGLE_MAPS_SERVER_API_KEY="$MAP_SERVER_KEY" node - <<'NODE'
-const key = process.env.GOOGLE_MAPS_SERVER_API_KEY;
-const url = new URL('https://maps.googleapis.com/maps/api/geocode/json');
-url.searchParams.set('address', 'Riyadh, Saudi Arabia');
-url.searchParams.set('key', key);
-fetch(url, { signal: AbortSignal.timeout(10000) })
-  .then(r => r.json())
-  .then(body => {
-    const s = typeof body.status === 'string' ? body.status : 'UNKNOWN';
-    console.log(s);
-    process.exit(s === 'OK' || s === 'ZERO_RESULTS' ? 0 : 3);
-  })
-  .catch(() => { console.log('NETWORK_UNREACHABLE'); process.exit(3); });
-NODE
-)"
-  MAP_RC=$?
-  set -e
-  MAP_SERVER_STATE="${MAP_PROBE_STATUS:-UNKNOWN}"
-  if [ "$MAP_RC" -eq 0 ]; then
-    echo "GOOGLE_MAPS_SERVER_PROBE=$MAP_SERVER_STATE"
-  else
-    echo "GOOGLE_MAPS_SERVER_PROBE=DEGRADED_$MAP_SERVER_STATE"
-    MAP_SERVER_STATE="DEGRADED_$MAP_SERVER_STATE"
-  fi
-else
-  echo 'GOOGLE_MAPS_SERVER_PROBE=NOT_CONFIGURED'
-fi
+echo 'GOOGLE_MAPS_SERVER_PROBE=DEFERRED'
 
+# Tests can take minutes. Refuse a superseded release before stopping any service.
+assert_canonical_current
 node scripts/verify-release-identity.mjs "$RELEASE" "$REMOTE_SHA" "$SERVER_BUNDLE_SHA256"
 
 if [ "${HRB_DEPLOY_PRECHECK_ONLY:-false}" = 'true' ]; then
-  printf 'PRECHECK_RESULT=PASS\nCANDIDATE_SHA=%s\nTYPECHECK=PASS\nBUILD=PASS\nDISPOSABLE_DATABASE_TESTS=PASS\nEXTERNAL_CUSTOMER_ACCESS_SCHEMA=PASS\nLATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0072\n' "$REMOTE_SHA"
+  printf 'PRECHECK_RESULT=PASS\nCANDIDATE_SHA=%s\nTYPECHECK=PASS\nBUILD=PASS\nDISPOSABLE_DATABASE_TESTS=PASS\nEXTERNAL_CUSTOMER_ACCESS_SCHEMA=PASS\nLATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nHR_CASES_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0081\n' "$REMOTE_SHA"
   exit 0
 fi
 
@@ -393,6 +370,8 @@ SWITCHED=0
 rollback_app_only() {
   local rc=$?
   trap - ERR
+  # Only the parent shell may perform rollback when an ERR trap is inherited.
+  if (( BASH_SUBSHELL > 0 )); then exit "$rc"; fi
   echo 'ROLLBACK_TRIGGERED=YES'
   if [ "$SWITCHED" -eq 1 ] && [ -n "$OLD_TARGET" ] && [ -d "$OLD_TARGET" ]; then
     ln -sfn "$OLD_TARGET" "$CURRENT.rollback"
@@ -400,8 +379,13 @@ rollback_app_only() {
     echo "ROLLBACK_APP_TARGET=$(basename "$OLD_TARGET")"
   fi
   systemctl daemon-reload >/dev/null 2>&1 || true
-  systemctl start hrb-platform >/dev/null 2>&1 || true
-  systemctl restart hrb-frontend >/dev/null 2>&1 || true
+  if [ "$SWITCHED" -eq 1 ]; then
+    # The candidate may already be running. A plain start would leave it serving.
+    systemctl restart hrb-platform >/dev/null 2>&1 || echo 'FAIL=ROLLBACK_BACKEND_RESTART'
+  else
+    systemctl start hrb-platform >/dev/null 2>&1 || echo 'FAIL=ROLLBACK_BACKEND_START'
+  fi
+  systemctl restart hrb-frontend >/dev/null 2>&1 || echo 'FAIL=ROLLBACK_FRONTEND_RESTART'
   echo 'ROLLBACK_DATABASE=NOT_ATTEMPTED_FORWARD_MIGRATIONS_LEFT_IN_PLACE'
   exit "$rc"
 }
@@ -423,11 +407,19 @@ PROD_TABLES="$(assert_schema "$DB_NAME")"
 bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$DB_NAME"
 echo "PRODUCTION_TABLES=$PROD_TABLES"
 
+microsoft_tenant_count() {
+  # psql expands quoted variables on stdin, not in a -c statement.
+  docker exec -i hrb-postgres psql -X -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME" -Atq -v tenant_id="$DEFAULT_TENANT_ID" <<'SQL'
+SELECT count(*) FROM tenants WHERE id = :'tenant_id';
+SQL
+}
+
 MICROSOFT_PROVIDER_STATE=PENDING_TENANT_PROVISIONING
 if [ "$MS_CREDENTIAL_VALID" -eq 0 ]; then
   MICROSOFT_PROVIDER_STATE="PENDING_${MS_CREDENTIAL_STATE}"
 elif [ -n "$DEFAULT_TENANT_ID" ] && [ "$DEFAULT_TENANT_ID" != 'default' ]; then
-  TENANT_EXISTS="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$DB_NAME" -Atqc "select count(*) from tenants where id = :'tenant_id';" -v tenant_id="$DEFAULT_TENANT_ID")"
+  TENANT_EXISTS="$(microsoft_tenant_count)"
+  case "$TENANT_EXISTS" in 0|1) ;; *) echo 'FAIL=MICROSOFT_TENANT_LOOKUP'; false ;; esac
   if [ "$TENANT_EXISTS" = 1 ]; then
     docker exec -i hrb-postgres psql -X -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME" -v tenant_id="$DEFAULT_TENANT_ID" -v ms_client_id="$MS_CLIENT_ID" -v ms_tenant_id="$MS_TENANT_ID" >/dev/null <<'SQL'
 INSERT INTO oauth_providers
@@ -455,8 +447,8 @@ echo "MICROSOFT_PROVIDER=$MICROSOFT_PROVIDER_STATE"
 if [ "$RELEASE" != "$OLD_TARGET" ]; then
   ln -sfn "$RELEASE" "$CURRENT.new"
   mv -Tf "$CURRENT.new" "$CURRENT"
-  [ -z "$OLD_TARGET" ] || ln -sfn "$OLD_TARGET" "$PREVIOUS"
   SWITCHED=1
+  [ -z "$OLD_TARGET" ] || ln -sfn "$OLD_TARGET" "$PREVIOUS"
 fi
 mkdir -p /etc/systemd/system/hrb-frontend.service.d
 cat > /etc/systemd/system/hrb-frontend.service.d/10-canonical.conf <<'EOF'
@@ -511,10 +503,9 @@ if [ "$S3_READY" -eq 1 ]; then
   S3_RUNTIME_ENV=MISSING
   platform_pid="$(systemctl show hrb-platform.service -p MainPID --value 2>/dev/null || true)"
   if [ -n "$platform_pid" ] && [ "$platform_pid" != 0 ] && [ -r "/proc/$platform_pid/environ" ]; then
-    runtime_env="$(tr '\0' '\n' < "/proc/$platform_pid/environ")"
     runtime_ok=1
     for name in HRB_S3_ENDPOINT HRB_S3_BUCKET HRB_S3_REGION HRB_S3_ACCESS_KEY_ID HRB_S3_SECRET_ACCESS_KEY; do
-      printf '%s\n' "$runtime_env" | grep -q "^${name}=" || runtime_ok=0
+      grep -zq "^${name}=." "/proc/$platform_pid/environ" || runtime_ok=0
     done
     [ "$runtime_ok" -eq 1 ] && S3_RUNTIME_ENV=PASS
   fi
@@ -600,8 +591,13 @@ node scripts/verify-release-identity.mjs "$LIVE_TARGET" "$REMOTE_SHA" "$SERVER_B
 LIVE_SHA="$(git -C "$LIVE_TARGET" rev-parse HEAD)"
 [ "$LIVE_SHA" = "$REMOTE_SHA" ] || { echo "FAIL=SHA_MISMATCH:$REMOTE_SHA:$LIVE_SHA"; false; }
 
+# Independently observe the public service SHA, database readiness and served pages.
+# Fail and trigger application rollback rather than trusting the local symlink alone.
+assert_canonical_current
+node scripts/verify-public-release.mjs --expected-sha "$REMOTE_SHA"
+echo "PUBLIC_EXTERNAL_RELEASE_GATE=PASS"
+
 DEPLOY_FINISHED_MS="$(date +%s%3N)"
 DEPLOY_DURATION_MS="$((DEPLOY_FINISHED_MS - DEPLOY_STARTED_MS))"
 trap - ERR
-printf 'DEPLOY_RESULT=PASS\nVERIFIED_SHA=%s\nJWT_SECRET=READY\nPOSTGRES=READY\nPRODUCTION_TABLES=%s\nSCHEMA_GATES=PASS\nLATEST_CANONICAL_MIGRATIONS=PASS\nLATEST_SCHEMA_THROUGH=0072\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nINGESTION_SCHEMA=PASS\nSMART_EDGE_SCHEMA=PASS\nEXTERNAL_CUSTOMER_ACCESS_SCHEMA=PASS\nSMART_EDGE_ROUTE_HTTP=%s\nSMART_EDGE_BUNDLE_SHA256=%s\nHR_OPERATIONAL_SCHEMA=PASS\nAUDIT_APPEND_ONLY=PASS\nTRUST_LEDGER_SCHEMA=PASS\nTRUST_LEDGER_APPEND_ONLY=PASS\nDECISION_PULSE_SCHEMA=PASS\nOWNER_EXECUTION_TABLE=PASS\nN8N_OWNER_EXECUTION_CHANNEL=%s\nDISPOSABLE_DATABASE_TESTS=PASS\nBUILD_DURATION_MS=%s\nFULL_TEST_DURATION_MS=%s\nDEPLOY_DURATION_MS=%s\nSERVER_BUNDLE_BYTES=%s\nSERVER_BUNDLE_SHA256=%s\nPUBLIC_ROOT_SECONDS=%s\nPUBLIC_LOGIN_SECONDS=%s\nROUTE_SMOKE_COUNT=%s\nMICROSOFT_CREDENTIAL_PROBE=%s\nMICROSOFT_PROVIDER=%s\nMICROSOFT_START_HTTP=%s\nGOOGLE_MAPS_SERVER_PROBE=%s\nMAP_BROWSER_BUILD_BINDING=%s\nS3_CONFIGURATION=%s\nHRB_PLATFORM=ACTIVE\nHRB_FRONTEND=ACTIVE\nPUBLIC_HTTP=%s\nPUBLIC_LOGIN_HTTP=%s\nPUBLIC_BUNDLE_MATCH=YES\nMOBILE_ROUTES=PASS\nISOLATION_HTTP=%s\nROLLBACK_GUARD=APP_ONLY\nBACKUP=%s\nVERIFIED_AT=%s\n' "$REMOTE_SHA" "$PROD_TABLES" "$SMART_EDGE_ROUTE_HTTP" "$SMART_EDGE_BUNDLE_SHA256" "$OWNER_EXECUTION_CHANNEL" "$BUILD_DURATION_MS" "$TEST_DURATION_MS" "$DEPLOY_DURATION_MS" "$SERVER_BUNDLE_BYTES" "$SERVER_BUNDLE_SHA256" "$PUBLIC_ROOT_SECONDS" "$LOGIN_SECONDS" "$ROUTE_COUNT" "$MS_CREDENTIAL_STATE" "$MICROSOFT_PROVIDER_STATE" "$MS_HTTP" "$MAP_SERVER_STATE" "$([ "$MAP_BROWSER_READY" -eq 1 ] && printf PASS || printf PENDING_EXTERNAL_INPUT)" "$S3_RUNTIME_STATE" "$PUBLIC_ROOT_CODE" "$LOGIN_CODE" "$ISOLATION_HTTP" "$(basename "$CUTOVER_BACKUP")" "$(date -Is)"
-
+printf 'DEPLOY_RESULT=PASS\nVERIFIED_SHA=%s\nJWT_SECRET=READY\nPOSTGRES=READY\nPRODUCTION_TABLES=%s\nSCHEMA_GATES=PASS\nLATEST_CANONICAL_MIGRATIONS=PASS\nHR_CASES_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0081\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nINGESTION_SCHEMA=PASS\nSMART_EDGE_SCHEMA=PASS\nEXTERNAL_CUSTOMER_ACCESS_SCHEMA=PASS\nSMART_EDGE_ROUTE_HTTP=%s\nSMART_EDGE_BUNDLE_SHA256=%s\nHR_OPERATIONAL_SCHEMA=PASS\nAUDIT_APPEND_ONLY=PASS\nTRUST_LEDGER_SCHEMA=PASS\nTRUST_LEDGER_APPEND_ONLY=PASS\nDECISION_PULSE_SCHEMA=PASS\nOWNER_EXECUTION_TABLE=PASS\nN8N_OWNER_EXECUTION_CHANNEL=%s\nDISPOSABLE_DATABASE_TESTS=PASS\nBUILD_DURATION_MS=%s\nFULL_TEST_DURATION_MS=%s\nDEPLOY_DURATION_MS=%s\nSERVER_BUNDLE_BYTES=%s\nSERVER_BUNDLE_SHA256=%s\nPUBLIC_ROOT_SECONDS=%s\nPUBLIC_LOGIN_SECONDS=%s\nROUTE_SMOKE_COUNT=%s\nMICROSOFT_CREDENTIAL_PROBE=%s\nMICROSOFT_PROVIDER=%s\nMICROSOFT_START_HTTP=%s\nGOOGLE_MAPS_SERVER_PROBE=DEFERRED\nMAP_BROWSER_BUILD_BINDING=DEFERRED\nS3_CONFIGURATION=%s\nHRB_PLATFORM=ACTIVE\nHRB_FRONTEND=ACTIVE\nPUBLIC_HTTP=%s\nPUBLIC_LOGIN_HTTP=%s\nPUBLIC_BUNDLE_MATCH=YES\nMOBILE_ROUTES=PASS\nISOLATION_HTTP=%s\nROLLBACK_GUARD=APP_ONLY\nBACKUP=%s\nVERIFIED_AT=%s\n' "$REMOTE_SHA" "$PROD_TABLES" "$SMART_EDGE_ROUTE_HTTP" "$SMART_EDGE_BUNDLE_SHA256" "$OWNER_EXECUTION_CHANNEL" "$BUILD_DURATION_MS" "$TEST_DURATION_MS" "$DEPLOY_DURATION_MS" "$SERVER_BUNDLE_BYTES" "$SERVER_BUNDLE_SHA256" "$PUBLIC_ROOT_SECONDS" "$LOGIN_SECONDS" "$ROUTE_COUNT" "$MS_CREDENTIAL_STATE" "$MICROSOFT_PROVIDER_STATE" "$MS_HTTP" "$S3_RUNTIME_STATE" "$PUBLIC_ROOT_CODE" "$LOGIN_CODE" "$ISOLATION_HTTP" "$(basename "$CUTOVER_BACKUP")" "$(date -Is)"

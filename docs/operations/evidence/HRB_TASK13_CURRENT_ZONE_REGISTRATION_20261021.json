@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261021-T13-R3",
+  "round": 59,
+  "recorded_at": "2026-10-21T10:03:30.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "objective": "Prevent newly registered devices from binding to a historical Smart Capture zone that the mounted current-site map cannot place.",
+  "finding": {
+    "severity": "high",
+    "root_cause": "registerDevice validated tenant and site ownership but not membership in the site's latest capture session; the mounted UI offers only zones from that latest session.",
+    "status_quo_risk": "A direct API caller could create a same-tenant, same-site device that is immediately stale and unmapped.",
+    "migration_decision": "Do not rewrite published migration 0072 or invalidate historical rows. Fail closed only for new registrations through the official API."
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "The mounted map and registration endpoint may disagree about which zones are current.",
+      "action": "Traced siteMap SQL, mounted Cameras zone options, registerDevice validation and migration 0072 trigger.",
+      "result": "Confirmed the map/UI use the latest capture session while registration and the trigger accepted every historical same-site zone."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "A bounded API repair can prevent new stale bindings without destructively changing historical data.",
+      "action": "Added a latest-session subquery to registerDevice and a deterministic updated_at/created_at/session_id ordering shared by all four map queries.",
+      "result": "Historical same-site zones now fail NOT_FOUND for new registration; current zones remain accepted and protocol status remains UNVERIFIED."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "Source contracts, syntax, YAML and exact GitHub blobs can verify the candidate while the PostgreSQL acceptance environment is unavailable.",
+      "action": "Ran focused Node contracts, TypeScript/JavaScript syntax and YAML parse; uploaded one atomic commit and compared all four GitHub blobs; inspected exact-head Actions, statuses and PR reviews.",
+      "result": "17/17 tests and all static checks passed; four blobs matched. DATABASE_URL, psql, Docker and Podman were unavailable; exact-head runs/statuses/reviews were zero."
+    }
+  ],
+  "change": {
+    "files": [
+      "server/routers/siteOperations.ts",
+      "server/device-inventory.postgres.integration.test.ts",
+      "scripts/verify-device-current-zone-registration.test.mjs",
+      ".github/workflows/hrb-canonical-ci.yml"
+    ],
+    "summary": "Require an optional zone binding to belong to the site's deterministic latest Smart Capture session; cover rejection/acceptance in PostgreSQL fixture and source contract."
+  },
+  "verification": {
+    "code_candidate": "399c29833761e3a206b8e7b80310762cede44d2c",
+    "local_tests": {
+      "passed": 17,
+      "failed": 0,
+      "command": "node --test shared/deviceInventoryModel.test.ts scripts/verify-device-current-zone-registration.test.mjs shared/siteMapModel.test.ts scripts/verify-site-map-device-placement.test.mjs"
+    },
+    "typescript_syntax": "PASS (2 files)",
+    "javascript_syntax": "PASS",
+    "workflow_yaml": "PASS",
+    "git_diff_scope": "1 commit, 4 files from lease head",
+    "exact_blob_match": true,
+    "blob_shas": {
+      "server/routers/siteOperations.ts": "d01a88580fd5919f4cf2fed6d2115fcd5c71a249",
+      "server/device-inventory.postgres.integration.test.ts": "923dac6b3aef0a947cd28f8b6dce0e6bdc2e6e3e",
+      "scripts/verify-device-current-zone-registration.test.mjs": "372b0076e1a1ad2954a533c5b4f22c73bdc101c9",
+      ".github/workflows/hrb-canonical-ci.yml": "4b5a2e1b28641fe7e12ee6454aab3aeb17538e71"
+    },
+    "sha256": {
+      "server/routers/siteOperations.ts": "e9cda41d1f692a7ba1bc1ba692ee6bf58a23576493e6bf94027c30afee4ce71e",
+      "server/device-inventory.postgres.integration.test.ts": "e494ec61cc1a0910255b73bba2cb3bd2e34851dcf5f2dacb8e10c645a40e8463",
+      "scripts/verify-device-current-zone-registration.test.mjs": "c16d0e57310ced2771754647fbc9b96f1781b50bda3abd1ad79048ad557e1f4f",
+      ".github/workflows/hrb-canonical-ci.yml": "202f411a1e86a0d00941d383e755b552f7261388d60858ff41ae1673d0363d42"
+    },
+    "content_manifest_sha256": "67f0311eef32700d0ee8062f1bdd7e7b1af65538b38fad8678ed25761a8d5634",
+    "postgresql_execution": "NOT_RUN: DATABASE_URL absent; psql, Docker and Podman unavailable",
+    "exact_head_ci_runs": 0,
+    "exact_head_statuses": 0,
+    "independent_reviews": 0
+  },
+  "risk": {
+    "recommendation": "hold_for_evidence",
+    "impact": "high",
+    "regression_likelihood": "moderate",
+    "protection": "partial",
+    "recovery": "easy",
+    "confidence": "moderate",
+    "reason": "The registration invariant is security/tenant sensitive and has not run against disposable PostgreSQL or a physical device."
+  },
+  "blockers": [
+    "Disposable PostgreSQL execution of the historical/current zone fixture",
+    "Independent PR review",
+    "Exact-head Canonical CI",
+    "One authorized physical ONVIF/RTSP device registration and placement comparison",
+    "Task-24 guarded release gates"
+  ],
+  "publication": {
+    "branch_only": true,
+    "deployed": false,
+    "merged": false,
+    "production_write": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0
+  },
+  "status": "PASS_CODE_CURRENT_ZONE_REGISTRATION_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 14; return task 13 at the acceptance tail after PostgreSQL, physical-device, CI and review evidence."
+}

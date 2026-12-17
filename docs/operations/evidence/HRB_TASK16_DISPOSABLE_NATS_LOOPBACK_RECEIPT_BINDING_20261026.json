@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "taskId": "HRB-24-TASK-20261026-T16-R6",
+  "idempotencyKey": "hrb-24-task16-disposable-nats-loopback-receipt-binding-20261026-r104",
+  "observedAt": "2026-10-26T03:13:10+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pullRequest": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "startHead": "d6c9b2131b19868059bce7a634c047cfc6d82dfb",
+  "lockCommit": "40e6edf345953c74dfd7627d1b86abd938e83023",
+  "codeCandidate": "ea000b4cf98515232404cd4d6e005230f4c24ab7",
+  "outcome": "BLOCKED_ACCEPTANCE_CODE_REPAIRED",
+  "finding": "The PostgreSQL/NATS acceptance harness trusted arbitrary NATS_TEST_URL values while labeling the broker disposable, and the receipt verifier accepted a syntactically valid manifestSha256 without recomputing it from the reviewed working-tree bytes.",
+  "safetyRepair": {
+    "brokerEndpoint": "NATS integration is admitted only for an explicit numeric loopback IP, explicit port, nats scheme, and no credentials/path/query/fragment; DNS localhost is rejected to avoid resolution ambiguity.",
+    "initializationOrder": "Broker URL validation runs before importing or connecting to PostgreSQL or NATS.",
+    "receiptBinding": "The verifier requires NUMERIC_LOOPBACK_ONLY proof and recomputes manifestSha256 from the exact candidate files.",
+    "productionWrites": 0,
+    "customerDataWrites": 0,
+    "financialOperations": 0,
+    "outboundMessages": 0
+  },
+  "attempts": [
+    {
+      "path": "Direct contract trace",
+      "result": "FOUND_GAP",
+      "detail": "Traced the integration harness and verifier; confirmed arbitrary NATS_TEST_URL acceptance and format-only manifest validation."
+    },
+    {
+      "path": "Dual fail-closed code repair",
+      "result": "PASS_CODE",
+      "detail": "Added numeric-loopback endpoint validation before all external imports/connections and exact working-tree manifest recomputation."
+    },
+    {
+      "path": "Dependency/runtime recovery",
+      "result": "BLOCKED_EXTERNAL_RUNTIME",
+      "detail": "The first integration import failed because nats-py was absent; installed exact pinned nats-py, asyncpg and orjson into scratch only. The second import exposed missing sensor_inbox on PYTHONPATH; adding the exact task-15 source allowed collection, but the single integration case skipped because HRB_OFFLINE_REPLAY_INTEGRATION_TEST=1 and disposable PostgreSQL/NATS endpoints were intentionally absent."
+    }
+  ],
+  "verification": {
+    "offlineSpoolUnit": "15/15 PASS",
+    "combinedSensorAndOffline": "28/28 PASS",
+    "receiptVerifier": "7/7 PASS",
+    "pythonCompile": "PASS for offline_spool.py, test_offline_spool.py, test_offline_replay_postgres_nats.py",
+    "nodeSyntax": "PASS for verifier and verifier test",
+    "exactBlobs": "5/5 MATCH",
+    "integration": "1/1 SKIPPED after dependency/import recovery; no PostgreSQL/NATS runtime pass is claimed",
+    "compareFromLock": {
+      "aheadBy": 5,
+      "behindBy": 0,
+      "changedFiles": 5
+    },
+    "candidateGates": {
+      "workflowRuns": 0,
+      "statuses": 0,
+      "reviews": 0
+    }
+  },
+  "exactBlobs": {
+    "hrb/bridges/nats/offline_spool.py": "ed0dd17331916562cd0c7c959684ab63ca827957",
+    "hrb/bridges/nats/test_offline_spool.py": "593c036979c1dc1982ef2db1053e480f49c3793f",
+    "hrb/bridges/nats/test_offline_replay_postgres_nats.py": "ae5c40a402b749da1adf063d9049529cacaab232",
+    "scripts/verify-offline-replay-receipt.mjs": "180d069e663b76114ef2d6295247864d1626af42",
+    "scripts/verify-offline-replay-receipt.test.mjs": "56c0fdde16141c902a8cb753c9e2c210e0f33871"
+  },
+  "liveObservation": {
+    "paths": [
+      "https://hrb.it.com/",
+      "https://hrb.it.com/ready",
+      "https://hrb.it.com/robots.txt",
+      "https://hrb.it.com/sitemap.xml"
+    ],
+    "result": "UPSTREAM_REMOTE_CONNECTION_FAILURE_BEFORE_HEADERS",
+    "productionDeployed": false
+  },
+  "deferredAcceptance": {
+    "position": "TAIL",
+    "blockers": [
+      "exact-candidate disposable PostgreSQL and numeric-loopback NATS JetStream replay receipt",
+      "approved receipt retention",
+      "authorized physical disconnect/reconnect, power-loss and encrypted-volume recovery",
+      "exact-head CI and independent review",
+      "recovered upstream and task-24 guarded deployment"
+    ],
+    "resumeCondition": "Provide the missing disposable runtime and physical acceptance receipts, then obtain exact-head green CI, independent review and controlled release approval."
+  }
+}

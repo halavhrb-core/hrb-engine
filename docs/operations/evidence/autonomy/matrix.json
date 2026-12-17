@@ -1,0 +1,163 @@
+{
+  "status": "SUCCEEDED",
+  "day": "2026-12-17",
+  "build": "4c6979d3543f68797bc9dc48500c6207addab891f8c1f492d99ffb4bb6fc19de",
+  "count": 29,
+  "operations": 841,
+  "receipts": [
+    {
+      "request_id": "daily-2026-12-17-platform-maintenance",
+      "agent_id": "platform-maintenance",
+      "execution_id": "2ca5bf8e-2ba4-4960-bdd4-339949119705"
+    },
+    {
+      "request_id": "daily-2026-12-17-accounting",
+      "agent_id": "accounting",
+      "execution_id": "cc7a0f8c-c363-48d5-b928-1401a2113645"
+    },
+    {
+      "request_id": "daily-2026-12-17-saudi-compliance",
+      "agent_id": "saudi-compliance",
+      "execution_id": "416c697f-2b9c-48a4-8735-7cdf7f056fe2"
+    },
+    {
+      "request_id": "daily-2026-12-17-logistics",
+      "agent_id": "logistics",
+      "execution_id": "b2e0943a-f792-4afe-bdcd-b6be477fd218"
+    },
+    {
+      "request_id": "daily-2026-12-17-logistics-dispatch",
+      "agent_id": "logistics-dispatch",
+      "execution_id": "27cc877f-6925-44fa-b791-6027b482be47"
+    },
+    {
+      "request_id": "daily-2026-12-17-fleet-readiness",
+      "agent_id": "fleet-readiness",
+      "execution_id": "83eb2b9b-960e-46c4-a3c3-6721aa540837"
+    },
+    {
+      "request_id": "daily-2026-12-17-spare-parts",
+      "agent_id": "spare-parts",
+      "execution_id": "874aba74-2679-4841-a324-ddb44974a783"
+    },
+    {
+      "request_id": "daily-2026-12-17-spare-parts-stock-integrity",
+      "agent_id": "spare-parts-stock-integrity",
+      "execution_id": "babb658b-f21f-4006-8bf0-c68b224eb11a"
+    },
+    {
+      "request_id": "daily-2026-12-17-spare-parts-procurement",
+      "agent_id": "spare-parts-procurement",
+      "execution_id": "611813b1-46d5-41a0-856c-8bff45a87845"
+    },
+    {
+      "request_id": "daily-2026-12-17-grocery-freshness",
+      "agent_id": "grocery-freshness",
+      "execution_id": "3c96713e-541b-4299-bc94-53caf0d6bba1"
+    },
+    {
+      "request_id": "daily-2026-12-17-manufacturing",
+      "agent_id": "manufacturing",
+      "execution_id": "ca47b16c-141d-43f8-909b-27e6637eabf0"
+    },
+    {
+      "request_id": "daily-2026-12-17-manufacturing-batch-integrity",
+      "agent_id": "manufacturing-batch-integrity",
+      "execution_id": "e2deb71c-9c71-43d9-8ee2-a8c81c0d9f2d"
+    },
+    {
+      "request_id": "daily-2026-12-17-manufacturing-distribution",
+      "agent_id": "manufacturing-distribution",
+      "execution_id": "49b4e5f4-feed-4773-a04d-16ff457fd745"
+    },
+    {
+      "request_id": "daily-2026-12-17-agriculture",
+      "agent_id": "agriculture",
+      "execution_id": "125399d7-9838-46b9-89c4-da2c2afdb614"
+    },
+    {
+      "request_id": "daily-2026-12-17-agriculture-cycle-readiness",
+      "agent_id": "agriculture-cycle-readiness",
+      "execution_id": "cf5e80cd-dd30-4c4b-b044-f69a27ecdcb6"
+    },
+    {
+      "request_id": "daily-2026-12-17-agriculture-irrigation-readiness",
+      "agent_id": "agriculture-irrigation-readiness",
+      "execution_id": "9b0cace4-72f9-4b5e-aafc-c11c673b4e5d"
+    },
+    {
+      "request_id": "daily-2026-12-17-integrations",
+      "agent_id": "integrations",
+      "execution_id": "945c540e-e5da-4be4-a66d-431fae4abcca"
+    },
+    {
+      "request_id": "daily-2026-12-17-market-research",
+      "agent_id": "market-research",
+      "execution_id": "23ace5ee-78f2-4df2-8160-3d47c1335f7e"
+    },
+    {
+      "request_id": "daily-2026-12-17-customer-onboarding",
+      "agent_id": "customer-onboarding",
+      "execution_id": "5db1189c-7a87-45ee-b704-9d7a865d39af"
+    },
+    {
+      "request_id": "daily-2026-12-17-tenant-context",
+      "agent_id": "tenant-context",
+      "execution_id": "930c6481-615d-4e4a-a9ea-52a3210fa0ea"
+    },
+    {
+      "request_id": "daily-2026-12-17-homepage",
+      "agent_id": "homepage",
+      "execution_id": "63be41fc-e62c-4bb4-96b5-47ea11c18edd"
+    },
+    {
+      "request_id": "daily-2026-12-17-cameras",
+      "agent_id": "cameras",
+      "execution_id": "776ac087-d2cc-4697-a206-9a189250a421"
+    },
+    {
+      "request_id": "daily-2026-12-17-smart-capture",
+      "agent_id": "smart-capture",
+      "execution_id": "59387556-4beb-489f-b414-917f121bca94"
+    },
+    {
+      "request_id": "daily-2026-12-17-inventory",
+      "agent_id": "inventory",
+      "execution_id": "50410e4c-5f07-4f21-af57-77203f7514f7"
+    },
+    {
+      "request_id": "daily-2026-12-17-preventive-maintenance",
+      "agent_id": "preventive-maintenance",
+      "execution_id": "b5d5429b-e97c-4d4b-bfc7-4efbeda87531"
+    },
+    {
+      "request_id": "daily-2026-12-17-hr",
+      "agent_id": "hr",
+      "execution_id": "042a67dc-b628-4d74-b4c8-6369cd99225c"
+    },
+    {
+      "request_id": "daily-2026-12-17-ai-automation",
+      "agent_id": "ai-automation",
+      "execution_id": "a99c86a5-b507-41d9-a061-38197ed9550e"
+    },
+    {
+      "request_id": "daily-2026-12-17-quality-review",
+      "agent_id": "quality-review",
+      "execution_id": "dbac37b7-451f-46c0-9d94-e929766753cf"
+    },
+    {
+      "request_id": "daily-2026-12-17-coordinator",
+      "agent_id": "coordinator",
+      "execution_id": "8e4c0230-076c-4b6f-9ca1-ac404685f9d8"
+    }
+  ],
+  "mode": "ISOLATED_SYNTHETIC",
+  "recovered": 29,
+  "replayed_without_reexecution": 29,
+  "foreign_scope_rejected": 841,
+  "parallel_submissions": 12,
+  "parallel_accepted": 1,
+  "output_hashes_checked": 841,
+  "failed": 0,
+  "skipped": 0
+}

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import * as QRCode from "qrcode";
 import {
   Boxes,
   Camera,
@@ -18,6 +19,9 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { beginCapture } from "@/domain/captureStartup";
 import { captureNativePhotoFile, hasNativeCamera } from "@/lib/nativeRuntime";
+import { uploadWithRetry } from "@/lib/resilientUpload";
+import { uploadResumableMultipart } from "@/lib/resumableMultipartUpload";
+import { extractAndScrubSmartCaptureInviteUrl } from "@/lib/smartCaptureInviteUrl";
 
 type TargetType =
   | "factory"
@@ -63,6 +67,15 @@ function targetOptionsForTemplate(templateId?: string | null) {
   return targetOptions.filter(option => allowed.includes(option.value));
 }
 
+const MEASUREMENT_SOURCES = ["LASER", "TAPE", "PLAN", "LIDAR", "AR"] as const;
+type MeasurementSource = (typeof MEASUREMENT_SOURCES)[number];
+
+function normalizeMeasurementSource(value: string | null): MeasurementSource {
+  return MEASUREMENT_SOURCES.includes(value as MeasurementSource)
+    ? (value as MeasurementSource)
+    : "LASER";
+}
+
 type Zone = {
   zoneId: string;
   floorNo: number;
@@ -77,6 +90,17 @@ type Zone = {
   areaM2: number | null;
   measurementSource: string | null;
   measurementConfirmed: boolean;
+  measurementCalibration: {
+    source: MeasurementSource;
+    unit: "m";
+    referenceLengthM: number;
+    observedLengthM: number;
+    absoluteErrorM: number;
+    relativeErrorPercent: number;
+    tolerancePercent: number;
+    withinTolerance: boolean;
+    verifiedAt: string;
+  } | null;
   userConfirmed: boolean;
   coveragePercent: number;
   auditStatus: string;
@@ -146,17 +170,42 @@ function ZonePanel({
   const [lengthM, setLengthM] = useState(zone.lengthM?.toString() ?? "");
   const [widthM, setWidthM] = useState(zone.widthM?.toString() ?? "");
   const [heightM, setHeightM] = useState(zone.heightM?.toString() ?? "");
-  const [source, setSource] = useState<
-    "MANUAL" | "LASER" | "TAPE" | "PLAN" | "LIDAR" | "AR"
-  >((zone.measurementSource as any) || "LASER");
+  const [source, setSource] = useState<MeasurementSource>(
+    normalizeMeasurementSource(zone.measurementSource),
+  );
+  const [referenceLengthM, setReferenceLengthM] = useState(
+    zone.measurementCalibration?.referenceLengthM?.toString() ?? "",
+  );
+  const [observedReferenceLengthM, setObservedReferenceLengthM] = useState(
+    zone.measurementCalibration?.observedLengthM?.toString() ?? "",
+  );
   const [uploadingTask, setUploadingTask] = useState<string | null>(null);
+  const sensorSource = source === "LIDAR" || source === "AR";
 
   const saveMeasurements = trpc.smartCaptureSpatial.saveMeasurements.useMutation({
+    onError(error) {
+      if (error.message.includes("SMART_CAPTURE_SENSOR_CALIBRATION_REQUIRED")) {
+        window.alert("يلزم قياس مرجع معلوم قبل اعتماد قياس AR أو LiDAR.");
+        return;
+      }
+      if (error.message.includes("SMART_CAPTURE_CALIBRATION_ERROR_TOO_HIGH")) {
+        window.alert("خطأ المعايرة يتجاوز 5%. أعد معايرة المستشعر بمرجع معلوم.");
+        return;
+      }
+      window.alert(smartCaptureErrorMessage(error));
+    },
     async onSuccess() {
       await onChanged();
     },
   });
-  const presign = trpc.smartCaptureSpatial.presignTask.useMutation();
+  const beginMultipart =
+    trpc.smartCaptureSpatial.beginMultipartTask.useMutation();
+  const resumeMultipart =
+    trpc.smartCaptureSpatial.resumeMultipartTask.useMutation();
+  const presignMultipartPart =
+    trpc.smartCaptureSpatial.presignMultipartPart.useMutation();
+  const completeMultipart =
+    trpc.smartCaptureSpatial.completeMultipartTask.useMutation();
   const confirm = trpc.smartCaptureSpatial.confirmTask.useMutation();
   const remove = trpc.smartCaptureSpatial.removeZone.useMutation({
     async onSuccess() {
@@ -194,24 +243,30 @@ function ZonePanel({
     }
     setUploadingTask(task.taskId);
     try {
-      const signed = await presign.mutateAsync({
-        sessionId,
-        zoneId: zone.zoneId,
-        taskId: task.taskId,
-        contentType: file.type as "image/jpeg" | "image/png" | "image/webp",
-        contentLength: file.size,
+      const completed = await uploadResumableMultipart({
+        file,
+        checkpointKey:
+          `hrb:smart-capture-upload:${sessionId}:${zone.zoneId}:${task.taskId}`,
+        begin: () =>
+          beginMultipart.mutateAsync({
+            sessionId,
+            zoneId: zone.zoneId,
+            taskId: task.taskId,
+            contentType: file.type as "image/jpeg" | "image/png" | "image/webp",
+            contentLength: file.size,
+          }),
+        resume: uploadSessionId =>
+          resumeMultipart.mutateAsync({ uploadSessionId }),
+        presignPart: (uploadSessionId, partNumber) =>
+          presignMultipartPart.mutateAsync({ uploadSessionId, partNumber }),
+        complete: uploadSessionId =>
+          completeMultipart.mutateAsync({ uploadSessionId }),
       });
-      const response = await fetch(signed.uploadUrl, {
-        method: "PUT",
-        headers: signed.requiredHeaders,
-        body: file,
-      });
-      if (!response.ok) throw new Error(`UPLOAD_HTTP_${response.status}`);
       const validated = await confirm.mutateAsync({
         sessionId,
         zoneId: zone.zoneId,
         taskId: task.taskId,
-        storageKey: signed.storageKey,
+        storageKey: completed.storageKey,
         externalProcessingApproved: true,
       });
       if (!validated.accepted) {
@@ -313,24 +368,43 @@ function ZonePanel({
             )}
             <select
               value={source}
-              onChange={(e) => setSource(e.target.value as any)}
+              onChange={(e) => setSource(e.target.value as MeasurementSource)}
               className="rounded-lg border bg-background px-3 py-2"
             >
               <option value="LASER">ليزر</option>
               <option value="TAPE">شريط قياس</option>
               <option value="PLAN">مخطط معتمد</option>
-              <option value="MANUAL">إدخال يدوي</option>
-              <option value="LIDAR">LiDAR</option>
+              <option value="LIDAR">LiDAR مع معايرة</option>
               <option value="AR">AR</option>
             </select>
           </div>
+          {sensorSource && (
+            <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
+              <input
+                inputMode="decimal"
+                value={referenceLengthM}
+                onChange={(e) => setReferenceLengthM(e.target.value)}
+                placeholder="طول المرجع المعلوم بالمتر"
+                className="rounded-lg border bg-background px-3 py-2"
+              />
+              <input
+                inputMode="decimal"
+                value={observedReferenceLengthM}
+                onChange={(e) => setObservedReferenceLengthM(e.target.value)}
+                placeholder="قراءة المستشعر للمرجع بالمتر"
+                className="rounded-lg border bg-background px-3 py-2"
+              />
+            </div>
+          )}
           <button
             type="button"
             disabled={
               saveMeasurements.isPending ||
               !Number(lengthM) ||
               !Number(widthM) ||
-              (zone.indoor && !Number(heightM))
+              (zone.indoor && !Number(heightM)) ||
+              (sensorSource &&
+                (!Number(referenceLengthM) || !Number(observedReferenceLengthM)))
             }
             onClick={() =>
               saveMeasurements.mutate({
@@ -340,6 +414,12 @@ function ZonePanel({
                 widthM: Number(widthM),
                 ...(zone.indoor ? { heightM: Number(heightM) } : {}),
                 source,
+                ...(sensorSource
+                  ? {
+                      referenceLengthM: Number(referenceLengthM),
+                      observedReferenceLengthM: Number(observedReferenceLengthM),
+                    }
+                  : {}),
               })
             }
             className="mt-3 w-full rounded-lg border px-3 py-2 font-medium disabled:opacity-50"
@@ -349,9 +429,17 @@ function ZonePanel({
               : "حفظ القياسات"}
           </button>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            HRB لا يخمّن الأبعاد بالمتر من صورة عادية. يجب أن تأتي القياسات من
-            ليزر/شريط/مخطط أو مستشعر قياس معتمد.
+            HRB لا يستخرج أمتاراً من صورة عادية بلا مقياس. القياس المقبول يأتي
+            من ليزر/شريط/مخطط، أو من AR/LiDAR بعد مقارنة قراءة المستشعر بمرجع معلوم
+            وبخطأ لا يتجاوز 5%.
           </p>
+          {zone.measurementCalibration && (
+            <p className="mt-2 text-xs leading-5">
+              دليل المعايرة: مرجع {zone.measurementCalibration.referenceLengthM} م،
+              قراءة {zone.measurementCalibration.observedLengthM} م،
+              خطأ {zone.measurementCalibration.relativeErrorPercent}%.
+            </p>
+          )}
         </div>
       )}
 
@@ -490,6 +578,19 @@ export default function SmartCapturePage() {
     }
   }, [allowedTargetOptions, targetType]);
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const inviteUrl = useMemo(
+    () => extractAndScrubSmartCaptureInviteUrl(window.location.href),
+    [],
+  );
+  useLayoutEffect(() => {
+    if (!inviteUrl.token) return;
+    window.history.replaceState(null, "", inviteUrl.cleanPath);
+  }, [inviteUrl]);
+  const inviteToken = inviteUrl.token;
+  const inviteRedemptionStarted = useRef(false);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [inviteQrDataUrl, setInviteQrDataUrl] = useState<string | null>(null);
+  const [inviteExpiresAt, setInviteExpiresAt] = useState<string | null>(null);
   useEffect(() => {
     try {
       const requested = new URLSearchParams(window.location.search).get("sessionId");
@@ -510,6 +611,40 @@ export default function SmartCapturePage() {
     onSuccess(data) {
       setSessionId(data.sessionId);
       try { if (sessionKey) window.localStorage.setItem(sessionKey, data.sessionId); } catch { /* Session remains usable without local storage. */ }
+    },
+  });
+
+  const redeemInvite = trpc.smartCapture.redeemInvite.useMutation();
+  useEffect(() => {
+    if (!inviteToken || !user || inviteRedemptionStarted.current) return;
+    inviteRedemptionStarted.current = true;
+    setInviteError(null);
+    void redeemInvite.mutateAsync({ token: inviteToken }).then((data) => {
+      setSessionId(data.sessionId);
+      try {
+        if (sessionKey) window.localStorage.setItem(sessionKey, data.sessionId);
+      } catch {
+        // The redeemed server session remains valid if local storage is unavailable.
+      }
+    }).catch(() => {
+      setInviteError("رابط QR غير صالح أو منتهي أو سبق استخدامه.");
+    });
+  }, [inviteToken, redeemInvite, sessionKey, user]);
+
+  const issueInvite = trpc.smartCapture.issueInvite.useMutation({
+    async onSuccess(data) {
+      const absoluteUrl = new URL(data.qrPath, window.location.origin).toString();
+      const qr = await QRCode.toDataURL(absoluteUrl, {
+        errorCorrectionLevel: "M",
+        margin: 2,
+        width: 320,
+      });
+      setInviteQrDataUrl(qr);
+      setInviteExpiresAt(String(data.expiresAt));
+      setInviteError(null);
+    },
+    onError() {
+      setInviteError("تعذر إنشاء دعوة QR. يلزم حساب مدير وجلسة تصوير نشطة.");
     },
   });
 
@@ -586,12 +721,13 @@ export default function SmartCapturePage() {
         contentType: file.type as "image/jpeg" | "image/png" | "image/webp",
         contentLength: file.size,
       });
-      const response = await fetch(signed.uploadUrl, {
-        method: "PUT",
-        headers: signed.requiredHeaders,
-        body: file,
-      });
-      if (!response.ok) throw new Error(`UPLOAD_HTTP_${response.status}`);
+      await uploadWithRetry(() =>
+        fetch(signed.uploadUrl, {
+          method: "PUT",
+          headers: signed.requiredHeaders,
+          body: file,
+        }),
+      );
       await baselineConfirm.mutateAsync({
         sessionId: captureSessionId,
         slotKey,
@@ -629,7 +765,8 @@ export default function SmartCapturePage() {
         </div>
         <div className="space-y-5 rounded-2xl border p-5">
           <div role="status" className="rounded-xl border p-4 text-sm">
-            {readiness.isLoading ? "جارٍ التحقق من جاهزية التصوير…" : readiness.isError ? "تعذر التحقق من الجاهزية. أعد المحاولة." : readiness.data && readiness.data.capture.startAllowed ? "التصوير جاهز. أدخل اسم الموقع ثم افتح الكاميرا." : "يمكنك فتح كاميرا الجوال واختيار صورة. الحفظ والتحليل يحتاجان إكمال الخدمات أدناه."}
+            {redeemInvite.isPending ? "جارٍ التحقق من دعوة QR…" : readiness.isLoading ? "جارٍ التحقق من جاهزية التصوير…" : readiness.isError ? "تعذر التحقق من الجاهزية. أعد المحاولة." : readiness.data && readiness.data.capture.startAllowed ? "التصوير جاهز. أدخل اسم الموقع ثم افتح الكاميرا." : "يمكنك فتح كاميرا الجوال واختيار صورة. الحفظ والتحليل يحتاجان إكمال الخدمات أدناه."}
+            {inviteError && <p role="alert" className="mt-2 text-destructive">{inviteError}</p>}
             {readiness.data && !readiness.data.capture.storageConfigured && <p className="mt-2">تخزين الصور الآمن غير مفعّل على الخادم. يلزم إكمال تهيئته قبل بدء الجولة.</p>}
             {readiness.data && !readiness.data.admission.allowed && <a className="mt-2 block underline" href="/activation">مراجعة متطلبات حفظ بيانات المؤسسة</a>}
           </div>
@@ -676,11 +813,11 @@ export default function SmartCapturePage() {
             ) : (
               <Camera className="h-5 w-5" />
             )}
-            فتح الكاميرا للمسح الذكي
+            فتح الكاميرا لتصوير الموقع
           </button>
           <button type="button" disabled={starting || start.isPending || !user}
             onClick={() => { setStartError(null); libraryPhoto.current?.click(); }} className="w-full rounded-xl border px-4 py-3 font-semibold disabled:opacity-50">اختيار صورة من ذاكرة الجوال</button>
-          <p className="text-sm text-muted-foreground">ابدأ بصورة المدخل والواجهة كاملة. اختيار الصورة محلي؛ حفظها وبدء الجولة يحتاجان جاهزية التخزين.</p>
+          <p className="text-sm text-muted-foreground">كاميرا التصوير هنا لا تقرأ QR أو الباركود. دعوة QR تُفتح من كاميرا الهاتف كرابط آمن، ثم تُستهلك مرة واحدة. ابدأ بصورة المدخل والواجهة كاملة.</p>
           <input ref={firstPhoto} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden"
             onChange={async (event) => {
               const file = event.target.files?.[0];
@@ -785,6 +922,42 @@ export default function SmartCapturePage() {
             }
           />
         </div>
+        {user?.role === "admin" && (
+          <section className="mt-5 space-y-3 border-t pt-4">
+            <div>
+              <h2 className="font-semibold">دعوة QR للجلسة</h2>
+              <p className="text-sm text-muted-foreground">
+                صالحة 15 دقيقة ولمرة واحدة، وتعمل فقط بعد دخول عضو من المؤسسة نفسها.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={issueInvite.isPending}
+              onClick={() => {
+                setInviteQrDataUrl(null);
+                setInviteError(null);
+                issueInvite.mutate({ sessionId: baseline.data.session.sessionId, expiresInMinutes: 15 });
+              }}
+              className="rounded-xl border px-4 py-2 font-semibold disabled:opacity-50"
+            >
+              {issueInvite.isPending ? "جارٍ إنشاء الدعوة…" : "إنشاء QR لمرة واحدة"}
+            </button>
+            {inviteQrDataUrl && (
+              <div className="space-y-2">
+                <img
+                  src={inviteQrDataUrl}
+                  alt="رمز QR لدعوة جلسة التصوير"
+                  className="h-64 w-64 rounded-xl border bg-white p-2"
+                />
+                <p className="text-xs text-muted-foreground">
+                  تنتهي: {inviteExpiresAt ? new Date(inviteExpiresAt).toLocaleString("ar-SA") : "—"}
+                </p>
+              </div>
+            )}
+            {inviteError && <p role="alert" className="text-sm text-destructive">{inviteError}</p>}
+          </section>
+        )}
+
       </div>
 
       {!discovered && (

@@ -1,0 +1,168 @@
+{
+  "status": "PASS",
+  "postgres": "16.2",
+  "pgvector": "0.6.2",
+  "scope": "disposable local PostgreSQL, HRB records only",
+  "topics": [
+    {
+      "topic": "accounting",
+      "source": "hrb-topic-accounting",
+      "sha256": "bca7af663db70ae3ea352f348418d76e0704b0b163d8fadb275175400f079f20",
+      "version": 1,
+      "match": 0.4366669188936628,
+      "verified": true,
+      "scope": "HRB_REPOSITORY_ONLY",
+      "externalVerified": false,
+      "readAt": "2026-12-17T01:58:09.491Z"
+    },
+    {
+      "topic": "tax",
+      "source": "hrb-topic-tax",
+      "sha256": "f237051570556995e5330ccee9be77d2f8c2204dbb06cb51d2f8a2c952a9da0d",
+      "version": 1,
+      "match": 0.5334552606237566,
+      "verified": true,
+      "scope": "HRB_REPOSITORY_ONLY",
+      "externalVerified": false,
+      "readAt": "2026-12-17T01:58:09.494Z"
+    },
+    {
+      "topic": "invoice",
+      "source": "hrb-topic-invoice",
+      "sha256": "d8b2a5eb8dac1ca72d2f81615b6218f00b715c3bbc19fba4a3559177b9c42eb6",
+      "version": 1,
+      "match": 0.3604485094547272,
+      "verified": true,
+      "scope": "HRB_REPOSITORY_ONLY",
+      "externalVerified": false,
+      "readAt": "2026-12-17T01:58:09.499Z"
+    },
+    {
+      "topic": "laws",
+      "source": "hrb-topic-laws",
+      "sha256": "d22fc215a9638da2eafd5a5bae2e86c7b35847400f180edb3440545edcf7c96c",
+      "version": 1,
+      "match": 0.33637752099305374,
+      "verified": true,
+      "scope": "HRB_REPOSITORY_ONLY",
+      "externalVerified": false,
+      "readAt": "2026-12-17T01:58:09.502Z"
+    },
+    {
+      "topic": "trade",
+      "source": "hrb-topic-trade",
+      "sha256": "50ef0b9208b9a22e792f5e791aa3cd3f99f2723665e73aba85d38843f889a75c",
+      "version": 1,
+      "match": 0.36784985661506653,
+      "verified": true,
+      "scope": "HRB_REPOSITORY_ONLY",
+      "externalVerified": false,
+      "readAt": "2026-12-17T01:58:09.515Z"
+    },
+    {
+      "topic": "labor",
+      "source": "hrb-topic-labor",
+      "sha256": "5a24789385f57c7ebbd0a8ef76130227449cbd9f9fa50f70d5cc50c6bc6ea439",
+      "version": 1,
+      "match": 0.5163352797231328,
+      "verified": true,
+      "scope": "HRB_REPOSITORY_ONLY",
+      "externalVerified": false,
+      "readAt": "2026-12-17T01:58:09.523Z"
+    },
+    {
+      "topic": "customs",
+      "source": "hrb-topic-customs",
+      "sha256": "77590ab1c5b8d64c7f65cf8d2e846da8d2fcaf73873c48d85c15122d15d21175",
+      "version": 1,
+      "match": 0.34984007330178946,
+      "verified": true,
+      "scope": "HRB_REPOSITORY_ONLY",
+      "externalVerified": false,
+      "readAt": "2026-12-17T01:58:09.532Z"
+    },
+    {
+      "topic": "brokers",
+      "source": "hrb-topic-brokers",
+      "sha256": "01e05500cabaae0403c7b49a4b15d51d66e33f202404fa0e75b671eaba3f5b83",
+      "version": 1,
+      "match": 0.48144376499132513,
+      "verified": true,
+      "scope": "HRB_REPOSITORY_ONLY",
+      "externalVerified": false,
+      "readAt": "2026-12-17T01:58:09.533Z"
+    },
+    {
+      "topic": "investment",
+      "source": "hrb-topic-investment",
+      "sha256": "f9629be8ba1c2cb4268e2c9531b1f603e66301e03c0281447030dc849b5c3d2e",
+      "version": 1,
+      "match": 0.3789101026493522,
+      "verified": true,
+      "scope": "HRB_REPOSITORY_ONLY",
+      "externalVerified": false,
+      "readAt": "2026-12-17T01:58:09.534Z"
+    },
+    {
+      "topic": "residency",
+      "source": "hrb-topic-residency",
+      "sha256": "0c49c58a73b2c8ddb33781757455072e1c9217fd586d09c5e85e408128b2bad3",
+      "version": 1,
+      "match": 0.42814053800235174,
+      "verified": true,
+      "scope": "HRB_REPOSITORY_ONLY",
+      "externalVerified": false,
+      "readAt": "2026-12-17T01:58:09.535Z"
+    },
+    {
+      "topic": "licensing",
+      "source": "hrb-topic-licensing",
+      "sha256": "b9514195aca2711b7b82ed53a555c89edb310a732244cb3c5f484a227662a50b",
+      "version": 1,
+      "match": 0.5116980671882629,
+      "verified": true,
+      "scope": "HRB_REPOSITORY_ONLY",
+      "externalVerified": false,
+      "readAt": "2026-12-17T01:58:09.545Z"
+    },
+    {
+      "topic": "procurement",
+      "source": "hrb-topic-procurement",
+      "sha256": "d1399c34128197553c1aafc5908f790ff222a1d681a640e407d8583f9c0e6ff0",
+      "version": 1,
+      "match": 0.34900249850720433,
+      "verified": true,
+      "scope": "HRB_REPOSITORY_ONLY",
+      "externalVerified": false,
+      "readAt": "2026-12-17T01:58:09.553Z"
+    },
+    {
+      "topic": "privacy",
+      "source": "hrb-topic-privacy",
+      "sha256": "3834b6ab9087cc9c409ef6988e326a21196edf952e1ea96cef38d32c7596cc3d",
+      "version": 1,
+      "match": 0.3592623151008245,
+      "verified": true,
+      "scope": "HRB_REPOSITORY_ONLY",
+      "externalVerified": false,
+      "readAt": "2026-12-17T01:58:09.553Z"
+    }
+  ],
+  "services": 40,
+  "rules": 9,
+  "semanticQuery": "salary → الأجور",
+  "tenantIsolation": "13/13 blocked cross-tenant, same source ID in two tenants, revocation and freshness checks",
+  "g4": "explicit contradictory values refused, inconsistent hashes and duplicates refused",
+  "externalFetchCalls": 0,
+  "offlineFinancialExample": {
+    "debt": 0,
+    "cash_advance": 2500,
+    "collection": 2000,
+    "income": 200000,
+    "expense": 120000,
+    "outstanding": 500,
+    "unallocated": 0,
+    "cashNet": 79500,
+    "netPosition": 80000
+  }
+}

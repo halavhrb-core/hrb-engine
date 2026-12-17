@@ -1,3 +1,47 @@
+# 2026-12-17 — Verify private HRB delivery files on draft PR 76
+
+At 7487f999adf8cb5a44713326d51749ee75218e53, the [handoff guide](../../scripts/hrb705/handoff/README.md) records 374 matching app files, verified model weights, 11 passing local tests and 841 laboratory operation hashes. The [sanitized receipt](evidence/hrb705/HRB705-HANDOFF-20261217.json) separates archive checks from service availability. The old July database catalog did not establish a production restore. R5 remains blocked. No workflow dispatch, merge or deployment.
+
+# 2026-12-17 — HRB705 R5 local CI recheck on draft PR 76
+
+Commit `cd56979ca3dd5113ee3754c6a9d61905901e9e21` passed 148 Python and five Node checks. The source archive matched all 2,487 included Git blobs. The runner now records a blocked broker step and continues with the seven remaining quality checks. Receipt verification also checks local command hashes, log hashes, broker version and step totals.
+
+Local canonical CI passed 3 of 5 jobs. It executed 32 of 33 commands, up from 25. Of those, 12 passed and 20 failed. Quality step 17 requires NATS 2.10.24. The available version is 2.14.0. The migration checks passed and the disposable restore matched. The pnpm store lacks 757 of 1,133 indexes. The Python 3.12 wheel for psycopg2-binary 2.9.10 and the pinned production audit remain unavailable. The packer rejected the shallow Git history. No release archive, merge, workflow dispatch or production change. [Verified results and blockers](evidence/hrb705/HRB705-R5-CI-recheck.json).
+
+# 2026-12-17 — HRB705 R5 on draft PR 76
+
+The code commit `cd9a66e1d7e6c80fbf4fb64e4c077eb02f5d42b5` passed 142 Python and five Node checks. The archive matched 2,486 included paths, with 1,365 historical, physical or generated entries excluded. Offline release packaging stopped at FULL_HISTORY_REQUIRED. The daily loopback test produced 841 admissions for 29 agents and rejected 841 cross-tenant attempts. A same-day read added zero dispatches. Production acceptance remains 0/73.
+
+Canonical CI passed 3/5 jobs. Of 33 steps, 12 passed, 13 failed and 8 did not run. The separate diagnostic run covered those eight steps using the available NATS 2.14.0. It cannot certify 2.10.24. The cache covers 376/1,133 lock entries. The psycopg2-binary 2.9.10 wheel and pinned advisory are missing. The linked desktop rejected the public certificate for hrb.it.com and could not resolve server1.hrb.it.com. No merge, GitHub workflow dispatch, host change, or release. [Sanitized receipt](evidence/hrb705/HRB705-R5-receipt.json).
+
+# 2026-12-17 — HRB705 activation package R4, draft PR 76
+
+Code 0aeaa1d4ff9c80aa771f853e42450b10e9eb8142 provides local CI, the optional one-shot runner, media and background slices, guarded cutover, and a dedicated PostgreSQL acceptance registry. The 40 new files matched their Git blobs. Package tests passed 87 of 87. The separate local CI ran all five jobs and all 33 command groups on a partial source snapshot. Three jobs passed. Quality lacks the offline dependencies and the inventory audit lacks a pinned matching response. Production release remains blocked.
+
+Lab deployment tests used temporary databases, loopback n8n and TLS fixtures. No external host probes, changes to live media, workflow registrations on HRB705, production approvals, merge or deployment. The isolated synthetic video checks do not establish continuity under production quotas. The R3 stop remains recorded at loop 21. See docs/operations/evidence/hrb705/HRB705-R4-receipt.json and scripts/hrb705/README.md.
+
+# 2026-12-17 — isolated n8n transfer and Qwen acceptance on draft PR 76
+
+The four owner exports contain 22 log events, 3 test proofs, 13 document revisions and 6 manual runs. All 44 rows passed business-field readback on a disposable PostgreSQL-backed n8n instance. The original history closes zero of eleven tickets. A separate projection based on reviewed site artifacts closes two office tickets locally. Only the v15 office build matches the preview. No source table or hosted schedule changed.
+
+The tested local model used the pinned Qwen weights and an independently compiled llama.cpp binary. The production installer rejected its different binary digest. The local dialog queue delivered two source-bound answers and stored four messages. Daily rehearsal verified 841 output digests in synthetic scope. Hosted CI and the production origin remain unverified. The execution ledger records the code commits and evidence scope.
+
+# 2026-12-15 — ten code tasks, tests only
+
+Ten gaps already in the source are closed on `cursor/ten-code-tasks-e09c`: asset writes use the CSV normalizer, an unchanged asset update does not write, CSV headers accept أل التعريف and a quoted comma, Arabic-Indic digits fold into the asset number, office search folds `ة/ه` and `ى/ي`, `image/jpg` is accepted for a `.jpg` file, command text rejects a synthetic Bearer header and a private-key block, a posted ledger decision is not strong when the author approves their own entry, merchant topic routing recognizes الأصول, and captioning is an internal slot that cannot claim a silent external provider. Acceptance is the focused Vitest output in `TASKS.md` plus 120 passed tests across the seven touched files at 05:29 Asia/Riyadh. No production deploy, no secret, and no payment path was changed.
+
+# 2026-12-17 — service review on draft PR 76
+
+This review expands tenant-scoped accounting and dashboard reads, report period validation, document and workshop indexes, HR cases and migration 0081, onboarding retries, recent GPS classification, dispatch previews, photo-backed delivery confirmation, connector ID checks, and local growth drafts and receipts. The application no longer displays the 14 identified placeholder components on the edited routes. Several pages are read-only. No external settlement, payroll, tax filing, bank integration, formal workshop handover or autonomous dispatch is claimed.
+
+The selected sources passed 346 local checks with test doubles and isolated storage. The separate 841-case inventory is not a production agent run. See [scope, hashes, test counts and pending gates](evidence/HRB_SERVICE_REVIEW_20261217.json). Deployment and data admission remain blocked. No change to DNS, Maps, self-hosted scheduling or customer data.
+
+# 2026-12-15 — PR 76 reconciliation, production blocked
+
+The integrated draft incorporates canonical `a855816b3` into the existing PR work, preserving both 0072 SQL files. Static migration coverage extends through 0080. Local Node and Python checks do not establish live readiness. Five integration cases require PostgreSQL or NATS. The public hostname failed certificate validation and the existing SSH probe timed out. Verify the serving origin and restore the trusted HTTPS route before cutover. Keep customer admission closed. Google Maps remains deferred. No production writes or deployment in this task.
+
+[Readiness evidence and remaining gates](evidence/HRB_RELEASE_RECONCILIATION_20261215.json)
+
 # 2026-12-14 — operational assets register
 
 Migration `0072_operational_assets.sql` adds tenant-scoped `assets` (number, type, plate, status, location) and append-only `asset_movements`. The checked-in CSV is 147 synthetic rows, not customer plates. Import accepts those rows once and rejects a repeated number or plate. List is open to the locations permission; create, update and import require an admin. There is no delete procedure, and the movement trigger rejects UPDATE and DELETE. No production migration was applied. Evidence is the migration, `fixtures/operational-assets-147.csv`, and the operational asset tests.

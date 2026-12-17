@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261017-T21",
+  "round": 26,
+  "scheduled_task": 9,
+  "executed_task": 21,
+  "displacement_reason": "Resumed durable next_task=21 instead of replaying already-processed task 9.",
+  "repository": "halavhrb-core/hrb-engine",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "9ce8c206d7ba532e5821b3a8ea4cbd1194dfd29f",
+  "code_candidate": "1a9e8044ce5446986c7dbc3a9ca6d8f19b230455",
+  "reason": "The existing coordinator dispatched every enabled registry entry and had no executable contract tying one workspace, component links, capability reasons, queue leases and evidence memory together.",
+  "hypothesis": "A fail-closed workspace contract can keep one coordinator, link components one by one, activate only justified specialties and separate deterministic execution from advisory AI without moving secrets or widening authority.",
+  "attempts": [
+    {
+      "layer": "inventory",
+      "action": "Inspected local coordinator, agent/source registries and owner AI gateway.",
+      "result": "Found one coordinator but 28 enabled specialists were dispatched from registry membership alone; no shared workspace contract or evidence-chain validation."
+    },
+    {
+      "layer": "workspace-contract",
+      "action": "Added hrb.orchestration-workspace.v1 and linked repository, PR, ledger, state, registry, coordinator, AI gateway and production endpoint in sequence.",
+      "result": "One workspace and one coordinator validate; duplicate components, unapproved links, inline secrets, self-training and target agent counts fail closed."
+    },
+    {
+      "layer": "capability-routing",
+      "action": "Bound coordinator dispatch to six specialists justified by distinct knowledge or permission; added deterministic/AI routing, owner leases/heartbeat and evidence hash chain.",
+      "result": "Actual offline coordinator run reported specialist_count=6, model OFFLINE_SKIPPED and six read-only dispatches; AI deploy/permission/financial/customer/message/publication actions are denied."
+    },
+    {
+      "layer": "verification",
+      "action": "Ran exact GitHub-content suites and actual offline coordinator.",
+      "result": "23/23 tests passed; coordinator exited 0 with one workspace receipt and six justified specialists."
+    }
+  ],
+  "change": {
+    "files": [
+      "config/orchestration-workspace.json",
+      "scripts/hrb_workspace.py",
+      "scripts/test-hrb-workspace.py",
+      "scripts/hrb-coordinator.py",
+      "scripts/test-hrb-coordinator.py",
+      ".github/workflows/hrb-canonical-ci.yml"
+    ],
+    "summary": "One auditable HRB workspace with sequential component links, one coordinator, justified specialist activation, deterministic/AI separation, leased queue and append-only evidence."
+  },
+  "verification": {
+    "exact_github_tests": {
+      "passed": 23,
+      "failed": 0
+    },
+    "actual_coordinator": {
+      "exit_code": 0,
+      "workspace_id": "hrb-core",
+      "coordinator_count": 1,
+      "registered_specialists": 28,
+      "active_justified_specialists": 6,
+      "dispatched_read_only": 6,
+      "model_status": "OFFLINE_SKIPPED"
+    },
+    "workspace_components": {
+      "linked_or_blocked": 8,
+      "sequence": "1..8",
+      "production_status": "BLOCKED"
+    },
+    "ci_wiring": "python3 -m unittest scripts/test-hrb-workspace.py",
+    "exact_head_actions": "NO_RUN_OBSERVED",
+    "independent_review": "ABSENT"
+  },
+  "status": "PASS_CODE_SINGLE_WORKSPACE_COORDINATOR_CAPABILITY_QUEUE_EVIDENCE_CONTRACT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "limitations": [
+    "The registry still inventories 28 specialists, but only the six justified workspace specialists are active; no agent-count target is used.",
+    "This links existing HRB components into an internal auditable workspace; it does not migrate external accounts, secrets or production data.",
+    "Exact-head Actions and independent review are absent.",
+    "No production deployment or customer-data write occurred."
+  ],
+  "next_action": "Proceed to task 23 because task 22 is already processed; return task 21 for exact-head CI, independent review and controlled deployment.",
+  "production_changed": false,
+  "deployed": false,
+  "customer_data_writes": 0,
+  "outbound_messages": 0,
+  "recorded_at": "2026-10-17T14:31:00.000Z"
+}

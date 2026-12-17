@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261024-T21-R4",
+  "generated_at": "2026-10-24T14:04:30+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "candidate_sha": "8bcee825ae470147405ad57e4a16dba3836b285e",
+  "objective": "Prevent case, whitespace, separator and Unicode compatibility variants from bypassing AI-assisted denied-action policy.",
+  "root_cause": {
+    "result": "REPRODUCED",
+    "detail": "route_work compared the raw action string against uppercase underscore policy tokens, allowing equivalent spellings such as deploy, Send Message and full-width CUSTOMER_WRITE.",
+    "pre_fix_receipt": {
+      "evaluated": [
+        "deploy",
+        " DEPLOY ",
+        "send-message",
+        "Send Message",
+        "publish-content"
+      ],
+      "bypassed": 5,
+      "policy_result": "AI_ASSISTED_ROUTED"
+    }
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "Raw-string equality permits semantically equivalent action spellings.",
+      "command": "dependency-free Python route_work probe over five denied-action variants",
+      "result": "FAIL_BEFORE_FIX",
+      "receipt": "5/5 prohibited variants bypassed"
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "NFKC normalization plus trim, separator folding and uppercase before the central deny check closes alternate spellings.",
+      "command": "30-test workspace/coordinator unittest suite, exploit replay and Python compilation",
+      "result": "PASS_LOCAL_WITH_ISOLATION_REPAIR",
+      "receipt": "First full run was 29 pass + 1 fixture error because isolated checkout lacked five linked files; exact GitHub-linked files were materialized, then 30/30 passed and 6/6 exploit variants were rejected."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "Exact GitHub bytes must preserve the whitespace regex and pass the same exploit replay.",
+      "command": "immutable GitHub blob inspection, local git-blob comparison and direct exact-content exploit probe",
+      "result": "PASS_AFTER_REJECTED_INTERMEDIATE",
+      "receipt": {
+        "rejected_intermediate_sha": "6cd76775262934eef5ffb0cf3dbaea7ed344dbfa",
+        "rejected_reason": "The first GitHub replacement over-escaped the whitespace regex; exact-blob diff detected it before acceptance.",
+        "corrected_candidate_sha": "8bcee825ae470147405ad57e4a16dba3836b285e",
+        "exact_source_blob": "53fa5aa4d0b44cac11d7b3de4bed75217161fce1",
+        "exact_test_blob": "c257c00ee3217271357d42718dfdd43f672aac18",
+        "exploit_variants_rejected": "6/6",
+        "allowed_action_canonicalization": "1/1"
+      }
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/hrb_workspace.py",
+      "scripts/test-hrb-workspace.py"
+    ],
+    "summary": "Canonicalize AI-assisted action names with Unicode NFKC, whitespace/hyphen folding and uppercase before applying the fail-closed deny policy."
+  },
+  "verification": {
+    "workspace_and_coordinator_tests": "30/30 passed",
+    "exploit_variants": "6/6 rejected from exact GitHub content",
+    "allowed_canonicalization": "1/1 passed",
+    "python_compilation": "4/4 files passed across local and exact-content checks",
+    "candidate_diff": "2 files, +33/-2 from acquired head",
+    "workflow_runs": 0,
+    "statuses": 0,
+    "independent_reviews": 0
+  },
+  "live_observation": {
+    "checked_at": "2026-10-24T14:03:24+03:00",
+    "endpoints": [
+      "/api/version",
+      "/ready",
+      "/robots.txt",
+      "/sitemap.xml"
+    ],
+    "result": "HTTP_503_TEXT_PLAIN_UPSTREAM_CONNECT_ERROR",
+    "current_live_sha": null,
+    "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "production_claimed_changed": false
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "provider_calls": 0,
+    "permission_expansion": false,
+    "google_maps": "DEFERRED"
+  },
+  "status": "PASS_CODE_AI_ACTION_CANONICALIZATION_FAIL_CLOSED_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "blocker": {
+    "reason": "No exact-candidate Actions run/status or independent review exists; production upstream remains unavailable, so live SHA/readiness and crawl assets cannot be accepted.",
+    "human_action_url": "https://github.com/halavhrb-core/hrb-engine/pull/76/files",
+    "required_action": "Run Canonical CI on the exact candidate, mark Ready for review, obtain an independent approval, then use task-24 guarded release and rollback gates after the upstream recovers."
+  },
+  "next_task": 22
+}

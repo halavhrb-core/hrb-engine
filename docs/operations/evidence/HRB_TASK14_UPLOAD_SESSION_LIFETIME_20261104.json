@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261104-T14-R11",
+  "idempotency_key": "hrb-24-task14-upload-session-lifetime-20261104-r144",
+  "generated_at": "2026-11-04T10:06:52.390+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "round": 144,
+  "selected_task": 14,
+  "objective": "Prevent a presigned recording-archive write capability from outliving the active live-stream session that authorized it.",
+  "start_head": "7b628ffc740fc196d4fc64bee6876677bfc99b14",
+  "lock_commit": "d6ec27e438f7a46b343b4a44fa3cff43281c4923",
+  "code_candidate": "dac88fcd821bfa31bdc6393aa535193469681ab6",
+  "canonical_sha_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "hypothesis": "A fixed 900-second archive upload capability remains writable after a near-expiry site-live session; bounding it to the selected durable session expiry closes that authority gap.",
+  "attempts": [
+    {
+      "layer": "pre-fix mounted-source exploit",
+      "command": "node --test scripts/site-recording-upload-session-bound.exploit.test.mjs",
+      "result": "PASS 1/1: current router omitted session_expires_at and storage always signed 900 seconds."
+    },
+    {
+      "layer": "bounded lease implementation and focused regression",
+      "command": "node --experimental-strip-types --test scripts/site-recording-upload-session-bound.test.mjs",
+      "result": "PASS 6/6: 900-second cap, near-expiry shortening, invalid/expired rejection, mounted router binding, storage enforcement and CI registration."
+    },
+    {
+      "layer": "existing archive/playback compatibility",
+      "command": "node --experimental-strip-types --test scripts/site-recording-upload-session-bound.test.mjs scripts/site-recording-playback-retention.test.mjs scripts/site-recording-archive-upload.test.mjs",
+      "result": "PASS 14/14."
+    },
+    {
+      "layer": "syntax verification route correction",
+      "command": "node --experimental-strip-types --check ... then node:module stripTypeScriptTypes + vm.SourceTextModule",
+      "result": "First route failed because node --check did not strip TypeScript in this mode; distinct parser route passed 3/3 source modules."
+    },
+    {
+      "layer": "exact GitHub blob verification",
+      "command": "fetch_file at dac88fcd821bfa31bdc6393aa535193469681ab6 and byte-compare",
+      "result": "PASS 5/5 exact blobs."
+    },
+    {
+      "layer": "managed runtime acceptance",
+      "command": "inspect DATABASE_URL and psql/pg_isready/docker/podman",
+      "result": "BLOCKED: DATABASE_URL unset and all four tools absent; host 3f4a1d546057 is not established as HRB705."
+    },
+    {
+      "layer": "public release inspection",
+      "command": "web open then direct cloud-browser navigation to /, /ready, /robots.txt and /sitemap.xml",
+      "result": "Search connector could not access the URLs; browser returned upstream connection timeout before headers for all four paths."
+    }
+  ],
+  "changes": [
+    "Add a pure session-bound archive upload TTL calculator with five-second signing margin.",
+    "Select the durable site-live session expiry in the same tenant/link authorization query.",
+    "Reject near-expiry signing and pass the bounded TTL into storage.",
+    "Allow storage callers to request only integer TTLs from 1 through 900 seconds.",
+    "Register the regression in Canonical CI."
+  ],
+  "tests": {
+    "pre_fix_exploit": "1/1 PASS",
+    "focused_and_existing": "14/14 PASS",
+    "typescript_module_parse": "3/3 PASS",
+    "exact_github_blobs": "5/5 PASS"
+  },
+  "github": {
+    "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+    "candidate_sha": "dac88fcd821bfa31bdc6393aa535193469681ab6",
+    "workflow_runs": 0,
+    "combined_statuses": 0,
+    "reviews": 0,
+    "compare": {
+      "ahead_by": 1235,
+      "behind_by": 17,
+      "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
+    },
+    "draft": true,
+    "mergeable": false
+  },
+  "live_observation": {
+    "observed_at": "2026-11-04T10:06:52.390+03:00",
+    "endpoints": {
+      "https://hrb.it.com/": "upstream connection timeout before headers",
+      "https://hrb.it.com/ready": "upstream connection timeout before headers",
+      "https://hrb.it.com/robots.txt": "upstream connection timeout before headers; asset content not authenticated",
+      "https://hrb.it.com/sitemap.xml": "upstream connection timeout before headers; asset content not authenticated"
+    },
+    "production_deployed": false
+  },
+  "blockers": [
+    "No disposable PostgreSQL or MinIO runtime receipt.",
+    "No authorized physical recording or HRB705 execution path.",
+    "No exact-candidate CI run/status or independent review.",
+    "PR #76 remains draft/non-mergeable and 17 canonical commits behind.",
+    "Public upstream is unavailable before headers, so release identity and crawl assets cannot be authenticated."
+  ],
+  "deferred_to_tail": {
+    "task": 14,
+    "resume_condition": "Run exact candidate with disposable PostgreSQL and MinIO near-expiry upload acceptance, one authorized physical recording, exact-head CI/typecheck/build, independent review, canonical reconciliation, upstream recovery and task-24 guarded release."
+  },
+  "safety": {
+    "production_changed": false,
+    "deployed": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps_touched": false
+  }
+}

@@ -1,0 +1,167 @@
+test_message_id_is_deterministic_and_namespaced (test_audit_receipts.AuditReceiptTest.test_message_id_is_deterministic_and_namespaced) ... ok
+test_non_bytes_payload_fails_closed (test_audit_receipts.AuditReceiptTest.test_non_bytes_payload_fails_closed) ... ok
+test_receipt_is_digest_only (test_audit_receipts.AuditReceiptTest.test_receipt_is_digest_only) ... ok
+test_dlq_failure_still_requests_retry (test_audit_receipts.AuditRouteTest.test_dlq_failure_still_requests_retry) ... ok
+test_forward_failure_emits_digest_and_retries_without_ack (test_audit_receipts.AuditRouteTest.test_forward_failure_emits_digest_and_retries_without_ack) ... ok
+test_success_forwards_then_acknowledges (test_audit_receipts.AuditRouteTest.test_success_forwards_then_acknowledges) ... ok
+test_offline_retry_post_publish_crash_and_central_duplicate_suppression (test_offline_replay_postgres_nats.OfflineReplayPostgresNatsTest.test_offline_retry_post_publish_crash_and_central_duplicate_suppression) ... Executing <Task pending name='Task-16' coro=<OfflineReplayPostgresNatsTest.asyncSetUp() running at hrb/bridges/nats/test_offline_replay_postgres_nats.py:79> wait_for=<Future pending cb=[BaseSelectorEventLoop._sock_write_done(6, handle=<Handle BaseS...events.py:317>)(), Task.task_wakeup()] created at python3.12/asyncio/base_events.py:448> cb=[_run_until_complete_cb() at python3.12/asyncio/base_events.py:181] created at python3.12/asyncio/runners.py:100> took 0.391 seconds
+ERROR
+test_publish_failure_returns_event_with_bounded_backoff (test_offline_spool.OfflineReplayTest.test_publish_failure_returns_event_with_bounded_backoff) ... ok
+test_successful_replay_keeps_message_id_and_delivery_receipt (test_offline_spool.OfflineReplayTest.test_successful_replay_keeps_message_id_and_delivery_receipt) ... ok
+test_claim_bounds_prevent_indefinite_or_oversized_work_ownership (test_offline_spool.OfflineSpoolTest.test_claim_bounds_prevent_indefinite_or_oversized_work_ownership) ... ok
+test_disposable_nats_url_requires_numeric_loopback (test_offline_spool.OfflineSpoolTest.test_disposable_nats_url_requires_numeric_loopback) ... ok
+test_expired_lease_is_reclaimed_after_process_loss (test_offline_spool.OfflineSpoolTest.test_expired_lease_is_reclaimed_after_process_loss) ... ok
+test_expired_worker_cannot_complete_or_reschedule_event (test_offline_spool.OfflineSpoolTest.test_expired_worker_cannot_complete_or_reschedule_event) ... ok
+test_invalid_purge_policy_is_rejected (test_offline_spool.OfflineSpoolTest.test_invalid_purge_policy_is_rejected) ... ok
+test_marks_old_offline_event_stale_and_recent_event_live (test_offline_spool.OfflineSpoolTest.test_marks_old_offline_event_stale_and_recent_event_live) ... ok
+test_purge_batch_is_bounded (test_offline_spool.OfflineSpoolTest.test_purge_batch_is_bounded) ... ok
+test_purge_removes_only_expired_delivered_receipts (test_offline_spool.OfflineSpoolTest.test_purge_removes_only_expired_delivered_receipts) ... ok
+test_restart_preserves_pending_event (test_offline_spool.OfflineSpoolTest.test_restart_preserves_pending_event) ... ok
+test_retry_exponent_is_bounded_for_corrupt_attempt_counter (test_offline_spool.OfflineSpoolTest.test_retry_exponent_is_bounded_for_corrupt_attempt_counter) ... ok
+test_retry_policy_validation_does_not_release_lease (test_offline_spool.OfflineSpoolTest.test_retry_policy_validation_does_not_release_lease) ... ok
+test_same_event_is_idempotent_but_conflicting_bytes_fail (test_offline_spool.OfflineSpoolTest.test_same_event_is_idempotent_but_conflicting_bytes_fail) ... ok
+test_subject_payload_tenant_mismatch_never_enters_spool (test_offline_spool.OfflineSpoolTest.test_subject_payload_tenant_mismatch_never_enters_spool) ... ok
+test_two_workers_cannot_claim_the_same_event (test_offline_spool.OfflineSpoolTest.test_two_workers_cannot_claim_the_same_event) ... ok
+test_binds_payload_tenant_and_device_to_ingress_subject (test_sensor_events.SensorEventContractTest.test_binds_payload_tenant_and_device_to_ingress_subject) ... ok
+test_boolean_is_not_numeric (test_sensor_events.SensorEventContractTest.test_boolean_is_not_numeric) ... ok
+test_dlq_receipt_does_not_echo_raw_payload (test_sensor_events.SensorEventContractTest.test_dlq_receipt_does_not_echo_raw_payload) ... ok
+test_marks_offline_event_delayed_without_dropping_it (test_sensor_events.SensorEventContractTest.test_marks_offline_event_delayed_without_dropping_it) ... ok
+test_normalizes_timestamp_unit_quality_and_digest (test_sensor_events.SensorEventContractTest.test_normalizes_timestamp_unit_quality_and_digest) ... ok
+test_payload_digest_is_stable_across_redelivery_time (test_sensor_events.SensorEventContractTest.test_payload_digest_is_stable_across_redelivery_time) ... ok
+test_rejects_future_clock_skew (test_sensor_events.SensorEventContractTest.test_rejects_future_clock_skew) ... ok
+test_rejects_nonfinite_json_numbers_before_database_admission (test_sensor_events.SensorEventContractTest.test_rejects_nonfinite_json_numbers_before_database_admission) ... ok
+test_rejects_unbounded_numeric_values_before_jsonb_cast (test_sensor_events.SensorEventContractTest.test_rejects_unbounded_numeric_values_before_jsonb_cast) ... ok
+test_rejects_unit_mismatch (test_sensor_events.SensorEventContractTest.test_rejects_unit_mismatch) ... ok
+test_rejects_unscoped_ingress_subject (test_sensor_events.SensorEventContractTest.test_rejects_unscoped_ingress_subject) ... ok
+test_requires_reason_for_uncertain_or_bad_quality (test_sensor_events.SensorEventContractTest.test_requires_reason_for_uncertain_or_bad_quality) ... ok
+test_requires_tenant_and_device_uuid (test_sensor_events.SensorEventContractTest.test_requires_tenant_and_device_uuid) ... ok
+test_database_trigger_has_the_same_active_scope (test_sensor_inbox.ActiveScopeSourceTest.test_database_trigger_has_the_same_active_scope) ... ok
+test_runtime_requires_current_active_tenant_and_site (test_sensor_inbox.ActiveScopeSourceTest.test_runtime_requires_current_active_tenant_and_site) ... ok
+test_output_message_id_is_namespaced_away_from_ingress (test_sensor_inbox.PublishAdmissionTest.test_output_message_id_is_namespaced_away_from_ingress) ... ok
+test_published_event_is_suppressed_without_publish_attempt (test_sensor_inbox.PublishAdmissionTest.test_published_event_is_suppressed_without_publish_attempt) ... ok
+test_event_id_reuse_with_other_bytes_fails_closed (test_sensor_inbox.SensorInboxDecisionTest.test_event_id_reuse_with_other_bytes_fails_closed) ... ok
+test_event_id_reuse_with_other_device_fails_closed (test_sensor_inbox.SensorInboxDecisionTest.test_event_id_reuse_with_other_device_fails_closed) ... ok
+test_missing_conflict_row_is_infrastructure_failure (test_sensor_inbox.SensorInboxDecisionTest.test_missing_conflict_row_is_infrastructure_failure) ... ok
+test_pending_duplicate_is_retried (test_sensor_inbox.SensorInboxDecisionTest.test_pending_duplicate_is_retried) ... ok
+test_published_duplicate_is_suppressed (test_sensor_inbox.SensorInboxDecisionTest.test_published_duplicate_is_suppressed) ... ok
+test_admits_active_device_and_suppresses_published_duplicate_after_restart (test_sensor_inbox_postgres.SensorInboxPostgresTest.test_admits_active_device_and_suppresses_published_duplicate_after_restart) ... ERROR
+test_pending_redelivery_retries_but_conflicting_payload_fails (test_sensor_inbox_postgres.SensorInboxPostgresTest.test_pending_redelivery_retries_but_conflicting_payload_fails) ... ERROR
+test_rejects_cross_tenant_device_and_wrong_site (test_sensor_inbox_postgres.SensorInboxPostgresTest.test_rejects_cross_tenant_device_and_wrong_site) ... ok
+test_rejects_inactive_site_and_tenant (test_sensor_inbox_postgres.SensorInboxPostgresTest.test_rejects_inactive_site_and_tenant) ... ok
+
+======================================================================
+ERROR: test_offline_retry_post_publish_crash_and_central_duplicate_suppression (test_offline_replay_postgres_nats.OfflineReplayPostgresNatsTest.test_offline_retry_post_publish_crash_and_central_duplicate_suppression)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "python3.12/asyncio/queues.py", line 158, in get
+    await getter
+asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "hrb/bridges/nats/test_offline_replay_postgres_nats.py", line 212, in test_offline_retry_post_publish_crash_and_central_duplicate_suppression
+    first_output = await asyncio.wait_for(self.outputs.get(), timeout=5)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python3.12/asyncio/tasks.py", line 519, in wait_for
+    async with timeouts.timeout(timeout):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python3.12/asyncio/timeouts.py", line 115, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError
+
+======================================================================
+ERROR: test_admits_active_device_and_suppresses_published_duplicate_after_restart (test_sensor_inbox_postgres.SensorInboxPostgresTest.test_admits_active_device_and_suppresses_published_duplicate_after_restart)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "asyncpg/protocol/prepared_stmt.pyx", line 175, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
+  File "asyncpg/protocol/codecs/base.pyx", line 227, in asyncpg.protocol.protocol.Codec.encode
+  File "asyncpg/protocol/codecs/base.pyx", line 129, in asyncpg.protocol.protocol.Codec.encode_scalar
+  File "asyncpg/pgproto/./codecs/datetime.pyx", line 208, in asyncpg.pgproto.pgproto.timestamptz_encode
+TypeError: expected a datetime.date or datetime.datetime instance, got 'str'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "hrb/bridges/nats/test_sensor_inbox_postgres.py", line 75, in test_admits_active_device_and_suppresses_published_duplicate_after_restart
+    self.assertEqual((await self.inbox.admit(event)).state, "INSERTED")
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "hrb/bridges/nats/sensor_inbox.py", line 74, in admit
+    inserted = await connection.fetchrow(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "pinned/asyncpg/connection.py", line 748, in fetchrow
+    data = await self._execute(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "pinned/asyncpg/connection.py", line 1864, in _execute
+    result, _ = await self.__execute(
+                ^^^^^^^^^^^^^^^^^^^^^
+  File "pinned/asyncpg/connection.py", line 1961, in __execute
+    result, stmt = await self._do_execute(
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+  File "pinned/asyncpg/connection.py", line 2024, in _do_execute
+    result = await executor(stmt, None)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "asyncpg/protocol/protocol.pyx", line 185, in bind_execute
+  File "asyncpg/protocol/prepared_stmt.pyx", line 204, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
+asyncpg.exceptions.DataError: invalid input for query argument $7: '2026-12-17T01:51:23.336941Z' (expected a datetime.date or datetime.datetime instance, got 'str')
+
+======================================================================
+ERROR: test_pending_redelivery_retries_but_conflicting_payload_fails (test_sensor_inbox_postgres.SensorInboxPostgresTest.test_pending_redelivery_retries_but_conflicting_payload_fails)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "asyncpg/protocol/prepared_stmt.pyx", line 175, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
+  File "asyncpg/protocol/codecs/base.pyx", line 227, in asyncpg.protocol.protocol.Codec.encode
+  File "asyncpg/protocol/codecs/base.pyx", line 129, in asyncpg.protocol.protocol.Codec.encode_scalar
+  File "asyncpg/pgproto/./codecs/datetime.pyx", line 208, in asyncpg.pgproto.pgproto.timestamptz_encode
+TypeError: expected a datetime.date or datetime.datetime instance, got 'str'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "hrb/bridges/nats/test_sensor_inbox_postgres.py", line 88, in test_pending_redelivery_retries_but_conflicting_payload_fails
+    self.assertEqual((await self.inbox.admit(event)).state, "INSERTED")
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "hrb/bridges/nats/sensor_inbox.py", line 74, in admit
+    inserted = await connection.fetchrow(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "pinned/asyncpg/connection.py", line 748, in fetchrow
+    data = await self._execute(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "pinned/asyncpg/connection.py", line 1864, in _execute
+    result, _ = await self.__execute(
+                ^^^^^^^^^^^^^^^^^^^^^
+  File "pinned/asyncpg/connection.py", line 1961, in __execute
+    result, stmt = await self._do_execute(
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+  File "pinned/asyncpg/connection.py", line 2024, in _do_execute
+    result = await executor(stmt, None)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "asyncpg/protocol/protocol.pyx", line 185, in bind_execute
+  File "asyncpg/protocol/prepared_stmt.pyx", line 204, in asyncpg.protocol.protocol.PreparedStatementState._encode_bind_msg
+asyncpg.exceptions.DataError: invalid input for query argument $7: '2026-12-17T01:51:23.427140Z' (expected a datetime.date or datetime.datetime instance, got 'str')
+
+----------------------------------------------------------------------
+Ran 49 tests in 6.000s
+
+FAILED (errors=3)

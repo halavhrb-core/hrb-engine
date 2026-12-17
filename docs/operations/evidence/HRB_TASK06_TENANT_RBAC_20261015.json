@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261015-T06",
+  "round": 14,
+  "selected_task": 6,
+  "title": "العزل والصلاحيات",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "ed38e010c0d00d2dd43ee7b8fed4da6fed0e884c",
+  "code_candidate": "a3416f4814a66a7315686a071633bdab0af1e151",
+  "recorded_at": "2026-10-15T17:12:00.000Z",
+  "reason": "The generic tenant-admin procedure checked only role=admin. Unlike tenantProcedure, it did not itself establish the authenticated active tenant boundary before downstream handlers ran.",
+  "hypothesis": "Composing adminProcedure from tenantProcedure makes every tenant-admin route require server-derived tenancy before role authorization, while global control-plane routes remain platform-owner only.",
+  "validation_rubric": [
+    {
+      "criterion": "Unauthenticated and missing-tenant contexts fail before admin authorization",
+      "status": "PASS_SOURCE_AND_CONTRACT"
+    },
+    {
+      "criterion": "Tenant admin cannot become platform owner or configure global Microsoft/private-agent/monitor routes",
+      "status": "PASS_SOURCE_AND_CONTRACT"
+    },
+    {
+      "criterion": "Tenant self-service cannot select another tenant",
+      "status": "PASS_SOURCE_AND_CONTRACT"
+    },
+    {
+      "criterion": "Storage, HR and fleet paths derive or predicate tenant server-side",
+      "status": "PASS_SOURCE_AND_CONTRACT"
+    },
+    {
+      "criterion": "Real PostgreSQL Tenant A/B read/write/update/delete and concurrency denial",
+      "status": "BLOCKED_CI_AND_LIVE_DB"
+    }
+  ],
+  "attempts": [
+    {
+      "layer": "default-branch discovery",
+      "command": "GitHub code search for tenant isolation, role updates and unscoped SQL",
+      "result": "An apparent unscoped HR query was found on the indexed default branch; fetching the PR branch disproved it because hr.ts is already tenant-predicated. No redundant patch was made."
+    },
+    {
+      "layer": "current-branch authorization trace",
+      "command": "Fetch and trace trpc.ts, context.ts, tenantMembership.ts, enterpriseAccess.ts, global routers, storage, HR and vehicles on PR #76",
+      "result": "Global Microsoft/private-agent/monitor routes were already platformOwnerProcedure, but generic adminProcedure still checked role without first composing requireUser+requireTenant."
+    },
+    {
+      "layer": "central boundary fix and exact-content regression",
+      "command": "Make adminProcedure derive from tenantProcedure; add verify-tenant-rbac-boundaries.test.mjs and run it against exact GitHub contents",
+      "result": "PASS 6/6. CI command added to HRB Canonical CI."
+    },
+    {
+      "layer": "exact-head CI",
+      "command": "Inspect workflow runs and PR reviews for a3416f4814a66a7315686a071633bdab0af1e151",
+      "result": "BLOCKED: run 38774381798 startup_failure before jobs; zero PR reviews."
+    }
+  ],
+  "changes": [
+    "server/_core/trpc.ts",
+    "scripts/verify-tenant-rbac-boundaries.test.mjs",
+    ".github/workflows/hrb-canonical-ci.yml"
+  ],
+  "tests": {
+    "exact_content_node": {
+      "command": "node --test scripts/verify-tenant-rbac-boundaries.test.mjs",
+      "passed": 6,
+      "failed": 0,
+      "duration_ms": 104.831732
+    },
+    "github_actions": {
+      "run": 38774381798,
+      "status": "startup_failure",
+      "jobs_created": false
+    },
+    "independent_review": {
+      "count": 0,
+      "status": "BLOCKED"
+    }
+  },
+  "security_conclusion": {
+    "candidate": "PASS_CORE_TENANT_ADMIN_BOUNDARY",
+    "live_database": "UNVERIFIED",
+    "production": "UNCHANGED",
+    "real_customer_writes": 0,
+    "confidence": "HIGH for central middleware and inspected route contracts; insufficient for live PostgreSQL Tenant A/B acceptance."
+  },
+  "dependencies": [
+    "HRI-001 HRB705 command/deploy path",
+    "HRI-009 GitHub Actions startup",
+    "HRI-010 independent PR review"
+  ],
+  "status": "PASS_CODE_BOUNDARY_LIVE_TENANT_AB_BLOCKED",
+  "next_action": "Run the existing PostgreSQL-backed Tenant A/B suite at exact candidate SHA once Actions starts; exercise cross-tenant read, write, foreign-id update/delete, aggregate and concurrent requests before any deployment."
+}

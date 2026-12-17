@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261022-T18-R3",
+  "round": 64,
+  "generated_at": "2026-10-22T23:08:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "source_pr": 76,
+  "start_head": "cd095cdc87860bc5a4d9eb597748be2353f78b2d",
+  "lock_acquisition_commit": "545b9f554875a3c578a1582584620cfa5a743502",
+  "code_candidate": "f56c9673fd1c319fe2bbfd298749493d25b259f1",
+  "objective": "Prevent a preserved verified social connection from being reported to the UI as a newly started provider handoff.",
+  "root_cause": "beginConnection intentionally did not downgrade AUTH_VERIFIED or ACTIVE rows, but unconditionally returned started=true, state=AWAITING_AUTHORIZATION and the provider start URL. The mounted UI therefore could navigate to a provider even though no durable transition occurred.",
+  "attempts": [
+    {
+      "layer": "durable_state_trace",
+      "hypothesis": "The false state originates in the router response rather than the projection.",
+      "action": "Traced the row lock, status-bounded UPDATE, unconditional response and mounted begin handler.",
+      "result": "Confirmed AUTH_VERIFIED remains unchanged while the response falsely announces a new handoff."
+    },
+    {
+      "layer": "bounded_implementation",
+      "hypothesis": "A pure durable-status decision shared by router and tests can suppress only unsafe handoffs without breaking disconnect-to-reconnect.",
+      "action": "Added decideSocialConnectionStart, returned the actual durable outcome, nulled startUrl when suppressed, and made the mounted UI stop before navigation.",
+      "result": "AUTH_VERIFIED/ACTIVE/DEGRADED do not start; NOT_CONFIGURED/DISABLED/AWAITING_AUTHORIZATION start or resume. Existing reconnect semantics remain intact."
+    },
+    {
+      "layer": "verification",
+      "hypothesis": "Unit execution, syntax validation and immutable GitHub blob checks can prove the branch change while database/provider acceptance remains isolated.",
+      "action": "Ran the focused Vitest suite and Node TypeScript syntax checks; fetched all five files back from GitHub and compared exact git blob SHAs; inspected exact-head workflow/status/review gates.",
+      "result": "8/8 tests passed, three TypeScript syntax checks passed, all five GitHub blobs matched, and exact-head CI/status/review counts are zero."
+    }
+  ],
+  "change": {
+    "files": [
+      "shared/social-adapters.ts",
+      "shared/social-adapters.test.ts",
+      "server/routers/integrations.ts",
+      "server/social-adapter-lifecycle.postgres.integration.test.ts",
+      "client/src/pages/integrations/IntegrationsDashboard.tsx"
+    ],
+    "commits": [
+      "56a4e1e4464432c8144da5b7b0acbb01055a29d8",
+      "73fa41808df20dbc3f6ab8a6b76b02008524f563",
+      "3e833b7d0433bad81d65072830bb9dd869b44838",
+      "973c6439a6b34cdb8e875f66d334aecc8110226d",
+      "f56c9673fd1c319fe2bbfd298749493d25b259f1"
+    ],
+    "compare": {
+      "base": "545b9f554875a3c578a1582584620cfa5a743502",
+      "head": "f56c9673fd1c319fe2bbfd298749493d25b259f1",
+      "ahead_by": 5,
+      "behind_by": 0
+    },
+    "verified_blob_shas": {
+      "shared/social-adapters.ts": "adaa37ad1d3dc5d948c095bd21e59928d65de043",
+      "shared/social-adapters.test.ts": "3b1cf37f156c0b9e477e294e74d93d966f4245d0",
+      "server/routers/integrations.ts": "01567de2d3262a874097e44cb1aad9e812e95c81",
+      "server/social-adapter-lifecycle.postgres.integration.test.ts": "73089a7c10cf0d8c3edc113975ff9897712e5b53",
+      "client/src/pages/integrations/IntegrationsDashboard.tsx": "d0acdbb3cab144dae8fa10b072cc8f4b71b0f394"
+    }
+  },
+  "executed_tests": [
+    {
+      "command": "node_modules/.bin/vitest run inspect/shared/social-adapters.test.ts",
+      "result": "PASS",
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "command": "node --experimental-strip-types --check inspect/shared/social-adapters.ts && node --experimental-strip-types --check inspect/server/routers/integrations.ts && node --experimental-strip-types --check inspect/server/social-adapter-lifecycle.postgres.integration.test.ts",
+      "result": "PASS",
+      "files": 3
+    }
+  ],
+  "postgresql_acceptance": {
+    "executed": false,
+    "database_url": "UNSET",
+    "psql": "UNAVAILABLE",
+    "docker": "UNAVAILABLE",
+    "suite_extended": true,
+    "required_next": "Run the exact candidate against disposable hrb_test and validate the exact-SHA receipt."
+  },
+  "provider_acceptance": {
+    "contacted": false,
+    "oauth_callbacks_implemented": false,
+    "human_action_required": "Configure approved provider applications/secrets and authorize one test account per provider before callback/account-identity acceptance.",
+    "outbound_messages_or_posts": 0
+  },
+  "github_gate": {
+    "exact_candidate_runs": 0,
+    "exact_candidate_statuses": 0,
+    "independent_reviews": 0,
+    "pr_draft": true,
+    "mergeable": false,
+    "recommendation": "HOLD_FOR_EVIDENCE"
+  },
+  "live_observation": {
+    "observed_at": "2026-10-22T20:03:37Z",
+    "version_url": "https://hrb.it.com/api/version",
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "readiness_url": "https://hrb.it.com/ready",
+    "readiness_http_status": 503,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "health_url": "https://hrb.it.com/api/health",
+    "health_ok": true,
+    "robots": "HTTP 200 text/html SPA fallback",
+    "sitemap": "HTTP 200 text/html SPA fallback"
+  },
+  "production_changed": false,
+  "deployed": false,
+  "real_customer_data_writes": 0,
+  "provider_api_contacted": false,
+  "outbound_messages_or_posts": 0,
+  "status": "PASS_CODE_SOCIAL_HANDOFF_TRUTH_CI_POSTGRESQL_PROVIDER_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Move task 18 to the final acceptance tail and resume task 19."
+}

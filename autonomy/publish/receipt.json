@@ -1,0 +1,81 @@
+{
+  "scope": "isolated PostgreSQL, synthetic internal destinations only",
+  "capabilities": [
+    "capability-05",
+    "capability-06",
+    "capability-07",
+    "capability-10"
+  ],
+  "sha256": {
+    "install.sql": "138e0a6974be2ebdffe78c4afb5b5832672f7ca1a7fb599287ea7a593f5ab4c5",
+    "index.mjs": "a3da893b2fabf789671679b51de874a9c53a5b6f0280dbc6060698bb6d2834e6",
+    "publish.test.mjs": "b78c592db9be7ab9e7801ff5d69bfbdb0ba21fda3d7b93583f34aa56bbce67db"
+  },
+  "counts": {
+    "approved": 6,
+    "cancelled": 1,
+    "draft": 6,
+    "failed": 3,
+    "preview": 6,
+    "retry": 3,
+    "rollback": 1,
+    "sent": 5
+  },
+  "receipts": [
+    {
+      "id": "job",
+      "status": "sent",
+      "channel": "work",
+      "destination": "/internal/pub-1797473612029/work/recipient",
+      "delivery_id": "4bb1b74f-4b59-4794-8007-6d2fd8236d1b",
+      "version": "1",
+      "issued": "2026-12-17T02:13:32.277Z",
+      "digest": "ecb472c5a81f1fc6ba4a69678b93f17fead285d8e840d8b2c8b925fb20ce298e",
+      "attempt": 2
+    },
+    {
+      "id": "letter",
+      "status": "sent",
+      "channel": "email",
+      "destination": "/internal/pub-1797473612029/email/recipient",
+      "delivery_id": "5904c8b6-3000-48cd-8b79-8f0ab56dc82e",
+      "version": "2",
+      "issued": "2026-12-17T02:13:32.373Z",
+      "digest": "957de79b8ade2b2f18cd20e460f1f7e718a0fb9e5cbaa64053adcd954c301669",
+      "attempt": 2
+    },
+    {
+      "id": "post1",
+      "status": "sent",
+      "channel": "post",
+      "destination": "/internal/pub-1797473612029/post/recipient",
+      "delivery_id": "07138a76-5f97-4893-89fd-70ea2623fba0",
+      "version": "3",
+      "issued": "2026-12-17T02:13:32.418Z",
+      "digest": "fb5da936e1cfa05c299b10895c7b60186ccf444759471a2e32f2e98eab74c7dd",
+      "attempt": 2
+    },
+    {
+      "id": "v1",
+      "status": "sent",
+      "channel": "site",
+      "destination": "/internal/pub-1797473612029/site/recipient",
+      "delivery_id": "baac7b2f-4b67-486f-842d-d69422c5cbd5",
+      "version": "4",
+      "issued": "2026-12-17T02:13:32.459Z",
+      "digest": "edfcf514d3bdc3b69972a8990c0f301b33ebb43d22edf1daf33f11158b968047",
+      "attempt": 1
+    },
+    {
+      "id": "v2",
+      "status": "sent",
+      "channel": "site",
+      "destination": "/internal/pub-1797473612029/site/recipient",
+      "delivery_id": "8e23fdfe-5295-4699-91fb-a21a55665bc0",
+      "version": "5",
+      "issued": "2026-12-17T02:13:32.520Z",
+      "digest": "fc6a727495ec76f211c0b3b83217a0a74fad36bb8e131ca8e4e69aff5523f01c",
+      "attempt": 1
+    }
+  ]
+}

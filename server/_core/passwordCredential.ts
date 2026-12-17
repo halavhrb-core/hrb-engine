@@ -135,29 +135,43 @@ export async function attemptPasswordLogin(email: string, plaintext: string): Pr
   const matches = await verifyPassword(row.password_hash, plaintext);
 
   if (!matches) {
-    const attempts = (row.failed_attempts ?? 0) + 1;
-    const shouldLock = attempts >= MAX_FAILED_ATTEMPTS;
+    // Increment from the database value rather than the earlier SELECT snapshot.
+    // Concurrent failures must each consume budget, while a password rotation
+    // makes this stale verification ineligible to mutate the new credential.
     await database.execute(sql`
       UPDATE user_password_credentials
-      SET failed_attempts = ${attempts},
+      SET failed_attempts = COALESCE(failed_attempts, 0) + 1,
           last_failed_at  = now(),
-          locked_until    = ${shouldLock ? sql`now() + interval '${sql.raw(String(LOCKOUT_MINUTES))} minutes'` : sql`locked_until`},
+          locked_until    = CASE
+            WHEN COALESCE(failed_attempts, 0) + 1 >= ${MAX_FAILED_ATTEMPTS}
+              THEN now() + ${LOCKOUT_MINUTES} * interval '1 minute'
+            ELSE locked_until
+          END,
           updated_at      = now()
       WHERE user_id = ${row.user_id}
+        AND password_hash = ${row.password_hash}
     `);
     return { status: "invalid_credentials" };
   }
 
-  // Success clears the counter and any expired lock in one statement, so a
-  // legitimate user is never held by a stale lock from an earlier attack.
-  await database.execute(sql`
+  // Compare-and-swap the exact hash that was verified. If a reset rotated the
+  // password or a concurrent failure locked the row during Argon2 work, the old
+  // verification cannot mint a new session.
+  const cleared = await database.execute(sql`
     UPDATE user_password_credentials
     SET failed_attempts   = 0,
         locked_until      = NULL,
         last_succeeded_at = now(),
         updated_at        = now()
     WHERE user_id = ${row.user_id}
+      AND password_hash = ${row.password_hash}
+      AND (locked_until IS NULL OR locked_until <= now())
+    RETURNING user_id
   `);
+
+  if (cleared.rows.length !== 1) {
+    return { status: "invalid_credentials" };
+  }
 
   return {
     status: "ok",
@@ -184,4 +198,40 @@ export async function setPassword(userId: number, plaintext: string): Promise<vo
           locked_until         = NULL,
           updated_at           = now()
   `);
+}
+
+
+/**
+ * Canonical cookies are signed but otherwise stateless. For users with a
+ * first-party password, reject any cookie issued before the latest password
+ * rotation. Accounts without a password credential keep their OAuth behavior.
+ */
+export async function isCanonicalSessionCurrent(
+  userId: number,
+  issuedAtSeconds: number | undefined,
+): Promise<boolean> {
+  const database = await db.getDb();
+  if (!database) return false;
+
+  const result = await database.execute(sql`
+    SELECT password_changed_at
+    FROM user_password_credentials
+    WHERE user_id = ${userId}
+    LIMIT 1
+  `);
+  const row = result.rows[0] as
+    | { password_changed_at: Date | string | null }
+    | undefined;
+
+  if (!row || !row.password_changed_at) return true;
+  if (!Number.isSafeInteger(issuedAtSeconds) || (issuedAtSeconds ?? 0) <= 0) {
+    return false;
+  }
+
+  const changedAt = new Date(row.password_changed_at).getTime();
+  if (!Number.isFinite(changedAt)) return false;
+
+  // JWT iat has one-second precision; compare in the same unit so a newly
+  // minted cookie is not rejected when password_changed_at includes millis.
+  return Math.floor(changedAt / 1000) <= issuedAtSeconds!;
 }

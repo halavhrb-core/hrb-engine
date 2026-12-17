@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261027-T12-R8",
+  "round": 121,
+  "title": "Tenant site-map acceptance receipt suite-digest binding",
+  "generated_at": "2026-10-27T13:00:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_head": "df79c34299e93cb394fc33dbbfd5aa18a50ac925",
+  "lock_commit": "77f8dd2c2c078d9ce5b00a0951a497fb4e6cf847",
+  "code_candidate": "58bcd46b5b0e6004a0ea42a57e1e9845e9e571eb",
+  "issue": {
+    "pre_fix": "The site-map receipt validator accepted any lowercase 64-character testSuiteSha256 without comparing it to the checked-out PostgreSQL acceptance suite.",
+    "impact": "A stale or substituted receipt could certify current tenant-map isolation and projection gates without proving the current suite bytes.",
+    "reproduction": {
+      "command": "node --input-type=module -e <shape-only digest replay>",
+      "result": "PRE_FIX_SITE_MAP_SHAPE_ONLY_WRONG_SUITE_DIGEST=PASS",
+      "forged_digest_well_formed": true,
+      "forged_digest_matches_checked_out_suite": false
+    }
+  },
+  "attempts": [
+    {
+      "number": 1,
+      "hypothesis": "Shape-only digest validation accepts evidence for different suite bytes.",
+      "action": "Ran the prior predicate with distinct expected and forged 64-hex digests.",
+      "result": "REPRODUCED: forged digest passed."
+    },
+    {
+      "number": 2,
+      "hypothesis": "A mandatory expected digest can bind both write and verify paths to the current checkout.",
+      "action": "Computed the suite digest from current bytes, required exact equality, and added wrong-suite/missing-expected regressions.",
+      "result": "PASS: 7/7 Node tests and syntax."
+    },
+    {
+      "number": 3,
+      "hypothesis": "The CLI rejects receipt replay after any suite byte change.",
+      "action": "Generated and verified an exact receipt, changed suite bytes, reverified, then restored exact GitHub bytes.",
+      "result": "Exact suite PASS; changed suite EXPECTED_FAIL; 3/3 Git blobs match."
+    }
+  ],
+  "changes": [
+    {
+      "path": "scripts/verify-site-map-receipt.mjs",
+      "blob": "21118efcb41f1008e7c33ba5e172564dbe8203f2",
+      "purpose": "Require exact checked-out suite SHA-256."
+    },
+    {
+      "path": "scripts/verify-site-map-receipt.test.mjs",
+      "blob": "72fc41096aea90d1f7b32acdd43ecc1a40116ed3",
+      "purpose": "Cover wrong well-formed digest and absent expected digest."
+    }
+  ],
+  "verification": {
+    "node_tests": {
+      "command": "node --test scripts/verify-site-map-receipt.test.mjs",
+      "passed": 7,
+      "failed": 0
+    },
+    "cli_exact_suite": {
+      "write": "PASS",
+      "verify": "PASS",
+      "candidate_sha": "58bcd46b5b0e6004a0ea42a57e1e9845e9e571eb"
+    },
+    "cli_byte_drift_probe": {
+      "result": "EXPECTED_FAIL",
+      "message": "testSuiteSha256 does not match the checked-out test suite"
+    },
+    "syntax": {
+      "command": "node --check scripts/verify-site-map-receipt.mjs",
+      "result": "PASS"
+    },
+    "exact_blobs": {
+      "passed": 3,
+      "failed": 0,
+      "values": {
+        "scripts/verify-site-map-receipt.mjs": "21118efcb41f1008e7c33ba5e172564dbe8203f2",
+        "scripts/verify-site-map-receipt.test.mjs": "72fc41096aea90d1f7b32acdd43ecc1a40116ed3",
+        "server/site-map.postgres.integration.test.ts": "93624d968ec17c7e5fe1594a14b2dee76b82462a"
+      }
+    },
+    "postgresql": {
+      "result": "NOT_RUN",
+      "reason": "DATABASE_URL, psql, Docker and Podman are absent in the isolated runner."
+    },
+    "physical_site": {
+      "result": "NOT_RUN",
+      "reason": "No authorized physical site/device comparison was available."
+    }
+  },
+  "github_gate": {
+    "candidate_runs": 0,
+    "candidate_statuses": 0,
+    "independent_reviews": 0,
+    "pr": 76,
+    "pr_state": "OPEN_DRAFT_NOT_MERGEABLE",
+    "comparison": {
+      "status": "diverged",
+      "ahead_by": 1024,
+      "behind_by": 17,
+      "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
+    }
+  },
+  "live_observation": {
+    "observed_at": "2026-10-27T12:59:00+03:00",
+    "endpoints": {
+      "https://hrb.it.com/locations": "HTTP 503 upstream remote connection failure",
+      "https://hrb.it.com/ready": "HTTP 503 upstream remote connection failure",
+      "https://hrb.it.com/robots.txt": "HTTP 503 text/plain upstream remote connection failure",
+      "https://hrb.it.com/sitemap.xml": "GET timeout; HEAD HTTP 503; HTTP/1.1 GET HTTP 503 text/plain upstream remote connection failure"
+    },
+    "production_changed": false
+  },
+  "safety": {
+    "deployed": false,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "maps_touched": false
+  },
+  "disposition": {
+    "status": "PASS_CODE_SITE_MAP_RECEIPT_SUITE_DIGEST_BOUND_POSTGRESQL_PHYSICAL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+    "deferred_to_acceptance_tail": true,
+    "resume_condition": "Run exact-head Canonical CI with disposable PostgreSQL and the bound receipt, obtain independent review, reconcile 17 canonical-only commits, compare an authorized physical site/device, restore upstream, then pass task-24 guarded release.",
+    "next_task": 13
+  }
+}

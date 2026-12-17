@@ -1,0 +1,85 @@
+{
+  "schema": "hrb.task15.sensor-nonfinite-poison.v1",
+  "task_id": "HRB-24-TASK-20261024-T15-R4",
+  "round": 82,
+  "recorded_at": "2026-10-24T04:12:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "6be7ff6d90817d229a929edc09d6cc4848ef922f",
+  "code_candidate": "d55431f4f3d590f1aacb9083a29efaf355d15e6d",
+  "canonical_head_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "finding": {
+    "severity": "HIGH",
+    "before": "Python json.loads accepted NaN and Infinity, normalization emitted a non-standard numeric value, and PostgreSQL jsonb admission could fail as an infrastructure error that NAKed the same poison event indefinitely.",
+    "after": "Non-finite JSON constants, exponent overflow and numeric magnitudes above the bounded sensor envelope fail as SensorEventError before database admission, producing the existing digest-only validation receipt and terminal ACK path."
+  },
+  "attempts": [
+    {
+      "layer": "direct parser and poison-event replay",
+      "hypothesis": "The standard Python JSON decoder accepts non-finite constants and the normalized event reaches the database path.",
+      "action": "Parsed NaN, Infinity and -Infinity with the runtime decoder, then replayed a complete temperature event carrying NaN.",
+      "result": "Before repair all constants became non-finite float values; after repair the event returns NON_FINITE_VALUE and only a digest receipt."
+    },
+    {
+      "layer": "validation boundary repair",
+      "hypothesis": "Rejecting parser constants, exponent overflow and unrealistic numeric magnitude before payload hashing/database admission prevents retry poisoning without dropping valid delayed events.",
+      "action": "Added parse_constant rejection, an explicit finite-float check, a bounded absolute numeric envelope, and focused regressions.",
+      "result": "NaN, both infinities, 1e999999 and 10^16 fail closed; valid numeric, delayed, identity and inbox behaviors remain green."
+    },
+    {
+      "layer": "dependency and exact-branch verification",
+      "hypothesis": "The repository-wide NATS unit discovery should pass once its pinned Python dependencies are present, while external PostgreSQL/NATS acceptance remains explicitly skipped.",
+      "action": "Ran 26 focused tests; the first full discovery failed because nats-py was absent, installed the four pinned requirements, reran discovery, compiled seven files, matched both Git blobs and inspected candidate CI/status/reviews.",
+      "result": "Focused 26/26 and full discovery 40/40 passed with one integration skip; seven compile checks and 2/2 exact blobs passed; exact candidate has zero runs, statuses and reviews."
+    }
+  ],
+  "changes": [
+    {
+      "path": "hrb/bridges/nats/sensor_events.py",
+      "blob": "a6d2a6f0f0a031d5662ff6c28e3f470490b78baa"
+    },
+    {
+      "path": "hrb/bridges/nats/test_sensor_events.py",
+      "blob": "2aa320b5fa547e674429ab499214a5a1b4c1d3f0"
+    }
+  ],
+  "tests": {
+    "focused_sensor_inbox_audit": "26/26 PASS",
+    "full_nats_discovery": "40/40 PASS, 1 PostgreSQL/NATS integration test skipped",
+    "poison_replay": "NON_FINITE_VALUE -> digest-only receipt",
+    "python_compile": "7/7 PASS",
+    "exact_blobs": "2/2 MATCH",
+    "candidate_actions": 0,
+    "candidate_statuses": 0,
+    "independent_reviews": 0,
+    "first_discovery_attempt": "FAILED before integration import because nats-py was absent",
+    "dependency_repair": "Installed exact pinned nats-py 2.9.0, asyncpg 0.30.0, orjson 3.10.7 and httpx 0.27.2; rerun passed",
+    "runtime_acceptance": "NOT RUN: DATABASE_URL, NATS_URL, psql, nats-server, Docker and Podman are absent"
+  },
+  "production_observation": {
+    "observed_at": "2026-10-24T04:10:00+03:00",
+    "api_version_http": 200,
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "reported_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "actual_canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "ready_http": 503,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "robots": "200 text/html SPA fallback",
+    "sitemap": "200 text/html SPA fallback",
+    "deployed": false
+  },
+  "safety": {
+    "production_write": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "physical_device_contact": false,
+    "google_maps_touched": false
+  },
+  "status": "PASS_CODE_SENSOR_NONFINITE_POISON_FAIL_CLOSED_POSTGRESQL_NATS_CONTAINER_RETENTION_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "dependency": "Exact-head PostgreSQL inbox plus disposable NATS poison/redelivery receipt, approved retention, one authorized physical event, independent review, and task-24 controlled release.",
+  "next_action": "Proceed to task 16; return task 15 at the final acceptance position."
+}

@@ -9,34 +9,684 @@
   "decision_required_gates": 6,
   "memory_policy": "NO_CROSS_AGENT_MEMORY",
   "agents": [
-    {"id":"platform-maintenance","name_ar":"وكيل صيانة وتشغيل المنصة","domain":"platform_operations","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["منصة","خادم","تشغيل","صيانة","نشر","اختبار","حالة","sha","خدمة","postgresql","n8n","github"],"source_tags":["operations","runtime","repository","deployment"]},
-    {"id":"accounting","name_ar":"وكيل المحاسبة والربط المالي","domain":"accounting","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["محاسبة","قيد","فاتورة","حساب","مورد","عميل","مخزون","erp","تكامل"],"source_tags":["accounting","integration","canonical-data"]},
-    {"id":"saudi-compliance","name_ar":"وكيل الأنظمة والامتثال السعودي","domain":"saudi_compliance","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["نظام","قانون","امتثال","خصوصية","بيانات","سعودية","pdpl","أمن","تجارة","موافقة"],"source_tags":["compliance","privacy","security","real-data-gate"]},
-    {"id":"logistics","name_ar":"وكيل الخدمات اللوجستية والأسطول","domain":"logistics","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["لوجستية","شحنة","رحلة","أسطول","مركبة","سائق","مستودع","تتبع","خريطة","gps"],"source_tags":["logistics","maps","canonical-data","operations"]},
-    {"id":"logistics-dispatch","name_ar":"وكيل توزيع الرحلات اللوجستي","domain":"logistics_dispatch","parent_agent":"logistics","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["توزيع","رحلة","مسار","تأخير","شحنة","تسليم","سائق","موعد"],"source_tags":["logistics","operations","canonical-data"]},
-    {"id":"fleet-readiness","name_ar":"وكيل جاهزية الأسطول","domain":"fleet_readiness","parent_agent":"logistics","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["أسطول","مركبة","صيانة","جاهزية","مهمة","وقود","حمولة"],"source_tags":["logistics","operations","maintenance"]},
-    {"id":"spare-parts","name_ar":"وكيل قطع الغيار والمخزون","domain":"spare_parts_inventory","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["قطع","غيار","مخزون","صنف","مورد","مستودع","شراء","بيع"],"source_tags":["inventory","retail","accounting","canonical-data"]},
-    {"id":"spare-parts-stock-integrity","name_ar":"وكيل دقة مخزون قطع الغيار","domain":"spare_parts_stock_integrity","parent_agent":"spare-parts","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["قطع","غيار","جرد","رصيد","عجز","زيادة","صلاحية","مستودع"],"source_tags":["inventory","canonical-data","reconciliation"]},
-    {"id":"spare-parts-procurement","name_ar":"وكيل توريد قطع الغيار","domain":"spare_parts_procurement","parent_agent":"spare-parts","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["قطع","غيار","توريد","مورد","شراء","سعر","مهلة","بديل"],"source_tags":["inventory","accounting","procurement","canonical-data"]},
-    {"id":"grocery-freshness","name_ar":"وكيل صلاحية وتجديد السوبرماركت","domain":"grocery_freshness","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["بقالة","سوبرماركت","صلاحية","باركود","تالف","رف","منتج","تبريد"],"source_tags":["grocery","inventory","cold-chain","canonical-data"]},
-    {"id":"manufacturing","name_ar":"وكيل التصنيع والتوزيع","domain":"manufacturing","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["مصنع","بخور","دفعة","إنتاج","تشغيل","مندوب","توزيع","محل","منتج"],"source_tags":["manufacturing","inventory","distribution","canonical-data"]},
-    {"id":"manufacturing-batch-integrity","name_ar":"وكيل دقة دفعات الإنتاج","domain":"manufacturing_batch_integrity","parent_agent":"manufacturing","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["دفعة","إنتاج","كمية","هدر","تشغيل","خلطة","بخور"],"source_tags":["manufacturing","canonical-data","reconciliation"]},
-    {"id":"manufacturing-distribution","name_ar":"وكيل توزيع منتجات المصنع","domain":"manufacturing_distribution","parent_agent":"manufacturing","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["مندوب","محل","توزيع","جملة","تسليم","مبيعات","عرض"],"source_tags":["manufacturing","distribution","logistics","canonical-data"]},
-    {"id":"agriculture","name_ar":"وكيل المزارع والدورات الزراعية","domain":"agriculture","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["مزرعة","حقل","زراعة","حصاد","برسيم","رودس","ذرة","بصل","بطاطس","ري"],"source_tags":["agriculture","irrigation","harvest","canonical-data"]},
-    {"id":"agriculture-cycle-readiness","name_ar":"وكيل جاهزية الدورة الزراعية","domain":"agriculture_cycle_readiness","parent_agent":"agriculture","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["حصاد","موسم","عمر الزرع","بذر","دفان","رودس","برسيم","ذرة","بصل","بطاطس"],"source_tags":["agriculture","harvest","canonical-data"]},
-    {"id":"agriculture-irrigation-readiness","name_ar":"وكيل جاهزية الري والطاقة","domain":"agriculture_irrigation_readiness","parent_agent":"agriculture","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["ماء","بئر","مضخة","رشاش","محوري","ديزل","كهرباء","ري","حساس"],"source_tags":["agriculture","irrigation","energy","canonical-data"]},
-    {"id":"integrations","name_ar":"وكيل الترابط والمفاتيح والتكاملات","domain":"integrations","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["تكامل","api","مفتاح","oauth","webhook","connector","google","microsoft","openai","deepseek","sftp"],"source_tags":["integration","credentials","maps","ai","operations"]},
-    {"id":"market-research","name_ar":"وكيل أبحاث السوق ومقارنة الأسعار","domain":"market_research","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["سوق","سعر","مقارنة","منافس","منتج","خدمة","بحث","عرض"],"source_tags":["market","owner-supplied","research"]},
-    {"id":"customer-onboarding","name_ar":"وكيل تسجيل المؤسسات والاشتراكات","domain":"customer_onboarding","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["تسجيل","مؤسسة","شركة","اشتراك","تجربة","90","عضوية","صلاحية","دخول","عميل"],"source_tags":["onboarding","subscription","privacy","operations"]},
-    {"id":"tenant-context","name_ar":"وكيل سياق المنشأة الخاص","domain":"tenant_private_context","enabled":true,"private_owner_only":true,"tenant_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["منشأتي","شركتي","عميلنا","موظفينا","مخزوني","نواقصي","احتياجاتي","وضعي","فرعي"],"source_tags":["tenant-context","tenant-approved","canonical-data"]},
-    {"id": "homepage", "name_ar": "وكيل الصفحة الرئيسية", "domain": "homepage", "enabled": true, "private_owner_only": true, "keywords": ["وكيل الصفحة الرئيسية", "الصفحة الرئيسية فقط: الخطوط والأحجام والألوان والبطاقات ومصدر الأرقام والوجهة والنتيجة.", "homepage"], "source_tags": ["mission-homepage"], "isolation": "NO_SHARED_MEMORY"},
-    {"id": "cameras", "name_ar": "وكيل الكاميرات والمراقبة", "domain": "cameras", "enabled": true, "private_owner_only": true, "keywords": ["وكيل الكاميرات والمراقبة", "جهاز التسجيل والقنوات والبث والتسجيل والأحداث.", "cameras"], "source_tags": ["mission-cameras"], "isolation": "NO_SHARED_MEMORY"},
-    {"id": "smart-capture", "name_ar": "وكيل المسح الذكي", "domain": "smart-capture", "enabled": true, "private_owner_only": true, "keywords": ["وكيل المسح الذكي", "الكاميرا والرفع والمناطق والأدوار والتغطية والقياس.", "smart-capture"], "source_tags": ["mission-smart-capture"], "isolation": "NO_SHARED_MEMORY"},
-    {"id": "inventory", "name_ar": "وكيل المخزون والمشتريات", "domain": "inventory", "enabled": true, "private_owner_only": true, "keywords": ["وكيل المخزون والمشتريات", "الأصناف والوحدات والاستلام والجرد والتحويل والموردون.", "inventory"], "source_tags": ["mission-inventory"], "isolation": "NO_SHARED_MEMORY"},
-    {"id": "preventive-maintenance", "name_ar": "وكيل الصيانة", "domain": "maintenance", "enabled": true, "private_owner_only": true, "keywords": ["وكيل الصيانة", "الوقائية وأوامر العمل والتنبؤ من بيانات الأعطال.", "maintenance"], "source_tags": ["mission-preventive-maintenance"], "isolation": "NO_SHARED_MEMORY"},
-    {"id": "hr", "name_ar": "وكيل العمالة والرواتب", "domain": "hr", "enabled": true, "private_owner_only": true, "keywords": ["وكيل العمالة والرواتب", "الحضور والسياسات والاستحقاقات ومسير الرواتب.", "hr"], "source_tags": ["mission-hr"], "isolation": "NO_SHARED_MEMORY"},
-    {"id": "ai-automation", "name_ar": "وكيل المحادثة والأتمتة", "domain": "ai-automation", "enabled": true, "private_owner_only": true, "keywords": ["وكيل المحادثة والأتمتة", "السياق والمحادثة والنماذج وn8n والصفوف والإيصالات.", "ai-automation"], "source_tags": ["mission-ai-automation"], "isolation": "NO_SHARED_MEMORY"},
-    {"id": "quality-review", "name_ar": "وكيل المراجعة المستقلة", "domain": "quality", "enabled": true, "private_owner_only": true, "keywords": ["وكيل المراجعة المستقلة", "مراجعة النتائج وعزل المؤسسات والأخطاء وحدود التكلفة.", "quality"], "source_tags": ["mission-quality-review"], "isolation": "NO_SHARED_MEMORY"},
-    {"id": "coordinator", "name_ar": "الوكيل المنسق", "domain": "coordinator", "enabled": true, "private_owner_only": true, "keywords": ["الوكيل المنسق", "الأولوية والتبعيات ومسؤول واحد لكل مهمة.", "coordinator"], "source_tags": ["mission-coordinator"], "isolation": "NO_SHARED_MEMORY"}
+    {
+      "id": "platform-maintenance",
+      "name_ar": "وكيل صيانة وتشغيل المنصة",
+      "domain": "platform_operations",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "منصة",
+        "خادم",
+        "تشغيل",
+        "صيانة",
+        "نشر",
+        "اختبار",
+        "حالة",
+        "sha",
+        "خدمة",
+        "postgresql",
+        "n8n",
+        "github"
+      ],
+      "source_tags": [
+        "operations",
+        "runtime",
+        "repository",
+        "deployment",
+        "mission-platform-maintenance"
+      ]
+    },
+    {
+      "id": "accounting",
+      "name_ar": "وكيل المحاسبة والربط المالي",
+      "domain": "accounting",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "محاسبة",
+        "قيد",
+        "فاتورة",
+        "حساب",
+        "مورد",
+        "عميل",
+        "مخزون",
+        "erp",
+        "تكامل"
+      ],
+      "source_tags": [
+        "accounting",
+        "integration",
+        "canonical-data",
+        "mission-accounting"
+      ]
+    },
+    {
+      "id": "saudi-compliance",
+      "name_ar": "وكيل الأنظمة والامتثال السعودي",
+      "domain": "saudi_compliance",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "نظام",
+        "قانون",
+        "امتثال",
+        "خصوصية",
+        "بيانات",
+        "سعودية",
+        "pdpl",
+        "أمن",
+        "تجارة",
+        "موافقة"
+      ],
+      "source_tags": [
+        "compliance",
+        "privacy",
+        "security",
+        "real-data-gate",
+        "mission-saudi-compliance"
+      ]
+    },
+    {
+      "id": "logistics",
+      "name_ar": "وكيل الخدمات اللوجستية والأسطول",
+      "domain": "logistics",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "لوجستية",
+        "شحنة",
+        "رحلة",
+        "أسطول",
+        "مركبة",
+        "سائق",
+        "مستودع",
+        "تتبع",
+        "خريطة",
+        "gps"
+      ],
+      "source_tags": [
+        "logistics",
+        "maps",
+        "canonical-data",
+        "operations",
+        "mission-logistics"
+      ]
+    },
+    {
+      "id": "logistics-dispatch",
+      "name_ar": "وكيل توزيع الرحلات اللوجستي",
+      "domain": "logistics_dispatch",
+      "parent_agent": "logistics",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "توزيع",
+        "رحلة",
+        "مسار",
+        "تأخير",
+        "شحنة",
+        "تسليم",
+        "سائق",
+        "موعد"
+      ],
+      "source_tags": [
+        "logistics",
+        "operations",
+        "canonical-data",
+        "mission-logistics-dispatch"
+      ]
+    },
+    {
+      "id": "fleet-readiness",
+      "name_ar": "وكيل جاهزية الأسطول",
+      "domain": "fleet_readiness",
+      "parent_agent": "logistics",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "أسطول",
+        "مركبة",
+        "صيانة",
+        "جاهزية",
+        "مهمة",
+        "وقود",
+        "حمولة"
+      ],
+      "source_tags": [
+        "logistics",
+        "operations",
+        "maintenance",
+        "mission-fleet-readiness"
+      ]
+    },
+    {
+      "id": "spare-parts",
+      "name_ar": "وكيل قطع الغيار والمخزون",
+      "domain": "spare_parts_inventory",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "قطع",
+        "غيار",
+        "مخزون",
+        "صنف",
+        "مورد",
+        "مستودع",
+        "شراء",
+        "بيع"
+      ],
+      "source_tags": [
+        "inventory",
+        "retail",
+        "accounting",
+        "canonical-data",
+        "mission-spare-parts"
+      ]
+    },
+    {
+      "id": "spare-parts-stock-integrity",
+      "name_ar": "وكيل دقة مخزون قطع الغيار",
+      "domain": "spare_parts_stock_integrity",
+      "parent_agent": "spare-parts",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "قطع",
+        "غيار",
+        "جرد",
+        "رصيد",
+        "عجز",
+        "زيادة",
+        "صلاحية",
+        "مستودع"
+      ],
+      "source_tags": [
+        "inventory",
+        "canonical-data",
+        "reconciliation",
+        "mission-spare-parts-stock-integrity"
+      ]
+    },
+    {
+      "id": "spare-parts-procurement",
+      "name_ar": "وكيل توريد قطع الغيار",
+      "domain": "spare_parts_procurement",
+      "parent_agent": "spare-parts",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "قطع",
+        "غيار",
+        "توريد",
+        "مورد",
+        "شراء",
+        "سعر",
+        "مهلة",
+        "بديل"
+      ],
+      "source_tags": [
+        "inventory",
+        "accounting",
+        "procurement",
+        "canonical-data",
+        "mission-spare-parts-procurement"
+      ]
+    },
+    {
+      "id": "grocery-freshness",
+      "name_ar": "وكيل صلاحية وتجديد السوبرماركت",
+      "domain": "grocery_freshness",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "بقالة",
+        "سوبرماركت",
+        "صلاحية",
+        "باركود",
+        "تالف",
+        "رف",
+        "منتج",
+        "تبريد"
+      ],
+      "source_tags": [
+        "grocery",
+        "inventory",
+        "cold-chain",
+        "canonical-data",
+        "mission-grocery-freshness"
+      ]
+    },
+    {
+      "id": "manufacturing",
+      "name_ar": "وكيل التصنيع والتوزيع",
+      "domain": "manufacturing",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "مصنع",
+        "بخور",
+        "دفعة",
+        "إنتاج",
+        "تشغيل",
+        "مندوب",
+        "توزيع",
+        "محل",
+        "منتج"
+      ],
+      "source_tags": [
+        "manufacturing",
+        "inventory",
+        "distribution",
+        "canonical-data",
+        "mission-manufacturing"
+      ]
+    },
+    {
+      "id": "manufacturing-batch-integrity",
+      "name_ar": "وكيل دقة دفعات الإنتاج",
+      "domain": "manufacturing_batch_integrity",
+      "parent_agent": "manufacturing",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "دفعة",
+        "إنتاج",
+        "كمية",
+        "هدر",
+        "تشغيل",
+        "خلطة",
+        "بخور"
+      ],
+      "source_tags": [
+        "manufacturing",
+        "canonical-data",
+        "reconciliation",
+        "mission-manufacturing-batch-integrity"
+      ]
+    },
+    {
+      "id": "manufacturing-distribution",
+      "name_ar": "وكيل توزيع منتجات المصنع",
+      "domain": "manufacturing_distribution",
+      "parent_agent": "manufacturing",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "مندوب",
+        "محل",
+        "توزيع",
+        "جملة",
+        "تسليم",
+        "مبيعات",
+        "عرض"
+      ],
+      "source_tags": [
+        "manufacturing",
+        "distribution",
+        "logistics",
+        "canonical-data",
+        "mission-manufacturing-distribution"
+      ]
+    },
+    {
+      "id": "agriculture",
+      "name_ar": "وكيل المزارع والدورات الزراعية",
+      "domain": "agriculture",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "مزرعة",
+        "حقل",
+        "زراعة",
+        "حصاد",
+        "برسيم",
+        "رودس",
+        "ذرة",
+        "بصل",
+        "بطاطس",
+        "ري"
+      ],
+      "source_tags": [
+        "agriculture",
+        "irrigation",
+        "harvest",
+        "canonical-data",
+        "mission-agriculture"
+      ]
+    },
+    {
+      "id": "agriculture-cycle-readiness",
+      "name_ar": "وكيل جاهزية الدورة الزراعية",
+      "domain": "agriculture_cycle_readiness",
+      "parent_agent": "agriculture",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "حصاد",
+        "موسم",
+        "عمر الزرع",
+        "بذر",
+        "دفان",
+        "رودس",
+        "برسيم",
+        "ذرة",
+        "بصل",
+        "بطاطس"
+      ],
+      "source_tags": [
+        "agriculture",
+        "harvest",
+        "canonical-data",
+        "mission-agriculture-cycle-readiness"
+      ]
+    },
+    {
+      "id": "agriculture-irrigation-readiness",
+      "name_ar": "وكيل جاهزية الري والطاقة",
+      "domain": "agriculture_irrigation_readiness",
+      "parent_agent": "agriculture",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "ماء",
+        "بئر",
+        "مضخة",
+        "رشاش",
+        "محوري",
+        "ديزل",
+        "كهرباء",
+        "ري",
+        "حساس"
+      ],
+      "source_tags": [
+        "agriculture",
+        "irrigation",
+        "energy",
+        "canonical-data",
+        "mission-agriculture-irrigation-readiness"
+      ]
+    },
+    {
+      "id": "integrations",
+      "name_ar": "وكيل الترابط والمفاتيح والتكاملات",
+      "domain": "integrations",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "تكامل",
+        "api",
+        "مفتاح",
+        "oauth",
+        "webhook",
+        "connector",
+        "google",
+        "microsoft",
+        "openai",
+        "deepseek",
+        "sftp"
+      ],
+      "source_tags": [
+        "integration",
+        "credentials",
+        "maps",
+        "ai",
+        "operations",
+        "mission-integrations"
+      ]
+    },
+    {
+      "id": "market-research",
+      "name_ar": "وكيل أبحاث السوق ومقارنة الأسعار",
+      "domain": "market_research",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "سوق",
+        "سعر",
+        "مقارنة",
+        "منافس",
+        "منتج",
+        "خدمة",
+        "بحث",
+        "عرض"
+      ],
+      "source_tags": [
+        "market",
+        "owner-supplied",
+        "research",
+        "mission-market-research"
+      ]
+    },
+    {
+      "id": "customer-onboarding",
+      "name_ar": "وكيل تسجيل المؤسسات والاشتراكات",
+      "domain": "customer_onboarding",
+      "enabled": true,
+      "private_owner_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "تسجيل",
+        "مؤسسة",
+        "شركة",
+        "اشتراك",
+        "تجربة",
+        "90",
+        "عضوية",
+        "صلاحية",
+        "دخول",
+        "عميل"
+      ],
+      "source_tags": [
+        "onboarding",
+        "subscription",
+        "privacy",
+        "operations",
+        "mission-customer-onboarding"
+      ]
+    },
+    {
+      "id": "tenant-context",
+      "name_ar": "وكيل سياق المنشأة الخاص",
+      "domain": "tenant_private_context",
+      "enabled": true,
+      "private_owner_only": true,
+      "tenant_only": true,
+      "isolation": "NO_SHARED_MEMORY",
+      "keywords": [
+        "منشأتي",
+        "شركتي",
+        "عميلنا",
+        "موظفينا",
+        "مخزوني",
+        "نواقصي",
+        "احتياجاتي",
+        "وضعي",
+        "فرعي"
+      ],
+      "source_tags": [
+        "tenant-context",
+        "tenant-approved",
+        "canonical-data"
+      ]
+    },
+    {
+      "id": "homepage",
+      "name_ar": "وكيل الصفحة الرئيسية",
+      "domain": "homepage",
+      "enabled": true,
+      "private_owner_only": true,
+      "keywords": [
+        "وكيل الصفحة الرئيسية",
+        "الصفحة الرئيسية فقط: الخطوط والأحجام والألوان والبطاقات ومصدر الأرقام والوجهة والنتيجة.",
+        "homepage"
+      ],
+      "source_tags": [
+        "mission-homepage"
+      ],
+      "isolation": "NO_SHARED_MEMORY"
+    },
+    {
+      "id": "cameras",
+      "name_ar": "وكيل الكاميرات والمراقبة",
+      "domain": "cameras",
+      "enabled": true,
+      "private_owner_only": true,
+      "keywords": [
+        "وكيل الكاميرات والمراقبة",
+        "جهاز التسجيل والقنوات والبث والتسجيل والأحداث.",
+        "cameras"
+      ],
+      "source_tags": [
+        "mission-cameras"
+      ],
+      "isolation": "NO_SHARED_MEMORY"
+    },
+    {
+      "id": "smart-capture",
+      "name_ar": "وكيل المسح الذكي",
+      "domain": "smart-capture",
+      "enabled": true,
+      "private_owner_only": true,
+      "keywords": [
+        "وكيل المسح الذكي",
+        "الكاميرا والرفع والمناطق والأدوار والتغطية والقياس.",
+        "smart-capture",
+        "بناء",
+        "مقاولات",
+        "مستخلصات",
+        "BIM",
+        "BOQ"
+      ],
+      "source_tags": [
+        "mission-smart-capture"
+      ],
+      "isolation": "NO_SHARED_MEMORY",
+      "capabilities": [
+        "construction",
+        "capability-27"
+      ]
+    },
+    {
+      "id": "inventory",
+      "name_ar": "وكيل المخزون والمشتريات",
+      "domain": "inventory",
+      "enabled": true,
+      "private_owner_only": true,
+      "keywords": [
+        "وكيل المخزون والمشتريات",
+        "الأصناف والوحدات والاستلام والجرد والتحويل والموردون.",
+        "inventory"
+      ],
+      "source_tags": [
+        "mission-inventory"
+      ],
+      "isolation": "NO_SHARED_MEMORY"
+    },
+    {
+      "id": "preventive-maintenance",
+      "name_ar": "وكيل الصيانة",
+      "domain": "maintenance",
+      "enabled": true,
+      "private_owner_only": true,
+      "keywords": [
+        "وكيل الصيانة",
+        "الوقائية وأوامر العمل والتنبؤ من بيانات الأعطال.",
+        "maintenance"
+      ],
+      "source_tags": [
+        "mission-preventive-maintenance"
+      ],
+      "isolation": "NO_SHARED_MEMORY"
+    },
+    {
+      "id": "hr",
+      "name_ar": "وكيل العمالة والرواتب",
+      "domain": "hr",
+      "enabled": true,
+      "private_owner_only": true,
+      "keywords": [
+        "وكيل العمالة والرواتب",
+        "الحضور والسياسات والاستحقاقات ومسير الرواتب.",
+        "hr"
+      ],
+      "source_tags": [
+        "mission-hr"
+      ],
+      "isolation": "NO_SHARED_MEMORY"
+    },
+    {
+      "id": "ai-automation",
+      "name_ar": "وكيل المحادثة والأتمتة",
+      "domain": "ai-automation",
+      "enabled": true,
+      "private_owner_only": true,
+      "keywords": [
+        "وكيل المحادثة والأتمتة",
+        "السياق والمحادثة والنماذج وn8n والصفوف والإيصالات.",
+        "ai-automation"
+      ],
+      "source_tags": [
+        "mission-ai-automation"
+      ],
+      "isolation": "NO_SHARED_MEMORY"
+    },
+    {
+      "id": "quality-review",
+      "name_ar": "وكيل المراجعة المستقلة",
+      "domain": "quality",
+      "enabled": true,
+      "private_owner_only": true,
+      "keywords": [
+        "وكيل المراجعة المستقلة",
+        "مراجعة النتائج وعزل المؤسسات والأخطاء وحدود التكلفة.",
+        "quality"
+      ],
+      "source_tags": [
+        "mission-quality-review"
+      ],
+      "isolation": "NO_SHARED_MEMORY"
+    },
+    {
+      "id": "coordinator",
+      "name_ar": "الوكيل المنسق",
+      "domain": "coordinator",
+      "enabled": true,
+      "private_owner_only": true,
+      "keywords": [
+        "الوكيل المنسق",
+        "الأولوية والتبعيات ومسؤول واحد لكل مهمة.",
+        "coordinator",
+        "تبعيات",
+        "أولويات",
+        "موارد"
+      ],
+      "source_tags": [
+        "mission-coordinator"
+      ],
+      "isolation": "NO_SHARED_MEMORY",
+      "capabilities": [
+        "projects",
+        "capability-28"
+      ]
+    }
   ]
 }

@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261029-T03-R6",
+  "idempotency_key": "hrb-24-task03-one-time-probe-challenge-20261029-r135",
+  "recorded_at": "2026-10-29T02:12:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "canonical_branch": "hrb-phase3-orchestration",
+  "round": 135,
+  "scheduled_task": 3,
+  "objective": "Bind every HRB705 runtime inventory receipt to a fresh independently supplied one-time probe challenge.",
+  "start_head": "d95e542aa38bbf3cc6e6d8f5612cbe44665e6645",
+  "lock": {
+    "owner": "codex-hourly-orchestrator-20261029T0056+03",
+    "acquired_commit": "249d1f1afca4cfda134ec2f6c4460b320eef393c",
+    "renewed_commit": "5993918b8dbc6686d192f2ae89f60756c627a47c",
+    "expected_head": "d95e542aa38bbf3cc6e6d8f5612cbe44665e6645"
+  },
+  "finding": {
+    "severity": "acceptance-integrity",
+    "before_fix": "A cryptographically fresh challenge-free receipt passed even when the caller supplied an unrelated expected probe challenge; the verifier ignored that expectation.",
+    "reproduction": "CONFIRMED_BEFORE_FIX challenge-free fresh receipt accepted",
+    "risk": "A still-fresh receipt can be replayed within the freshness window without proving that this acceptance run caused a new HRB705 probe."
+  },
+  "attempts": [
+    {
+      "layer": "direct pre-fix verifier exploit",
+      "hypothesis": "Freshness and signature alone allow a recently captured runtime receipt to be replayed.",
+      "action": "Run the prior verifier with a fresh signed receipt containing no probeChallenge while independently passing a different expectedProbeChallenge.",
+      "result": "PASS was returned; the receipt challenge was ABSENT."
+    },
+    {
+      "layer": "collector and verifier repair",
+      "hypothesis": "A 64-lowercase-hex nonce supplied independently to both the collector and verifier makes each probe receipt single-run bound.",
+      "action": "Require HRB_ASSET_PROBE_CHALLENGE at collection, record it in runtime, require EXPECTED_PROBE_CHALLENGE at verification and compare exactly.",
+      "result": "Missing, malformed and mismatched/replayed challenges fail closed; an exact challenge passes."
+    },
+    {
+      "layer": "exact candidate verification",
+      "hypothesis": "The four uploaded files preserve behavior and cover the replay boundary.",
+      "action": "Run both Node suites, isolated replay test, four syntax checks and compare all four Git blobs byte-for-byte.",
+      "result": "28/28 combined tests PASS; isolated replay rejection 1/1 PASS; syntax 4/4 PASS; exact blobs 4/4 MATCH."
+    },
+    {
+      "layer": "authorized runtime paths",
+      "hypothesis": "An authorized HRB705 path can produce a live challenge-bound receipt.",
+      "action": "Inspect managed-environment readiness, current execution host/tooling and paired Desktop Commander devices; probe public HRB paths read-only.",
+      "result": "Managed readiness was not available; current host is not HRB705 and has no docker/podman/nvidia-smi; the paired device call is paused by monthly connector quota; public home/ready/robots/sitemap each returned 503 text/plain."
+    }
+  ],
+  "change": {
+    "candidate_sha": "db06976fdcbb2795a5109d2674a25db8339c6a59",
+    "commits": [
+      {
+        "sha": "8ee0552126bb992677864e013af8fc9f359fad3a",
+        "file": "scripts/collect-asset-inventory.mjs",
+        "blob": "b79b2869625742aed0978a1d3908ac8b3f692eba"
+      },
+      {
+        "sha": "8a3232c1838f9f5ce0654f3bf8e923d1d63fb45b",
+        "file": "scripts/collect-asset-inventory.test.mjs",
+        "blob": "f6be5b9e249c7a54beb15f7fc5b436a4aec2217b"
+      },
+      {
+        "sha": "3aac696c179146323feda3517bd8c9a4fa7d8ca4",
+        "file": "scripts/verify-server-asset-receipt.mjs",
+        "blob": "0f4c73a4c4b5154c9252eb3a0045c984c4ef1692"
+      },
+      {
+        "sha": "db06976fdcbb2795a5109d2674a25db8339c6a59",
+        "file": "scripts/verify-server-asset-receipt.test.mjs",
+        "blob": "2ca7865617ffcc7a14bf432bf8b458bc024b77d7"
+      }
+    ],
+    "summary": "Make the runtime probe nonce mandatory, non-secret, independently expected, exactly normalized and receipt-bound."
+  },
+  "verification": {
+    "pre_fix_replay": "1/1 REPRODUCED",
+    "combined_tests": "28/28 PASS",
+    "isolated_replay_test": "1/1 PASS",
+    "javascript_syntax": "4/4 PASS",
+    "exact_github_content": "4/4 MATCH",
+    "post_fix_missing_challenge": "PROBE_CHALLENGE_INVALID",
+    "post_fix_mismatched_replay": "PROBE_CHALLENGE_MISMATCH"
+  },
+  "candidate_gates": {
+    "workflow_runs": 0,
+    "statuses": 0,
+    "independent_reviews": 0,
+    "pull_request": {
+      "draft": true,
+      "mergeable": false
+    },
+    "canonical_compare": {
+      "status": "diverged",
+      "ahead_by": 1143,
+      "behind_by": 17,
+      "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2"
+    }
+  },
+  "runtime_attempts": {
+    "managed_environment": "NOT_ESTABLISHED",
+    "local_host": "NOT_HRB705",
+    "local_container_tooling": "docker/podman/nvidia-smi unavailable",
+    "desktop_commander": {
+      "device_observed": "DESKTOP-BTVLHB5",
+      "status": "ONLINE_BUT_COMMAND_PAUSED_BY_MONTHLY_USAGE",
+      "human_action_url": "https://mcp.desktopcommander.app/",
+      "required_action": "Restore connector usage or pair an authorized HRB705 execution path; then run the challenge-bound collector."
+    },
+    "live_hrb_https": {
+      "observed_at": "2026-10-29T02:10:00+03:00",
+      "home": "503 text/plain",
+      "ready": "503 text/plain",
+      "robots": "503 text/plain",
+      "sitemap": "503 text/plain"
+    }
+  },
+  "safety": {
+    "deployment_attempted": false,
+    "production_changed": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "maps_touched": false
+  },
+  "status": "PASS_CODE_ONE_TIME_RUNTIME_PROBE_CHALLENGE_LIVE_HRB705_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "blockers": [
+    "No authorized HRB705 runtime receipt generated with the one-time challenge.",
+    "Desktop Commander command execution is paused by monthly usage quota.",
+    "Zero exact-candidate CI runs, statuses and independent reviews.",
+    "Branch is 17 canonical commits behind; PR #76 is draft and non-mergeable.",
+    "Public home/readiness/crawl paths are 503."
+  ],
+  "resume_condition": "Restore an authorized HRB705 execution path, generate a fresh challenge-bound inventory receipt, run exact-head Canonical CI, obtain independent review, reconcile canonical, recover the upstream and pass task-24 controlled release.",
+  "next_action": "Proceed to task 4; return task 3 at the acceptance tail."
+}

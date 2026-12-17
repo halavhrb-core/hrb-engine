@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261026-T23-R5",
+  "outcome_gate": 23,
+  "title": "Sector-value proof runtime gates and units fail closed",
+  "recorded_at": "2026-10-26T16:43:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "5dbede2dfd37d4c03e57207d3133ad5f0e265011",
+  "lease_commit": "5e3d15b43a5ee40b0028fb5d42d67a604bfbdcbd",
+  "code_candidate": "8f32637805d9a526408aca708de371391579cef6",
+  "objective": "Prevent type-erased JSON values from forging a proved sector journey and reject units outside the reviewed retail/manufacturing allowlists.",
+  "root_cause": "TypeScript declared boolean gates and unit unions, but runtime JSON is not type-safe. Truthy strings drove proved status and arbitrary unit strings reached COUNTED reconciliation.",
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "A payload outside the TypeScript type system can use truthy strings and unsupported units to obtain PROVED_SYNTHETIC.",
+      "command": "node --experimental-strip-types --input-type=module -e <retail/manufacturing forged JSON reproduction>",
+      "result": "Reproduced: retail=PROVED_SYNTHETIC, manufacturing=PROVED_SYNTHETIC, forged units=[crate,crate].",
+      "failure_reason": "Runtime proof gates used truthiness and unit unions were compile-time only."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "Exact boolean validation plus per-sector unit allowlists will close both proof-status and quantity-semantics bypasses.",
+      "command": "apply strictBoolean/allowedUnit at retail and manufacturing admission boundaries; run dependency-free suite",
+      "result": "12/12 passed, including six forged gate/unit cases and all prior retail/manufacturing reconciliation cases.",
+      "failure_reason": null
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "The committed GitHub candidate, not only the local patch, preserves the fail-closed behavior.",
+      "command": "refetch all three files at 8f32637805d9a526408aca708de371391579cef6; git hash-object; node --experimental-strip-types --test scripts/verify-sector-value-proof.test.mjs",
+      "result": "12/12 passed; 3/3 local Git blobs exactly matched GitHub blobs.",
+      "failure_reason": null
+    }
+  ],
+  "verification": {
+    "behavioral_tests": {
+      "command": "node --experimental-strip-types --test scripts/verify-sector-value-proof.test.mjs",
+      "passed": 12,
+      "failed": 0
+    },
+    "exploit_cases_closed": [
+      "retail inventoryApplied string",
+      "retail unsupported unit",
+      "manufacturing qualityApproved non-boolean",
+      "manufacturing inventoryApplied string",
+      "manufacturing material unsupported unit",
+      "manufacturing output unsupported unit"
+    ],
+    "exact_blob_matches": [
+      {
+        "path": "shared/sector-value-proof.ts",
+        "blob": "ae85dac75507f34eea43d23df901735cdb9fadee"
+      },
+      {
+        "path": "scripts/verify-sector-value-proof.test.mjs",
+        "blob": "fe4f67697b6b7682666476ba8423abfd6b2bf632"
+      },
+      {
+        "path": "shared/sector-value-proof.test.ts",
+        "blob": "ac921afe473e8530cb890219d4903070cc303533"
+      }
+    ],
+    "vitest_execution": "Not claimed in this isolated runner; repository dependencies are unavailable. Canonical CI remains required.",
+    "syntax_probe_note": "node --experimental-strip-types --check does not strip TypeScript in check mode and rejected export type; the actual runtime suite imported the TypeScript source successfully."
+  },
+  "changes": [
+    "Require literal true/false for inventoryApplied in retail and manufacturing.",
+    "Require literal true/false for qualityApproved in manufacturing.",
+    "Allow only piece/box/pack/kg/liter for retail and piece/box/pack/kg for manufacturing.",
+    "Add dependency-free and Vitest regression coverage."
+  ],
+  "scope": {
+    "production_deployed": false,
+    "customer_data_written": false,
+    "financial_posting": false,
+    "external_payment": false,
+    "outbound_message": false,
+    "google_maps": "deferred"
+  },
+  "status": "PASS_CODE_RUNTIME_GATE_AND_UNIT_INTEGRITY_CI_REVIEW_PHYSICAL_SECTOR_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "deferred": {
+    "position": "acceptance_tail",
+    "reason": "No exact-head Canonical CI/status, independent review, authorized physical retail/manufacturing/agriculture receipt, mounted persistence receipt, recovered public upstream or controlled deployment exists.",
+    "resume_condition": "Run exact-head Canonical CI including Vitest/build, obtain independent review, execute approved physical sector and mounted persistence receipts including agriculture, recover public endpoints, then pass task-24 controlled release gates.",
+    "human_action_url": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+    "human_action": "Open PR #76, run/re-run Canonical CI for the exact final head and submit an independent approval after reviewing the runtime boundary patch."
+  }
+}

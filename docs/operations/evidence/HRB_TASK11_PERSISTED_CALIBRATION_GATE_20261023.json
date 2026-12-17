@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261023-T11-R4",
+  "idempotency_key": "hrb-24-task-20261023-t11-r4-persisted-calibration-gate",
+  "generated_at": "2026-10-23T22:08:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pr": 76,
+  "objective": "Prevent legacy, missing, source-mismatched, relaxed, or arithmetically tampered AR/LiDAR calibration receipts from counting toward measurement readiness.",
+  "start_head": "58da1ca3be4792adbd39b03d6e91cf13a24e5dd9",
+  "lock_commit": "ccf4e6642c8fe988cd6243c99b1bb4d91acf1ee5",
+  "code_candidate": "f9db7702e371e46cab5f2b41fd446edb3e155a51",
+  "reproduced_gap": {
+    "command": "node --import tsx --input-type=module -e <prior-versus-hardened readiness predicate>",
+    "result": "PASS",
+    "priorPredicateCountedComplete": true,
+    "hardenedPredicateCountedComplete": false,
+    "fixture": {
+      "measurement_source": "AR",
+      "measurement_confirmed": true,
+      "dimensions_present": true,
+      "audit_report": {}
+    }
+  },
+  "changes": [
+    {
+      "path": "shared/measurementAccuracy.ts",
+      "blob": "11ccc747971604319b18d988f5bdafbac5b5d2b6",
+      "purpose": "Allowlist sources and validate a persisted sensor calibration by exact source/unit/default tolerance and recomputed arithmetic."
+    },
+    {
+      "path": "shared/measurementAccuracy.test.ts",
+      "blob": "8270d01421a99d5d3fb99dbcf88355620f4d661b",
+      "purpose": "Add valid, missing, mismatched, relaxed and tampered receipt cases."
+    },
+    {
+      "path": "server/routers/smartCaptureSpatial.ts",
+      "blob": "4bb187bfb5d889f8b3369e44916ca263c2d51be3",
+      "purpose": "Compute measurement readiness from required zone rows and require valid persisted calibration."
+    },
+    {
+      "path": "scripts/verify-smart-capture-measurement-race.test.mjs",
+      "blob": "8241b586168fdc469b59e7accf5495987b74b4ec",
+      "purpose": "Bind the source contract to calibration validity before percentage calculation."
+    }
+  ],
+  "verification": [
+    {
+      "name": "dependency-free readiness/source contract",
+      "command": "node --test scripts/verify-smart-capture-measurement-race.test.mjs",
+      "result": "PASS",
+      "count": "7/7"
+    },
+    {
+      "name": "measurement accuracy Vitest via installed binary",
+      "command": "node node_modules/vitest/vitest.mjs run shared/measurementAccuracy.test.ts",
+      "result": "PASS",
+      "count": "10/10"
+    },
+    {
+      "name": "TypeScript isolated transpilation and JavaScript syntax",
+      "command": "typescript.transpileModule on 3 TS files; node --check on 1 MJS file",
+      "result": "PASS",
+      "count": "4/4"
+    },
+    {
+      "name": "exact GitHub candidate blobs",
+      "result": "PASS",
+      "count": "4/4"
+    },
+    {
+      "name": "candidate diff isolation",
+      "result": "PASS",
+      "details": "4 expected files only; 4 commits ahead of lock acquisition; 0 behind"
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "The repository-standard pnpm Vitest path can run the focused suite.",
+      "command": "pnpm exec vitest run shared/measurementAccuracy.test.ts",
+      "result": "BLOCKED_BEFORE_TEST",
+      "reason": "pnpm dependency status check refused ignored dependency build scripts; no test result claimed."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "The already-installed Vitest engine can execute without mutating dependencies.",
+      "command": "node node_modules/vitest/vitest.mjs run shared/measurementAccuracy.test.ts",
+      "result": "PASS",
+      "reason": "10/10 focused cases passed."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "The partial isolated workspace can import the mounted router and collect the PostgreSQL suite.",
+      "command": "node --import tsx import router; direct Vitest PostgreSQL suite",
+      "result": "BLOCKED_BEFORE_DATABASE",
+      "reason": "The isolated workspace intentionally lacks server/_core/trpc and tenantMembership modules. Isolated TS transpilation and the dependency-free mounted-source contract both passed instead."
+    }
+  ],
+  "github_gate": {
+    "exact_candidate_workflow_runs": 0,
+    "exact_candidate_statuses": 0,
+    "independent_reviews": 0,
+    "pr_draft": true,
+    "merge": false,
+    "deploy": false
+  },
+  "live_observation": {
+    "observed_at": "2026-10-23T22:06:00+03:00",
+    "api_version_http": 200,
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "reported_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "github_canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "canonical_aligned": false,
+    "ready_http": 503,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "robots": "200 text/html SPA fallback",
+    "sitemap": "200 text/html SPA fallback"
+  },
+  "hold_for_evidence": [
+    "Disposable PostgreSQL execution and a persisted legacy/tampered calibration acceptance receipt.",
+    "Exact-candidate GitHub Actions/status checks and independent review.",
+    "Task 24 controlled release, production deployment and live acceptance."
+  ],
+  "safety": "Branch-only. No production, customer, provider, physical device, financial, or outbound write occurred."
+}

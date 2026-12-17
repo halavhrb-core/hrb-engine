@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261023-T21-R3",
+  "generated_at": "2026-10-23T03:59:29+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "candidate_sha": "7552c9ca26d35b3a15ede70c8cc6d984f7a4c583",
+  "objective": "Recover genuinely expired workspace leases without stealing active leases, reopening terminal work, or allowing unbounded heartbeat extensions.",
+  "root_cause": {
+    "result": "REPRODUCED",
+    "detail": "claim_work filtered exclusively for status=PENDING, so an expired item that correctly remained status=LEASED was never eligible for recovery.",
+    "pre_fix_receipt": {
+      "status": "LEASED",
+      "lease_expires_at": 99,
+      "now_epoch": 100,
+      "claim_result": null
+    }
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "The prior recovery test exercises a stale PENDING record rather than an actually expired LEASED record.",
+      "command": "dependency-free Python claim_work probe with status=LEASED, lease_expires_at=99, now_epoch=100",
+      "result": "FAIL_BEFORE_FIX",
+      "receipt": "claim_result=null"
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "Allowing only PENDING or numerically expired LEASED records restores process-loss recovery while preserving active and terminal ownership.",
+      "change": [
+        "scripts/hrb_workspace.py",
+        "scripts/test-hrb-workspace.py"
+      ],
+      "result": "PASS",
+      "receipt": "29/29 combined workspace/coordinator unittests; Python bytecode compilation PASS; direct recovery probe reassigned expired to recovery-owner through epoch 160"
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "The exact GitHub candidate contains the locally tested bytes and acceptance services will report independently.",
+      "result": "CODE_BYTES_VERIFIED_ACCEPTANCE_BLOCKED",
+      "receipt": {
+        "exact_candidate_source_blob": "96972c717add404c6ccf2f66579524116bc5958f",
+        "exact_candidate_test_blob": "f8a0c028f0928e6e63e2bdeb5c2aab64d15b08fb",
+        "exact_candidate_workflow_runs": 0,
+        "exact_candidate_statuses": 0,
+        "independent_reviews": 0
+      }
+    }
+  ],
+  "local_verification": {
+    "command": "python3 -m unittest scripts/test-hrb-workspace.py scripts/test-hrb-coordinator.py -v && python3 -m py_compile scripts/hrb_workspace.py scripts/hrb-coordinator.py",
+    "tests_passed": 29,
+    "tests_failed": 0,
+    "source_sha256": "c917748aea11209b9ce14284fe6a6285c80e423b9802b3e6ab5c5c4ca721e11a",
+    "test_sha256": "5fab276649499feca28dc2d9252a8763454f571eb0fc28c4414935e4ecec766a"
+  },
+  "live_observation": {
+    "checked_at": "2026-10-23T00:58:14Z",
+    "version_http_status": 200,
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "readiness_http_status": 503,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "robots": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
+    "sitemap": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
+    "production_claimed_changed": false
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "permission_expansion": false,
+    "google_maps": "DEFERRED"
+  },
+  "status": "PASS_CODE_EXPIRED_LEASE_RECOVERY_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "blocker": {
+    "reason": "No exact-candidate Actions run/status or independent review exists; production still serves the old SHA and fails readiness.",
+    "human_action_url": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+    "required_action": "Run/restore exact-head CI, obtain independent approval, then use the guarded release/rollback process."
+  },
+  "next_task": 22
+}

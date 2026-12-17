@@ -41,6 +41,7 @@ createdb "$copy"
 made_copy=1
 pg_restore --exit-on-error --no-owner -d "$copy" "$dir/source.dump"
 for database in "$db" "$copy"; do
+  bash scripts/assert-latest-canonical-schema.sh "$PGUSER" "$database" --disposable-loopback
   psql -X -At -d "$database" -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'"
   psql -X -qAt -d "$database" -v ON_ERROR_STOP=1 -f scripts/test-provision-catalog.sql > "$dir/$database"
 done

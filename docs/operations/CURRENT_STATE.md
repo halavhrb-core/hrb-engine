@@ -1,3 +1,9 @@
+# 2026-12-17 — isolated n8n transfer and Qwen acceptance on draft PR 76
+
+The four owner exports contain 22 log events, 3 test proofs, 13 document revisions and 6 manual runs. All 44 rows passed business-field readback on a disposable PostgreSQL-backed n8n instance. The original history closes zero of eleven tickets. A separate projection based on reviewed site artifacts closes two office tickets locally. Only the v15 office build matches the preview. No source table or hosted schedule changed.
+
+The tested local model used the pinned Qwen weights and an independently compiled llama.cpp binary. The production installer rejected its different binary digest. The local dialog queue delivered two source-bound answers and stored four messages. Daily rehearsal verified 841 output digests in synthetic scope. Hosted CI and the production origin remain unverified. The execution ledger records the code commits and evidence scope.
+
 # 2026-12-15 — ten code tasks, tests only
 
 Ten gaps already in the source are closed on `cursor/ten-code-tasks-e09c`: asset writes use the CSV normalizer, an unchanged asset update does not write, CSV headers accept أل التعريف and a quoted comma, Arabic-Indic digits fold into the asset number, office search folds `ة/ه` and `ى/ي`, `image/jpg` is accepted for a `.jpg` file, command text rejects a synthetic Bearer header and a private-key block, a posted ledger decision is not strong when the author approves their own entry, merchant topic routing recognizes الأصول, and captioning is an internal slot that cannot claim a silent external provider. Acceptance is the focused Vitest output in `TASKS.md` plus 120 passed tests across the seven touched files at 05:29 Asia/Riyadh. No production deploy, no secret, and no payment path was changed.

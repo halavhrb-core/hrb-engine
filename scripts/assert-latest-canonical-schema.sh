@@ -9,9 +9,23 @@ set -Eeuo pipefail
 DB_USER="${1:?DB user required}"
 TARGET_DB="${2:?target database required}"
 
-q() {
-  docker exec hrb-postgres psql -X -U "$DB_USER" -d "$TARGET_DB" -Atqc "$1"
-}
+# In CI only, check the same 114 gates on the two disposable replay databases.
+# Two-argument calls from the deployment gate retain the original Docker route.
+if [[ $# -eq 3 && "$3" == "--disposable-loopback" ]]; then
+  [[ "$TARGET_DB" =~ ^hrb_test_replay_[0-9]+_[0-9]+(_restore)?$ ]] || exit 2
+  [[ "$DB_USER" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ && "${PGPORT:-}" =~ ^[0-9]{1,5}$ ]] || exit 2
+  unset PGSERVICE PGHOSTADDR PGSERVICEFILE
+  export PGOPTIONS='-c default_transaction_read_only=on'
+  q() {
+    psql -X -w -h 127.0.0.1 -p "$PGPORT" -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$TARGET_DB" -Atqc "$1"
+  }
+elif [[ $# -eq 2 ]]; then
+  q() {
+    docker exec hrb-postgres psql -X -U "$DB_USER" -d "$TARGET_DB" -Atqc "$1"
+  }
+else
+  exit 2
+fi
 
 assert_eq() {
   local gate="$1" expected="$2" sql="$3" actual

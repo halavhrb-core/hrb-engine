@@ -64,13 +64,14 @@ describeDb("TENANT_CONTEXT_AGENT — verified membership isolation", () => {
     if (previousOwnerIds === undefined) delete process.env.PLATFORM_OWNER_USER_IDS; else process.env.PLATFORM_OWNER_USER_IDS = previousOwnerIds;
   });
 
-  it("returns only the global platform owner's active tenant source and denies a tenant admin", async () => {
+  it("refuses metadata alone, excludes other tenants and denies a tenant admin", async () => {
     const responseA = await appRouter.createCaller(context(platformOwner!)).sourceAgent.ask({ agentId: "tenant-context", question: "ما وضع منشأتي ونواقصها المثبتة؟" });
-    expect(responseA.status).toBe("ANSWERABLE");
+    expect(responseA.status).toBe("REFUSED_NO_VERIFIED_SOURCE");
     expect(responseA.tenant_scope).toBe("SERVER_VERIFIED_MEMBERSHIP");
-    expect(responseA.pg_evidence.map((item: { source_id: string }) => item.source_id)).toEqual([sourceA]);
+    expect(responseA.pg_evidence).toEqual([]);
+    expect(responseA.evidence).toEqual([]);
     expect(JSON.stringify(responseA)).not.toContain(sourceB);
-    expect(responseA.answer).toContain("لا يستخدم ملفات عامة أو ذاكرة وكيل آخر");
+    expect(responseA.answer).toContain("لا توجد في هذا المسار مصادر منشأة موثقة");
 
     await expect(
       appRouter.createCaller(context(tenantAdminB!)).sourceAgent.ask({ agentId: "tenant-context", question: "ما وضع منشأتي ونواقصها المثبتة؟" }),

@@ -1,0 +1,90 @@
+diff --git a/tests/match-shipment.test.mjs b/tests/match-shipment.test.mjs
+new file mode 100644
+index 0000000..9f303f9
+--- /dev/null
++++ b/tests/match-shipment.test.mjs
+@@ -0,0 +1,26 @@
++import {test} from 'node:test'
++import assert from 'node:assert/strict'
++import {localDB} from '../scripts/adapter.mjs'
++import worker from '../dist/server/index.js'
++const DB=localDB()
++const url='https://local.test/api/match-shipment'
++const call=(payload,uid='viewer',origin='https://local.test')=>worker.fetch(new Request(url,{
++ method:'POST',headers:{'oai-authenticated-user-id':uid,origin,'content-type':'application/json','x-hrb-action':'check'},
++ body:JSON.stringify(payload)
++}),{DB})
++test('Private local check denies guest, cross-site and malformed requests',async()=>{
++ assert.equal((await call({},'')).status,401)
++ assert.equal((await call({},'viewer','https://other.invalid')).status,403)
++ assert.equal((await call({})).status,422)
++})
++test('FIELD-01 simultaneous candidates are ambiguous in both orders, no camera or write',async t=>{
++ t.mock.method(globalThis,'fetch',()=>{throw Error('external call')})
++ const event={gate:'G1',at:'2025-02-01T06:00:00.000Z'}
++ const a={id:'A',...event},b={id:'B',...event}
++ const check=async shipments=>(await call({event,shipments})).json()
++ for(const pair of [[a,b],[b,a]]) assert.deepEqual(await check(pair),{state:'ambiguous',shipmentId:null,count:2,posted:false})
++ assert.deepEqual(await check([{...b,gate:'G2'},a]),{state:'unique',shipmentId:'A',count:1,posted:false})
++ assert.equal((await check([{...a,at:'2025-02-01T06:00:01.000Z'}])).state,'unmatched')
++ assert.equal((await call({event,shipments:[a,a]})).status,422)
++ assert.equal((await DB.prepare('SELECT count(*) AS n FROM personal_files').bind().first()).n,0)
++})
+diff --git a/worker/api.js b/worker/api.js
+index 89c6814..9579dce 100644
+--- a/worker/api.js
++++ b/worker/api.js
+@@ -20,6 +20,18 @@ const filePath='/HRB-'+tag+'.json'
+ async function api(request,env,url){
+  const {owner,shared,eligible}=await readScope(request,env,url)
+  if(request.method==='GET'&&url.pathname==='/api/space')return plain({shared,eligible})
++ if(url.pathname==='/api/match-shipment'){
++  if(request.method!=='POST')problem('أرسل طلب فحص فقط.',405)
++  if(request.headers.get('origin')!==url.origin || request.headers.get('sec-fetch-site')==='cross-site' ||
++     request.headers.get('x-hrb-action')!=='check' || request.headers.get('content-type')?.split(';')[0]!=='application/json')
++    problem('مصدر طلب الفحص غير صالح.',403)
++  if(Number(request.headers.get('content-length'))>65536)problem('حجم الدفعة كبير.',413)
++  const body=await request.text()
++  if(body.length>65536)problem('حجم الدفعة كبير.',413)
++  let input
++  try{input=JSON.parse(body)}catch{problem('راجع صيغة البيانات.')}
++  return plain(checkLocal(input))
++ }
+  return fileRoute(request,env,url,owner)
+ }
+ async function fileRoute(request,env,url,owner){
+@@ -53,7 +65,7 @@ export default {async fetch(request,env){
+  const url=new URL(request.url),path=url.pathname
+  try{
+   if(path==='/api/hrb-link')return await hrbBridge(request,env)
+-  if(path==='/api/space')return await api(request,env,url)
++  if(path==='/api/space'||path==='/api/match-shipment')return await api(request,env,url)
+   if(path==='/api/file'||path===filePath)return await api(request,env,url)
+   const item=assets[path==='/'?'/index.html':path]
+   if(!Object.hasOwn(assets,path==='/'?'/index.html':path)||!['GET','HEAD'].includes(request.method))return plain({error:'غير متاح'},404)
+diff --git a/worker/domain.js b/worker/domain.js
+index dfc8a52..6d31e85 100644
+--- a/worker/domain.js
++++ b/worker/domain.js
+@@ -16,3 +16,21 @@ function update(old,p){
+  }
+  return records
+ }
++
++// Evaluate a supplied batch only. No camera access, database updates or automatic linking.
++function checkLocal(p) {
++ const code = x => typeof x==='string' && /^[A-Za-z0-9_-]{1,64}$/.test(x)
++ const valid = x => code(x?.gate) && typeof x.at==='string' &&
++   Number.isFinite(Date.parse(x.at)) && new Date(x.at).toISOString()===x.at
++ const event=p?.event, shipments=p?.shipments
++ if(!valid(event)||!Array.isArray(shipments)||shipments.length>250)problem('راجع البوابة والتوقيت وقائمة الشحنات.')
++ const ids=new Set()
++ const candidates=[]
++ for(const row of shipments){
++  if(!valid(row)||!code(row.id)||ids.has(row.id))problem('راجع معرفات الشحنات ومواعيدها.')
++  ids.add(row.id)
++  if(row.gate===event.gate && row.at===event.at)candidates.push(row.id)
++ }
++ return {state:candidates.length===0?'unmatched':candidates.length>1?'ambiguous':'unique',
++   shipmentId:candidates.length===1?candidates[0]:null, count:candidates.length, posted:false}
++}

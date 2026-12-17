@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const SHA40 = /^[0-9a-f]{40}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
+const DAILY_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const SCHEDULE_INTERVAL_MS = 5 * 60 * 1000;
 const TRIGGER_BINDING_TOLERANCE_MS = 60 * 1000;
 const RESTART_EVENT_MAX_AGE_MS = 15 * 60 * 1000;
@@ -131,11 +132,11 @@ export function validateSchedulerRuntimeReceipt(receipt, options = {}) {
     requireCondition(lastTrigger <= observedAt, "LAST_TRIGGER_AFTER_OBSERVATION");
     requireCondition(nextTrigger > observedAt, "NEXT_TRIGGER_NOT_FUTURE");
     requireCondition(
-      observedAt - lastTrigger <= SCHEDULE_INTERVAL_MS + TRIGGER_BINDING_TOLERANCE_MS,
+      observedAt - lastTrigger <= DAILY_INTERVAL_MS + TRIGGER_BINDING_TOLERANCE_MS,
       "LAST_TRIGGER_STALE",
     );
     requireCondition(
-      nextTrigger - observedAt <= SCHEDULE_INTERVAL_MS + TRIGGER_BINDING_TOLERANCE_MS,
+      nextTrigger - observedAt <= DAILY_INTERVAL_MS + TRIGGER_BINDING_TOLERANCE_MS,
       "NEXT_TRIGGER_TOO_FAR",
     );
     requireCondition(SHA256.test(timer.stateFileSha256 ?? ""), "STATE_FILE_DIGEST_INVALID");

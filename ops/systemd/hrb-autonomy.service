@@ -1,0 +1,26 @@
+[Unit]
+Description=HRB local tenant execution and persistent batch queue
+After=local-fs.target postgresql.service
+
+[Service]
+Type=exec
+User=hrb-autonomy
+Group=hrb-autonomy
+WorkingDirectory=/opt/hrb-engine-current
+EnvironmentFile=/etc/hrb/autonomy.env
+ExecStart=/usr/bin/env node /opt/hrb-engine-current/autonomy/run.mjs
+ExecStartPost=/usr/bin/python3 /opt/hrb-engine-current/scripts/wait-local-autonomy.py
+Restart=on-failure
+RestartSec=20
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

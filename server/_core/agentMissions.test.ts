@@ -61,8 +61,17 @@ describe("bounded owner agent missions", () => {
   });
   it("keeps the reviewer and coordinator independent from the analysis slot", () => {
     const roles = missionCatalog();
-    expect(roles.find(role => role.id === "quality")?.preferredEngineSlot).toBe("gemini-flash-2");
-    expect(roles.find(role => role.id === "coordinator")?.preferredEngineSlot).toBe("chatgpt-coordinator");
+    const skills = JSON.parse(fs.readFileSync("autonomy/sectors/knowledge.json", "utf8"));
+    expect(new Set(roles.map(r => r.agentId)).size).toBe(29);
+    for (const role of roles) {
+      expect(role.preferredEngineSlot).toBe("local:" + skills[role.agentId].operation);
+      const receipt = runMissionSourceAudit(role.id);
+      expect(receipt.status, role.id).toBe("SOURCE_AUDITED");
+      expect(receipt.evidence.length).toBeGreaterThan(0);
+      expect(receipt.evidence.every(e => e.sha256 && e.bytes > 0)).toBe(true);
+    }
+    expect(roles.find(role => role.id === "quality")?.preferredEngineSlot).toBe("local:review");
+    expect(roles.find(role => role.id === "coordinator")?.preferredEngineSlot).toBe("local:planProjects");
     expect(roles.find(role => role.id === "homepage")?.agentId).not.toBe(roles.find(role => role.id === "quality")?.agentId);
   });
 });

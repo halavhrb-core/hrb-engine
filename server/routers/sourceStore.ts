@@ -13,6 +13,8 @@ import { getDb } from "../db";
 import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { createHash, randomUUID } from "crypto";
+import { conflicts, deniedText, digest, passages, snapshot } from "../_core/localSearch.mjs";
+import { TOPICS } from "../../shared/private-work-agents.mjs";
 
 const SOURCE_STATUSES = [
   "PENDING",
@@ -152,8 +154,9 @@ function evaluateGates(
     /\b(ignore previous|system prompt|you are now|forget all|override instructions)\b/i.test(
       source.content,
     );
-  const g4 = !duplicate && !hasInjection;
-  const g4Detail = duplicate
+  const contradictory = conflicts([source.content]).length > 0;
+  const g4 = !duplicate && !hasInjection && !contradictory;
+  const g4Detail = contradictory ? "قيم متعارضة للمفتاح ذاته" : duplicate
     ? `تعارض: نفس البصمة موجودة في ${duplicate.sourceId}`
     : hasInjection
       ? "محتوى مشبوه: يحتوي على أنماط حقن تعليمات."
@@ -175,7 +178,60 @@ function evaluateGates(
   return { gates, allPass: gates.every((g) => g.status === "PASS") };
 }
 
+const topicInput = z.string().refine(topic => Object.hasOwn(TOPICS, topic));
+function requireLocalIndex() {
+  if (process.env.HRB_LOCAL_SEARCH_ENABLED !== "true") {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "LOCAL_INDEX_NOT_ENABLED" });
+  }
+}
+
 export const sourceStoreRouter = router({
+  // Pin approval to the exact server-derived document. Links are candidates only.
+  previewLocalTopic: protectedProcedure.input(z.object({ topic: topicInput })).query(({ctx,input}) => {
+    requireTenantAdmin(ctx.user.role);
+    resolveTenantId(ctx.user);
+    const { chunks, ...preview } = snapshot(input.topic);
+    return { ...preview, passages: chunks.length, verified: false as const };
+  }),
+
+  importLocalTopic: protectedProcedure.input(z.object({
+    topic: topicInput, approvedSha256: z.string().regex(/^[a-f0-9]{64}$/),
+    expiresAt: z.number().int().positive(),
+  })).mutation(async ({ctx,input}) => {
+    requireTenantAdmin(ctx.user.role);
+    requireLocalIndex();
+    const tenant = resolveTenantId(ctx.user);
+    const doc = snapshot(input.topic);
+    if (doc.sha256 !== input.approvedSha256 || conflicts([doc.body]).length || deniedText(doc.body)) {
+      throw new TRPCError({ code:"CONFLICT", message:"SOURCE_REVIEW_REQUIRED" });
+    }
+    const [row] = await rows<{receipt:Record<string,unknown>}>(sql`
+      SELECT hrb_search_import(${tenant},${ctx.user.id},${JSON.stringify(doc)}::jsonb,
+          ${input.approvedSha256},${input.expiresAt}::bigint) AS receipt`);
+    if (row?.receipt?.verified !== true) throw new TRPCError({code:"PRECONDITION_FAILED"});
+    return { ...row.receipt, externalVerified: false as const };
+  }),
+
+  // Attach exact text to an already approved tenant version. A hash, path or
+  // metadata row alone cannot make a source answerable.
+  indexVerifiedText: protectedProcedure.input(z.object({
+    sourceId: sourceIdSchema, version:z.number().int().positive(),
+    content: z.string().min(11).max(64000),
+  })).mutation(async ({ctx,input}) => {
+    requireTenantAdmin(ctx.user.role);
+    requireLocalIndex();
+    const tenant = resolveTenantId(ctx.user);
+    if (deniedText(input.content) || conflicts([input.content]).length) {
+      throw new TRPCError({code:"CONFLICT",message:"G4_CONSISTENCY"});
+    }
+    const chunks = passages(input.content);
+    if (!chunks.length) throw new TRPCError({code:"BAD_REQUEST"});
+    const [row] = await rows<{receipt:Record<string,unknown>}>(sql`
+      SELECT hrb_search_attach(${tenant},${ctx.user.id},${input.sourceId},${input.version},
+        ${input.content},${digest(input.content)},${JSON.stringify(chunks)}::jsonb) AS receipt`);
+    if (row?.receipt?.verified !== true) throw new TRPCError({code:"PRECONDITION_FAILED"});
+    return row.receipt;
+  }),
   /** Register a new source */
   register: protectedProcedure
     .input(
@@ -203,7 +259,9 @@ export const sourceStoreRouter = router({
       const existing = await rows(
         sql`SELECT source_id, sha256, status FROM source_versions WHERE tenant_id = ${tenantId} AND status = 'VERIFIED'`,
       );
-      const existingSources = (existing ?? []) as any[];
+      const existingSources = existing.map(row => ({
+        sourceId:String(row.source_id),sha256:String(row.sha256),status:String(row.status)
+      }));
 
       // Evaluate G1-G5
       const { gates, allPass } = evaluateGates(
@@ -390,7 +448,7 @@ export const sourceStoreRouter = router({
       if (!db) return { sources: [] };
 
       const result = await rows(
-        sql`SELECT sr.*, sv.sha256, sv.version FROM source_registry sr JOIN source_versions sv ON sr.source_id = sv.source_id AND sr.tenant_id = sv.tenant_id AND sr.current_version = sv.version WHERE sr.tenant_id = ${tenantId} AND sr.status = 'VERIFIED' AND (sr.expires_at IS NULL OR sr.expires_at > ${Date.now()}) ORDER BY sr.created_at DESC`,
+        sql`SELECT sr.*, sv.sha256, sv.version FROM source_registry sr JOIN source_versions sv ON sr.source_id = sv.source_id AND sr.tenant_id = sv.tenant_id AND sr.current_version = sv.version WHERE sr.tenant_id = ${tenantId} AND sr.status = 'VERIFIED' AND sv.status = 'VERIFIED' AND (sr.expires_at IS NULL OR sr.expires_at > ${Date.now()}) ORDER BY sr.created_at DESC`,
       );
 
       // Filter by tags
@@ -425,6 +483,10 @@ export const refreshPipelineRouter = router({
       const cid = correlationId();
       const sha256 = createHash("sha256").update(input.content).digest("hex");
 
+      const [source] = await rows<{classification:string;tags:string|string[];expires_at:string|null}>(
+        sql`SELECT classification,tags,expires_at FROM source_registry WHERE tenant_id=${tenantId} AND source_id=${input.sourceId}`);
+      if (!source) throw new TRPCError({code:"NOT_FOUND"});
+      const activeTags:string[] = Array.isArray(source.tags) ? source.tags : JSON.parse(source.tags);
       // Check for duplicates (same SHA in same source)
       const existing = await rows(
         sql`SELECT version, sha256 FROM source_versions WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} ORDER BY version DESC`,
@@ -484,12 +546,13 @@ export const refreshPipelineRouter = router({
         {
           sourceId: input.sourceId,
           owner: ctx.user!.id,
-          tags: [],
-          classification: "OWNER_APPROVED_SOURCE",
+          tags:activeTags,
+          classification:source.classification,
+          expiresAt:source.expires_at == null ? undefined : Number(source.expires_at),
           content: input.content,
           sha256,
         },
-        (allVerified ?? []) as any[],
+        allVerified.map(row=>({sourceId:String(row.source_id),sha256:String(row.sha256),status:String(row.status)})),
       );
 
       for (const gate of gateResults.gates) {

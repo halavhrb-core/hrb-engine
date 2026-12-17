@@ -1,0 +1,73 @@
+{
+  "timestamp": "2026-12-17T02:05:49.290236+00:00",
+  "tests_passed": 63,
+  "failed": 0,
+  "skipped": 0,
+  "tests": [
+    {
+      "command": "node --test --test-reporter=tap scripts/verify-local-scheduler.test.mjs scripts/verify-scheduler-runtime-receipt.test.mjs",
+      "exit_code": 0,
+      "tests": 25
+    },
+    {
+      "command": "python3 scripts/test-hrb-coordinator.py -v",
+      "exit_code": 0,
+      "tests": 13
+    },
+    {
+      "command": "python3 scripts/test-hrb-workspace.py -v",
+      "exit_code": 0,
+      "tests": 19
+    },
+    {
+      "command": "python3 scripts/test-local-coordinator.py -v",
+      "exit_code": 0,
+      "tests": 6
+    },
+    {
+      "command": "systemd-analyze verify ops/systemd/hrb-autonomy.service ops/systemd/hrb-coordinator.service ops/systemd/hrb-coordinator.timer ops/systemd/hrb-platform-maintenance.timer ops/systemd/hrb-platform-maintenance.service",
+      "exit_code": 0,
+      "tests": 0
+    },
+    {
+      "command": "python3 scripts/hrb-coordinator.py --offline --audit-all --root . --state ../offline",
+      "exit_code": 0,
+      "tests": 0
+    }
+  ],
+  "source_sha256": "24916cd18ef2fb8267f47cf5e43e9603d7bd9b7eed535b527c6cba75a57573f7",
+  "source_files": {
+    "ops/systemd/hrb-coordinator.service": "eb296af4b518971a072a6e53d6da8e6ebc5da059636895cd59bc38c676f27f68",
+    "ops/systemd/hrb-coordinator.timer": "78311af1c7544aa9ada1ca401afd44aa5aa0f004eb7de85e7ec2fe21111d1379",
+    "ops/systemd/hrb-autonomy.service": "0ea3681bc31b0add242678d7ad670591078d3c0f47e87538599dbe78ef7c34c5",
+    "ops/systemd/hrb-platform-maintenance.timer": "f82aebcd5159cd763e07f5d8a4e90cf07518a28e1395efc182418b32c78579ad",
+    "ops/systemd/hrb-platform-maintenance.service": "a36557313507517b9183e533e4a222458ec177071716102b4b7a5d0e4bd5586b",
+    "scripts/hrb-coordinator.py": "9401c320551a4533a84fbaec3a3f4ecbb57725aea6d80b1c8843e55de4598769",
+    "scripts/wait-local-autonomy.py": "5ca943b4010263653f9c58f5c2f27a3d2ede1e95c981932b363336298e1db4f5",
+    "scripts/hrb_workspace.py": "ffc12cf9922af25a0bde8f3446774851da6f82cfeb2560dd984e54eceec35bb7",
+    "scripts/test-hrb-coordinator.py": "5a706e0f698eef91adbcb59e062499bcc20f6eec8b87e60980a67dbbbf741b35",
+    "scripts/test-hrb-workspace.py": "99a3590ef83d80834b00e2e4811572c37528191258ef319fe2425f74cddde576",
+    "scripts/test-local-coordinator.py": "a435f5ffdc5210e4a6fe4179190cf0392216c17dee20e81f965456f3d5a06686",
+    "scripts/verify-local-scheduler.test.mjs": "9c75ca5e59da8908e105906794e3d46db88cd3b44c4ba1ccba3afde413c693bf",
+    "scripts/verify-scheduler-runtime-receipt.mjs": "e1913fddbff81e5bfa83a30f28c0cd307504521b908a6970ef78feff21e04663",
+    "scripts/verify-scheduler-runtime-receipt.test.mjs": "7c5e74a5f042a51ccf259bc26ad4a27a89d57c53082d302275aff53a9999b901",
+    "scripts/platform-maintenance.py": "d849d3dd298b509ffa3e511c16f60118cd2e949a850f249a6d5dca25d1606223",
+    "config/orchestration-workspace.json": "323ae469feb191df8e989d3051ff29d89d2c4ac9b1abb3a2a88f00dfb991710c",
+    "config/source-bound-agents.json": "61cd3daf5fbbf4149cf3b43a9d3c43674082c9f8391c2688e53bcdadf191950c",
+    "config/source-governance.json": "e5c0b5c1dd7f03f9afa4b12f98d12d02dddd1149ce595f97759115619d8f4cc2",
+    "autonomy/run.mjs": "93c323434ee17f43a45af1c3315f7e7fa545cea2e5aa274ddba5d0d2c90e998b"
+  },
+  "transcript": "coordinator-checks.log",
+  "transcript_sha256": "dc76652706635dbe9eb113d9a50fa651c50bcf4c51349cd280e1eeda5fcd617a",
+  "runtime_worker_sha256": "9401c320551a4533a84fbaec3a3f4ecbb57725aea6d80b1c8843e55de4598769",
+  "runtime_build_sha256": "4c6979d3543f68797bc9dc48500c6207addab891f8c1f492d99ffb4bb6fc19de",
+  "offline": {
+    "specialist_count": 28,
+    "model_status": "OFFLINE_SKIPPED",
+    "planned_profiles": 0,
+    "dispatched_this_run": 28
+  },
+  "local_receipt": "coordinator.json",
+  "scope": "Local tests, systemd unit verification and isolated synthetic execution. No running host scheduler observed.",
+  "enabled_on_live_host": false
+}

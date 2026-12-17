@@ -1,0 +1,97 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {readFileSync,writeFileSync} from 'node:fs'
+import pg from 'pg'
+import {install,publisher} from './index.mjs'
+const db=new URL(process.env.DATABASE_URL)
+assert.equal(db.hostname,'127.0.0.1')
+assert(db.pathname.endsWith('_test'))
+const pool=new pg.Pool({connectionString:db.href,max:12})
+const tenant='pub-'+Date.now()
+const open=(role,actor=role,t=tenant)=>publisher(pool,{tenant:t,actor,role})
+const a=open('author'),r=open('reviewer'),w=open('worker'),u=open('recipient'),other=open('recipient','recipient','other')
+const receipts=[]
+async function prepare(id,channel,body=id){
+ const draft={id,channel,body,destination:'recipient'}
+ const {digest}=await a.draft(draft)
+ await assert.rejects(r.approve(id,digest),/PREVIEW_REQUIRED/)
+ const preview=await r.preview(id)
+ await assert.rejects(r.approve(id,'changed'),/REVIEW_REQUIRED/)
+ await assert.rejects(open('reviewer','author').approve(id,digest),/REVIEW_REQUIRED/)
+ await assert.rejects(a.draft({...draft,body:body+'x'}),/ID_CONFLICT/)
+ assert.equal(await r.approve(id,digest),'queued')
+ return preview
+}
+test.before(async()=>{await install(pool);await install(pool)})
+test.after(async()=>{await pool.end()})
+test('05 durable queue, cancellation, failed recipient, retry and concurrent deduplication',async()=>{
+ await prepare('cancel','work')
+ await a.cancel('cancel')
+ assert.equal(await w.work(),null)
+ await prepare('job','work')
+ assert.equal((await w.work()).status,'failed')
+ await u.subscribe('work',true)
+ await r.retry('job')
+ const results=(await Promise.all(Array.from({length:12},()=>open('worker').work()))).filter(Boolean)
+ assert.equal(results.length,1)
+ assert.equal(results[0].attempt,2)
+ assert.equal((await u.list('work'))[0].delivery_id,results[0].delivery_id)
+ await assert.rejects(r.retry('job'),/CANNOT_RETRY/)
+ await assert.rejects(a.cancel('job'),/CANNOT_CANCEL/)
+ assert.deepEqual(await other.list('work'),[])
+ receipts.push(results[0])
+})
+test('06 internal mail campaign checks subscriptions at delivery, readback and revocation',async()=>{
+ await u.subscribe('email',true)
+ await prepare('letter','email','حملة داخلية')
+ await u.subscribe('email',false)
+ assert.equal((await w.work()).reason,'DESTINATION_DISABLED')
+ assert.deepEqual(await u.list('email'),[])
+ await u.subscribe('email',true)
+ await r.retry('letter')
+ const delivery=await w.work()
+ const [mail]=await u.list('email')
+ assert.equal(mail.content,'حملة داخلية')
+ assert.equal(mail.delivery_id,delivery.delivery_id)
+ assert.deepEqual(await open('recipient','another').list('email'),[])
+ receipts.push(delivery)
+})
+test('07 internal test account publishes only after review, failure recoverable',async()=>{
+ await prepare('post1','post')
+ assert.equal((await w.work()).status,'failed')
+ await u.subscribe('post',true)
+ await r.retry('post1')
+ const receipt=await w.work()
+ assert.match(receipt.delivery_id,/^[a-f0-9-]{36}$/)
+ assert.equal((await u.list('post'))[0].delivery_id,receipt.delivery_id)
+ assert.deepEqual(await other.list('post'),[])
+ receipts.push(receipt)
+})
+test('10 local preview, reviewed release, version history, compare-and-swap rollback',async()=>{
+ const preview=await prepare('v1','site','<script>example</script>')
+ assert.match(preview.url,/preview\/v1$/)
+ assert(!preview.content.includes('<script>'))
+ assert.equal(await u.read('recipient'),null)
+ const initial=await w.work()
+ assert.equal((await u.read('recipient')).content,preview.content)
+ await prepare('v2','site')
+ const second=await w.work()
+ assert(BigInt(second.version)>BigInt(initial.version))
+ assert.equal((await u.read('recipient')).id,'v2')
+ await assert.rejects(a.rollback('recipient','v2','v1'),/FORBIDDEN/)
+ await r.rollback('recipient','v2','v1')
+ assert.equal((await u.read('recipient')).id,'v1')
+ assert.equal(await other.read('recipient'),null)
+ await assert.rejects(r.rollback('recipient','v2','v1'),/STALE_VERSION/)
+ receipts.push(initial,second)
+})
+test('read back permanent local delivery and rollback evidence',async()=>{
+ assert.equal(receipts.length,5)
+ const history=(await pool.query("SELECT event,count(*)::int n FROM hrb_publish.history WHERE tenant=$1 GROUP BY event ORDER BY event",[tenant])).rows
+ const counts=Object.fromEntries(history.map(x=>[x.event,x.n]))
+ assert.deepEqual(counts,{approved:6,cancelled:1,draft:6,failed:3,preview:6,retry:3,rollback:1,sent:5})
+ const sha256=Object.fromEntries(['install.sql','index.mjs','publish.test.mjs'].map(path=>[path,createHash('sha256').update(readFileSync(new URL(path,import.meta.url))).digest('hex')]))
+ const proof={scope:'isolated PostgreSQL, synthetic internal destinations only',capabilities:['05','06','07','10'].map(c=>'capability-'+c),sha256,counts,receipts}
+ if(process.env.HRB_WRITE_PUBLISH_RECEIPT==='1')writeFileSync(new URL('receipt.json',import.meta.url),JSON.stringify(proof,null,2)+'\n')
+})

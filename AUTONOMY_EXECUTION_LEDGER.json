@@ -44,6 +44,111 @@
       "skipped": 0,
       "guard_accepted": 1,
       "guard_concurrent": 12
+    },
+    {
+      "loop": 3,
+      "closed_p0": [
+        "P0-07",
+        "P0-08",
+        "P0-09"
+      ],
+      "closed_tasks": [],
+      "local_agents": 29,
+      "proof": [
+        "coordinator.json",
+        "matrix.json",
+        "boundary.json",
+        "registry.json"
+      ],
+      "build": "4c6979d3543f68797bc9dc48500c6207addab891f8c1f492d99ffb4bb6fc19de",
+      "unique": 841,
+      "recovered": 29,
+      "foreign_attempts_denied": 841,
+      "submitted": 12,
+      "accepted": 1,
+      "capabilities": [
+        "capability-27"
+      ]
+    },
+    {
+      "loop": 4,
+      "closed_p0": [
+        "P0-12"
+      ],
+      "closed_tasks": [
+        "OFFICE-01",
+        "FARMS-01",
+        "QA-01",
+        "LEDGER-01",
+        "HUB-01",
+        "HOME-01",
+        "FIN-01",
+        "FIELD-01",
+        "OFFICE-14",
+        "E2E-23"
+      ],
+      "proof": [
+        "local-acceptance.json",
+        "closure.json"
+      ],
+      "manifest_sha256": "ab0ea7a1a4823c9620aefcce90580d2ec621acf937d1b4982ce92007c3cfe749",
+      "local_agents": 0,
+      "capabilities": [],
+      "current_site_tests": 140,
+      "archived_office_tests": 25,
+      "sector_tests": 37,
+      "verification_tests": 14,
+      "closure_checks": 25,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "loop": 5,
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [
+        "capability-29"
+      ],
+      "topics": 13,
+      "tenant_denials": 13,
+      "services": 40,
+      "rules": 9,
+      "proof": [
+        "search.json"
+      ]
+    },
+    {
+      "loop": 6,
+      "closed_p0": [
+        "P0-10",
+        "P0-11"
+      ],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [
+        "capability-05",
+        "capability-06",
+        "capability-07",
+        "capability-10"
+      ],
+      "proof": [
+        "n8n.json",
+        "rehearsal.log",
+        "autonomy/publish/receipt.json"
+      ],
+      "n8n_test_executions": 16,
+      "unique_matrix_requests": 29,
+      "children": 841,
+      "receipt_hashes_checked": 841,
+      "parallel_submissions": 12,
+      "accepted": 1,
+      "duplicates_executed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "missing": 0,
+      "paid_calls": 0,
+      "actual_external_delivery": false
     }
   ],
   "consecutive_zero_progress_loops": 0

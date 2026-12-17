@@ -1,0 +1,45 @@
+{
+  "status": "PASS",
+  "sourceVersion": "e41170eb-221d-4593-88d3-8edcd99593a2",
+  "sourceSha256": "f9ba2af0aca495a5982d04b56499adce9557014a8287ba127dbdd3f71e000d08",
+  "copySha256": "112ac555dcdea78d5e00e7efc7c9108668e6996f95f834676e20b474c6372c91",
+  "testScope": "archived code nodes 7, 9, 11, 16 with real OFFICE-14 proof and synthetic state transitions; isolated readback",
+  "before": {
+    "matchingProof": 0,
+    "missingProof": 1
+  },
+  "after": {
+    "matchingProof": 1,
+    "missingProof": 0
+  },
+  "count": 25,
+  "cases": [
+    "exact archive pin and inactive copy",
+    "original positive path loses closure",
+    "original absent proof falsely closes",
+    "receipt plus matching proof retains both states",
+    "missing proof refuses closure",
+    "confirmed test alone cannot close",
+    "reject invalid report",
+    "reject invalid build",
+    "reject invalid artifact",
+    "reject invalid sha",
+    "reject invalid area",
+    "reject invalid ticket",
+    "reject invalid version",
+    "reject invalid failed",
+    "reject invalid skipped",
+    "reject invalid passed",
+    "reject invalid checks",
+    "independent build status when deployment differs",
+    "log count mismatch",
+    "other revision cannot shadow active proof",
+    "failure breaks close chain",
+    "mismatched receipt version",
+    "same input does not rewrite",
+    "tampered readback is blocked",
+    "archived eleven do not acquire a technical receipt"
+  ],
+  "liveChanges": 0,
+  "active": false
+}

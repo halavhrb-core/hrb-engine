@@ -1,0 +1,38 @@
+waiting for server to start.... done
+server started
+   set_config    | set_config 
+-----------------+------------
+ isolated_worker | lab-a
+(1 row)
+
+seed 29 4c6979d3543f68797bc9dc48500c6207addab891f8c1f492d99ffb4bb6fc19de
+waiting for server to start.... done
+server started
+Starting migration AddErrorColumnsToTestRuns1737715421462
+Finished migration AddErrorColumnsToTestRuns1737715421462
+Successfully imported 3 credentials.
+Acquiring database migration lock...
+Importing 3 workflows...
+Successfully imported 3 workflows.
+Version: 2.42.4
+daily HTTP 200
+batch HTTP 200
+{"mode":"executor","workflow_sha256":"3d9cff9ab3f6b3362b811878796553a53a45e6e89df2c31999099db435026c56","rejected":403,"summary":{"day":"2026-12-17","build":"4c6979d3543f68797bc9dc48500c6207addab891f8c1f492d99ffb4bb6fc19de","count":29,"operations":841},"batch":29,"replays":29,"operations":841,"verify_output_sha256":841,"concurrency":{"sent":12,"accepted":1,"duplicates":11},"missing":0,"duplicate_executions":0}
+1|success
+2|success
+3|success
+4|success
+5|success
+6|success
+7|success
+8|success
+9|success
+10|success
+11|success
+12|success
+13|success
+14|success
+15|success
+16|success
+n8n unfinished or failed rows 0
+accepted=59 attempts=59 daily=1 admissions=1711

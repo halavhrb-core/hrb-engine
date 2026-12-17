@@ -1,0 +1,90 @@
+diff --git a/tests/irrigation-overlap.test.mjs b/tests/irrigation-overlap.test.mjs
+new file mode 100644
+index 0000000..66d396b
+--- /dev/null
++++ b/tests/irrigation-overlap.test.mjs
+@@ -0,0 +1,28 @@
++import {test} from 'node:test'
++import assert from 'node:assert/strict'
++import {localDB} from '../scripts/adapter.mjs'
++import worker from '../dist/server/index.js'
++const DB=localDB()
++const url='https://local.test/api/irrigation-overlap'
++const call=(payload,uid='viewer',origin='https://local.test')=>worker.fetch(new Request(url,{
++ method:'POST',headers:{'oai-authenticated-user-id':uid,origin,'content-type':'application/json','x-hrb-action':'check'},
++ body:JSON.stringify(payload)
++}),{DB})
++test('Private local check denies guest, cross-site and malformed requests',async()=>{
++ assert.equal((await call({},'')).status,401)
++ assert.equal((await call({},'viewer','https://other.invalid')).status,403)
++ assert.equal((await call({})).status,422)
++})
++test('FARMS-01 order invariance, empty, single, adjacent and invalid irrigation intervals',async t=>{
++ t.mock.method(globalThis,'fetch',()=>{throw Error('external call')})
++ const slot=(a,b)=>({start:'2025-01-01T'+a,end:'2025-01-01T'+b})
++ const a=slot('08:00','09:30'),b=slot('09:00','10:00')
++ const check=async slots=>(await call({slots})).json()
++ assert.deepEqual(await check([]),{count:0,hasPair:false,overlap:false,posted:false})
++ assert.equal((await check([a])).hasPair,false)
++ for(const pair of [[a,b],[b,a]])assert.deepEqual(await check(pair),{count:2,hasPair:true,overlap:true,posted:false})
++ assert.equal((await check([a,slot('09:30','10:00')])).overlap,false)
++ for(const invalid of [slot('10:00','09:00'),slot('25:00','25:30'),{...a,start:'2025-02-30T10:00'}])
++  assert.equal((await call({slots:[invalid]})).status,422)
++ assert.equal((await DB.prepare('SELECT count(*) AS n FROM personal_files').bind().first()).n,0)
++})
+diff --git a/worker/api.js b/worker/api.js
+index 44a5b25..e1f72fa 100644
+--- a/worker/api.js
++++ b/worker/api.js
+@@ -20,6 +20,18 @@ const filePath='/HRB-'+tag+'.json'
+ async function api(request,env,url){
+  const {owner,shared,eligible}=await readScope(request,env,url)
+  if(request.method==='GET'&&url.pathname==='/api/space')return plain({shared,eligible})
++ if(url.pathname==='/api/irrigation-overlap'){
++  if(request.method!=='POST')problem('أرسل طلب فحص فقط.',405)
++  if(request.headers.get('origin')!==url.origin || request.headers.get('sec-fetch-site')==='cross-site' ||
++     request.headers.get('x-hrb-action')!=='check' || request.headers.get('content-type')?.split(';')[0]!=='application/json')
++    problem('مصدر طلب الفحص غير صالح.',403)
++  if(Number(request.headers.get('content-length'))>65536)problem('حجم الدفعة كبير.',413)
++  const body=await request.text()
++  if(body.length>65536)problem('حجم الدفعة كبير.',413)
++  let input
++  try{input=JSON.parse(body)}catch{problem('راجع صيغة البيانات.')}
++  return plain(checkLocal(input))
++ }
+  return fileRoute(request,env,url,owner)
+ }
+ async function fileRoute(request,env,url,owner){
+@@ -55,7 +67,7 @@ export default {async fetch(request,env){
+  const url=new URL(request.url),path=url.pathname
+  try{
+   if(path==='/api/hrb-link')return await hrbBridge(request,env)
+-  if(path==='/api/space')return await api(request,env,url)
++  if(path==='/api/space'||path==='/api/irrigation-overlap')return await api(request,env,url)
+   if(path==='/api/orders'||path==='/api/file'||path===filePath)return await api(request,env,url)
+   const item=assets[path==='/'?'/index.html':path]
+   if(!Object.hasOwn(assets,path==='/'?'/index.html':path)||!['GET','HEAD'].includes(request.method))return plain({error:'غير متاح'},404)
+diff --git a/worker/domain.js b/worker/domain.js
+index a0f5d46..7a9f31c 100644
+--- a/worker/domain.js
++++ b/worker/domain.js
+@@ -64,3 +64,19 @@ function updateOrders(old,p){
+  }
+  return [...old,{...data,stage:'open',created:new Date().toISOString()}]
+ }
++
++// Single irrigation line. Minutes in Riyadh, with half-open slots [start,end).
++function checkLocal(p) {
++ if(!Array.isArray(p?.slots)||p.slots.length>250)problem('راجع قائمة فترات الري.')
++ const valid=x=>typeof x==='string' && /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d$/.test(x) && validDate(x.slice(0,10))
++ const sorted=p.slots.map(slot=>{
++   if(!valid(slot?.start)||!valid(slot?.end)||slot.start>=slot.end)problem('راجع بداية فترة الري ونهايتها.')
++   return [slot.start,slot.end]
++ }).sort(([a,b],[c,d])=>a.localeCompare(c)||b.localeCompare(d))
++ let end='',overlap=false
++ for(const [start,stop] of sorted){
++   if(start<end){overlap=true;break}
++   end=stop
++ }
++ return {count:sorted.length,hasPair:sorted.length>=2,overlap,posted:false}
++}

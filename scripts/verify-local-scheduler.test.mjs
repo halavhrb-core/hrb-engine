@@ -12,7 +12,7 @@ const timers = [
 test("local schedulers catch one missed calendar activation", () => {
   for (const [path, unit] of timers) {
     const timer = read(path);
-    assert.match(timer, /^OnCalendar=\*-\*-\* \*:0\/5:00$/m, path);
+    assert.match(timer, /^OnCalendar=\*-\*-\* 09:00:00 Asia\/Riyadh$/m, path);
     assert.match(timer, /^Persistent=true$/m, path);
     assert.equal(timer.match(/^OnCalendar=/gm)?.length, 1, path);
     assert.doesNotMatch(timer, /^On(?:Boot|UnitActive|UnitInactive)Sec=/m, path);

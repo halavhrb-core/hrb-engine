@@ -1,0 +1,35 @@
+// Offline inspection of the laboratory receipt. No connections or mutations.
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import assert from 'node:assert/strict'
+const read=path=>readFileSync(new URL(path,import.meta.url))
+const sha=x=>createHash('sha256').update(x).digest('hex')
+const bytes=read('receipt.json')
+const s=JSON.parse(bytes)
+assert.equal(s.scope,'EPHEMERAL_LOCAL_POSTGRESQL')
+assert.deepEqual([s.synthetic,s.external_dispatches,s.production_writes],[true,0,0])
+assert.deepEqual([s.checks.length,s.passed,s.failed,s.skipped],[14,14,0,0])
+for(const [name,value] of Object.entries(s.files)){
+ assert.match(name,/^(?:\.\.\/sectors\/)?[a-z]+\.(?:mjs|sql|json)$/)
+ assert.equal(sha(read(name)),value,name)
+}
+for(const f of ['schema.sql','approve.mjs','lab.mjs'])assert.ok(s.files[f])
+assert.deepEqual(s.decisions.map(x=>x.capability),[18,19,21,28])
+for(const d of s.decisions){
+ assert.equal(d.tenant,'lab-a')
+ assert.equal(d.maker,'approval_owner')
+ assert.equal(d.reviewer,'approval_reviewer')
+ assert.ok(d.source && d.currency==='SAR' && d.external_dispatch===false)
+ assert.match(d.digest,/^[a-f0-9]{64}$/)
+ assert.match(d.impact_sha256,/^[a-f0-9]{64}$/)
+}
+assert.equal(s.decisions.reduce((n,x)=>n+x.cost,0),s.budget.used)
+assert.equal(s.budget.used,s.budget.ceiling)
+assert.deepEqual(s.counts,{decisions:4,journal:3,schedule:28,movement:3,bids:3})
+assert.equal(s.offers.filter(x=>x.selected).length,1)
+assert.equal(Number(s.offers.find(x=>x.selected).amount),Math.min(...s.offers.map(x=>Number(x.amount))))
+const sum=k=>s.journal.reduce((n,x)=>n+BigInt(x[k]),0n)
+assert.equal(sum('credit'),sum('debit'))
+assert.equal(sum('credit'),BigInt(s.payroll[0].gross))
+for(const row of s.movements)assert.equal(BigInt(row.before_qty)+BigInt(row.delta),BigInt(row.after_qty))
+console.log(JSON.stringify({receipt_sha256:sha(bytes),checks:s.passed,decisions:s.counts.decisions,live_dispatch:false}))

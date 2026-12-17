@@ -1,0 +1,26 @@
+from playwright.sync_api import sync_playwright
+import json,base64,zipfile,io,fitz,subprocess,time,xml.etree.ElementTree as ET
+p=subprocess.Popen(['node','scripts/preview.mjs','--port','4279'],cwd="verify")
+try:
+ with sync_playwright() as a:
+  b=a.chromium.launch(executable_path='/tmp/chromium',args=['--no-sandbox','--disable-gpu','--disable-dev-shm-usage'])
+  page=b.new_page(viewport={'width':390,'height':844})
+  page.route("**/*",lambda r: r.continue_() if r.request.url.startswith("http://127.0.0.1:4279/") else r.abort())
+  page.goto('http://127.0.0.1:4279/?preview=guest')
+  ids=page.evaluate("async()=>Object.keys((await import('/prep-core.mjs')).templates)")
+  print(ids)
+  stats=[]
+  for k in ids:
+   x=page.evaluate("""async id=>{const {fillTemplate}=await import('/prep-core.mjs'),{word,documentPDF,inspectPDF}=await import('/material.mjs');let txt=fillTemplate(id,'ألف','باء','طباعة'),pdf=await documentPDF('اختبار المستند',txt);let enc=async blob=>new Promise(done=>{let r=new FileReader();r.onload=()=>done(r.result.split(',')[1]);r.readAsDataURL(blob)});return [await enc(new Blob([word("اختبار",txt)])),await enc(pdf),await inspectPDF(pdf)]}""",k)
+   z=zipfile.ZipFile(io.BytesIO(base64.b64decode(x[0])));assert z.testzip()==None
+   for part in z.namelist():ET.fromstring(z.read(part))
+   xml=z.read("word/document.xml").decode();assert 'ألف' in xml and 'باء' in xml and 'w:bidi' in xml
+   d=fitz.open(stream=base64.b64decode(x[1]),filetype="pdf");assert len(d)==x[2]>0
+   for pg in d:
+    img=pg.get_pixmap(colorspace=fitz.csGRAY);assert sum(v<176 for v in img.samples)>450
+   stats.append(dict(template=k,word=True,pdfPages=len(d)))
+  b.close()
+  open("docs-results.json","w").write(json.dumps(stats))
+  print('OK',len(stats))
+finally:
+ p.terminate()

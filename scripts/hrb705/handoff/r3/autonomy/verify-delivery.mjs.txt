@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {build} from './run.mjs'
+import {dailySummary,finalReceipt} from './transport/receipt.mjs'
+import {DEVELOPMENT_SERVICES,loadLocalCapability} from '../server/services/developmentServices.ts'
+const read=name=>readFileSync(new URL('../'+name,import.meta.url))
+const json=name=>JSON.parse(read(name))
+const sha=v=>createHash('sha256').update(v).digest('hex')
+const evidence='docs/operations/evidence/autonomy/'
+const manifest=json(evidence+'manifest.json')
+for(const [path,expected] of Object.entries(manifest.files))assert.equal(sha(read(path)),expected,path)
+assert.equal(manifest.build,build)
+assert.equal(manifest.digest,sha(JSON.stringify(manifest.files)))
+assert.equal(manifest.capabilities.length,33)
+for(const d of DEVELOPMENT_SERVICES){
+ const record=manifest.capabilities.find(x=>x.id===d.id)
+ assert.equal(typeof await loadLocalCapability(d.id),'function')
+ assert.equal(sha(read(record.evidence)),record.digest)
+}
+const live=json(evidence+'n8n.json'),coord=json(evidence+'coordinator.json'),matrix=json(evidence+'matrix.json')
+assert.equal(live.workflow_sha256,sha(read('integrations/n8n/workflows/hrb-private-agents-and-runtime.json')))
+assert.equal(coord.worker_sha256,sha(read('scripts/hrb-coordinator.py')))
+assert.deepEqual(live.summary.receipts,coord.receipts)
+assert([live.summary,coord,matrix].every(x=>x.build===build&&x.count===29&&x.operations===841))
+assert.deepEqual([live.failed,live.skipped,live.missing,live.duplicate_executions,live.paid_calls_in_matrix],[0,0,0,0,0])
+const list=json(evidence+'local-acceptance.json')
+assert.equal(list.technical_receipts_local,10)
+assert.equal(json(evidence+'registry.json').linked,42)
+const folder=process.argv[2]
+if(folder){
+ const bytes=readFileSync(folder+'/pg-n8n/n8n-batch.json')
+ assert.equal(sha(bytes),live.batch_sha256)
+ const results=JSON.parse(bytes)
+ const agents=json('config/source-bound-agents.json').agents.map(a=>a.id)
+ const checked=dailySummary({day:live.summary.day,build,results},agents)
+ assert.equal(checked.operations,841)
+ for(const row of results){
+  assert(finalReceipt(row,'lab-'+row.agent_id,row.agent_id,29))
+  assert.equal(row.receipt.build,build)
+  const answers=JSON.parse(row.answer)
+  assert.equal(answers.length,29)
+  row.receipt.children.forEach((c,i)=>assert.equal(c.output_sha256,sha(JSON.stringify(answers[i]))))
+ }
+}
+console.log(JSON.stringify({status:'VERIFIED_LOCAL_ONLY',build,files:Object.keys(manifest.files).length,capabilityBindings:manifest.capabilities.length,fullOperationHashes:folder?841:0,liveDeploymentVerified:false}))

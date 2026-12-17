@@ -1,17 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hrb-release-20261215-01",
-  "task_id": "HRB-20261215-RELEASE-RECONCILIATION",
-  "purpose": "Reconcile canonical changes on existing PR 76, test isolated fixes and verify public readiness. No release until all gates pass. Google Maps deferred.",
-  "expected_head": "917eef55062c5c5398a02a2c151d577782352a69",
-  "canonical_head": "a855816b31b5a1613f11e335d606883dd5cd8be7",
-  "acquired_at": "2026-12-15T01:23:28Z",
-  "heartbeat_at": "2026-12-15T01:32:01Z",
-  "expires_at": "2026-12-15T01:32:01Z",
+  "status": "ACTIVE",
+  "owner": "codex-hrb-service-review-20261217",
+  "task_id": "HRB-20261217-SERVICE-REVIEW",
+  "purpose": "Review isolated service changes in PR 76. No merge, deployment, live records, DNS or schedules.",
+  "expected_head": "3c509847e13f61740b6a7485bfbb59c12444c680",
+  "canonical_head": "8a36af89a7cc0c2043ec74b60ab9a3529435a2e0",
+  "acquired_at": "2026-12-17T01:39:55.405Z",
+  "heartbeat_at": "2026-12-17T01:39:55.405Z",
+  "expires_at": "2026-12-17T01:54:55.405Z",
   "round": 145,
-  "next_task": 15,
-  "released_at": "2026-12-15T01:32:01Z",
-  "result": "DRAFT_RECONCILED_RELEASE_BLOCKED",
-  "evidence": "docs/operations/evidence/HRB_RELEASE_RECONCILIATION_20261215.json"
+  "next_task": 15
 }

@@ -943,5 +943,21 @@
       "archive": "HRB-Autonomy-2026-12-17-R2.zip"
     }
   ],
-  "stop_condition": "THREE_CONSECUTIVE_ZERO_PROGRESS_LOOPS"
+  "stop_condition": "THREE_CONSECUTIVE_ZERO_PROGRESS_LOOPS",
+  "R4_delivery": {
+    "base_stop": 21,
+    "code_sha": "0aeaa1d4ff9c80aa771f853e42450b10e9eb8142",
+    "artifact": "docs/operations/evidence/hrb705/HRB705-R4-receipt.json",
+    "sha256": "d63ce989ce18de383ceeeae42d92b5a28812309d743eaeb03ab85dede24be6fd",
+    "local_ci_jobs": {
+      "ran": 5,
+      "passed": 3,
+      "failed": 2
+    },
+    "isolated_package_tests_passed": 87,
+    "new_autonomy_loops": 0,
+    "live_probes": 0,
+    "new_production_closures": 0,
+    "release": false
+  }
 }

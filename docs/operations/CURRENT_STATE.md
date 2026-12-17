@@ -1,3 +1,9 @@
+# 2026-12-17 — HRB705 activation package R4, draft PR 76
+
+Code 0aeaa1d4ff9c80aa771f853e42450b10e9eb8142 provides local CI, the optional one-shot runner, media and background slices, guarded cutover, and a dedicated PostgreSQL acceptance registry. The 40 new files matched their Git blobs. Package tests passed 87 of 87. The separate local CI ran all five jobs and all 33 command groups on a partial source snapshot. Three jobs passed. Quality lacks the offline dependencies and the inventory audit lacks a pinned matching response. Production release remains blocked.
+
+Lab deployment tests used temporary databases, loopback n8n and TLS fixtures. No external host probes, changes to live media, workflow registrations on HRB705, production approvals, merge or deployment. The isolated synthetic video checks do not establish continuity under production quotas. The R3 stop remains recorded at loop 21. See docs/operations/evidence/hrb705/HRB705-R4-receipt.json and scripts/hrb705/README.md.
+
 # 2026-12-17 — isolated n8n transfer and Qwen acceptance on draft PR 76
 
 The four owner exports contain 22 log events, 3 test proofs, 13 document revisions and 6 manual runs. All 44 rows passed business-field readback on a disposable PostgreSQL-backed n8n instance. The original history closes zero of eleven tickets. A separate projection based on reviewed site artifacts closes two office tickets locally. Only the v15 office build matches the preview. No source table or hosted schedule changed.

@@ -1,0 +1,215 @@
+{
+  "version": 4,
+  "pr": 76,
+  "base": "24cf121a3f5b89b335b5587cf430949977d876f0",
+  "code_sha": "0aeaa1d4ff9c80aa771f853e42450b10e9eb8142",
+  "at": "2026-12-17T05:30:57+00:00",
+  "github_verified": 40,
+  "patch_sha256": "795d8a1b4f8212d2a55088564fd1364bdb0197df4e9e8816b3e1c2d8a1ab58a8",
+  "full_checkout": 0,
+  "allow_release": 0,
+  "legacy_loop": 21,
+  "isolated_tests": {
+    "suites": {
+      "activate": 17,
+      "register": 12,
+      "origin": 15,
+      "ci": 6,
+      "n8n": 10,
+      "resources": 11,
+      "registry": 12,
+      "n8n_gate": 4
+    },
+    "passed": 87,
+    "failed": 0,
+    "skipped": 0
+  },
+  "dry_run": {
+    "shell_scripts": 8,
+    "workflows": 15,
+    "jobs": 5,
+    "commands": 33,
+    "go_live_modes_checked": 2,
+    "external_probes": 0,
+    "production_writes": 0
+  },
+  "ci": {
+    "job_detail": [
+      {
+        "job": "workflow-definitions",
+        "passed": 1,
+        "ran": 3,
+        "ok": 3
+      },
+      {
+        "job": "platform-identity",
+        "passed": 1,
+        "ran": 1,
+        "ok": 1
+      },
+      {
+        "job": "postgresql-contract",
+        "passed": 1,
+        "ran": 2,
+        "ok": 2
+      },
+      {
+        "job": "quality",
+        "passed": 0,
+        "ran": 24,
+        "ok": 6
+      },
+      {
+        "job": "asset-inventory",
+        "passed": 0,
+        "ran": 3,
+        "ok": 2
+      }
+    ],
+    "sha256": "9f654d46fe99429531aa876b22dc859a960fa8b31de7d3ca37c5783750f7d377",
+    "workflow_sha256": "805e82b65954c79cf9ba45e0d3086cd3786c8ea88c4aa58777084d6a9c9262c6",
+    "partial_tree_sha256": "d5e61d025ba8cfd57ee8525a19d38923a48ec6c3a5cf7e9bdc070d050c2acd15",
+    "scope": "partial",
+    "exit": 1,
+    "ran": 5,
+    "passed": 3,
+    "failed": 2,
+    "commands_ok": 14,
+    "commands_failed": 19,
+    "commands_skipped": 0,
+    "reported_test_skips": 0,
+    "quality": [
+      "ERR_PNPM_NO_OFFLINE_TARBALL",
+      "@aws-sdk/client-s3@3.1103.0",
+      "tsc",
+      "vitest",
+      "vite",
+      "PARTIAL_SOURCE"
+    ],
+    "inventory": [
+      "HRB_CI_AUDIT_FILE_MISSING",
+      "ERR_PNPM_AUDIT_BAD_RESPONSE"
+    ],
+    "advisory_http_loopback": 503,
+    "postgres_tables": 218,
+    "provision_cases": 16,
+    "guard": {
+      "case": "T-002",
+      "postgres": 160002,
+      "copies": 12,
+      "accepted": 1,
+      "duplicates": 11,
+      "persisted": 1,
+      "daily_count": 1
+    },
+    "nats_tests": 51,
+    "nats_version": "nats-server: v2.14.0",
+    "nats_required": "2.10.24"
+  },
+  "migrations": {
+    "scope": "isolated",
+    "version": "16.2",
+    "plan": "e3630872b780fd20b844e2a3e9fbe1646ec3d7c2357090c03b6ca1e83187caab",
+    "rehearsed": {
+      "executed": 79,
+      "already_present_verified": 1
+    },
+    "applied": {
+      "executed": 79,
+      "already_present_verified": 1
+    },
+    "repeated": {
+      "executed": 78,
+      "already_present_verified": 2
+    },
+    "schema_verifications": 4,
+    "restored_marker": 705,
+    "partial_constraint_rejected": 1,
+    "error_exit_detected": 1,
+    "backup_sha256": "fa9407530d851c04be75ac61e547d1e77ea810d2e734811e6771db7f9f4d51f8",
+    "production_connections": 0
+  },
+  "isolated_registry": {
+    "scope": "temporary_signed_fixtures_only",
+    "tasks": 11,
+    "agents": 29,
+    "capabilities": 33,
+    "inserted": 73,
+    "replay": 0,
+    "changed_release_rejected": 1,
+    "rollback": 1,
+    "production_writes": 0
+  },
+  "n8n_loopback": {
+    "version": "2.42.4",
+    "imports": 2,
+    "credentials": 3,
+    "publications": 2,
+    "scheduled_workflows": 1,
+    "time": "09:00",
+    "zone": "Asia/Riyadh",
+    "cycle_limit": 100,
+    "unauthorized": [
+      403,
+      403
+    ],
+    "removed_publications": 2,
+    "active_at_end": 0,
+    "daily_executions": 0,
+    "planned_operations": 841,
+    "prior_R3_lab_operations": 841
+  },
+  "isolated_media": [
+    {
+      "expected": 1500,
+      "decoded": 1500,
+      "lost": 0,
+      "duplicate_pts": 0,
+      "pts_gaps": 0,
+      "background_jobs": 28,
+      "max_gap_background_ms": 1260.552,
+      "max_gap_full_run_ms": 1260.552,
+      "live": 0,
+      "quota_applied": 0
+    },
+    {
+      "expected": 1500,
+      "decoded": 1500,
+      "lost": 0,
+      "duplicate_pts": 0,
+      "pts_gaps": 0,
+      "background_jobs": 56,
+      "max_gap_background_ms": 424.298,
+      "max_gap_full_run_ms": 1609.15,
+      "live": 0,
+      "quota_applied": 0
+    }
+  ],
+  "systemd_plan": {
+    "slices": 3,
+    "nice": 19,
+    "io": "idle",
+    "cpu_quota_percent": 50,
+    "media_restarts": 0,
+    "production_checks": 0
+  },
+  "host": {
+    "requests_to_HRB705": 0,
+    "runner_registrations": 0,
+    "deployments": 0,
+    "git_merges": 0,
+    "live_tls": 0,
+    "live_routes": 0,
+    "live_schedule": 0,
+    "tasks_registered": 0,
+    "agents_approved": 0,
+    "capabilities_approved": 0,
+    "production_matrix": 0
+  },
+  "closed": {
+    "P0-01": 0,
+    "P0-05": 0,
+    "CI-76": 0
+  },
+  "status": "BLOCKED"
+}

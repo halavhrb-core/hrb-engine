@@ -1,7 +1,33 @@
 {
   "version": 1,
-  "updated_at": "2026-12-17T01:44:36.346Z",
+  "updated_at": "2026-12-17T05:30:57+00:00",
   "tasks": [
+    {
+      "task_id": "HRB705-LOCAL-ACTIVATION-R4",
+      "idempotency_key": "hrb705-local-activation-r4-20261217",
+      "objective": "Provide the isolated local CI and HRB705 cutover package on PR 76.",
+      "base_sha": "24cf121a3f5b89b335b5587cf430949977d876f0",
+      "candidate_sha": "0aeaa1d4ff9c80aa771f853e42450b10e9eb8142",
+      "updated_at": "2026-12-17T05:30:57+00:00",
+      "assigned_executor": "Codex",
+      "status": "PACKAGE_TESTED_RELEASE_BLOCKED",
+      "completed_steps": [
+        "Verified 40 repository blobs and 87 isolated package tests.",
+        "Executed 33 of 33 local CI command groups on the partial snapshot. 14 passed and 19 failed.",
+        "Rehearsed 80 migration entries and backup restore. Replayed 73 synthetic signed decisions without duplicates."
+      ],
+      "blockers": [
+        "P0-01 / CI-76 quality and asset-inventory incomplete",
+        "P0-05 host release and media latency not exercised"
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/hrb705/HRB705-R4-receipt.json",
+        "docs/operations/evidence/hrb705/local-ci.json"
+      ],
+      "production_changed": false,
+      "deployed": false,
+      "customer_data_writes": false
+    },
     {
       "task_id": "HRB-TEN-TASKS-20261215",
       "idempotency_key": "hrb-ten-code-tasks-20261215",

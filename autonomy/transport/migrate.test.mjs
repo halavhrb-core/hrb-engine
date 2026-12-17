@@ -65,3 +65,21 @@ test('archived local closure placeholders bind to the same four exact names',()=
  copy.nodes[0].parameters.dataTableId.cachedResultName=names[1]
  assert.throws(()=>prepare(source,copy,flows),/AMBIGUOUS_TABLE/)
 })
+
+test('parity restores the evidence date independently of n8n-generated metadata',()=>{
+ const name='HRB_Release_Parity'
+ const w=structuredClone(audit)
+ w.nodes.push({id:'p',type:'n8n-nodes-base.dataTable',parameters:{dataTableId:{mode:'id',value:'LOCAL_'+name}}})
+ const t={name,columns:[{name:'app',type:'string'}],rows:[{id:1,app:'office',createdAt:'2026-01-10T00:00:00Z'}]}
+ assert.throws(()=>prepare(source,w,flows),/FIVE_EXPORTS_REQUIRED/)
+ const all=[...source,t]
+ const copy=prepare(all,w,flows)
+ assert.equal(copy.tables.at(-1).rows[0].sourceCreatedAt,t.rows[0].createdAt)
+ assert(!Object.hasOwn(t.rows[0],'sourceCreatedAt'))
+ assert.throws(()=>prepare(all,audit,flows),/FOUR_EXPORTS_REQUIRED/)
+ t.rows[0].sourceCreatedAt='overridden'
+ assert.throws(()=>prepare(all,w,flows),/PARITY_SOURCE_DATE/)
+ delete t.rows[0].sourceCreatedAt
+ t.rows[0].createdAt='invalid'
+ assert.throws(()=>prepare(all,w,flows),/PARITY_SOURCE_DATE/)
+})

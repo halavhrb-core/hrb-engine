@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
 
 const digest=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex')
-const names=['HRB_Development_Log','HRB_Dev_Proof','HRB_Dev_Docs','HRB_Dev_Runs']
+const coreNames=['HRB_Development_Log','HRB_Dev_Proof','HRB_Dev_Docs','HRB_Dev_Runs']
 const secrets={
  'hrb-executor-outbound':'HRB_EXECUTOR_TOKEN',
  'hrb-daily-inbound':'HRB_DAILY_N8N_TOKEN',
@@ -18,7 +18,23 @@ function rows(table) {
     .map(row=>Object.fromEntries(columns.map(k=>[k,row[k]??null])))
 }
 export function prepare(tables,audit,privateFlows) {
-  need(Array.isArray(tables)&&tables.length===4&&names.every(n=>tables.some(t=>t.name===n)),'FOUR_EXPORTS_REQUIRED')
+  const parity='HRB_Release_Parity'
+  const includesParity=audit?.nodes?.some(n=>{
+    const ref=n.parameters?.dataTableId
+    return ref?.cachedResultName===parity||ref?.value==='LOCAL_'+parity
+  })
+  const names=includesParity?[...coreNames,parity]:coreNames
+  need(Array.isArray(tables)&&tables.length===names.length&&names.every(n=>tables.some(t=>t.name===n)),
+    includesParity?'FIVE_EXPORTS_REQUIRED':'FOUR_EXPORTS_REQUIRED')
+  // n8n rewrites createdAt. An import must never renew evidence validity.
+  if(includesParity){
+    tables=structuredClone(tables)
+    const t=tables.find(t=>t.name===parity)
+    need(t.rows.length>0&&t.rows.every(r=>typeof r.createdAt==='string'&&Number.isFinite(Date.parse(r.createdAt))&&
+      !Object.hasOwn(r,'sourceCreatedAt'))&&!t.columns.some(c=>c.name==='sourceCreatedAt'),'PARITY_SOURCE_DATE')
+    t.columns.push({name:'sourceCreatedAt',type:'string'})
+    for(const r of t.rows)r.sourceCreatedAt=r.createdAt
+  }
   for(const t of tables){
     need(t.columns?.length&&Array.isArray(t.rows)&&t.rows.every(r=>Number.isSafeInteger(r.id)&&r.id>0)
       &&new Set(t.rows.map(r=>r.id)).size===t.rows.length,'SOURCE_ORDER')
@@ -49,7 +65,7 @@ export function prepare(tables,audit,privateFlows) {
       }
     }
   }
-  need(refs.size===4,'AUDIT_TABLE_LINKS')
+  need(refs.size===names.length,'AUDIT_TABLE_LINKS')
   const hashes=Object.fromEntries(tables.map(t=>[t.name,digest(rows(t))]))
   return {tables,workflows,hashes,sha256:digest([tables,workflows])}
 }

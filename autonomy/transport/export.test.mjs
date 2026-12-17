@@ -59,3 +59,15 @@ test('reject missing columns, duplicate IDs, truncated pages, drift, hidden coun
  ])await assert.rejects(snapshot(env,mock((r,{rows,u})=>{if(rows)mutate(r,u)})),/INCOMPLETE_FIELDS|DUPLICATE_OR_UNSORTED_ID|INVALID_PAGE|INVALID_CURSOR|INCONSISTENT_SNAPSHOT|CREDENTIAL_ECHO/)
  await assert.rejects(snapshot({...env,HRB_N8N_SOURCE_COUNTS:JSON.stringify(Object.fromEntries(names.map(n=>[n,3])))},mock()),/RECONCILIATION_FAILED/)
 })
+
+test('only explicit parity mode accepts the additional table',async()=>{
+ const config={...env,HRB_N8N_INCLUDE_PARITY:'true'}
+ await assert.rejects(snapshot(config,mock()),/REQUIRED_TABLE_NOT_UNIQUE/)
+ await assert.rejects(snapshot({...env,HRB_N8N_INCLUDE_PARITY:'other'},mock()),/INVALID_PARITY_FLAG/)
+ tables.push({...tables[0],id:'fifth',name:'HRB_Release_Parity'})
+ try{
+  const result=await snapshot(config,mock())
+  assert.deepEqual(result.tables.map(t=>t.name),[...names,'HRB_Release_Parity'])
+  assert.equal((await snapshot(env,mock())).tables.length,4)
+ }finally{tables.pop()}
+})

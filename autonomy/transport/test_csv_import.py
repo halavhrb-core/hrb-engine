@@ -3,7 +3,7 @@ import json
 import unittest
 import tempfile
 from pathlib import Path
-from csv_import import convert, SCHEMA, records, write_file
+from csv_import import convert, SCHEMA, PARITY, PARITY_SCHEMA, records, write_file
 
 class TestCSV(unittest.TestCase):
     def setUp(self):
@@ -54,6 +54,28 @@ class TestCSV(unittest.TestCase):
         self.log.unlink()
         with self.assertRaisesRegex(ValueError,'MISSING_TABLE'):
             convert(self.root,self.counts)
+
+    def test_optional_release_table_retains_source_dates_and_nulls(self):
+        counts={**self.counts,PARITY:1}
+        with self.assertRaisesRegex(ValueError,'MISSING_TABLE'):
+            convert(self.root,counts)
+        path=self.root/(PARITY+'.csv')
+        born='2026-12-16T23:24:56.123Z'
+        updated='2026-12-17T01:02:03.345Z'
+        with path.open('w',encoding='utf8',newline='') as f:
+            w=csv.writer(f)
+            w.writerow(['id',*PARITY_SCHEMA,'createdAt','updatedAt'])
+            w.writerow([7,*['11' if k!='source' else None for k in PARITY_SCHEMA],born,updated])
+        tables,report=convert(self.root,counts)
+        self.assertEqual(len(tables),5)
+        row=tables[-1]['rows'][0]
+        self.assertEqual((row['version'],row['createdAt'],row['updatedAt']),('11',born,updated))
+        self.assertIsNone(row['source'])
+        self.assertEqual(report[PARITY]['unquoted_blank_cells'],1)
+        self.assertEqual(len(convert(self.root,self.counts)[0]),4)
+        path.write_bytes(path.read_bytes().replace(born.encode(),b'2030-01-01T00:00:00.000Z'))
+        with self.assertRaisesRegex(ValueError,'INVERTED_TIMESTAMP'):
+            convert(self.root,counts)
 
     def test_private_write_never_overwrites(self):
         data,_=convert(self.root,self.counts)

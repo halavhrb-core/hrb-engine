@@ -1,5 +1,5 @@
 // Read-only n8n public API exporter. Only project-filtered table metadata and
-// the rows of the four exact table names are requested. Never follows redirects.
+// the rows of the four or five exact table names are requested. Never follows redirects.
 import {createHash} from 'node:crypto'
 import {mkdirSync,openSync,closeSync,writeFileSync,fsyncSync,readFileSync,unlinkSync,rmdirSync} from 'node:fs'
 import {join} from 'node:path'
@@ -45,16 +45,18 @@ function configuration(env){
  const projectId=env.HRB_N8N_SOURCE_PROJECT
  const token=env.HRB_N8N_SOURCE_TOKEN
  check(key(projectId)&&typeof token==='string'&&/^[!-~]{24,8192}$/.test(token),'SCOPED_CREDENTIALS_REQUIRED')
+ check([undefined,'true','false'].includes(env.HRB_N8N_INCLUDE_PARITY),'INVALID_PARITY_FLAG')
+ const selected=env.HRB_N8N_INCLUDE_PARITY==='true'?[...names,'HRB_Release_Parity']:names
  let counts=null
  if(env.HRB_N8N_SOURCE_COUNTS){
   try{counts=JSON.parse(env.HRB_N8N_SOURCE_COUNTS)}catch{throw Error('INVALID_COUNTS')}
-  check(counts&&exact(Object.keys(counts),names)&&names.every(n=>Number.isSafeInteger(counts[n])&&counts[n]>0),'INVALID_COUNTS')
+  check(counts&&exact(Object.keys(counts),selected)&&selected.every(n=>Number.isSafeInteger(counts[n])&&counts[n]>0),'INVALID_COUNTS')
  }
- return {origin,projectId,token,counts}
+ return {origin,projectId,token,counts,selected}
 }
 
 export async function snapshot(env,transport=fetch){
- const {origin,projectId,token,counts}=configuration(env)
+ const {origin,projectId,token,counts,selected}=configuration(env)
  const started=new Date().toISOString()
  let requests=0
  const get=async(path,params={})=>{
@@ -105,7 +107,7 @@ export async function snapshot(env,transport=fetch){
   return t
  }
  const tables=[],evidence={}
- for(const name of names){
+ for(const name of selected){
   const table=await descriptor(name)
   check(!tables.some(t=>t.id===table.id),'DUPLICATE_TABLE')
   const first=await pages('/'+table.id+'/rows',{sortBy:'id:asc'},100)

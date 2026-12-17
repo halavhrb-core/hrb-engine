@@ -1,4 +1,4 @@
-"""Strict conversion of the four HRB n8n system-column CSV exports.
+"""Strict conversion of the four or five HRB n8n system-column CSV exports.
 
 The CSV exporter does not encode column types or distinguish NULL from an
 unquoted empty string. Explicitly quoted empty strings are retained. The JSON
@@ -58,12 +58,15 @@ def timestamp(value):
     except ValueError:
         raise ValueError('INVALID_TIMESTAMP') from None
 
+PARITY='HRB_Release_Parity'
+PARITY_SCHEMA='app project repo branch head deployed version deployment domain build artifact fileHash receipt suite state sourceCount reference source'.split()
 def convert(directory, counts=COUNTS, numeric_log_fields=NUMERIC_LOG_FIELDS):
     directory = Path(directory)
-    require(set(counts)==set(SCHEMA) and all(type(n) is int and n>0 for n in counts.values()),'EXPECTED_COUNTS_REQUIRED')
+    schema={**SCHEMA,PARITY:PARITY_SCHEMA} if PARITY in counts else SCHEMA
+    require(set(counts)==set(schema) and all(type(n) is int and n>0 for n in counts.values()),'EXPECTED_COUNTS_REQUIRED')
     require(set(numeric_log_fields)<={'priority','version','checks'},'NUMERIC_FIELD_UNKNOWN')
     tables, report = [], {}
-    for name, keys in SCHEMA.items():
+    for name, keys in schema.items():
         path = directory/(name+'.csv')
         require(path.is_file() and not path.is_symlink(), 'MISSING_TABLE')
         raw = path.read_bytes()
@@ -85,8 +88,8 @@ def convert(directory, counts=COUNTS, numeric_log_fields=NUMERIC_LOG_FIELDS):
                     row[k]=number(row[k])
             rows.append(row)
         require(len(rows)==counts[name], 'ROW_COUNT_MISMATCH')
-        if counts==COUNTS:
-            expected=LOG_NULLS if name=='HRB_Development_Log' else {}
+        if counts==COUNTS or counts=={**COUNTS,PARITY:4}:
+            expected=LOG_NULLS if name=='HRB_Development_Log' else {'source':2,'build':1} if name==PARITY else {}
             require(all(sum(r[k] is None for r in rows)==expected.get(k,0) for k in keys),'SOURCE_NULL_COUNT_MISMATCH')
         columns=[{'name':k,'type':'number' if k in numeric else 'string'} for k in keys]
         tables.append({'name':name,'columns':columns,'rows':rows})
@@ -114,9 +117,12 @@ def main():
     cli.add_argument('output',type=Path)
     cli.add_argument('--counts',type=Path,help='JSON file with an exact count for each table')
     cli.add_argument('--numeric-log-fields',nargs='*',default=sorted(NUMERIC_LOG_FIELDS))
+    cli.add_argument('--parity',action='store_true',help='Include the 30-node export release table')
     args=cli.parse_args()
     try:
         counts=json.loads(args.counts.read_bytes()) if args.counts else COUNTS
+        if args.parity and not args.counts: counts={**COUNTS,PARITY:4}
+        require(args.parity==(PARITY in counts),'PARITY_EXPORT_REQUIRED')
         tables,report=convert(args.directory,counts,args.numeric_log_fields)
         sha=write_file(args.output,tables)
         print(json.dumps({'tables':report,'sha256':sha,'numeric_log_fields':args.numeric_log_fields,

@@ -6,6 +6,7 @@ import {build} from '../run.mjs'
 import {prepare} from '../transport/migrate.mjs'
 import {dailySummary} from '../transport/receipt.mjs'
 import {isolatedEvents} from './project-office.mjs'
+import {upgrade,verifiedBindings} from '../closure/upgrade30.mjs'
 const dir=process.argv[2]
 assert(dir,'Pass the delivery directory')
 const read=f=>readFileSync(join(dir,f))
@@ -17,6 +18,8 @@ const csv=evidence('csv-proof')
 const tables=read('r2/n8n/tables.json')
 assert.equal(sha(tables),csv.sha256)
 const projected=isolatedEvents(tables)
+assert.deepEqual(projected.links.map(link=>link.binding),verifiedBindings)
+assert.deepEqual(projected.links.map(link=>[link.tests,link.identical_report_bytes]),[[25,false],[27,false]])
 const plan=prepare(JSON.parse(tables),JSON.parse(read('closure-fixed.json')),
  JSON.parse(local('integrations/n8n/workflows/hrb-private-agents-and-runtime.json')))
 const migration=evidence('migration')
@@ -36,6 +39,57 @@ for (const [runs,closed,change] of [[evidence('runs').runs,0,11],[projection.run
  assert.deepEqual(runs.map(r=>r.changed),[change,0])
  for(const run of runs)assert.deepEqual([run.checked,run.docsMatched,run.passed,run.matched,run.technicalClose,run.pending,run.published],
   [11,11,3,1,closed,11-closed,false])
+}
+// Reconstruct the second archive independently. Its first four tables are
+// the same source rows, never additional events or additional ticket closures.
+const original=read('r2/n8n/workflow-upstream.json.archive')
+const workflow=read('r2/closure30.json')
+const wf=upgrade(original)
+assert.equal(workflow.toString(),JSON.stringify(wf,null,2)+'\n')
+const checked=evidence('closure30-tests')
+assert.deepEqual([checked.source_sha256,checked.output_sha256,checked.pass,checked.failed,checked.skipped],
+ [sha(original),sha(workflow),30,0,0])
+const raw30=read('r2/n8n/tables30.json')
+const csv30=evidence('csv30')
+assert.equal(sha(raw30),csv30.sha256)
+assert.equal(csv30.sha256,'5509f9ee9bc36662ea6e76b8a26e5f215a91916b78d2683a288857745573be9d')
+const tables30=JSON.parse(raw30)
+assert.deepEqual(tables30.slice(0,4),JSON.parse(tables))
+const next=prepare(tables30,wf,JSON.parse(local('integrations/n8n/workflows/hrb-private-agents-and-runtime.json')))
+const readback=evidence('parity/migration')
+assert.equal(next.sha256,readback.plan_sha256)
+assert.deepEqual(next.hashes,readback.hashes)
+assert.deepEqual([readback.workflows,readback.active,readback.synthetic_rows,readback.credentials,readback.original_credentials_exported],[4,0,0,3,0])
+assert.deepEqual(readback.ledgerLocalGate,{guest_denied:2,invalid_denied:2,authorized_hashes:2})
+assert.deepEqual(readback.tables,{...migration.tables,HRB_Release_Parity:4})
+assert.equal(next.tables.length,5)
+for(const t of next.tables){
+ assert.equal(sha(read('r2/n8n/source/'+t.name+'.csv')),csv30.tables[t.name].csv_sha256)
+ assert.equal(t.rows.length,readback.tables[t.name])
+}
+assert.deepEqual(next.tables.at(-1).rows.map(x=>x.sourceCreatedAt),tables30.at(-1).rows.map(x=>x.createdAt))
+const metadata=json('parity/metadata')
+assert.equal(metadata.workflow.sha256,sha(original))
+assert.equal(metadata.live_verification,false)
+assert.equal(metadata.responses.length,3)
+for(const r of metadata.responses)assert.equal(r.body_sha256,sha(read('r2/parity/'+r.filename)))
+const baseline=evidence('parity/runs')
+const extra=evidence('parity/projection')
+assert.deepEqual([baseline.active,baseline.cloudExecutions,extra.cloudWrites],[0,0,0])
+assert.deepEqual(extra.projection,projected)
+assert.deepEqual(extra.checked,[{ticket:'OFFICE-01',build:'verified-build'},{ticket:'OFFICE-14',build:'prior-release'}])
+const both=[...baseline.runs,...extra.runs]
+assert.deepEqual(both.map(x=>x.id),['1','2','3','4'])
+assert.deepEqual(both.map(x=>x.changed),[11,0,2,0])
+assert.deepEqual(both.map(x=>x.technicalClose),[0,0,2,2])
+for(const r of both){
+ assert.deepEqual([r.origin,r.state,r.checked,r.docsMatched,r.passed,r.matched,r.liveMatched,r.pending,r.published],
+  ['manual','offline-replayed',11,11,3,1,0,11-r.technicalClose,false])
+ assert.deepEqual(r.parity.map(x=>x.app),['office','ledger'])
+ for(const item of r.parity){
+  assert.deepEqual([item.ok,item.issues],[true,[]])
+  assert.equal(item.head,metadata.responses.find(x=>x.app===item.app).source_commit)
+ }
 }
 const model=evidence('real-model'), lab=evidence('lab-receipt')
 assert.equal(lab.model.sha256,'d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5')
@@ -91,4 +145,4 @@ for(const r of batch){
 const log=read('r2/proof/n8n-replay.log').toString()
 assert.equal(log.match(/^\d+\|success$/gm).length,16)
 assert(log.includes('n8n unfinished or failed rows 0')&&log.includes('accepted=59 attempts=59 daily=1 admissions=1711'))
-console.log(JSON.stringify({scope:'ISOLATED_R2',build,tableRows:plan.tables.flatMap(t=>t.rows).length,sourceClosed:0,localOfficeProjection:projection.checked,realModelCapabilities:model.verified.map(x=>x.id),messages:dialog.persistedMessages,batch:batch.length,verifiedOutputs:report.operations,production:false}))
+console.log(JSON.stringify({scope:'ISOLATED_R2',build,tableRows:next.tables.flatMap(t=>t.rows).length,sourceClosed:0,localOfficeProjection:extra.checked,offlineParity:2,liveParity:0,realModelCapabilities:model.verified.map(x=>x.id),messages:dialog.persistedMessages,batch:batch.length,verifiedOutputs:report.operations,production:false}))

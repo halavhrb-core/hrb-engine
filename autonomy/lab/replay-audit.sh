@@ -12,6 +12,9 @@ mkdir -p "$(dirname "$HRB_AUDIT_RESULT")"
 mkdir "$HRB_AUDIT_RESULT"
 export N8N_BIN="${N8N_BIN:-$(command -v n8n)}"
 test -x "$N8N_BIN"
+# The isolated parity code computes SHA-256 on UTF-8 assets. Allow only this built-in.
+unset NODE_FUNCTION_ALLOW_EXTERNAL NODE_FUNCTION_ALLOW_BUILTIN
+if [[ "${HRB_REPLAY_PARITY:-0}" = 1 ]];then export NODE_FUNCTION_ALLOW_BUILTIN=crypto; fi
 export PGPORT=54929 PGDATABASE=postgres
 unset GUARD_TEST_DSN DATABASE_URL
 SCRATCH=$(mktemp -d /tmp/hrb-audit.XXXXXXXX)

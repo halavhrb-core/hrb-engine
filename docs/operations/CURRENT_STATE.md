@@ -1,3 +1,9 @@
+# 2026-12-17 — service review on draft PR 76
+
+This review expands tenant-scoped accounting and dashboard reads, report period validation, document and workshop indexes, HR cases and migration 0081, onboarding retries, recent GPS classification, dispatch previews, photo-backed delivery confirmation, connector ID checks, and local growth drafts and receipts. The application no longer displays the 14 identified placeholder components on the edited routes. Several pages are read-only. No external settlement, payroll, tax filing, bank integration, formal workshop handover or autonomous dispatch is claimed.
+
+The selected sources passed 346 local checks with test doubles and isolated storage. The separate 841-case inventory is not a production agent run. See [scope, hashes, test counts and pending gates](evidence/HRB_SERVICE_REVIEW_20261217.json). Deployment and data admission remain blocked. No change to DNS, Maps, self-hosted scheduling or customer data.
+
 # 2026-12-15 — PR 76 reconciliation, production blocked
 
 The integrated draft incorporates canonical `a855816b3` into the existing PR work, preserving both 0072 SQL files. Static migration coverage extends through 0080. Local Node and Python checks do not establish live readiness. Five integration cases require PostgreSQL or NATS. The public hostname failed certificate validation and the existing SSH probe timed out. Verify the serving origin and restore the trusted HTTPS route before cutover. Keep customer admission closed. Google Maps remains deferred. No production writes or deployment in this task.

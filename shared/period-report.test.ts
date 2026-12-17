@@ -82,3 +82,33 @@ test("Arabic PDF drawing includes every row in Excel, without clipping the sheet
   drawReport(canvas as unknown as HTMLCanvasElement, rows);
   for (const value of rows.flat()) assert.ok(labels.includes(String(value)));
 });
+
+test("the week and month of one Riyadh snapshot carry different verified dates into both formats", () => {
+  const snapshot = { ...report, generatedAt: "2026-12-16T21:10:00.000Z", dateTo: "2026-12-17" };
+  for (const [period, dateFrom] of [["month", "2026-12-01"], ["week", "2026-12-13"]] as const) {
+    const data = { ...snapshot, period, dateFrom };
+    assert.ok(isMatchingReport(data, "financial", period, "TEST-A"));
+    const rows = reportRows(data, "التقرير المالي", "ملخص");
+    assert.deepEqual(rows.slice(2, 4), [["من", dateFrom], ["إلى", "2026-12-17"]]);
+    const excel = new TextDecoder().decode(reportWorkbook(rows));
+    assert.ok(excel.includes(`<t>${dateFrom}</t>`));
+    const cells: string[] = [];
+    drawReport({ getContext: () => ({
+      fillRect: () => {}, fillText: (text: string) => cells.push(text),
+    }) } as unknown as HTMLCanvasElement, rows);
+    assert.ok(cells.includes(dateFrom) && cells.includes("2026-12-17"));
+  }
+});
+
+test("rejects wrong interval under a correct period name or malformed payload before export", () => {
+  for (const mismatch of [
+    { dateFrom: "2026-12-13" }, { dateTo: "2026-12-16" }, { generatedAt: "invalid" },
+    { generatedAt: "2026-02-30T00:00:00Z" }, { generatedAt: "2026-12-15T01:00:00" },
+    { metrics: null }, { metrics: [null] }, { metrics: [{ label: "", value: 1 }] },
+  ]) {
+    const data = { ...report, ...mismatch } as PeriodReport;
+    assert.equal(isMatchingReport(data, "financial", "month", "TEST-A"), false);
+    assert.throws(() => reportRows(data, "التقرير المالي", "ملخص"), /REPORT_UNAVAILABLE/);
+  }
+  assert.ok(isMatchingReport({ ...report, metrics: [] }, "financial", "month", "TEST-A"));
+});

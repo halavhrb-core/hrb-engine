@@ -1,7 +1,32 @@
 {
   "version": 1,
-  "updated_at": "2026-12-15T04:32:01+03:00",
+  "updated_at": "2026-12-17T01:44:36.346Z",
   "tasks": [
+    {
+      "task_id": "HRB-20261217-SERVICE-REVIEW",
+      "idempotency_key": "hrb-service-review-20261217",
+      "objective": "Test service workflows on the existing review branch without changing production or running external business actions.",
+      "assigned_executor": "Codex",
+      "status": "CODE_TESTED_RUNTIME_BLOCKED",
+      "updated_at": "2026-12-17T01:44:36.346Z",
+      "base_sha": "8a36af89a7cc0c2043ec74b60ab9a3529435a2e0",
+      "draft_input": "3c509847e13f61740b6a7485bfbb59c12444c680",
+      "completed_steps": [
+        "Integrated scoped reads, HR cases, onboarding retries, report period checks, delivery proof validation, dispatch previews, catalog fixes and local growth intake in the draft.",
+        "Ran 346 targeted local test cases including code contracts and test doubles. Verified 14 prior placeholder pages replaced in source. Tested two report intervals in both formats.",
+        "Ran a separate offline 29 x 29 source inventory exercise. This does not show autonomous business dispatch."
+      ],
+      "blockers": [
+        "Full TypeScript build, PostgreSQL migration 0081, integration tests on two tenants, identity, live storage and mobile acceptance remain unverified.",
+        "Production origin TLS and self-hosted n8n not verified. No independent release approval or production admission."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_SERVICE_REVIEW_20261217.json"
+      ],
+      "production_changed": false,
+      "real_data_writes": 0,
+      "outbound_messages": 0
+    },
     {
       "task_id": "HRB-20261215-RELEASE-RECONCILIATION",
       "idempotency_key": "hrb-release-reconciliation-20261215",

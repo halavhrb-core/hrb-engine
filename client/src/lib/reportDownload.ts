@@ -1,10 +1,10 @@
-import type { PeriodReport } from "../../../shared/period-report";
+import { isMatchingReport, type PeriodReport } from "../../../shared/period-report";
 
 type Cell = string | number;
 type ReportRows = Array<[string, Cell]>;
 
 export function reportRows(report: PeriodReport, title: string, description: string): ReportRows {
-  if (!report.metrics.length || !report.metrics.every(m => Number.isFinite(m.value))) {
+  if (!isMatchingReport(report, report.kind, report.period, report.tenantId) || !report.metrics.length) {
     throw new Error("REPORT_UNAVAILABLE");
   }
   return [

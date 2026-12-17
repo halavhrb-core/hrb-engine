@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
+import { workshopOrders } from "./workshopOrders";
 
 async function query<T>(statement: ReturnType<typeof sql>): Promise<T[]> {
   const db = await getDb();
@@ -26,6 +27,7 @@ function delta(type: z.infer<typeof stockMovement>, qty: number) {
 }
 
 export const inventoryRouter = router({
+  workshopOrders,
   readiness: inventoryProcedure.query(async ({ ctx }) => {
     const [state] = await query<{ inventory: boolean; spareParts: boolean; grocery: boolean }>(sql`
       SELECT

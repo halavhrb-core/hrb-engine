@@ -128,11 +128,11 @@ test("deferred Maps does not use credentials or make a provider probe", () => {
   assert.match(source, /MAP_BROWSER_BUILD_BINDING=DEFERRED/);
 });
 
-test("canonical deployment preserves both 0072 migrations and verifies through 0080", () => {
+test("canonical deployment preserves both 0072 migrations and verifies through 0081", () => {
   const schemaSource = readFileSync(new URL("./assert-latest-canonical-schema.sh", import.meta.url), "utf8");
   const migrations = source.match(/^MIGRATIONS=\(\n([\s\S]*?)^\)/m)[1].trim().split(/\s+/);
   assert.equal(new Set(migrations).size, migrations.length);
-  assert.deepEqual(migrations.slice(-10), [
+  assert.deepEqual(migrations.slice(-11), [
     "drizzle/0072_operational_assets.sql",
     "drizzle/0072_device_zone_inventory.sql",
     "drizzle/0073_smart_capture_qr_invites.sql",
@@ -143,9 +143,10 @@ test("canonical deployment preserves both 0072 migrations and verifies through 0
     "drizzle/0078_whatsapp_account_identity.sql",
     "drizzle/0079_site_recording_delete_lease.sql",
     "drizzle/0080_sensor_event_active_scope.sql",
+    "drizzle/0081_hr_case_files.sql",
   ]);
   for (const [text, count] of [[source, 2], [schemaSource, 1]]) {
-    assert.deepEqual(text.match(/LATEST_SCHEMA_THROUGH=\d+/g), Array(count).fill("LATEST_SCHEMA_THROUGH=0080"));
+    assert.deepEqual(text.match(/LATEST_SCHEMA_THROUGH=\d+/g), Array(count).fill("LATEST_SCHEMA_THROUGH=0081"));
   }
   for (const gate of [
     "OPERATIONAL_ASSET_TABLES", "OPERATIONAL_ASSET_COLUMNS", "OPERATIONAL_ASSET_NUMBER_UNIQUE",
@@ -153,8 +154,23 @@ test("canonical deployment preserves both 0072 migrations and verifies through 0
     "DEVICE_INVENTORY_TRUTH_CONSTRAINTS", "DEVICE_ZONE_SCOPE_TRIGGER",
     "COMMERCE_ORDER_INBOX_TABLE", "COMMERCE_ORDER_INBOX_SCOPE_TRIGGER", "COMMERCE_ORDER_INBOX_REVIEW_INDEX",
     "SENSOR_EVENT_ACTIVE_SITE_SCOPE", "SENSOR_EVENT_ACTIVE_TENANT_SCOPE",
+    "HR_CASE_TABLE", "HR_CASE_COLUMNS", "HR_CASE_REQUEST_KEY", "HR_CASE_EMPLOYEE_SCOPE",
+    "HR_CASE_TENANT_FK", "HR_CASE_EVIDENCE_CHECKS", "HR_CASE_DISTINCT_RECORDS", "HR_CASE_PAGE_INDEX",
   ]) {
     assert.equal(schemaSource.split("assert_eq " + gate + " ").length, 2, gate);
   }
   assert.match(schemaSource, /COMMERCE_ORDER_INBOX_CONSTRAINTS 9/);
+});
+
+test("HR migration is repeatable and separates employee and candidate identities", () => {
+  const sql = readFileSync(new URL("../drizzle/0081_hr_case_files.sql", import.meta.url), "utf8");
+  const statements = sql.split("\n").filter(line => /^CREATE /.test(line));
+  assert.equal(statements.length, 5);
+  for (const stmt of statements) assert.match(stmt, /^CREATE (?:UNIQUE )?(?:INDEX|TABLE) IF NOT EXISTS /);
+  assert.match(sql, /CONSTRAINT hr_cases_request_uq UNIQUE \(tenant_id, request_id\)/);
+  assert.match(sql, /FOREIGN KEY \(tenant_id, employee_id\)\s+REFERENCES employees\(tenant_id, id\)/);
+  assert.match(sql, /hr_cases_by_employee ON hr_case_files\s+\(tenant_id,kind,employee_id,/);
+  assert.match(sql, /hr_cases_by_candidate ON hr_case_files\s+\(tenant_id,lower\(candidate_ref\),/);
+  assert.equal(sql.match(/phase <> 'cancelled'/g)?.length, 2);
+  assert.doesNotMatch(sql, /^(?:DROP|TRUNCATE|DELETE|UPDATE|INSERT)\b/im);
 });

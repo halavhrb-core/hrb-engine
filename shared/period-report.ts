@@ -33,9 +33,11 @@ export function canReadReport(
 }
 
 export function reportDates(period: ReportPeriod, now: Date) {
-  const dateTo = new Intl.DateTimeFormat("en-CA", {
+  const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(now);
+  }).formatToParts(now);
+  const part = (type: "year" | "month" | "day") => parts.find(p => p.type === type)!.value;
+  const dateTo = `${part("year")}-${part("month")}-${part("day")}`;
   // Work with date-only values. UTC calendar math keeps the host timezone out.
   const start = new Date(dateTo + "T00:00:00Z");
   if (period === "week") start.setUTCDate(start.getUTCDate() - start.getUTCDay());
@@ -48,6 +50,16 @@ export function reportDates(period: ReportPeriod, now: Date) {
 export function isMatchingReport(
   data: PeriodReport | undefined, kind: ReportKind, period: ReportPeriod, tenantId: string,
 ): data is PeriodReport {
-  return Boolean(tenantId && data && data.tenantId === tenantId && data.kind === kind
-    && data.period === period && data.metrics.every(({value}) => Number.isFinite(value)));
+  if (!tenantId || !data || data.tenantId !== tenantId || data.kind !== kind
+    || data.period !== period || !REPORT_PERIODS.includes(period) || !REPORT_KINDS.includes(kind)
+    || !Array.isArray(data.metrics) || !data.metrics.every(metric =>
+      typeof metric?.label === "string" && metric.label.trim().length > 0 && Number.isFinite(metric.value))
+    || typeof data.generatedAt !== "string"
+    || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(data.generatedAt)) return false;
+  // The server snapshot determines the Riyadh day. The client clock may differ.
+  const generated = new Date(data.generatedAt);
+  if (!Number.isFinite(generated.getTime())
+    || generated.toISOString().slice(0, 19) !== data.generatedAt.slice(0, 19)) return false;
+  const expected = reportDates(period, generated);
+  return data.dateFrom === expected.dateFrom && data.dateTo === expected.dateTo;
 }

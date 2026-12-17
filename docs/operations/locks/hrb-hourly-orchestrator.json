@@ -1,14 +1,17 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACTIVE",
+  "status": "RELEASED",
   "owner": "codex-hrb-service-review-20261217",
   "task_id": "HRB-20261217-SERVICE-REVIEW",
   "purpose": "Review isolated service changes in PR 76. No merge, deployment, live records, DNS or schedules.",
   "expected_head": "3c509847e13f61740b6a7485bfbb59c12444c680",
   "canonical_head": "8a36af89a7cc0c2043ec74b60ab9a3529435a2e0",
   "acquired_at": "2026-12-17T01:39:55.405Z",
-  "heartbeat_at": "2026-12-17T01:39:55.405Z",
-  "expires_at": "2026-12-17T01:54:55.405Z",
+  "heartbeat_at": "2026-12-17T01:45:29.488Z",
+  "expires_at": "2026-12-17T01:45:29.488Z",
   "round": 145,
-  "next_task": 15
+  "next_task": 15,
+  "released_at": "2026-12-17T01:45:29.488Z",
+  "result": "SERVICE_DRAFT_TESTED_RUNTIME_BLOCKED",
+  "evidence": "docs/operations/evidence/HRB_SERVICE_REVIEW_20261217.json"
 }

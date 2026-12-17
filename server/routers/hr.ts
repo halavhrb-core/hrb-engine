@@ -1,3 +1,4 @@
+import { hrCasesRouter } from "./hrCases";
 import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
@@ -32,6 +33,7 @@ function assertChronologicalAttendance(checkIn?: string, checkOut?: string): voi
 }
 
 export const hrRouter = router({
+  cases: hrCasesRouter,
   listEmployees: hrProcedure
     .input(z.object({
       search: z.string().trim().max(120).optional(),

@@ -1,3 +1,5 @@
+import { TRPCError } from "@trpc/server";
+import { checkedCount } from "../../shared/tenant-overview";
 import { periodReport } from "./periodReport";
 import { z } from "zod";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
@@ -11,7 +13,7 @@ import {
   trips,
   vehicles,
 } from "../../drizzle/schema";
-import { enterpriseProcedure, router } from "../_core/trpc";
+import { admittedEnterpriseProcedure, enterpriseProcedure, router } from "../_core/trpc";
 import { requireDb, resolveTenantId } from "./_helpers";
 
 const dashboardProcedure = enterpriseProcedure("dashboard", "dashboard");
@@ -37,9 +39,9 @@ async function buildPermittedSummary(
 ) {
   const canViewFleet = enabledModules.includes("logistics")
     && hasDomainPermission(permissions, "fleet");
-  const canViewCrm = hasDomainPermission(permissions, "crm");
-  const canViewAccounting = hasDomainPermission(permissions, "accounting");
-  const canViewLocations = hasDomainPermission(permissions, "locations");
+  const canViewCrm = enabledModules.includes("crm") && hasDomainPermission(permissions, "crm");
+  const canViewAccounting = enabledModules.includes("accounting") && hasDomainPermission(permissions, "accounting");
+  const canViewLocations = enabledModules.includes("locations") && hasDomainPermission(permissions, "locations");
 
   let vehicleCount: number | null = null;
   let driverCount: number | null = null;
@@ -57,10 +59,10 @@ async function buildPermittedSummary(
       db.select({ count: sql<number>`count(*)` }).from(shipments).where(eq(shipments.tenantId, tenantId)),
       db.select({ count: sql<number>`count(*)` }).from(trips).where(eq(trips.tenantId, tenantId)),
     ]);
-    vehicleCount = Number(vehicleRows[0]?.count ?? 0);
-    driverCount = Number(driverRows[0]?.count ?? 0);
-    shipmentCount = Number(shipmentRows[0]?.count ?? 0);
-    tripCount = Number(tripRows[0]?.count ?? 0);
+    vehicleCount = checkedCount(vehicleRows[0]?.count);
+    driverCount = checkedCount(driverRows[0]?.count);
+    shipmentCount = checkedCount(shipmentRows[0]?.count);
+    tripCount = checkedCount(tripRows[0]?.count);
   }
 
   if (canViewCrm) {
@@ -68,7 +70,7 @@ async function buildPermittedSummary(
       .select({ count: sql<number>`count(*)` })
       .from(customers)
       .where(eq(customers.tenantId, tenantId));
-    customerCount = Number(customerRows[0]?.count ?? 0);
+    customerCount = checkedCount(customerRows[0]?.count);
   }
 
   if (canViewAccounting) {
@@ -81,7 +83,7 @@ async function buildPermittedSummary(
         .from(invoices)
         .where(eq(invoices.tenantId, tenantId)),
     ]);
-    invoiceCount = Number(invoiceRows[0]?.count ?? 0);
+    invoiceCount = checkedCount(invoiceRows[0]?.count);
     invoicedTotal = Number(invoicedTotalRows[0]?.total ?? 0);
   }
 
@@ -95,7 +97,7 @@ async function buildPermittedSummary(
       .select({ count: sql<number>`count(*)` })
       .from(branches)
       .where(eq(branches.tenantId, tenantId));
-    locationCount = Number(locationRows[0]?.count ?? 0);
+    locationCount = checkedCount(locationRows[0]?.count);
   }
 
   return {
@@ -136,8 +138,8 @@ async function buildStatusBreakdown(
 ) {
   const canViewFleet = enabledModules.includes("logistics")
     && hasDomainPermission(permissions, "fleet");
-  const canViewCrm = hasDomainPermission(permissions, "crm");
-  const canViewAccounting = hasDomainPermission(permissions, "accounting");
+  const canViewCrm = enabledModules.includes("crm") && hasDomainPermission(permissions, "crm");
+  const canViewAccounting = enabledModules.includes("accounting") && hasDomainPermission(permissions, "accounting");
 
   let shipmentStats: { total: number; inTransit: number; delivered: number } | null = null;
   let vehicleStats: { total: number; active: number; maintenance: number } | null = null;
@@ -218,6 +220,22 @@ async function buildStatusBreakdown(
 
 export const dashboardRouter = router({
   periodReport,
+  tenantOverview: admittedEnterpriseProcedure("dashboard", "dashboard")
+    .input(z.object({ scope: z.string().min(1).max(64) }).strict())
+    .query(async ({ ctx, input }) => {
+      const { tenantId, enterpriseAccess } = ctx;
+      if (tenantId !== input.scope || enterpriseAccess.tenantId !== tenantId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "المؤسسة لا تطابق الجلسة الحالية." });
+      }
+      const summary = await buildPermittedSummary(
+        await requireDb(), tenantId, enterpriseAccess.enabledModules, enterpriseAccess.permissions,
+      );
+      const { vehicles, drivers, shipments, trips, customers, invoices, locations } = summary;
+      return {
+        tenantId, generatedAt: new Date().toISOString(),
+        counts: { vehicles, drivers, shipments, trips, customers, invoices, locations },
+      };
+    }),
   /**
    * Status breakdown for the overview screens. Same gate as kpis: the dashboard
    * permission opens the procedure, each group stays behind its domain permission.

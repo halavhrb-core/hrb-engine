@@ -224,8 +224,12 @@ export const businessOnboardingRouter = router({
       };
 
       const registration = await db.transaction(async (tx) => {
+        // Serialize the first submission as well as retries when the registration row is absent.
+        await tx.execute(sql`
+          SELECT pg_advisory_xact_lock(hashtext('hrb_business_identity'), hashtext(${ctx.tenantId}))
+        `);
         const current = await tx.execute(sql`
-          SELECT verification_status
+          SELECT verification_status, legal_name, commercial_registration_hash
           FROM tenant_registrations
           WHERE tenant_id = ${ctx.tenantId}
           FOR UPDATE
@@ -235,6 +239,12 @@ export const businessOnboardingRouter = router({
           throw new TRPCError({ code: "PRECONDITION_FAILED", message: "BUSINESS_IDENTITY_LOCKED_AFTER_SUBMISSION" });
         }
 
+        const prior = current.rows[0];
+        if (currentStatus === "PENDING" && prior?.legal_name === input.legalName &&
+            (registrationHash === null || registrationHash === prior.commercial_registration_hash)) {
+          return { legal_name: input.legalName, verification_status: currentStatus,
+            commercial_registration_on_file: prior.commercial_registration_hash != null, reused: true };
+        }
         const saved = await tx.execute(sql`
           INSERT INTO tenant_registrations
             (tenant_id, legal_name, commercial_registration_hash, verification_status, evidence)
@@ -263,7 +273,7 @@ export const businessOnboardingRouter = router({
             (tenant_id, step_code, state, summary, updated_by)
           VALUES
             (${ctx.tenantId}, 'BUSINESS_IDENTITY', 'DISCOVERED',
-             ${JSON.stringify({ legalNameOnFile: true, commercialRegistrationOnFile: Boolean(input.commercialRegistration), verificationStatus: "PENDING" })}::jsonb,
+             ${JSON.stringify({ legalNameOnFile: true, commercialRegistrationOnFile: Boolean(saved.rows[0]?.commercial_registration_on_file), verificationStatus: "PENDING" })}::jsonb,
              ${actor.id})
           ON CONFLICT (tenant_id, step_code) DO UPDATE SET
             state = CASE
@@ -275,18 +285,24 @@ export const businessOnboardingRouter = router({
             updated_at = now()
         `);
 
-        return saved.rows[0] as {
+        const row = saved.rows[0] as {
           legal_name: string;
           verification_status: string;
           commercial_registration_on_file: boolean;
         };
+        await tx.execute(sql`
+          INSERT INTO business_onboarding_audit_log
+            (tenant_id, action, actor_id, correlation_id, subject_type, subject_ref, detail)
+          VALUES
+            (${ctx.tenantId}, 'BUSINESS_IDENTITY_SUBMITTED', ${actor.id}, ${randomUUID()}, 'TENANT',
+             ${ctx.tenantId}, ${JSON.stringify({commercialRegistrationOnFile: row.commercial_registration_on_file,
+              verificationStatus: row.verification_status})}::jsonb)
+        `);
+        return { ...row, reused: false };
       });
 
-      await audit(ctx.tenantId, actor.id, "BUSINESS_IDENTITY_SUBMITTED", "TENANT", ctx.tenantId, {
-        commercialRegistrationOnFile: registration.commercial_registration_on_file,
-        verificationStatus: registration.verification_status,
-      });
       return {
+        reused: registration.reused,
         legalName: registration.legal_name,
         verificationStatus: registration.verification_status,
         commercialRegistrationOnFile: registration.commercial_registration_on_file,
@@ -300,17 +316,40 @@ export const businessOnboardingRouter = router({
     .mutation(async ({ ctx, input }) => {
       const actor = requireTenantAdmin(ctx);
       const db = await dbOrThrow();
-      const requestId = randomUUID();
-      await db.execute(sql`
-        INSERT INTO business_prefill_requests
-          (request_id, tenant_id, identifier_type, identifier_hash, source_method, requested_by)
-        VALUES
-          (${requestId}, ${ctx.tenantId}, ${input.identifierType}, ${hash(input.identifier)}, ${input.identifierType}, ${actor.id})
-      `);
-      await audit(ctx.tenantId, actor.id, "BUSINESS_PREFILL_REQUESTED", "PREFILL_REQUEST", requestId, {
-        identifierType: input.identifierType, sourceState: "PREFILL_PENDING_CONFIRMATION",
+      const identifierHash = hash(input.identifier);
+      return db.transaction(async (tx) => {
+        // Match the request identity and lock namespace used by the phase-one prefill branch.
+        await tx.execute(sql`
+          SELECT pg_advisory_xact_lock(hashtext(${ctx.tenantId}), hashtext(${input.identifierType + ":" + identifierHash}))
+        `);
+        const existing = await tx.execute(sql`
+          SELECT request_id, status FROM business_prefill_requests
+          WHERE tenant_id = ${ctx.tenantId} AND identifier_type = ${input.identifierType}
+            AND identifier_hash = ${identifierHash}
+            AND status IN ('PREFILL_PENDING_CONFIRMATION', 'SOURCE_PENDING', 'PREFILLED', 'CONFIRMED')
+          ORDER BY created_at DESC, request_id DESC LIMIT 1 FOR SHARE
+        `);
+        if (existing.rows[0]) return {
+          requestId: String(existing.rows[0].request_id),
+          status: String(existing.rows[0].status),
+          externalLookupPerformed: false, reused: true,
+        };
+        const requestId = randomUUID();
+        await tx.execute(sql`
+          INSERT INTO business_prefill_requests
+            (request_id, tenant_id, identifier_type, identifier_hash, source_method, requested_by)
+          VALUES
+            (${requestId}, ${ctx.tenantId}, ${input.identifierType}, ${identifierHash}, ${input.identifierType}, ${actor.id})
+        `);
+        await tx.execute(sql`
+          INSERT INTO business_onboarding_audit_log
+            (tenant_id, action, actor_id, correlation_id, subject_type, subject_ref, detail)
+          VALUES
+            (${ctx.tenantId}, 'BUSINESS_PREFILL_REQUESTED', ${actor.id}, ${randomUUID()}, 'PREFILL_REQUEST',
+             ${requestId}, ${JSON.stringify({identifierType: input.identifierType, sourceState:"PREFILL_PENDING_CONFIRMATION"})}::jsonb)
+        `);
+        return { requestId, status: "PREFILL_PENDING_CONFIRMATION" as const, externalLookupPerformed: false, reused: false };
       });
-      return { requestId, status: "PREFILL_PENDING_CONFIRMATION" as const, externalLookupPerformed: false };
     }),
 
   listRoleTemplates: tenantProcedure.query(async ({ ctx }) => {

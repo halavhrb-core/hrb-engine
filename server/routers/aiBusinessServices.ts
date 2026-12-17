@@ -1,3 +1,4 @@
+import { localMode, prepareLocal } from "../../shared/growth-local";
 import { createHash, randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -348,6 +349,65 @@ export const aiBusinessServicesRouter = router({
           message: safe.message || "تعذر إكمال خدمة HRB بصورة موثوقة",
         });
       }
+    }),
+
+  runLocal: admittedEnterpriseProcedure("ai_services", "ai_services")
+    .input(z.object({
+      serviceId: z.enum(AI_SERVICE_IDS),
+      objective: z.string().trim().min(3).max(1200),
+      facts: factMapSchema,
+      idempotencyKey: z.string().regex(/^[A-Za-z0-9:_-]{8,96}$/).optional(),
+    }).strict())
+    .mutation(async ({ ctx, input }) => {
+      const service = getAiBusinessService(input.serviceId);
+      const mode = localMode(service);
+      assertModePermission(mode, ctx.enterpriseAccess.permissions);
+      const tenantId = ctx.tenantId;
+      const userId = Number(ctx.user!.id);
+      const facts = Object.fromEntries(Object.entries(input.facts).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0));
+      let prepared: ReturnType<typeof prepareLocal>;
+      try { prepared = prepareLocal(service, facts, input.objective); }
+      catch {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "تحقق من الحقول والمرجع والفترة. استخدم أعداداً موجبة للمقام ونسبة لا تتجاوز ١٠٠٪ عند حساب حصة من مجموع." });
+      }
+      const { result, status, approvalRequired } = prepared;
+      const digest = sha256(JSON.stringify([tenantId, userId, service.id, input.objective, facts]));
+      // A dot separates local keys from all keys accepted by the legacy remote procedure.
+      const key = "local.v1." + sha256(JSON.stringify([tenantId, userId, input.idempotencyKey ?? digest]));
+      const actionId = randomUUID();
+      const correlationId = randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase();
+      const db = await requireDb();
+      const inserted = await db.execute(sql`
+        INSERT INTO ai_business_service_actions
+          (action_id, tenant_id, requested_by, service_id, action_mode, execution_policy, status,
+           request_snapshot, result_snapshot, approval_required, idempotency_key, correlation_id)
+        VALUES (${actionId}::uuid, ${tenantId}, ${userId}, ${service.id}, ${mode}, ${service.executionPolicy},
+          ${status}, ${JSON.stringify({objective: input.objective, facts, digest, localOnly:true})}::jsonb,
+          ${JSON.stringify(result)}::jsonb, ${approvalRequired}, ${key}, ${correlationId})
+        ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
+        RETURNING action_id
+      `);
+      if (inserted.rows.length === 0) {
+        const existing = await db.execute(sql`
+          SELECT action_id, status, result_snapshot, approval_required, correlation_id
+          FROM ai_business_service_actions
+          WHERE tenant_id = ${tenantId} AND requested_by = ${userId} AND idempotency_key = ${key}
+            AND request_snapshot->>'digest' = ${digest} AND service_id = ${service.id}
+          LIMIT 1
+        `);
+        const row = existing.rows[0] as Record<string, unknown> | undefined;
+        if (!row) throw new TRPCError({ code: "CONFLICT", message: "استخدم مفتاحاً مستقلاً عند تغيير محتوى الطلب." });
+        return {actionId:String(row.action_id), serviceId:service.id, mode, status:String(row.status),
+          result:row.result_snapshot as typeof result, approvalRequired:Boolean(row.approval_required),
+          correlationId:String(row.correlation_id), deduplicated:true};
+      }
+      await recordAuditEvent({
+        userId, tenantId, action:"ai_business_service_action", entityType:"ai_business_service",
+        entityId:actionId, metadata:{serviceId:service.id, mode, status, approvalRequired, correlationId,
+          localOnly:true, requiredPermission:requiredModePermission(mode)},
+        auditStatus:approvalRequired ? "pending_approval" : "success",
+      });
+      return {actionId, serviceId:service.id, mode, status, result, approvalRequired, correlationId, deduplicated:false};
     }),
 
   approveExternalAction: admittedEnterpriseProcedure("ai_services", "ai_services_approve")

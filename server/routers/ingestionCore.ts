@@ -570,7 +570,8 @@ async function deleteCanonicalRecord(
               )
             : targetEntityType === "DELIVERY_EVIDENCE"
               ? await executor.execute(
-                  sql`DELETE FROM delivery_evidence WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`,
+                  sql`DELETE FROM delivery_evidence WHERE tenant_id = ${tenantId} AND id = ${targetId}
+                    AND (metadata->>'protocol') IS DISTINCT FROM 'hrb.delivery.photo.v1' RETURNING id`,
                 )
               : targetEntityType === "PAYMENT"
                 ? await executor.execute(

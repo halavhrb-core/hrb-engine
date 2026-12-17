@@ -14,9 +14,12 @@ export const CONNECTION_METADATA_PATHS = [
   "integrations.saveTemplate",
 ] as const;
 
+// X is the only one-character catalog ID. This changes setup, never credentials.
+export const setupIntegrationId = z.string().min(2).max(64).or(z.literal("x"));
+
 export const setupSchema = z
   .object({
-    integrationId: z.string().min(2).max(64),
+    integrationId: setupIntegrationId,
     sourceAlias: z
       .string()
       .trim()

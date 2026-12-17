@@ -315,8 +315,23 @@ export const siteOperationsRouter = router({
                 sql`UPDATE branches SET code=${input.code},name=${input.name},address=${input.address ?? null},operating_profile=${JSON.stringify(input.profile)}::jsonb WHERE tenant_id=${ctx.tenantId} AND id=${input.id} RETURNING id`
               )
             : await tx.execute(
-                sql`INSERT INTO branches(tenant_id,code,name,address,operating_profile) VALUES(${ctx.tenantId},${input.code},${input.name},${input.address ?? null},${JSON.stringify(input.profile)}::jsonb) RETURNING id`
+                sql`INSERT INTO branches(tenant_id,code,name,address,operating_profile) VALUES(${ctx.tenantId},${input.code},${input.name},${input.address ?? null},${JSON.stringify(input.profile)}::jsonb)
+                    ON CONFLICT (tenant_id,code) WHERE code IS NOT NULL DO NOTHING RETURNING id`
               );
+          if (!input.id && !r.rows.length) {
+            // The unique tenant/code index serializes simultaneous creates.
+            // Recover a lost response only for the same active site and exact content.
+            const previous = await tx.execute(sql`
+              SELECT id FROM branches
+              WHERE tenant_id=${ctx.tenantId} AND code=${input.code}
+                AND name=${input.name} AND is_active=true
+                AND COALESCE(address, '')=${input.address ?? ""}
+                AND operating_profile=${JSON.stringify(input.profile)}::jsonb
+              FOR SHARE
+            `);
+            if (previous.rows[0]) return { id: Number(previous.rows[0].id), reused: true };
+            throw new TRPCError({ code: "CONFLICT", message: "رمز الموقع مسجل مسبقاً ببيانات مختلفة أو لموقع غير نشط" });
+          }
           const id = Number(r.rows[0].id);
           await audit(
             tx,

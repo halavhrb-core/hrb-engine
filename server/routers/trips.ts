@@ -1,7 +1,9 @@
+import { pairReady, previewDispatch } from "../../shared/tripDispatch";
+import { captureTime, markRecent } from "../../shared/tripTrackingPolicy";
 import { resolveTenantId } from "./_helpers";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, notInArray, sql } from "drizzle-orm";
 import { drivers, trips, tripTracking, vehicles } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { enterpriseProcedure, router } from "../_core/trpc";
@@ -29,7 +31,7 @@ type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
 async function assertTripInTenant(db: Database, tenantId: string, tripId: number) {
   const rows = await db
-    .select({ id: trips.id, status: trips.status, vehicleId: trips.vehicleId })
+    .select({ id: trips.id, status: trips.status, vehicleId: trips.vehicleId, startedAt: trips.startedAt })
     .from(trips)
     .where(and(eq(trips.id, tripId), eq(trips.tenantId, tenantId)))
     .limit(1);
@@ -84,6 +86,47 @@ export const tripsRouter = router({
       return rows[0] ?? null;
     }),
 
+  // A bounded read. It does not reserve resources or write accounting entries.
+  previewDispatch: fleetProcedure
+    .input(z.object({
+      jobs: z.array(z.object({
+        startMs: z.number().int().positive(),
+        durationMin: z.number().int().min(1).max(43200),
+        distanceM: z.number().int().min(1).max(10_000_000),
+        payloadKg: z.number().int().min(1).max(1_000_000),
+        vehicleType: z.enum(["truck", "van", "pickup", "trailer"]),
+      })).min(1).max(30),
+      perKmHalala: z.number().int().min(0).max(1_000_000),
+      perHourHalala: z.number().int().min(0).max(1_000_000),
+    }))
+    .query(async ({ ctx, input }) => {
+      const db = requireDb(await getDb());
+      const tenantId = resolveTenantId(ctx.user);
+      const [fleet, staff, occupied] = await Promise.all([
+        db.select({
+          id: vehicles.id, tenantId: vehicles.tenantId, status: vehicles.status, type: vehicles.type,
+          assignedDriverId: vehicles.assignedDriverId, maxPayloadKg: vehicles.maxPayloadKg,
+        }).from(vehicles)
+          .where(and(eq(vehicles.tenantId, tenantId), eq(vehicles.status, "active"))).limit(501),
+        db.select({
+          id: drivers.id, tenantId: drivers.tenantId, status: drivers.status, assignedVehicleId: drivers.assignedVehicleId,
+        }).from(drivers)
+          .where(and(eq(drivers.tenantId, tenantId), eq(drivers.status, "available"))).limit(501),
+        db.select({
+          tenantId: trips.tenantId, status: trips.status, driverId: trips.driverId, vehicleId: trips.vehicleId,
+        }).from(trips)
+          .where(and(eq(trips.tenantId, tenantId), notInArray(trips.status, ["completed", "cancelled"]))).limit(1001),
+      ]);
+      if (fleet.length > 500 || staff.length > 500 || occupied.length > 1000) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "عدد الموارد يتجاوز نطاق المعاينة. تعذّر حساب جدول كامل." });
+      }
+      const now = Date.now();
+      if (input.jobs.some(job => job.startMs < now || job.startMs > now + 366 * 24 * 3600_000)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "اختر بداية مستقبلية ضمن 366 يومًا لكل رحلة." });
+      }
+      return previewDispatch(tenantId, fleet, staff, occupied, input.jobs, input, now);
+    }),
+
   create: fleetProcedure
     .input(z.object({
       vehicleId: z.number().int().positive(),
@@ -104,7 +147,7 @@ export const tripsRouter = router({
 
       const [vehicleRows, driverRows] = await Promise.all([
         db
-          .select({ id: vehicles.id, status: vehicles.status })
+          .select({ id: vehicles.id, status: vehicles.status, assignedDriverId: vehicles.assignedDriverId })
           .from(vehicles)
           .where(and(eq(vehicles.id, input.vehicleId), eq(vehicles.tenantId, tenantId)))
           .limit(1),
@@ -127,16 +170,16 @@ export const tripsRouter = router({
           message: "المركبة غير موجودة أو غير نشطة داخل المؤسسة الحالية",
         });
       }
-      if (!driver || driver.status === "suspended") {
+      if (!driver || driver.status !== "available") {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "السائق غير موجود أو موقوف داخل المؤسسة الحالية",
+          message: "السائق غير موجود أو غير متاح داخل المؤسسة الحالية",
         });
       }
-      if (driver.assignedVehicleId && driver.assignedVehicleId !== vehicle.id) {
+      if (!pairReady(vehicle, driver)) {
         throw new TRPCError({
           code: "CONFLICT",
-          message: "السائق مرتبط بمركبة أخرى داخل المؤسسة",
+          message: "يوجد تعارض في ارتباط المركبة بالسائق داخل المؤسسة",
         });
       }
       if (input.plannedStart && input.plannedEnd && input.plannedEnd <= input.plannedStart) {
@@ -210,17 +253,19 @@ export const tripsRouter = router({
       lng: z.number().min(-180).max(180),
       speedKmh: z.number().nonnegative().max(400).optional(),
       heading: z.number().min(0).max(360).optional(),
+      recordedAt: z.date().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
       const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
       const trip = await assertTripInTenant(db, tenantId, input.tripId);
 
-      // This previously wrote `input` verbatim: the tenant was verified and then
-      // never persisted, and the field names did not match the table either. A
-      // tracking point with no tenant is GPS evidence attributable to no one,
-      // which is precisely the evidence an insurance claim depends on, so the
-      // tenant, the vehicle and the observation time are all recorded here.
+      // Offline uploads retain the observation time. created_at remains the
+      // database receipt time. No caller-controlled tenant or source fields.
+      const observation = captureTime(input.recordedAt, new Date());
+      if (!observation) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "وقت رصد الموقع غير صالح أو في المستقبل" });
+      }
       await db.insert(tripTracking).values({
         tenantId,
         tripId: input.tripId,
@@ -229,8 +274,7 @@ export const tripsRouter = router({
         longitude: String(input.lng),
         speedKmh: input.speedKmh === undefined ? null : String(input.speedKmh),
         headingDeg: input.heading === undefined ? null : String(input.heading),
-        recordedAt: new Date(),
-        source: "device",
+        ...observation,
       });
       return { success: true };
     }),
@@ -240,7 +284,7 @@ export const tripsRouter = router({
     .query(async ({ ctx, input }) => {
       const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
-      await assertTripInTenant(db, tenantId, input.tripId);
+      const trip = await assertTripInTenant(db, tenantId, input.tripId);
       // Scoped by tenant as well as trip: assertTripInTenant already proved the
       // trip belongs to this tenant, and the redundant predicate keeps the query
       // itself safe if that guard is ever moved.
@@ -253,7 +297,7 @@ export const tripsRouter = router({
         ))
         .orderBy(desc(tripTracking.recordedAt), desc(tripTracking.id))
         .limit(input.limit);
-      return points.reverse();
+      return markRecent(points.reverse(), tenantId, trip, Date.now());
     }),
 
   stats: fleetProcedure.query(async ({ ctx }) => {

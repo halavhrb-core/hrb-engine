@@ -32,7 +32,10 @@ export function requireTenantStorageKey(
 ): string {
   const key = value.replace(/^\/+/, "").replace(/\\/g, "/");
   const prefix = `tenants/${tenantId}/`;
-  if (!key.startsWith(prefix) || key.includes("..") || key.length > 500) {
+  // Access to delivery photos requires a shipment-scoped fleet check and
+  // byte verification. Generic file operations must not read or delete them.
+  const relative = key.slice(prefix.length).replace(/^\/+/, "");
+  if (!key.startsWith(prefix) || relative.startsWith("delivery-proof/") || key.includes("..") || key.length > 500) {
     throw new Error("FORBIDDEN_STORAGE_KEY");
   }
   return key;

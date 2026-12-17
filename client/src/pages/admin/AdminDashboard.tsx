@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
+import TenantOverview from "./TenantOverview";
 import InstallAppButton from "@/components/InstallAppButton";
 import type { ModuleCode } from "@shared/enterprise-modules";
 
@@ -54,7 +55,7 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
       { path: "/sectors/manufacturing", title: "الإنتاج", requiredModule: "manufacturing", requiredPermission: "manufacturing" },
       { path: "/sectors/agriculture", title: "الإنتاج الميداني", requiredModule: "agriculture", requiredPermission: "agriculture" },
       { path: "/logistics/shipments", title: "الشحن والتوصيل", requiredModule: "logistics", requiredPermission: "fleet" },
-      { path: "/sectors/maintenance", title: "الصيانة والخدمة", requiredModule: "maintenance", requiredPermission: "maintenance" },
+      { path: "/sectors/maintenance", title: "الصيانة والخدمة", requiredModule: "maintenance", requiredPermission: "inventory" },
       { path: "/inventory/spare-parts", title: "الأصناف المتخصصة", requiredModule: "inventory", requiredPermission: "inventory" },
       { path: "/locations", title: "الفروع والمواقع", requiredModule: "locations", requiredPermission: "locations" },
       { path: "/crm", title: "العملاء والمبيعات", requiredModule: "crm", requiredPermission: "crm" },
@@ -150,7 +151,7 @@ function Loading() {
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const [selectedAction, setSelectedAction] = useState<string | null>(null);
-  const access = trpc.modules.current.useQuery(undefined, { retry: 1, staleTime: 60_000 });
+  const access = trpc.modules.current.useQuery(undefined, { retry: 1, refetchOnMount: "always" });
 
   const isPlatformOwner = access.data?.access.shell === "PLATFORM_OWNER"
     && access.data?.access.isPlatformOwner === true;
@@ -173,7 +174,7 @@ export default function AdminDashboard() {
       .slice(0, 6);
   }, [enabled, isPlatformOwner, permissions]);
 
-  if (access.isLoading) return <Loading />;
+  if (access.isLoading || access.isFetching) return <Loading />;
 
   if (access.isError || !access.data) {
     return (
@@ -221,6 +222,9 @@ export default function AdminDashboard() {
 
         {!active ? (
           <>
+            {!isPlatformOwner && access.data.tenant.id && enabled.has("dashboard")
+              && (permissions.has("*") || permissions.has("dashboard"))
+              && <TenantOverview key={access.data.tenant.id} scope={access.data.tenant.id} />}
             <p className="text-sm font-semibold text-slate-600">اختر ما تريد إنجازه داخل مؤسستك.</p>
             <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="الخدمات الرئيسية">
               {groups.map(group => {

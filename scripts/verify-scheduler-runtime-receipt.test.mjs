@@ -24,7 +24,7 @@ function timer(unit, service, suffix) {
     serviceResult: "success",
     serviceExecMainStatus: 0,
     lastTriggerAt: suffix === "1" ? "2026-10-17T20:58:10.000Z" : "2026-10-17T21:00:00.000Z",
-    nextTriggerAt: "2026-10-17T21:05:00.000Z",
+    nextTriggerAt: "2026-10-18T06:00:00.000Z",
     stateFileSha256: String(Number(suffix) + 2).repeat(64),
   };
 }
@@ -47,7 +47,7 @@ function fixture() {
     catchUp: {
       timerUnit: "hrb-coordinator.timer",
       service: "hrb-coordinator.service",
-      missedDueAt: "2026-10-17T20:55:00.000Z",
+      missedDueAt: "2026-10-17T06:00:00.000Z",
       startedAt: "2026-10-17T20:58:10.000Z",
       completedAt: "2026-10-17T20:58:12.000Z",
       dispatchCount: 1,
@@ -101,12 +101,18 @@ function freshCliFixture() {
   const now = Date.now();
   receipt.observedAt = new Date(now - 60_000).toISOString();
   receipt.restartAt = new Date(now - 180_000).toISOString();
-  receipt.catchUp.missedDueAt = new Date(now - 360_000).toISOString();
+  const due = new Date(receipt.restartAt);
+  due.setUTCHours(6, 0, 0, 0);
+  if (due >= new Date(receipt.restartAt)) due.setUTCDate(due.getUTCDate() - 1);
+  receipt.catchUp.missedDueAt = due.toISOString();
+  const next = new Date(receipt.observedAt);
+  next.setUTCHours(6, 0, 0, 0);
+  if (next <= new Date(receipt.observedAt)) next.setUTCDate(next.getUTCDate() + 1);
   receipt.catchUp.startedAt = new Date(now - 170_000).toISOString();
   receipt.catchUp.completedAt = new Date(now - 160_000).toISOString();
   for (const timer of receipt.timers) {
     timer.lastTriggerAt = new Date(now - 120_000).toISOString();
-    timer.nextTriggerAt = new Date(now + 300_000).toISOString();
+    timer.nextTriggerAt = next.toISOString();
   }
   receipt.timers[0].lastTriggerAt = receipt.catchUp.startedAt;
   receipt.catchUp.evidenceDigestSha256 = schedulerEvidenceSha256(receipt);
@@ -116,6 +122,48 @@ function freshCliFixture() {
 test("accepts an independently bound exact-SHA live restart and single catch-up receipt", () => {
   const receipt = fixture();
   assert.equal(validateSchedulerRuntimeReceipt(receipt, options(receipt)).status, "PASS");
+});
+
+test("rejects a five-minute schedule and a stale daily activation", () => {
+  for (const missedDueAt of ["2026-10-17T20:55:00.000Z", "2026-10-16T06:00:00.000Z"]) {
+    const receipt = fixture();
+    receipt.catchUp.missedDueAt = missedDueAt;
+    receipt.catchUp.evidenceDigestSha256 = schedulerEvidenceSha256(receipt);
+    assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options(receipt)), /MISSED_DUE_OUTSIDE_LATEST_INTERVAL/);
+  }
+  for (const index of [0, 1]) {
+    const receipt = fixture();
+    receipt.timers[index].nextTriggerAt = "2026-10-17T21:05:00.000Z";
+    receipt.catchUp.evidenceDigestSha256 = schedulerEvidenceSha256(receipt);
+    assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options(receipt)), /NEXT_TRIGGER_OFF_SCHEDULE/);
+  }
+});
+
+test("before 09:00 Riyadh the latest missed daily activation was yesterday", () => {
+  const receipt = fixture();
+  receipt.restartAt = "2026-10-17T05:55:00.000Z";
+  receipt.observedAt = "2026-10-17T05:59:00.000Z";
+  receipt.catchUp.missedDueAt = "2026-10-16T06:00:00.000Z";
+  receipt.catchUp.startedAt = "2026-10-17T05:55:10.000Z";
+  receipt.catchUp.completedAt = "2026-10-17T05:55:12.000Z";
+  for (const timer of receipt.timers) {
+    timer.lastTriggerAt = receipt.catchUp.startedAt;
+    timer.nextTriggerAt = "2026-10-17T06:00:00.000Z";
+  }
+  receipt.catchUp.evidenceDigestSha256 = schedulerEvidenceSha256(receipt);
+  assert.equal(validateSchedulerRuntimeReceipt(receipt, options(receipt)).status, "PASS");
+});
+
+test("daily activation does not relax the five-minute catch-up gates", () => {
+  const receipt = fixture();
+  receipt.observedAt = "2026-10-17T21:04:10.000Z";
+  receipt.catchUp.startedAt = "2026-10-17T21:03:01.000Z";
+  receipt.catchUp.completedAt = "2026-10-17T21:04:00.000Z";
+  receipt.timers[0].lastTriggerAt = receipt.catchUp.startedAt;
+  const opts = { ...options(), nowMs: Date.parse(receipt.observedAt) };
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, opts), /CATCH_UP_START_DELAY_EXCEEDED/);
+  receipt.catchUp.startedAt = receipt.timers[0].lastTriggerAt = "2026-10-17T20:58:20.000Z";
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, opts), /CATCH_UP_DURATION_EXCEEDED/);
 });
 
 test("rejects stale receipts", () => {

@@ -8,7 +8,15 @@ import { fileURLToPath } from "node:url";
 const SHA40 = /^[0-9a-f]{40}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const DAILY_INTERVAL_MS = 24 * 60 * 60 * 1000;
-const SCHEDULE_INTERVAL_MS = 5 * 60 * 1000;
+const CATCH_UP_LIMIT_MS = 5 * 60 * 1000;
+
+// Both reviewed OnCalendar=09:00 Asia/Riyadh units fire at 06:00 UTC.
+function latestDueAtOrBefore(instant) {
+  const due = new Date(instant);
+  due.setUTCHours(6, 0, 0, 0);
+  return due.getTime() > instant ? due.getTime() - DAILY_INTERVAL_MS : due.getTime();
+}
+
 const TRIGGER_BINDING_TOLERANCE_MS = 60 * 1000;
 const RESTART_EVENT_MAX_AGE_MS = 15 * 60 * 1000;
 const EXPECTED_TIMERS = new Map([
@@ -139,6 +147,10 @@ export function validateSchedulerRuntimeReceipt(receipt, options = {}) {
       nextTrigger - observedAt <= DAILY_INTERVAL_MS + TRIGGER_BINDING_TOLERANCE_MS,
       "NEXT_TRIGGER_TOO_FAR",
     );
+    requireCondition(
+      nextTrigger === latestDueAtOrBefore(observedAt) + DAILY_INTERVAL_MS,
+      "NEXT_TRIGGER_OFF_SCHEDULE",
+    );
     requireCondition(SHA256.test(timer.stateFileSha256 ?? ""), "STATE_FILE_DIGEST_INVALID");
   }
   requireCondition(seen.size === EXPECTED_TIMERS.size, "TIMER_SET_INCOMPLETE");
@@ -150,10 +162,10 @@ export function validateSchedulerRuntimeReceipt(receipt, options = {}) {
   const catchUpTimer = receipt.timers.find(timer => timer.unit === receipt.catchUp.timerUnit);
   requireCondition(Boolean(catchUpTimer), "CATCH_UP_TIMER_MISSING");
   requireCondition(missedDue < restart, "MISSED_DUE_NOT_BEFORE_RESTART");
-  requireCondition(restart - missedDue <= SCHEDULE_INTERVAL_MS, "MISSED_DUE_OUTSIDE_LATEST_INTERVAL");
+  requireCondition(missedDue === latestDueAtOrBefore(restart - 1), "MISSED_DUE_OUTSIDE_LATEST_INTERVAL");
   requireCondition(restart <= catchUpStarted && catchUpStarted <= catchUpCompleted && catchUpCompleted <= observedAt, "CATCH_UP_SEQUENCE_INVALID");
-  requireCondition(catchUpStarted - restart <= SCHEDULE_INTERVAL_MS, "CATCH_UP_START_DELAY_EXCEEDED");
-  requireCondition(catchUpCompleted - catchUpStarted <= SCHEDULE_INTERVAL_MS, "CATCH_UP_DURATION_EXCEEDED");
+  requireCondition(catchUpStarted - restart <= CATCH_UP_LIMIT_MS, "CATCH_UP_START_DELAY_EXCEEDED");
+  requireCondition(catchUpCompleted - catchUpStarted <= CATCH_UP_LIMIT_MS, "CATCH_UP_DURATION_EXCEEDED");
   requireCondition(Math.abs(timestamp(catchUpTimer.lastTriggerAt, "CATCH_UP_TIMER_LAST_TRIGGER_AT") - catchUpStarted) <= TRIGGER_BINDING_TOLERANCE_MS, "CATCH_UP_TRIGGER_NOT_BOUND");
   requireCondition(receipt.catchUp.dispatchCount === 1, "CATCH_UP_DISPATCH_COUNT_INVALID");
   requireCondition(receipt.catchUp.duplicateDispatchCount === 0, "CATCH_UP_DUPLICATE_DETECTED");

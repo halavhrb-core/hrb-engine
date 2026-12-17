@@ -1,0 +1,31 @@
+[Unit]
+Description=HRB705 isolated local n8n daily 29x29 scheduler
+After=postgresql.service hrb-autonomy.service
+Requires=hrb-autonomy.service
+
+[Service]
+Type=exec
+User=hrb-autonomy-n8n
+Slice=hrb-autonomy-bg.slice
+WorkingDirectory=@RELEASE@
+StateDirectory=hrb-autonomy-n8n
+StateDirectoryMode=0700
+EnvironmentFile=/etc/hrb/n8n.env
+ExecStart=/bin/bash @RELEASE@/scripts/hrb705/n8n-service.sh start
+Restart=on-failure
+RestartSec=20
+TimeoutStopSec=120
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+Nice=19
+IOSchedulingClass=idle
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

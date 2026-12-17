@@ -1,0 +1,28 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {validate} from './n8n-gate.mjs'
+import {knowledge, fixture} from '../../autonomy/sectors/index.mjs'
+import {sha} from '../../autonomy/sectors/primitives.mjs'
+
+const ids=Object.keys(knowledge)
+const make=(input,overrides={})=>{
+  const payload=JSON.stringify(input)
+  return ids.map(agent=>({agent,reviewer:'fixture',revoked:false,synthetic:false,
+                   payload,digest:sha(payload),...overrides}))
+}
+const samples=Array.from({length:29},(_,i)=>fixture(ids[0],i))
+
+test('no approvals or 28 approvals cannot start',()=>{
+  for(const n of [0,28])assert.throws(()=>validate(make(samples).slice(0,n),'lab-a'),/MISSING_APPROVED_INPUT/)
+})
+test('approved flags cannot rehabilitate synthetic or cross-tenant inputs',()=>{
+  for(const t of ['lab-a','lab-b'])assert.throws(()=>validate(make(samples),t),/SOURCE_MISMATCH/)
+})
+test('payload duplication is rejected',()=>{
+  assert.throws(()=>validate(make(Array(29).fill(samples[0])),'lab-a'),/SLOTS/)
+})
+test('revocation, digest drift and missing reviewer block the daily trigger',()=>{
+  for(const changes of [{revoked:true},{digest:'x'},{reviewer:''},{synthetic:true}]){
+    assert.throws(()=>validate(make(samples,changes),'lab-a'),/UNVERIFIED_SOURCE/)
+  }
+})

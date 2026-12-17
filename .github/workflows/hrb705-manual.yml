@@ -1,0 +1,38 @@
+name: HRB705 trusted local CI
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Exact approved commit on the canonical branch or PR 76 head
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  local-ci:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'halavhrb-core/hrb-engine' &&
+      (github.ref == 'refs/heads/hrb-phase3-orchestration' ||
+       github.ref == 'refs/heads/work/hrb-24-e2e-20261014') &&
+      github.sha == inputs.sha
+    runs-on: ${{ format('hrb705-{0}', github.sha) }}
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Run the five canonical jobs and retain the receipt on HRB705
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          out="$RUNNER_TEMP/hrb-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          rc=0
+          bash scripts/hrb-local-ci-runner.sh --run --output "$out" || rc=$?
+          install -m 0600 "$out/receipt.json" "$HRB_RECEIPT_DIR/receipt.json"
+          sha256sum "$HRB_RECEIPT_DIR/receipt.json"
+          exit "$rc"

@@ -6,7 +6,7 @@
   "max_cycles": 100,
   "scheduled_time": "09:00 Asia/Riyadh",
   "scope": "isolated acceptance on PR 76, no production or external approval",
-  "status": "IN_PROGRESS",
+  "status": "BLOCKED",
   "loops": [
     {
       "loop": 1,
@@ -149,7 +149,217 @@
       "missing": 0,
       "paid_calls": 0,
       "actual_external_delivery": false
+    },
+    {
+      "loop": 7,
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [
+        "preventive-maintenance",
+        "capability-23",
+        "capability-01",
+        "capability-02",
+        "capability-03",
+        "capability-04",
+        "capability-08",
+        "capability-09",
+        "capability-26",
+        "capability-11",
+        "capability-12",
+        "capability-13",
+        "capability-14",
+        "capability-20",
+        "capability-31",
+        "capability-15",
+        "capability-24",
+        "capability-16",
+        "capability-17",
+        "capability-25",
+        "capability-18",
+        "capability-19",
+        "capability-21",
+        "capability-28",
+        "capability-32",
+        "capability-22",
+        "capability-30"
+      ],
+      "proof": [
+        "manifest.json",
+        "research.json",
+        "integrated.json",
+        "restore.json",
+        "autonomy/transport/hub-proof.json"
+      ],
+      "mode": "ISOLATED_ONLY",
+      "n8n_restored_docs": 11,
+      "n8n_proof": 1,
+      "n8n_runs": 3,
+      "absent_full_log": 1,
+      "local_hub_tests": 36,
+      "inventory": 33,
+      "registered": 33,
+      "topic_tests": 13,
+      "subject_denials": 26,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "loop": 8,
+      "at": "2026-12-17T02:23:34Z",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "target": "P0-01 / CI-76",
+      "code": "c89935d44eed09941ea5eb22c3c9765385eafe8b",
+      "mergeable": true,
+      "mergeable_state": "clean",
+      "required": 5,
+      "passed": 0,
+      "runs": [
+        {
+          "id": 49958803045,
+          "workflow": 322651096,
+          "result": "startup_failure",
+          "started": 0
+        },
+        {
+          "id": 49958795925,
+          "workflow": 330506173,
+          "result": "startup_failure",
+          "started": 0
+        }
+      ],
+      "annotation_evidence": [
+        49956022376,
+        49956028210
+      ],
+      "reason": "GITHUB_PAYMENTS_OR_SPENDING_LIMIT",
+      "self_hosted_runners": 0,
+      "account_changes": 0,
+      "progress": 0
+    },
+    {
+      "loop": 9,
+      "at": "2026-12-17T02:24:45Z",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "target": "P0-05 / P0-06",
+      "hrb_live_probe": "21d4fef2-8493-4156-9cb4-4487d65ee335",
+      "health": 526,
+      "alternate": 530,
+      "public_check": "bec99c97-157d-45c8-9410-174768b5560d",
+      "public_checks": 41,
+      "passed": 40,
+      "mismatch": "office / 200 http",
+      "canonical_probe": "8a36af8",
+      "local_probe": {
+        "scope": "loopback-only",
+        "mutation_requested": false,
+        "expected_sha": "c89935d44eed09941ea5eb22c3c9765385eafe8b",
+        "checks": [],
+        "status": "BLOCKED",
+        "reason": "ConnectionRefusedError",
+        "observed_at": "2026-12-17T02:24:01.568426+00:00"
+      },
+      "hrb705_ssh_alias": false,
+      "configured_runtime_bindings": 0,
+      "missing_full_export": "HRB_Development_Log",
+      "live_authorized_cutover": false,
+      "production_changes": 0,
+      "reason": "NO_VERIFIED_ORIGIN_OR_SELF_HOSTED_TARGET",
+      "progress": 0
+    },
+    {
+      "loop": 10,
+      "at": "2026-12-17T02:25:30Z",
+      "closed_p0": [],
+      "closed_tasks": [],
+      "local_agents": 0,
+      "capabilities": [],
+      "target": "Qwen3-1.7B-Q4_K_M / host acceptance",
+      "scope": "execution workspace and code tree",
+      "endpoint": "127.0.0.1:18121",
+      "server_binary": false,
+      "model_file": false,
+      "installer_check_rc": 66,
+      "probe_rc": 1,
+      "reason": "LOCAL_INFERENCE_UNAVAILABLE",
+      "external_fallbacks": 0,
+      "package_tests": 70,
+      "failed": 0,
+      "skipped": 0,
+      "verified_output_digests": 841,
+      "progress": 0
     }
   ],
-  "consecutive_zero_progress_loops": 0
+  "consecutive_zero_progress_loops": 3,
+  "manifest_sha256": "978ebafbf94f1d71e956b2d42d1ee6136b5522408f2971a038a1a6259bc7d485",
+  "runtime_build": "4c6979d3543f68797bc9dc48500c6207addab891f8c1f492d99ffb4bb6fc19de",
+  "code_head": "c89935d44eed09941ea5eb22c3c9765385eafe8b",
+  "release": false,
+  "location": {
+    "ledger": "repository and library",
+    "detail": "HRB-Autonomy-2026-12-17.zip",
+    "source": "private PR #76",
+    "corpus": "Library package, reproducible from the local source tree",
+    "automatic_review": [
+      "n8n outbound connection denied. Disabled MCP Registry, community modules and telemetry for offline run.",
+      "Bulk upload of internal corpus and runtime artifacts rejected because destination privacy was unverified. Repository confirmed private. Submitted only source and tests, with evidence detail in the Library."
+    ]
+  },
+  "summary": {
+    "p0_isolated_closed": 9,
+    "p0_total": 12,
+    "open_p0": [
+      "P0-01",
+      "P0-05",
+      "P0-06"
+    ],
+    "local_task_chains": 10,
+    "task_total": 11,
+    "open_tasks": [
+      "CI-76"
+    ],
+    "live_ticket_updates": 0,
+    "capability_handlers": 33,
+    "internal_only": true,
+    "local_agent_profiles": 29,
+    "local_agent_results": 29,
+    "full_live_agent_acceptances": 0,
+    "production_matrix_proved": false,
+    "isolated_n8n": {
+      "scheduled_day_rehearsals": 1,
+      "requests": 29,
+      "answers": 29,
+      "ids": 29,
+      "receipts": 29,
+      "operations": 841,
+      "missing": 0,
+      "reexecuted": 0,
+      "observed_cross_tenant_leaks": 0,
+      "paid_calls": 0,
+      "cloud_calls": 0,
+      "external_cost_sar": 0
+    },
+    "production_writes": 0,
+    "activated_production_schedules": 0,
+    "local_receipts_only": true
+  },
+  "stop_condition": "THREE_CONSECUTIVE_ZERO_PROGRESS_LOOPS",
+  "source_branch_changes": {
+    "reconciliation": "3f25ca7e96c2e660a157f4030687a3efeaacd7a0",
+    "queue": "77de29c2dceccc9c4598c7acd93ae2c95cc6c260",
+    "verification": "21ae898d9c76145500f35b8767b118975676f609",
+    "services": "c89935d44eed09941ea5eb22c3c9765385eafe8b"
+  },
+  "notes": [
+    "No current authoritative external market price list or legal tariffs in the internal corpus. No live camera stream or model inference verified.",
+    "GitHub jobs are blocked before scheduling. The two billing annotations do not distinguish between a declined payment and an exhausted limit.",
+    "Hub changes are tested source patches for the separate site. The archive contains 11 documents, 3 runs and 1 proof. A synthetic log row was used only for the migration rehearsal.",
+    "The daily run was triggered on disposable n8n, with automatic schedules off. Production was not enabled. Separate site builds, one historical office version and the reviewed finance binary are pinned by the suite manifest. Independent finance rebuild differed in four generated UUID values."
+  ]
 }

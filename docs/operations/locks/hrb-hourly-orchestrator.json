@@ -1,15 +1,17 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACTIVE",
+  "status": "RELEASED",
   "owner": "codex-autonomy-hrb-20261217",
   "task_id": "HRB-AUTONOMY-20261217",
   "purpose": "Isolated execution, integration and acceptance on review branch only",
-  "expected_head": "77de29c2dceccc9c4598c7acd93ae2c95cc6c260",
+  "expected_head": "c89935d44eed09941ea5eb22c3c9765385eafe8b",
   "canonical_head": "8a36af89a7cc0c2043ec74b60ab9a3529435a2e0",
   "acquired_at": "2026-12-17T01:52:00.000Z",
-  "heartbeat_at": "2026-12-17T02:15:17.000Z",
-  "expires_at": "2026-12-17T02:45:17.000Z",
+  "heartbeat_at": "2026-12-17T02:25:30.000Z",
+  "expires_at": "2026-12-17T02:25:30.000Z",
   "round": 146,
   "next_task": 15,
-  "result": "IN_PROGRESS"
+  "result": "CODE_TESTED_RUNTIME_BLOCKED",
+  "released_at": "2026-12-17T02:25:30.000Z",
+  "evidence": "AUTONOMY_EXECUTION_LEDGER.json"
 }

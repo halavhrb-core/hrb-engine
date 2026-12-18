@@ -1,3 +1,7 @@
+# 2026-12-18 — HRB705 source packaging
+
+Node packaging verifies 33 governed sources outside dist/public and 29 registered agents. Source tests pass on a staged runtime. Docker execution, the database restore and Cloud Run rollout remain unverified. See [build instructions](HRB705_CONTAINER.md).
+
 # 2026-12-14 — operational assets register
 
 Migration `0072_operational_assets.sql` adds tenant-scoped `assets` (number, type, plate, status, location) and append-only `asset_movements`. The checked-in CSV is 147 synthetic rows, not customer plates. Import accepts those rows once and rejects a repeated number or plate. List is open to the locations permission; create, update and import require an admin. There is no delete procedure, and the movement trigger rejects UPDATE and DELETE. No production migration was applied. Evidence is the migration, `fixtures/operational-assets-147.csv`, and the operational asset tests.

@@ -1,7 +1,24 @@
 {
   "version": 1,
-  "updated_at": "2026-12-14T04:34:00+03:00",
+  "updated_at": "2026-12-18T15:25:00+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-SOURCES-20261218",
+      "idempotency_key": "hrb705-runtime-sources-20261218",
+      "objective": "Package the governed sources for the HRB705 Node image.",
+      "assigned_executor": "Codex",
+      "status": "SOURCE_TESTS_PASS_NOT_DEPLOYED",
+      "base_sha": "8a36af89a7cc0c2043ec74b60ab9a3529435a2e0",
+      "updated_at": "2026-12-18T15:25:00+03:00",
+      "completed_steps": [
+        "Node packaging verifies 33 governed sources outside dist/public and 29 registered agents. Source tests pass on a staged runtime. Docker execution, the database restore and Cloud Run rollout remain unverified."
+      ],
+      "evidence": [
+        "scripts/package-hrb-sources.test.mjs",
+        "Dockerfile.hrb705",
+        "docs/operations/HRB705_CONTAINER.md"
+      ]
+    },
     {
       "task_id": "HRB-ASSETS-20261214",
       "idempotency_key": "hrb-operational-assets-20261214",

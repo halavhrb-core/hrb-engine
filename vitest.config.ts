@@ -15,5 +15,13 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["server/**/*.test.ts", "server/**/*.spec.ts"],
+    coverage: {
+      provider: "v8",
+      reporter: ["cobertura"],
+      reportsDirectory: "coverage",
+      reportOnFailure: true,
+      include: ["server/**/*.ts"],
+      exclude: ["server/**/*.test.ts", "server/**/*.spec.ts"],
+    },
   },
 });

@@ -7,6 +7,9 @@ import superjson from "superjson";
 import App from "./App";
 import { startLogin } from "./const";
 import "./index.css";
+import { initI18n } from "./lib/i18n";
+
+initI18n();
 
 const queryClient = new QueryClient();
 

@@ -28,6 +28,6 @@ for (const a of agents) {
   assert.equal(api.answerFromPrivateSources("password", a.id).evidence.length, 0);
   result.deniedCredentialRequests++;
 }
-assert.equal(agents.length, 29);
+assert.equal(agents.length, 31);
 assert(result.answered.length >= 27, "source coverage regressed");
 console.log(JSON.stringify(result));

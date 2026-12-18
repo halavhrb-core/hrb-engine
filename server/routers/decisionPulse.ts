@@ -1,3 +1,4 @@
+import { isDammamRuntime, zoneOf } from "../_core/agentZones";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { sql } from "drizzle-orm";
@@ -71,9 +72,14 @@ function requireSafeQuestion(question: string) {
   }
 }
 
-async function requireDb() {
+async function requireDb(tenantId: string, openId: string) {
+  if (!isDammamRuntime() || !openId) throw new TRPCError({code:"FORBIDDEN", message:"SOVEREIGN_ONLY"});
   const db = await getDb();
   if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "قاعدة بيانات نبض القرار غير متاحة" });
+  const membership = await db.execute(sql`SELECT 1 FROM tenant_memberships tm
+    JOIN tenants t ON t.id = tm.tenant_id AND t.is_active = true
+    WHERE tm.tenant_id = ${tenantId} AND tm.user_open_id = ${openId} AND tm.status = 'active' LIMIT 1`);
+  if (!membership.rows.length) throw new TRPCError({code:"FORBIDDEN", message:"INACTIVE_MEMBERSHIP"});
   return db;
 }
 
@@ -185,11 +191,12 @@ export const decisionPulseRouter = router({
   create: platformOwnerProcedure.input(decisionInput).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user as any);
     requireSafeQuestion(input.question);
-    const db = await requireDb();
     const agents = listPrivateSourceBoundAgents();
     const agent = input.agentId ? agents.find(item => item.id === input.agentId) : routePrivateAgent(input.question);
     if (!agent) throw new TRPCError({ code: "BAD_REQUEST", message: "الوكيل المتخصص غير متاح ضمن سياسة HRB." });
 
+    if (zoneOf(agent.id) !== "sovereign") throw new TRPCError({code:"FORBIDDEN",message:"SOVEREIGN_ONLY"});
+    const db = await requireDb(tenantId,ctx.user.openId);
     const decisionId = randomUUID();
     const chainId = randomUUID();
     const inputHash = sha256({ question: input.question, agentId: agent.id, tenantId });
@@ -301,7 +308,7 @@ export const decisionPulseRouter = router({
 
   recent: platformOwnerProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user as any);
-    const db = await requireDb();
+    const db = await requireDb(tenantId,ctx.user.openId);
     const result = await db.execute(sql`
       SELECT decision_id, requested_agent_id, domain, request_summary, risk_tier, status, created_at, owner_decided_at, updated_at
       FROM decision_pulse_cases WHERE tenant_id = ${tenantId} ORDER BY created_at DESC LIMIT 30
@@ -311,7 +318,7 @@ export const decisionPulseRouter = router({
 
   get: platformOwnerProcedure.input(decisionIdInput).query(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user as any);
-    const db = await requireDb();
+    const db = await requireDb(tenantId,ctx.user.openId);
     const decision = await loadCase(db, input.decisionId, tenantId);
     const [gates, proposals] = await Promise.all([
       db.execute(sql`SELECT gate_code, stage_no, outcome, reason_code, result_sha256, created_at FROM decision_pulse_gate_runs WHERE decision_id = ${input.decisionId} AND tenant_id = ${tenantId} ORDER BY stage_no ASC`),
@@ -322,7 +329,7 @@ export const decisionPulseRouter = router({
 
   decide: platformOwnerProcedure.input(ownerDecisionInput).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user as any);
-    const db = await requireDb();
+    const db = await requireDb(tenantId,ctx.user.openId);
     const decision = await loadCase(db, input.decisionId, tenantId);
     if (decision.status !== "AWAITING_OWNER") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "هذه الحالة ليست جاهزة لقرار المالك" });
     const chainId = String(decision.trust_chain_id);

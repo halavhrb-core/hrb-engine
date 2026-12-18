@@ -1,0 +1,211 @@
+{
+  "id": "market-research",
+  "zone": "control",
+  "scope": "PUBLIC_ONLY",
+  "description": "رصد أسعار الجملة في السعودية وتحديثات الأنظمة والأوامر الملكية والجهات الحكومية والموردين حسب القطاع. المؤشر العام وتغيّر الصفحات لا يمثلان أسعار أصناف.",
+  "series": {
+    "indicator": "FP.WPI.TOTL",
+    "country": "SAU",
+    "publisher": "World Bank WDI / IMF",
+    "unit": "2010=100",
+    "url": "https://api.worldbank.org/v2/country/SAU/indicator/FP.WPI.TOTL?format=json&per_page=5",
+    "invoiceEligible": false
+  },
+  "haraj": {
+    "domain": "haraj.com.sa",
+    "state": "LICENSED_FEED_REQUIRED",
+    "copyListings": false
+  },
+  "traders": {
+    "state": "SIGNED_ALLOWLIST_REQUIRED",
+    "fields": [
+      "gtin",
+      "unit",
+      "currency",
+      "unitPrice",
+      "observedAt",
+      "sourceSha256"
+    ]
+  },
+  "egress": {
+    "customerData": false,
+    "tenantCredential": false,
+    "mcp": false
+  },
+  "streams": [
+    {
+      "id": "royal-orders",
+      "sector": "office",
+      "url": "https://www.uqn.gov.sa/rssFeed/20",
+      "kind": "official",
+      "match": "<rss|<feed",
+      "enabled": true
+    },
+    {
+      "id": "gazette",
+      "sector": "office",
+      "url": "https://www.uqn.gov.sa/",
+      "kind": "official",
+      "match": "أم القرى|الجريدة الرسمية|أمّ القرى",
+      "enabled": true
+    },
+    {
+      "id": "laws",
+      "sector": "office",
+      "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawUpdated/1",
+      "kind": "official",
+      "match": "الأنظمة|هيئة الخبراء|Bureau of Experts",
+      "enabled": true
+    },
+    {
+      "id": "spa",
+      "sector": "office",
+      "url": "https://www.spa.gov.sa/ar",
+      "kind": "official",
+      "match": "وكالة الأنباء السعودية|Saudi Press Agency",
+      "enabled": true
+    },
+    {
+      "id": "commerce",
+      "sector": "office",
+      "url": "https://mc.gov.sa/ar/mediacenter/News/pages/default.aspx",
+      "kind": "official",
+      "match": "وزارة التجارة|أخبار الوزارة",
+      "enabled": true
+    },
+    {
+      "id": "labor",
+      "sector": "hr",
+      "url": "https://www.hrsd.gov.sa/media-center/news",
+      "kind": "official",
+      "match": "الموارد البشرية|التنمية الاجتماعية",
+      "enabled": false,
+      "reason": "CHECK_PUBLIC_FEED"
+    },
+    {
+      "id": "zakat",
+      "sector": "accounting",
+      "url": "https://zatca.gov.sa/ar/MediaCenter/News/Pages/default.aspx",
+      "kind": "official",
+      "match": "الزكاة|الجمارك",
+      "enabled": true
+    },
+    {
+      "id": "grocery-distribution",
+      "sector": "grocery",
+      "url": "https://www.binzagr.com.sa/ar.html",
+      "kind": "supplier",
+      "match": "بن زقر|بنزقر|Binzagr",
+      "enabled": false,
+      "reason": "CHECK_PUBLIC_FEED"
+    },
+    {
+      "id": "grocery-wholesale",
+      "sector": "grocery",
+      "url": "https://sary.com/",
+      "kind": "supplier",
+      "match": "ساري|Sary",
+      "enabled": true
+    },
+    {
+      "id": "parts",
+      "sector": "spare-parts",
+      "url": "https://parts.toyota.com.sa/en/c/c4/",
+      "kind": "supplier",
+      "match": "Electrical &amp; Lighting|Electrical & Lighting|Including VAT",
+      "enabled": true
+    },
+    {
+      "id": "agriculture",
+      "sector": "agriculture",
+      "url": "https://www.mewa.gov.sa/",
+      "kind": "official",
+      "match": "البيئة|الزراعة|MEWA",
+      "enabled": true
+    },
+    {
+      "id": "industry",
+      "sector": "manufacturing",
+      "url": "https://www.mim.gov.sa/ar",
+      "kind": "official",
+      "match": "الصناعة|Industry",
+      "enabled": true
+    },
+    {
+      "id": "transport",
+      "sector": "logistics",
+      "url": "https://www.tga.gov.sa/",
+      "kind": "official",
+      "match": "الهيئة العامة للنقل|Transport General Authority",
+      "enabled": false,
+      "reason": "CHECK_PUBLIC_FEED"
+    },
+    {
+      "id": "statistics",
+      "sector": "inventory",
+      "url": "https://www.stats.gov.sa/en/w/wpi-1",
+      "kind": "official",
+      "match": "wholesale|WPI|General Authority for Statistics",
+      "enabled": true
+    },
+    {
+      "id": "privacy",
+      "sector": "cameras",
+      "url": "https://dgp.sdaia.gov.sa/",
+      "kind": "official",
+      "match": "سدايا|البيانات|Data Governance",
+      "enabled": false,
+      "reason": "CHECK_PUBLIC_FEED"
+    },
+    {
+      "id": "saudi-wpi",
+      "sector": "inventory",
+      "url": "https://api.worldbank.org/v2/country/SAU/indicator/FP.WPI.TOTL?format=json&per_page=5",
+      "kind": "index",
+      "match": "FP\\.WPI\\.TOTL",
+      "enabled": true
+    },
+    {
+      "id": "trade-accounts",
+      "sector": "office",
+      "url": "https://mc.gov.sa/ar/Communityparticipation/Pages/Social-Media.aspx",
+      "kind": "official",
+      "match": "التواصل|وزارة التجارة",
+      "enabled": true
+    },
+    {
+      "id": "standards",
+      "sector": "manufacturing",
+      "url": "https://www.saso.gov.sa/index.html",
+      "kind": "official",
+      "match": "المواصفات|SASO",
+      "enabled": true
+    }
+  ],
+  "policy": {
+    "scope": "PUBLIC_CHANGE_SIGNALS_ONLY",
+    "approval": "REVIEW_BEFORE_ACTING",
+    "requests_per_stream_per_day": 1,
+    "external_accounts": "OFFICIAL_LINKS_ONLY",
+    "copy_offers": false,
+    "price_import": "SIGNED_FEED_ONLY"
+  },
+  "official_accounts": {
+    "scope": "PROFILE_LINK_ONLY_PENDING_SOCIAL_FEED",
+    "profiles": [
+      "https://x.com/SPAGOV",
+      "https://x.com/MCgovSA",
+      "https://x.com/HRSD_SA",
+      "https://x.com/Saudi_TGA",
+      "https://x.com/Zatca_sa",
+      "https://x.com/SASOGOV",
+      "https://x.com/bcgov_sa"
+    ]
+  },
+  "n8n": {
+    "workflow": "LpzXTWTafbauEPI5",
+    "schedule": "15 6 * * *",
+    "timezone": "Asia/Riyadh",
+    "no_tenant_input": true
+  }
+}

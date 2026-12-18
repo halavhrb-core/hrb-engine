@@ -1,6 +1,8 @@
 import OwnerCoordinatorStatus from "@/components/OwnerCoordinatorStatus";
 import OwnerN8nChat from "@/components/OwnerN8nChat";
 import { useMemo, useState } from "react";
+import type { inferRouterOutputs } from "@trpc/server";
+import type { AppRouter } from "../../../../server/routers";
 import { Bot, Boxes, Calculator, CheckCircle2, Database, Loader2, Plug, Search, Send, Settings, Shield, Truck, Users, XCircle } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
@@ -41,9 +43,25 @@ const AGENT_META: Record<string, { purpose: string; examples: string; icon: type
     examples: "مثال: ما حالة ربط Google أو Microsoft أو مزود AI؟",
     icon: Plug,
   },
+  "showcase-hosting": {
+    purpose: "إعداد مكتبة الخدمات الأربعين وصفحات العروض دون بيانات العملاء.",
+    examples: "اعرض أقسام الخدمات المكتبية المتاحة.", icon: Boxes,
+  },
+  "showcase-publishing": {
+    purpose: "المحتوى التسويقي والإعلانات من الكتالوج العام فقط.",
+    examples: "ما الخدمات المتاحة لإعداد إعلان عنها؟", icon: Send,
+  },
+  "tenant-context": {
+    purpose: "متابعة خدمات المنشأة ومقارنة البنود الموثقة بأسعار الجملة الموقّعة.",
+    examples: "راجع فروق فواتير المنشأة.", icon: Users,
+  },
+  inventory: {
+    purpose: "المخزون والمشتريات ومقايسة أسعار البنود المطابقة.",
+    examples: "ما فروق أسعار المشتريات؟", icon: Calculator,
+  },
   "market-research": {
-    purpose: "المقارنات والأسعار والسوق من المصادر التي اعتمدها المالك فقط.",
-    examples: "مثال: قارن العروض الموجودة في المصادر المعتمدة.",
+    purpose: "رصد السوق السعودي حسب القطاع ومتابعة الأنظمة والعروض العامة.",
+    examples: "ما مصادر رصد أسعار الجملة؟",
     icon: Search,
   },
   "customer-onboarding": {
@@ -57,8 +75,55 @@ function BoolState({ value }: { value: boolean }) {
   return <Badge className={value ? "bg-green-700" : "bg-amber-700"}>{value ? "مفعّل" : "غير مفعّل"}</Badge>;
 }
 
+type PriceAudit = inferRouterOutputs<AppRouter>["sourceAgent"]["tenantPriceAudit"];
+
+function PriceComparison({ audit }: { audit: PriceAudit | { status: "AUDIT_UNAVAILABLE" } }) {
+  if ("status" in audit) return <p className="text-sm text-amber-300">تعذّر فحص أسعار المشتريات الآن.</p>;
+  const { customer_invoices: customers, supplier_invoice_lines: lines } = audit;
+  return (
+    <section className="space-y-2 rounded-xl border border-cyan-900/70 p-4 text-sm" aria-label="مقارنة أسعار المشتريات">
+      <h3 className="font-semibold text-cyan-100">مقارنة أسعار المشتريات بأسعار الجملة</h3>
+      <p>راجعنا {lines.reviewed} بندًا من استلامات الموردين{lines.truncated ? " الأحدث فقط" : ""}. تعذّرت مقارنة {lines.unmatched} منها.</p>
+      {customers.status === "MISSING_PRODUCT_LINES" && (
+        <p className="text-gray-300">فواتير العملاء ({customers.count}) خارج المقارنة لغياب تفاصيل الأصناف وأسعار الوحدات.</p>
+      )}
+      {audit.snapshot !== "VERIFIED" ? (
+        <p className="text-amber-300">{audit.snapshot === "NOT_CONFIGURED" ? "لم يُضبط مصدر أسعار الجملة." : "تعذّر التحقق من مصدر أسعار الجملة."}</p>
+      ) : lines.comparisons.length === 0 ? (
+        <p className="text-amber-300">لا توجد بنود قابلة للمقارنة مع الأسعار المعتمدة.</p>
+      ) : (
+        <div className="max-h-80 overflow-auto">
+          <table className="w-full whitespace-nowrap text-right text-xs tabular-nums">
+            <caption className="py-2 text-right text-gray-300">الأسعار بالريال للقطعة. الفرق هو سعر الشراء مطروحًا منه سعر الجملة.</caption>
+            <thead><tr>{["البند", "الشراء", "الجملة", "الفرق", "وقت رصد الجملة (UTC)"].map(label => <th key={label} scope="col" className="p-2">{label}</th>)}</tr></thead>
+            <tbody>
+              {lines.comparisons.map(row => (
+                <tr className="border-t border-gray-800" key={row.receipt_id + "/" + row.line_id}>
+                  <th scope="row" className="p-2"><bdi>{row.line_id}</bdi></th>
+                  <td className="p-2"><bdi>{row.actual_unit_price}</bdi></td>
+                  <td className="p-2"><bdi>{row.reference_unit_price}</bdi></td>
+                  <td className="p-2"><bdi dir="ltr">{row.unit_delta}</bdi> {row.direction === "ABOVE" ? "أعلى" : row.direction === "BELOW" ? "أقل" : "مساوٍ"}</td>
+                  <td className="p-2"><time dir="ltr" dateTime={row.observed_at}>{row.observed_at.replace("T", " ").replace(/Z$/, "")}</time></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function AgentConsole({ embedded = false }: { embedded?: boolean }) {
-  const { user, loading } = useAuth();
+  const auth = useAuth();
+  // Discard mutation results and form state on user, membership or permission changes.
+  const user = auth.user;
+  const scope = JSON.stringify([user?.id, user?.tenantId, user?.role, user?.status, user?.isPlatformOwner]);
+  return <ScopedAgentConsole key={scope} auth={auth} embedded={embedded} />;
+}
+
+function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAuth>; embedded: boolean }) {
+  const { user, loading } = auth;
   const [selectedAgentId, setSelectedAgentId] = useState<string>("auto");
   const [question, setQuestion] = useState("");
   const [lastSubmittedTask, setLastSubmittedTask] = useState("");
@@ -69,6 +134,11 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
     refetchOnWindowFocus: false,
   });
   const askMut = trpc.sourceAgent.ask.useMutation();
+  const selectAgent = (id: string) => {
+    askMut.reset();
+    setLastSubmittedTask("");
+    setSelectedAgentId(id);
+  };
   const [selectedMissionId, setSelectedMissionId] = useState("homepage");
   const missionsQ = trpc.sourceAgent.missions.useQuery(undefined, { enabled: Boolean(user?.role === "admin"), retry: false });
   const auditMut = trpc.sourceAgent.runMissionAudit.useMutation();
@@ -80,6 +150,14 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
     [agents, selectedAgentId],
   );
   const result = askMut.data as any;
+  const response = askMut.data;
+  const priceAudit = user?.isPlatformOwner && user.status === "active" && user.tenantId
+    && !auth.error && askMut.isSuccess && response && "price_audit" in response
+    && response.tenant_scope === "SERVER_VERIFIED_MEMBERSHIP"
+    && (response.agent_id === "inventory" || response.agent_id === "tenant-context")
+    && (selectedAgentId === "auto" || selectedAgentId === response.agent_id)
+    && agents.some(agent => agent.id === response.agent_id && agent.zone === "sovereign")
+    ? response.price_audit : undefined;
   const runtime = result?.runtime_status as any;
   const shellClassName = embedded
     ? "rounded-2xl border border-slate-800 bg-[oklch(0.09_0.025_255)] p-4 text-white md:p-6"
@@ -126,7 +204,7 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
                 <button key={mission.id} type="button" onClick={() => {
                   auditMut.reset();
                   setSelectedMissionId(mission.id);
-                  setSelectedAgentId(mission.agentId);
+                  selectAgent(mission.agentId);
                   setQuestion(mission.task);
                 }} className={`rounded-xl border p-3 text-right ${selectedMissionId === mission.id ? "border-cyan-500 bg-cyan-500/10" : "border-gray-800"}`}>
                   <p className="text-sm font-bold">{mission.title}</p>
@@ -161,7 +239,7 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
           <CardContent className="space-y-3">
             <button
               type="button"
-              onClick={() => setSelectedAgentId("auto")}
+              onClick={() => selectAgent("auto")}
               className={`w-full rounded-xl border p-3 text-right transition ${selectedAgentId === "auto" ? "border-cyan-500 bg-cyan-500/10" : "border-gray-800 bg-black/10"}`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -179,13 +257,14 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
                 const Icon = meta.icon;
                 const selected = selectedAgentId === agent.id;
                 return (
-                  <button key={agent.id} type="button" onClick={() => setSelectedAgentId(agent.id)}
+                  <button key={agent.id} type="button" onClick={() => selectAgent(agent.id)}
                     className={`rounded-xl border p-3 text-right transition ${selected ? "border-cyan-500 bg-cyan-500/10" : "border-gray-800 bg-black/10 hover:border-gray-700"}`}>
                     <div className="mb-2 flex items-start justify-between gap-2">
                       <Icon className="h-5 w-5 text-cyan-400" />
                       {selected && <CheckCircle2 className="h-4 w-4 text-green-400" />}
                     </div>
                     <p className="text-sm font-bold">{agent.name_ar}</p>
+                    <Badge variant="outline" className="mt-1">{({sovereign:"الدمام · بيانات المنشأة",control:"غرفة المحركات",showcase:"الواجهات العامة"} as const)[agent.zone]}</Badge>
                     <p className="mt-1 text-xs leading-5 text-gray-400">{meta.purpose}</p>
                     <p className="mt-2 text-[11px] leading-5 text-gray-500">{meta.examples}</p>
                     <div className="mt-2 flex flex-wrap gap-1">
@@ -230,6 +309,7 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
                     <Badge variant="outline">مصادر: {(result.evidence?.length ?? 0) + (result.pg_evidence?.length ?? 0)}</Badge>
                   </div>
                   <pre className="whitespace-pre-wrap rounded-xl bg-black/30 p-4 text-sm leading-7 text-gray-200">{result.answer}</pre>
+                  {priceAudit && <PriceComparison audit={priceAudit} />}
 
                   {runtime ? (
                     <div className="rounded-xl border border-cyan-900/70 bg-cyan-950/20 p-4">
@@ -273,7 +353,7 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
           </Card>
         )}
 
-        {result && !askMut.error ? (
+        {result && !result.price_audit && !askMut.error ? (
           <div className="text-slate-900">
             <OwnerExecutionWorkspace prefillTask={lastSubmittedTask} agentId={selectedAgentId} />
           </div>

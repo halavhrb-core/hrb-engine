@@ -1,3 +1,7 @@
+# 2026-12-18 — HRB31 agent boundaries and sector monitoring
+
+The [checkpoint](checkpoints/2026-12-18-hrb31-zones.md) records 22 sovereign, 6 control and 3 showcase assignments, 35 packaged sources and 90 local checks. Only the n8n HTTPS monitor was activated. Hosting authorization and Dammam rollout remain open.
+
 # 2026-12-18 — HRB705 source packaging
 
 Node packaging verifies 33 governed sources outside dist/public and 29 registered agents. Source tests pass on a staged runtime. Docker execution, the database restore and Cloud Run rollout remain unverified. See [build instructions](HRB705_CONTAINER.md).

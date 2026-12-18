@@ -10,21 +10,87 @@ import { readCoordinatorStatus } from "../_core/coordinatorStatus";
  * Every evidence answer includes source identity + SHA-256. Safe runtime status is
  * returned separately from source evidence and never includes credential values.
  */
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { isDammamRuntime, zoneOf } from "../_core/agentZones";
+import { resolveTenantId, type TenantAwareUser } from "../_core/tenant";
+import { readTenantPriceAudit } from "../_core/tenantPriceAudit";
 import { missionCatalog, runMissionSourceAudit } from "../_core/agentMissions";
 import { sql } from "drizzle-orm";
 import { platformOwnerProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
-import { answerFromPrivateSources, listPrivateSourceBoundAgents, routePrivateAgent } from "../_core/sourceBoundAgents";
+import { answerFromPrivateSources, isCredentialRequest, listPrivateSourceBoundAgents } from "../_core/sourceBoundAgents";
 
-function ownerVerifiedTenantId(user: unknown): string | null {
-  const value = String((user as { tenantId?: string | null } | null)?.tenantId ?? "").trim();
-  if (!value || value === "1" || value.toLowerCase() === "default") return null;
-  return /^[a-z0-9][a-z0-9_-]{2,63}$/i.test(value) ? value : null;
+type PrivateAgent = ReturnType<typeof listPrivateSourceBoundAgents>[number];
+
+const tenantEvidence = z.object({
+  source_id: z.string().max(128).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/),
+  classification: z.literal("TENANT_APPROVED_SOURCE"),
+  version: z.number().int().positive(),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/i),
+  tags: z.array(z.string().min(1)),
+});
+
+function tenantCandidate(user: TenantAwareUser) {
+  if (user.status !== "active" || !user.openId?.trim()) return null;
+  try {
+    return resolveTenantId(user);
+  } catch (error) {
+    if (error instanceof TRPCError && error.code === "FORBIDDEN") return null;
+    throw error;
+  }
 }
 
-async function readSafeOwnerRuntimeStatus() {
+// A server-issued session establishes identity. Recheck active membership in
+// the same query as the evidence to reject revoked or stale session scopes.
+async function readTenantEvidence(agent: PrivateAgent, user: TenantAwareUser) {
+  if (zoneOf(agent.id) !== "sovereign" || !isDammamRuntime()) return [];
+  const tenantId = tenantCandidate(user);
+  if (!tenantId) return [];
+
   const db = await getDb();
+  if (!db) return [];
+  const result = await db.execute(sql`
+    SELECT sr.source_id, sr.classification, sr.tags, sv.version, sv.sha256
+    FROM tenant_memberships tm
+    JOIN tenants t ON t.id = tm.tenant_id AND t.is_active = true
+    JOIN source_registry sr ON sr.tenant_id = tm.tenant_id
+    JOIN source_versions sv ON sv.source_id = sr.source_id
+      AND sv.tenant_id = sr.tenant_id AND sv.version = sr.current_version
+    WHERE tm.user_open_id = ${user.openId} AND tm.status = 'active'
+      AND tm.tenant_id = ${tenantId}
+      AND sr.classification = 'TENANT_APPROVED_SOURCE'
+      AND sr.status = 'VERIFIED' AND sr.revoked_at IS NULL
+      AND (sr.expires_at IS NULL OR sr.expires_at > ${Date.now()})
+      AND sv.status = 'VERIFIED' AND sv.verified_at IS NOT NULL AND sv.verified_by IS NOT NULL
+      AND sv.rejected_at IS NULL AND sv.superseded_at IS NULL
+    ORDER BY sr.created_at DESC
+  `);
+
+  return result.rows.flatMap(row => {
+    let tags = row.tags;
+    if (typeof tags === "string") {
+      try { tags = JSON.parse(tags); } catch { return []; }
+    }
+    const evidence = tenantEvidence.safeParse({ ...row, tags });
+    if (!evidence.success) return [];
+    const item = evidence.data;
+    if (!agent.source_tags.some(tag => item.tags.includes(tag))) return [];
+    return [{
+      source_id: item.source_id,
+      source_type: item.classification,
+      version: item.version,
+      sha256: item.sha256,
+      status: "VERIFIED" as const,
+      storage: "postgresql" as const,
+    }];
+  });
+}
+
+async function readSafeOwnerRuntimeStatus(user: TenantAwareUser) {
+  if (!isDammamRuntime()) throw new TRPCError({ code: "FORBIDDEN" });
+  const tenantId = tenantCandidate(user);
+  const db = tenantId ? await getDb() : null;
   let microsoftLogin = {
     provider_enabled: false,
     allow_personal_accounts: false,
@@ -35,10 +101,13 @@ async function readSafeOwnerRuntimeStatus() {
   if (db) {
     try {
       const ms = await db.execute(sql`
-        SELECT is_enabled, allow_personal_accounts, allow_org_accounts
-        FROM oauth_providers
-        WHERE provider = 'microsoft'
-        ORDER BY updated_at DESC
+        SELECT op.is_enabled, op.allow_personal_accounts, op.allow_org_accounts
+        FROM oauth_providers op
+        JOIN tenant_memberships tm ON tm.tenant_id = op.tenant_id
+        JOIN tenants t ON t.id = tm.tenant_id AND t.is_active = true
+        WHERE tm.user_open_id = ${user.openId} AND tm.status = 'active'
+          AND tm.tenant_id = ${tenantId} AND op.provider = 'microsoft'
+        ORDER BY op.updated_at DESC
         LIMIT 1
       `);
       const row = ms.rows[0] as any;
@@ -91,85 +160,53 @@ async function readSafeOwnerRuntimeStatus() {
 }
 
 export const sourceAgentRouter = router({
-  coordinatorStatus: platformOwnerProcedure.query(() => readCoordinatorStatus(listPrivateSourceBoundAgents())),
+  coordinatorStatus: platformOwnerProcedure.query(() => {
+    if (process.env.HRB_RUNTIME_ZONE !== "control") throw new TRPCError({ code: "FORBIDDEN" });
+    return readCoordinatorStatus(listPrivateSourceBoundAgents());
+  }),
   /** Ask a source-grounded platform-owner agent a question. */
   ask: platformOwnerProcedure
     .input(z.object({
       question: z.string().trim().min(1).max(2000),
       agentId: z.string().trim().min(1).max(80).optional(),
-    }))
+    }).strict())
     .mutation(async ({ ctx, input }) => {
-      const tenantId = ownerVerifiedTenantId(ctx.user);
-
       try {
         const result = answerFromPrivateSources(input.question, input.agentId);
-        const runtimeStatus = await readSafeOwnerRuntimeStatus();
-
-        // Canonical file evidence is always available to the platform owner.
-        // Tenant PostgreSQL evidence is read only when the authenticated session
-        // already carries a server-verified tenant membership.
-        const db = await getDb();
-        if (db && tenantId) {
-          const agent = input.agentId
-            ? listPrivateSourceBoundAgents().find(item => item.id === input.agentId)
-            : routePrivateAgent(input.question);
-
-          if (agent) {
-            const pgSources = await db.execute(sql`
-              SELECT sr.source_id, sr.classification, sr.purpose, sr.tags, sr.status,
-                     sv.version, sv.sha256, sv.storage_path
-              FROM source_registry sr
-              JOIN source_versions sv ON sr.source_id = sv.source_id
-                   AND sr.tenant_id = sv.tenant_id
-                   AND sr.current_version = sv.version
-              WHERE sr.tenant_id = ${tenantId}
-                AND sr.status = 'VERIFIED'
-                AND (sr.expires_at IS NULL OR sr.expires_at > ${Date.now()})
-              ORDER BY sr.created_at DESC
-            `);
-
-            const pgEvidence = ((pgSources.rows ?? []) as any[])
-              .filter(row => {
-                let sourceTags: string[] = [];
-                try {
-                  sourceTags = Array.isArray(row.tags) ? row.tags : JSON.parse(String(row.tags || "[]"));
-                } catch {
-                  sourceTags = [];
-                }
-                return agent.source_tags.some(tag => sourceTags.includes(tag));
-              })
-              .map(row => ({
-                source_id: row.source_id,
-                source_type: row.classification,
-                version: row.version,
-                sha256: row.sha256,
-                status: "VERIFIED" as const,
-                storage: "postgresql" as const,
-              }));
-
-            if (pgEvidence.length > 0) {
-              const tenantOnly = Boolean(agent.tenant_only);
-              return {
-                ...result,
-                status: "ANSWERABLE" as const,
-                answer: tenantOnly
-                  ? `تم العثور على ${pgEvidence.length} مصدر/مصادر منشأة متحققة ومطابقة للغرض. يعرض وكيل سياق المنشأة الأدلة فقط ضمن عضوية المستأجر المثبتة، ولا يستخدم ملفات عامة أو ذاكرة وكيل آخر.`
-                  : result.answer,
-                pg_evidence: pgEvidence,
-                evidence_count: result.evidence.length + pgEvidence.length,
-                tenant_scope: "SERVER_VERIFIED_MEMBERSHIP" as const,
-                runtime_status: runtimeStatus,
-              };
-            }
-          }
+        const agent = listPrivateSourceBoundAgents().find(item => item.id === result.agent_id);
+        if (!agent || (input.agentId && input.agentId !== agent.id)) throw new Error("SOURCE_AGENT_NOT_FOUND");
+        const denied = isCredentialRequest(input.question);
+        const evidence = denied ? [] : await readTenantEvidence(agent, ctx.user);
+        // Run an independent read-only comparison on authenticated agent queries.
+        // Never convert a file/source refusal into approval based on market data.
+        const auditRequested = !denied && (agent.id === "inventory" || agent.id === "tenant-context")
+          && isDammamRuntime() && tenantCandidate(ctx.user);
+        const priceAudit = auditRequested ? await readTenantPriceAudit(ctx.user).catch(error => {
+          if (error instanceof TRPCError && error.code === "FORBIDDEN") return undefined;
+          return { status: "AUDIT_UNAVAILABLE" as const };
+        }) : undefined;
+        if (evidence.length) {
+          return {
+            ...result,
+            status: "ANSWERABLE" as const,
+            answer: agent.tenant_only || !result.evidence.length
+              ? `تم العثور على ${evidence.length} مصدر/مصادر منشأة متحققة ومطابقة للغرض. يعرض وكيل سياق المنشأة الأدلة فقط ضمن عضوية المستأجر المثبتة، ولا يستخدم ملفات عامة أو ذاكرة وكيل آخر.`
+              : result.answer,
+            pg_evidence: evidence,
+            evidence_count: result.evidence.length + evidence.length,
+            tenant_scope: "SERVER_VERIFIED_MEMBERSHIP" as const,
+            runtime_status: await readSafeOwnerRuntimeStatus(ctx.user),
+            price_audit: priceAudit,
+          };
         }
-
         return {
           ...result,
           pg_evidence: [],
           evidence_count: result.evidence.length,
-          tenant_scope: tenantId ? "SERVER_VERIFIED_MEMBERSHIP" as const : "FILE_SOURCES_ONLY" as const,
-          runtime_status: runtimeStatus,
+          price_audit: priceAudit,
+          tenant_scope: priceAudit && "snapshot" in priceAudit
+            ? "SERVER_VERIFIED_MEMBERSHIP" as const
+            : "FILE_SOURCES_ONLY" as const,
         };
       } catch (error: any) {
         if (error?.message === "SOURCE_GOVERNANCE_POLICY_INVALID") {
@@ -180,7 +217,7 @@ export const sourceAgentRouter = router({
             evidence: [],
             pg_evidence: [],
             evidence_count: 0,
-            tenant_scope: tenantId ? "SERVER_VERIFIED_MEMBERSHIP" as const : "FILE_SOURCES_ONLY" as const,
+            tenant_scope: "FILE_SOURCES_ONLY" as const,
             restrictions: { external_web: "DENY" as const, external_knowledge: "DENY" as const, model_synthesis: "NOT_USED" as const },
           };
         }
@@ -192,7 +229,7 @@ export const sourceAgentRouter = router({
             evidence: [],
             pg_evidence: [],
             evidence_count: 0,
-            tenant_scope: tenantId ? "SERVER_VERIFIED_MEMBERSHIP" as const : "FILE_SOURCES_ONLY" as const,
+            tenant_scope: "FILE_SOURCES_ONLY" as const,
             restrictions: { external_web: "DENY" as const, external_knowledge: "DENY" as const, model_synthesis: "NOT_USED" as const },
           };
         }
@@ -212,6 +249,8 @@ export const sourceAgentRouter = router({
     return {
       agents: agents.map(agent => ({
         id: agent.id,
+        zone: zoneOf(agent.id),
+        responsibilities: agent.responsibilities,
         name_ar: agent.name_ar,
         domain: agent.domain,
         enabled: agent.enabled,
@@ -224,43 +263,31 @@ export const sourceAgentRouter = router({
   }),
 
   /** Safe live integration/control status for the global platform owner. */
-  runtimeStatus: platformOwnerProcedure.query(async () => readSafeOwnerRuntimeStatus()),
+  runtimeStatus: platformOwnerProcedure.query(({ ctx }) => readSafeOwnerRuntimeStatus(ctx.user)),
+
+  tenantPriceAudit: platformOwnerProcedure
+    .input(z.void())
+    .query(({ ctx }) => readTenantPriceAudit(ctx.user)),
 
   /** Get evidence health for one agent. */
   agentHealth: platformOwnerProcedure
-    .input(z.object({ agentId: z.string().trim().min(1).max(80) }))
+    .input(z.object({ agentId: z.string().trim().min(1).max(80) }).strict())
     .query(async ({ ctx, input }) => {
-      const tenantId = ownerVerifiedTenantId(ctx.user);
-      const agents = listPrivateSourceBoundAgents();
-      const agent = agents.find(item => item.id === input.agentId);
+      const agent = listPrivateSourceBoundAgents().find(item => item.id === input.agentId);
       if (!agent) return { error: "AGENT_NOT_FOUND" as const };
 
-      const db = await getDb();
-      let pgSourceCount = 0;
-      let pgVerifiedCount = 0;
-      if (db && tenantId) {
-        const pgResult = await db.execute(sql`
-          SELECT status, COUNT(*)::int AS count
-          FROM source_registry
-          WHERE tenant_id = ${tenantId}
-          GROUP BY status
-        `);
-        for (const row of (pgResult.rows ?? []) as any[]) {
-          const count = Number(row.count ?? 0);
-          pgSourceCount += count;
-          if (row.status === "VERIFIED") pgVerifiedCount += count;
-        }
-      }
-
+      // Count only evidence that this agent is permitted to see. Even aggregate
+      // counts for other domains or unverified documents are private.
+      const count = (await readTenantEvidence(agent, ctx.user)).length;
       return {
         agentId: agent.id,
         name_ar: agent.name_ar,
         domain: agent.domain,
         enabled: agent.enabled,
         source_tags: agent.source_tags,
-        pg_sources: pgSourceCount,
-        pg_verified: pgVerifiedCount,
-        tenant_scope: tenantId ? "SERVER_VERIFIED_MEMBERSHIP" as const : "FILE_SOURCES_ONLY" as const,
+        pg_sources: count,
+        pg_verified: count,
+        tenant_scope: count ? "SERVER_VERIFIED_MEMBERSHIP" as const : "FILE_SOURCES_ONLY" as const,
         gates: ["G1_INGESTION", "G2_FRESHNESS", "G3_AUTHORITY", "G4_CONSISTENCY", "G5_PURPOSE_FIT"],
         restrictions: { external_web: "DENY" as const, external_knowledge: "DENY" as const, model_synthesis: "NOT_USED" as const },
       };

@@ -10,7 +10,7 @@ const receipt = "hrb-source-hashes.json";
 const sha = data => createHash("sha256").update(data).digest("hex");
 
 function read(root, path) {
-  assert(/^(AGENTS\.md|(?:config|client\/src|server|docs)\/[a-zA-Z0-9_./-]+\.(?:tsx?|css|md|json|yaml))$/.test(path), "unapproved source path");
+  assert(/^(shared\/office-services\.mjs|AGENTS\.md|(?:config|client\/src|server|docs)\/[a-zA-Z0-9_./-]+\.(?:tsx?|css|md|json|yaml))$/.test(path), "unapproved source path");
   assert(!path.split("/").some(part => !part || part.startsWith(".")), "unsafe path");
   const name = join(root, path);
   assert.equal(realpathSync(name), name, "linked source");
@@ -31,13 +31,17 @@ function inventory(root) {
   assert.equal(rules.default_decision, "DENY");
   assert.equal(rules.answer_without_verified_sources, "DENY");
   const agents = catalog.agents.filter(a => a.enabled && a.private_owner_only);
-  assert.equal(agents.length, 29);
-  assert.equal(new Set(agents.map(a => a.id)).size, 29);
+  assert.equal(agents.length, 31);
+  assert.equal(new Set(agents.map(a => a.id)).size, 31);
+  assert.equal(catalog.agents.length, 31);
+  for (const [zone, count] of Object.entries({ sovereign: 22, control: 6, showcase: 3 })) {
+    assert.equal(agents.filter(a => a.zone === zone).length, count);
+  }
   const refs = rules.canonical_sources;
   const paths = refs.map(x => x.path);
-  assert.equal(paths.length, 33);
-  assert.equal(new Set(paths).size, 33);
-  assert.equal(new Set(refs.map(x => x.id)).size, 33);
+  assert.equal(paths.length, 35);
+  assert.equal(new Set(paths).size, 35);
+  assert.equal(new Set(refs.map(x => x.id)).size, 35);
   assert(paths.includes(registry) && !paths.includes(policy));
   const missingTags = agents.filter(a => !a.tenant_only && !refs.some(x =>
     x.tags.some(t => a.source_tags.includes(t)))).map(a => a.id);

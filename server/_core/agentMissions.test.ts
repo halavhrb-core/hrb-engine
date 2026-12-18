@@ -11,7 +11,7 @@ describe("bounded owner agent missions", () => {
     const agents = listPrivateSourceBoundAgents();
     const ids = new Set(agents.map(agent => agent.id));
     for (const id of ["accounting", "integrations", "manufacturing", "tenant-context", "logistics-dispatch", "agriculture-irrigation-readiness"]) expect(ids.has(id)).toBe(true);
-    expect(new Set(AGENT_MISSIONS.map(mission => mission.id)).size).toBe(15);
+    expect(new Set(AGENT_MISSIONS.map(mission => mission.id)).size).toBe(17);
     for (const mission of AGENT_MISSIONS) expect(ids.has(mission.agentId)).toBe(true);
   });
   it("limits new mission profiles to their dedicated source paths", () => {

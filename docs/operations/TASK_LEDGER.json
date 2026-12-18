@@ -1,7 +1,24 @@
 {
   "version": 1,
-  "updated_at": "2026-12-18T15:25:00+03:00",
+  "updated_at": "2026-12-18T22:59:01+03:00",
   "tasks": [
+    {
+      "task_id": "HRB31-ZONES-20261218",
+      "idempotency_key": "hrb31-zones-20261218",
+      "objective": "Isolate 31 agents, monitor Saudi sectors, protect tenant comparisons and test the office gateway.",
+      "assigned_executor": "Codex",
+      "status": "SOURCE_TESTED_MONITOR_ACTIVE_GATEWAY_AUTH_REQUIRED",
+      "base_sha": "4b07e943e5fdb5e31def5df702f3eb3b378f77ff",
+      "updated_at": "2026-12-18T22:59:01+03:00",
+      "completed_steps": [
+        "Build and 90 local tests passed. Published HTTPS monitor checked 9 of 14 streams in execution 35011. Gateway returned 401. Application changes are not deployed."
+      ],
+      "evidence": [
+        "docs/operations/checkpoints/2026-12-18-hrb31-zones.md",
+        "docs/operations/evidence/HRB31-verification.json",
+        "docs/operations/evidence/HRB31-market.n8n.json"
+      ]
+    },
     {
       "task_id": "HRB-SOURCES-20261218",
       "idempotency_key": "hrb705-runtime-sources-20261218",

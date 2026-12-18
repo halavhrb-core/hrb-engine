@@ -1,8 +1,11 @@
+import { validateZones, type AgentZone } from "./agentZones.ts";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
 interface AgentDefinition {
+  zone: AgentZone;
+  responsibilities: string[];
   id: string;
   name_ar: string;
   domain: string;
@@ -126,11 +129,28 @@ export function listPrivateSourceBoundAgents(): AgentDefinition[] {
   if (registry.policy !== "HRB_SOURCE_BOUND_V1" || registry.external_web !== "DENY" || registry.external_knowledge !== "DENY") {
     throw new Error("SOURCE_AGENT_POLICY_INVALID");
   }
+  validateZones(registry.agents);
   return registry.agents.filter(agent => agent.enabled && agent.private_owner_only);
 }
 
 export function routePrivateAgent(question: string): AgentDefinition {
   const agents = listPrivateSourceBoundAgents();
+  // These local classifications never forward the question to a connector.
+  const routes: Array<[RegExp, string]> = [
+    [/فرو?ق|فروقات|مقايسة|تفاوت|مقارن/u, "inventory"],
+    [/هوي[ةه]|آيبان|حساب بنكي|مرفق|وثائق|iban/i, "saudi-compliance"],
+    [/سياق العميل|خدمات العميل|سياق منشأتي/u, "tenant-context"],
+    [/رصد السوق|متابعة الأنظمة|أوامر ملكية|الأوامر الملكية|تحديثات تنظيمية|أسعار التجار|تجار السوبرماركت/u, "market-research"],
+    [/مكتبة الخدمات المكتبية|موقع تسويقي|بناء المواقع|cpanel|onemcp/i, "showcase-hosting"],
+    [/سوشل|إعلانات|اعلانات|حملات تسويقية/u, "showcase-publishing"],
+    [/أسعار الجملة|اسعار الجملة|رصد الأسعار|أبحاث السوق|حراج/u, "market-research"],
+    [/فحص الموصلات|إصلاح الموصلات|الإصلاحات التقنية/u, "integrations"],
+    [/المحرك الذكي|طابور المهام/u, "coordinator"],
+  ];
+  for (const [pattern, id] of routes) {
+    if (id === "inventory" && !/فواتير|فاتور|مشتريات|الشراء/.test(question)) continue;
+    if (pattern.test(question)) return agents.find(agent => agent.id === id)!;
+  }
   const q = tokens(question);
   let best = agents[0];
   let bestScore = -1;
@@ -178,7 +198,9 @@ function verifySource(source: SourceDefinition, question: string): VerifiedSourc
 
   const content = fs.readFileSync(absolute, "utf8");
   const digest = createHash("sha256").update(content).digest("hex");
-  const questionTokens = tokens(question);
+  const questionTokens = tokens(question).filter(word => !["في", "من", "ما", "على", "عن", "هل", "the", "of"].includes(word));
+  // A public index describes movements, never an individual contract or invoice.
+  if (source.id === "public-market-policy" && /عقد|فاتور|فواتير|هوية|\d{8,}/.test(question)) return null;
   const excerpts = extractExcerpts(content, questionTokens);
 
   gates.push({
@@ -207,6 +229,10 @@ function verifySource(source: SourceDefinition, question: string): VerifiedSourc
   };
 }
 
+export function isCredentialRequest(question: string): boolean {
+  return /(?:database[_ -]?url|redis[_ -]?url|postgres(?:ql)?:\/\/|bearer\s+|password|passphrase|secret|api[ _-]?key|access[ _-]?token|credential|كلمة\s*المرور|مفتاح\s*api|رمز\s*الوصول|سرّي)/i.test(question);
+}
+
 export function answerFromPrivateSources(question: string, explicitAgentId?: string): SourceBoundAnswer {
   const governance = loadJson<SourceGovernance>(GOVERNANCE_PATH);
   if (
@@ -228,7 +254,7 @@ export function answerFromPrivateSources(question: string, explicitAgentId?: str
   // A source-bound answer is not a credential-discovery channel. Refuse these
   // questions before any excerpt selection, even when a governed document
   // happens to mention the surrounding authentication policy.
-  const secretRequest = /(?:password|passphrase|secret|api[ _-]?key|access[ _-]?token|credential|كلمة\s*المرور|مفتاح\s*api|رمز\s*الوصول|سرّي)/i.test(question);
+  const secretRequest = isCredentialRequest(question);
   if (secretRequest) {
     return {
       policy: "HRB_SOURCE_BOUND_V1",

@@ -14,8 +14,8 @@ test("package exactly the private HRB source set and reject broken artifacts", t
   writeFileSync(join(root, ".env"), "NOT_A_SOURCE");
   const result = pack(root);
   const out = join(root, "dist/hrb-private");
-  assert.equal(result.agents, 29);
-  assert.equal(result.sources, 33);
+  assert.equal(result.agents, 31);
+  assert.equal(result.sources, 35);
   assert.deepEqual(verify(out), result);
   assert.deepEqual(pack(root), result);
   assert(!existsSync(join(root, "dist/public")));

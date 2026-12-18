@@ -1,0 +1,132 @@
+{
+  "name": "HRB31 | market-research | Saudi sectors",
+  "nodes": [
+    {
+      "id": "072c31d6-6393-496f-92c4-3bff4fae4f7a",
+      "name": "Daily monitor",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 6,
+              "triggerAtMinute": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "847f3e07-82dc-464b-9ead-5f9c4d792401",
+      "name": "Review public changes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const definitions=$(\"Sector allowlist\").all();\nconst crypto=require('crypto');\nconst digest=x=>crypto.createHash('sha256').update(x).digest('hex');\nconst persistent=$getWorkflowStaticData(\"global\");\nconst cache=persistent.sources||{};\nconst report=[];\nconst now=new Date().toISOString();\nfor(const [pos,item] of $input.all().entries()) {\n  const pair=Array.isArray(item.pairedItem)?item.pairedItem[0]:item.pairedItem;\n  const def=definitions[pair?.item??pos]?.json;\n  if(!def || !def.enabled || !def.id || report.some(x=>x.id===def.id)) throw Error(\"SOURCE_IDENTITY\");\n  const data=item.json;\n  const raw=typeof data.data==='string'?data.data:\"\";\n  const row={id:def.id,sector:def.sector,source:def.url,kind:def.kind,invoiceEligible:false};\n  if(!raw || raw.length>4000000 || data.error || /verify you are human|<title>[^<]*(access denied|403 forbidden|404 not found|just a moment|attention required|request rejected|captcha)/i.test(raw)){\n    report.push({...row,status:'SOURCE_UNAVAILABLE'});continue;\n  }\n  const clean=s=>s.replace(/<(script|style|noscript)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi,' ').replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim();\n  const plain=clean(raw);\n  if(!new RegExp(def.match,'i').test(def.id==='royal-orders'?raw:plain)){\n    report.push({...row,status:'NO_VERIFIED_MATCH'});continue;\n  }\n  let relevant=plain;\n  if(def.kind==='index'){\n    let item;try{item=JSON.parse(raw)[1].find(x=>x.indicator.id==='FP.WPI.TOTL' && x.countryiso3code==='SAU' && Number.isFinite(x.value) && /^\\d{4}$/.test(x.date));}catch{}\n    if(!item){report.push({...row,status:'NO_VERIFIED_MATCH'});continue;}\n    row.publicIndex={year:item.date,unit:'2010=100',value:item.value}; relevant=JSON.stringify(row.publicIndex);\n  }else if(def.id==='parts'){\n    const lines=Array.from(plain.matchAll(/(?:&nbsp;|\\s)[\\u200e\\u200f\\s]*([\\d,]{1,10}\\.\\d{2})(?:\\s*&nbsp;[\\u200e\\u200f\\s]*[\\d,]{1,10}\\.\\d{2})?\\s*\\(Including VAT\\)\\s*([A-Z0-9-]{5,22})\\s+Add To Cart/gi),m=>[m[2],m[1].replace(/,/g,'')]);\n    if(!lines.length||!plain.includes('Prices are inclusive of VAT')){report.push({...row,status:'NO_VERIFIED_MATCH'});continue;}\n    row.priceClass='PUBLIC_RETAIL_VAT_INCLUDED';\n    row.observations=lines.length;\n    const previous=cache.priceDigests||{};\n    const current=Object.fromEntries(lines.map(([sku,p])=>[digest('parts:'+sku),digest('value:'+p)]));\n    row.changedPrices=Object.keys(current).filter(id=>previous[id] && previous[id]!==current[id]).length;\n    cache.priceDigests=current;\n    relevant=JSON.stringify(Object.entries(current).sort());\n  }else if(def.kind==='official'){\n    const strip=raw.replace(/<(script|style|noscript)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi,' ');\n    const titles=Array.from(strip.matchAll(/<(a|h[1-5]|title)\\b[^>]*>([\\s\\S]*?)<\\/\\1>/gi),x=>clean(x[2].replace(/<!\\[CDATA\\[|\\]\\]>/g,''))).filter(x=>x.length>10 && x.length<350);\n    const events=titles.filter(t=>/أمر ملكي|أوامر ملكية|مرسوم ملكي|قرار|نظام|لائحة|اللائحة|تنظيم|تعديل|تحديث|إعفاء|توطين|اشتراط|اعتماد/.test(t));\n    row.regulatoryMatches=new Set(events).size; row.contentReviewRequired=true;\n    row.royalMatches=new Set(events.filter(t=>/أمر ملكي|أوامر ملكية|مرسوم ملكي/.test(t))).size;\n    row.officialProfileLinks=[...new Set(Array.from(strip.matchAll(/href\\s*=\\s*[\"']https:\\/\\/(?:www\\.)?(?:x\\.com|twitter\\.com)\\/([a-zA-Z0-9_]{2,15})\\/?[\"']/gi),m=>m[1]).filter(h=>!['share','home','intent','search'].includes(h.toLowerCase())))].slice(0,6);\n    relevant=JSON.stringify([[...new Set(events.length?events:titles)].slice(0,100),row.officialProfileLinks]);\n    if(!titles.some(t=>t.length>=26) && !row.officialProfileLinks.length){report.push({...row,status:'NO_PUBLIC_ITEMS'});continue;}\n  }\n  const sha256=digest(relevant);\n  const change=cache[row.id]===undefined?'BASELINE':cache[row.id]===sha256?'UNCHANGED':'CHANGED_REVIEW';\n  cache[row.id]=sha256;\n  report.push({...row,status:change,sha256,idempotency_key:digest(row.id+':'+sha256)});\n}\nif(report.length!==definitions.length) throw Error('INCOMPLETE_BATCH');\nconst checked=report.filter(r=>r.sha256).length;\nif(!checked) throw Error('NO_VERIFIED_SOURCES');\npersistent.sources=cache;\nreturn [{json:{agent:\"market-research\",zone:'control',checkedAt:now,checked,total:report.length,invoiceEligible:false,reviewOnly:true,report}}];"
+      }
+    },
+    {
+      "id": "9b573138-bf1b-4ba3-8bf8-32164865aff3",
+      "name": "Sector allowlist",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{\"id\":\"royal-orders\",\"sector\":\"office\",\"url\":\"https://www.uqn.gov.sa/rssFeed/20\",\"kind\":\"official\",\"match\":\"<rss|<feed\",\"enabled\":true},{\"id\":\"gazette\",\"sector\":\"office\",\"url\":\"https://www.uqn.gov.sa/\",\"kind\":\"official\",\"match\":\"أم القرى|الجريدة الرسمية|أمّ القرى\",\"enabled\":true},{\"id\":\"laws\",\"sector\":\"office\",\"url\":\"https://laws.boe.gov.sa/BoeLaws/Laws/LawUpdated/1\",\"kind\":\"official\",\"match\":\"الأنظمة|هيئة الخبراء|Bureau of Experts\",\"enabled\":true},{\"id\":\"spa\",\"sector\":\"office\",\"url\":\"https://www.spa.gov.sa/ar\",\"kind\":\"official\",\"match\":\"وكالة الأنباء السعودية|Saudi Press Agency\",\"enabled\":true},{\"id\":\"commerce\",\"sector\":\"office\",\"url\":\"https://mc.gov.sa/ar/mediacenter/News/pages/default.aspx\",\"kind\":\"official\",\"match\":\"وزارة التجارة|أخبار الوزارة\",\"enabled\":true},{\"id\":\"zakat\",\"sector\":\"accounting\",\"url\":\"https://zatca.gov.sa/ar/MediaCenter/News/Pages/default.aspx\",\"kind\":\"official\",\"match\":\"الزكاة|الجمارك\",\"enabled\":true},{\"id\":\"grocery-wholesale\",\"sector\":\"grocery\",\"url\":\"https://sary.com/\",\"kind\":\"supplier\",\"match\":\"ساري|Sary\",\"enabled\":true},{\"id\":\"parts\",\"sector\":\"spare-parts\",\"url\":\"https://parts.toyota.com.sa/en/c/c4/\",\"kind\":\"supplier\",\"match\":\"Electrical &amp; Lighting|Electrical & Lighting|Including VAT\",\"enabled\":true},{\"id\":\"agriculture\",\"sector\":\"agriculture\",\"url\":\"https://www.mewa.gov.sa/\",\"kind\":\"official\",\"match\":\"البيئة|الزراعة|MEWA\",\"enabled\":true},{\"id\":\"industry\",\"sector\":\"manufacturing\",\"url\":\"https://www.mim.gov.sa/ar\",\"kind\":\"official\",\"match\":\"الصناعة|Industry\",\"enabled\":true},{\"id\":\"statistics\",\"sector\":\"inventory\",\"url\":\"https://www.stats.gov.sa/en/w/wpi-1\",\"kind\":\"official\",\"match\":\"wholesale|WPI|General Authority for Statistics\",\"enabled\":true},{\"id\":\"saudi-wpi\",\"sector\":\"inventory\",\"url\":\"https://api.worldbank.org/v2/country/SAU/indicator/FP.WPI.TOTL?format=json&per_page=5\",\"kind\":\"index\",\"match\":\"FP\\\\.WPI\\\\.TOTL\",\"enabled\":true},{\"id\":\"trade-accounts\",\"sector\":\"office\",\"url\":\"https://mc.gov.sa/ar/Communityparticipation/Pages/Social-Media.aspx\",\"kind\":\"official\",\"match\":\"التواصل|وزارة التجارة\",\"enabled\":true},{\"id\":\"standards\",\"sector\":\"manufacturing\",\"url\":\"https://www.saso.gov.sa/index.html\",\"kind\":\"official\",\"match\":\"المواصفات|SASO\",\"enabled\":true}].map(json=>({json}));"
+      }
+    },
+    {
+      "id": "b1a8d662-1224-4c56-8f9a-df671345f4ca",
+      "name": "Read public source",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        445,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "options": {
+          "timeout": 19500,
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 400
+            }
+          },
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": false
+    }
+  ],
+  "connections": {
+    "Daily monitor": {
+      "main": [
+        [
+          {
+            "node": "Sector allowlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sector allowlist": {
+      "main": [
+        [
+          {
+            "node": "Read public source",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read public source": {
+      "main": [
+        [
+          {
+            "node": "Review public changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Riyadh",
+    "executionTimeout": 190
+  },
+  "active": false
+}

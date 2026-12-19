@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import BarcodeScanner, { type BarcodeSource } from "@/components/BarcodeScanner";
 import { trpc } from "@/lib/trpc";
+import { MAX_PENDING_POS_SCANS, completePOSScan, enqueuePOSScan, type QueuedPOSScan } from "@/lib/retailScanFlow";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
   emergencySaleQueueKey,
@@ -228,7 +229,10 @@ export default function POSCashier() {
     ? Number(cashierScope.warehouse_id)
     : undefined;
 
-  const [scanCode, setScanCode] = useState("");
+  const [scanQueue, setScanQueue] = useState<QueuedPOSScan[]>([]);
+  const activeScan = scanQueue[0];
+  const scanCode = activeScan?.code ?? "";
+  const nextScanId = useRef(0);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("MADA");
   const [sourceKind, setSourceKind] = useState<BarcodeSource>("MOBILE_CAMERA");
@@ -242,7 +246,7 @@ export default function POSCashier() {
   } | null>(null);
   const [saleRef, setSaleRef] = useState(newSaleRef);
   const [inlineCustomerView, setInlineCustomerView] = useState(false);
-  const processedCode = useRef("");
+  const processedScanId = useRef<number | null>(null);
   const restoredScope = useRef("");
 
   const lookup = trpc.retailOperationalControls.closureAutomation.visual.lookupEmergencyBarcode.useQuery(
@@ -403,20 +407,27 @@ export default function POSCashier() {
   };
 
   useEffect(() => {
-    if (!scanCode || lookup.isFetching || processedCode.current === scanCode) return;
+    if (!activeScan || lookup.isFetching || processedScanId.current === activeScan.id) return;
     if (lookup.data) {
-      processedCode.current = scanCode;
-      if (lookup.data.state === "RESOLVED") addMatch(lookup.data.matches[0]);
-      else if (lookup.data.state === "NOT_FOUND") {
+      // Each scan attempt is processed once, even if the same code is scanned again.
+      processedScanId.current = activeScan.id;
+      if (lookup.data.state === "RESOLVED") {
+        setSourceKind(activeScan.source);
+        addMatch(lookup.data.matches[0]);
+        setScanQueue(current => completePOSScan(current, activeScan.id));
+      } else if (lookup.data.state === "NOT_FOUND") {
         setNotice(`لم يُعثر على الرمز ${scanCode} داخل مخزون هذه المؤسسة.`);
+        setScanQueue(current => completePOSScan(current, activeScan.id));
       } else {
+        // An ambiguous barcode blocks the FIFO until the cashier chooses or skips.
         setNotice(`الرمز ${scanCode} يطابق أكثر من سجل. اختر الصنف الصحيح أدناه.`);
       }
     } else if (lookup.error) {
-      processedCode.current = scanCode;
+      processedScanId.current = activeScan.id;
       setNotice("تعذر قراءة الصنف من الخادم. تحقق من الاتصال والصلاحية ثم أعد المسح.");
+      setScanQueue(current => completePOSScan(current, activeScan.id));
     }
-  }, [scanCode, lookup.data, lookup.error, lookup.isFetching]);
+  }, [activeScan?.id, scanCode, lookup.data, lookup.error, lookup.isFetching]);
 
   const changeQuantity = (line: CartLine, delta: number) => {
     setCart(current => current.map(item =>
@@ -462,8 +473,8 @@ export default function POSCashier() {
     safeRemove(customerCartKey(completedSaleRef));
     safeRemove(activeCartKey(branchId, cashDrawerRef));
     setCart([]);
-    setScanCode("");
-    processedCode.current = "";
+    setScanQueue([]);
+    processedScanId.current = null;
     setSaleRef(newSaleRef());
     setLastReceipt(null);
     return true;
@@ -519,7 +530,7 @@ export default function POSCashier() {
   };
 
   const completeSale = async () => {
-    if (!branchId || !cashDrawerRef || cart.length === 0) return;
+    if (!branchId || !cashDrawerRef || cart.length === 0 || scanQueue.length > 0) return;
     setNotice("");
     const completedSaleRef = saleRef;
     try {
@@ -549,8 +560,8 @@ export default function POSCashier() {
 
       const nextRef = newSaleRef();
       setCart([]);
-      setScanCode("");
-      processedCode.current = "";
+      setScanQueue([]);
+      processedScanId.current = null;
       setSaleRef(nextRef);
       setSourceKind("MOBILE_CAMERA");
       setInlineCustomerView(false);
@@ -595,7 +606,7 @@ export default function POSCashier() {
     );
   }
 
-  const ambiguous = lookup.data?.state === "AMBIGUOUS"
+  const ambiguous = activeScan && processedScanId.current === activeScan.id && lookup.data?.state === "AMBIGUOUS"
     ? lookup.data.matches
     : [];
 
@@ -637,17 +648,24 @@ export default function POSCashier() {
           <div className="space-y-4">
             <BarcodeScanner
               onScan={(code, source) => {
-                processedCode.current = "";
-                setSourceKind(source);
-                setScanCode(code);
+                if (scanQueue.length >= MAX_PENDING_POS_SCANS) {
+                  setNotice("قائمة مسح الأصناف ممتلئة. انتظر اكتمال المطابقة ثم أعد المسح.");
+                  return;
+                }
+                // A new physical scan is a new attempt; do not use the code as its identity.
+                const attempt: QueuedPOSScan = { id: ++nextScanId.current, code, source };
+                setScanQueue(current => enqueuePOSScan(current, attempt));
                 setNotice("جارٍ مطابقة الصنف…");
               }}
               label="تعرف على الصنف"
               placeholder="باركود أو رمز الصنف أو قارئ سلكي أو لاسلكي"
             />
 
-            {lookup.isFetching ? (
-              <p className="text-sm font-bold text-slate-500">جارٍ قراءة الصنف…</p>
+            {activeScan ? (
+              <p className="text-sm font-bold text-slate-500" role="status">
+                {lookup.isFetching ? "جارٍ قراءة الصنف…" : "جارٍ التحقق من نتيجة المسح…"}
+                {" "}({scanQueue.length} رمز في قائمة المسح)
+              </p>
             ) : null}
 
             {ambiguous.length ? (
@@ -659,8 +677,10 @@ export default function POSCashier() {
                       type="button"
                       key={`${match.sector}:${match.id}`}
                       onClick={() => {
+                        if (!activeScan) return;
+                        setSourceKind(activeScan.source);
                         addMatch(match);
-                        setScanCode("");
+                        setScanQueue(current => completePOSScan(current, activeScan.id));
                       }}
                       className="block w-full rounded-xl bg-white p-3 text-right text-sm shadow-sm"
                     >
@@ -671,6 +691,14 @@ export default function POSCashier() {
                     </button>
                   ))}
                 </div>
+                {activeScan ? (
+                  <button type="button" onClick={() => {
+                    setNotice("تم تجاوز الباركود غير المحدد، دون إضافة صنف.");
+                    setScanQueue(current => completePOSScan(current, activeScan.id));
+                  }} className="mt-2 rounded-lg border border-amber-500 px-3 py-2 text-xs font-bold text-amber-950">
+                    تجاوز هذا الرمز
+                  </button>
+                ) : null}
               </div>
             ) : null}
 
@@ -784,7 +812,7 @@ export default function POSCashier() {
 
             <button
               type="button"
-              disabled={postSale.isPending || cart.length === 0}
+              disabled={postSale.isPending || cart.length === 0 || scanQueue.length > 0}
               onClick={() => void completeSale()}
               className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-5 text-base font-black text-white disabled:opacity-50"
             >

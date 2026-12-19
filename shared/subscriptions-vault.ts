@@ -88,6 +88,7 @@ export interface VaultCheckView {
   reason: string | null;
   httpStatus: number | null;
   connected: boolean;
+  itemId: string | null;
 }
 
 export interface VaultPayload {

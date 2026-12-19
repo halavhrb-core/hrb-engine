@@ -128,6 +128,7 @@ function timeoutCheck(cutoffMs: number, latencyMs: number): VaultCheckView {
     reason,
     httpStatus: null,
     connected: false,
+    itemId: null,
   };
 }
 
@@ -157,8 +158,10 @@ export async function getVaultSnapshot(db: VaultDb, options: {
     return listVaultItems(db);
   });
   try {
-    const rows = await raceCutoff(loadItems(controller.signal), snapshotBudgetMs(), () => controller.abort());
-    const payload = await assemble(db, rows, now, "database", Date.now() - started);
+    const payload = await raceCutoff((async () => {
+      const rows = await loadItems(controller.signal);
+      return assemble(db, rows, now, "database", Date.now() - started);
+    })(), snapshotBudgetMs(), () => controller.abort());
     cache.set(CACHE_KEY, payload, now.getTime());
     return payload;
   } catch (error) {
@@ -176,16 +179,24 @@ export async function getVaultSnapshot(db: VaultDb, options: {
 }
 
 async function persistCheck(db: VaultDb, check: ExternalCheck extends never ? never : Awaited<ReturnType<ExternalCheck["run"]>> & { name: string }) {
-  await insertSyncReceipt(db, {
-    itemId: check.itemId ?? null,
-    traceId: randomUUID(),
-    connectorName: check.name,
-    httpStatus: check.httpStatus,
-    latencyMs: check.latencyMs,
-    rawHash: check.rawHash,
-    errorFingerprint: check.errorFingerprint,
-    checkStatus: check.status,
-  });
+  const existing = await findReceiptByHash(db, check.rawHash);
+  if (!existing) {
+    try {
+      await insertSyncReceipt(db, {
+        itemId: check.itemId ?? null,
+        traceId: randomUUID(),
+        connectorName: check.name,
+        httpStatus: check.httpStatus,
+        latencyMs: check.latencyMs,
+        rawHash: check.rawHash,
+        errorFingerprint: check.errorFingerprint,
+        checkStatus: check.status,
+      });
+    } catch (error) {
+      const duplicate = await findReceiptByHash(db, check.rawHash);
+      if (!duplicate) throw error;
+    }
+  }
   if (check.itemId && check.sslStatus) {
     await updateItemProbe(db, check.itemId, { sslStatus: check.sslStatus, lastSyncedAt: new Date() });
   }
@@ -287,6 +298,7 @@ export async function refreshVault(db: VaultDb, options: {
         reason: result.reason,
         httpStatus: result.httpStatus,
         connected: result.connected,
+        itemId: result.itemId ?? null,
       })),
     };
   } catch (error) {

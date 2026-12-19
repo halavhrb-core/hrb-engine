@@ -28,26 +28,33 @@ export interface TlsInspectionDeps {
   timeoutMs?: number;
 }
 
+function dnsNames(certificate: PeerCertificate): string[] {
+  const names: string[] = [];
+  if (!certificate.subjectaltname) return names;
+  for (const part of certificate.subjectaltname.split(",")) {
+    const trimmed = part.trim();
+    if (trimmed.toLowerCase().startsWith("dns:")) names.push(trimmed.slice(4));
+  }
+  return names;
+}
+
+function nameMatches(host: string, name: string): boolean {
+  const candidate = name.trim().toLowerCase().replace(/\.$/, "");
+  if (candidate.startsWith("*.")) {
+    const suffix = candidate.slice(1);
+    const hostLabels = host.split(".");
+    const wildLabels = candidate.split(".");
+    return host.endsWith(suffix) && hostLabels.length === wildLabels.length && !host.slice(0, -suffix.length).includes(".");
+  }
+  return host === candidate;
+}
+
 export function certificateHostnameMatches(hostname: string, certificate: PeerCertificate): boolean {
   const host = hostname.trim().toLowerCase().replace(/\.$/, "");
-  const names: string[] = [];
-  if (certificate.subject?.CN) names.push(certificate.subject.CN);
-  if (certificate.subjectaltname) {
-    for (const part of certificate.subjectaltname.split(",")) {
-      const trimmed = part.trim();
-      names.push(trimmed.toLowerCase().startsWith("dns:") ? trimmed.slice(4) : trimmed);
-    }
-  }
-  return names.some(name => {
-    const candidate = name.trim().toLowerCase().replace(/\.$/, "");
-    if (candidate.startsWith("*.")) {
-      const suffix = candidate.slice(1);
-      const hostLabels = host.split(".");
-      const wildLabels = candidate.split(".");
-      return host.endsWith(suffix) && hostLabels.length === wildLabels.length && !host.slice(0, -suffix.length).includes(".");
-    }
-    return host === candidate;
-  });
+  const sans = dnsNames(certificate);
+  // DNS SANs are authoritative. The common name is consulted only when the certificate has none.
+  const names = sans.length > 0 ? sans : certificate.subject?.CN ? [certificate.subject.CN] : [];
+  return names.some(name => nameMatches(host, name));
 }
 
 function capTimeout(requested: number | undefined): number {

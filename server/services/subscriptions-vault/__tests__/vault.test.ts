@@ -200,6 +200,18 @@ it("detects a certificate hostname mismatch for HRB.it.com and HalaVHRB.com", as
   });
   expect(match.hostnameMatch).toBe(true);
   expect(match.status).toBe("OK");
+  const sanOverridesCn = await inspectDomain("HRB.it.com", {
+    lookup,
+    connect: async () => ({
+      certificate: {
+        subject: { CN: "HRB.it.com" },
+        subjectaltname: "DNS:other.example",
+        valid_to: "Dec 31 2030 00:00:00 GMT",
+      },
+    }),
+  });
+  expect(sanOverridesCn.hostnameMatch).toBe(false);
+  expect(sanOverridesCn.status).toBe("HOSTNAME_MISMATCH");
   expect(LIVE_PROBE_HOSTS).toEqual(["HalaVHRB.com", "HRB.it.com"]);
 });
 
@@ -250,6 +262,28 @@ it("aborts a connector that hangs for 60s and returns the cached payload in unde
   const receipts = await listVaultReceipts(db);
   expect(receipts.some(row => row.checkStatus === "TIMEOUT_FALLBACK")).toBe(true);
 }, 15_000);
+
+it("records a repeated connector result without failing the next refresh", async () => {
+  const cache = new VaultLruCache();
+  const checks: ExternalCheck[] = [{
+    name: "namecheap",
+    run: async () => ({
+      status: "BLOCKED_MISSING_ENV",
+      latencyMs: 1,
+      httpStatus: null,
+      reason: "BLOCKED_MISSING_ENV:NAMECHEAP_API_KEY",
+      errorFingerprint: "abc123abc123abcd",
+      rawHash: "same-missing-env-hash",
+      connected: false,
+      itemId: null,
+    }),
+  }];
+  const first = await refreshVault(db, { cache, now: NOW, checks });
+  const second = await refreshVault(db, { cache, now: NOW, checks });
+  expect(first.checks[0]?.status).toBe("BLOCKED_MISSING_ENV");
+  expect(second.checks[0]?.status).toBe("BLOCKED_MISSING_ENV");
+  expect(second.items.length).toBeGreaterThan(0);
+});
 
 it("blocks Namecheap and AI reads when env keys are missing and does not invent a balance", async () => {
   let called = 0;

@@ -169,7 +169,7 @@ export default function SubscriptionsVaultPage() {
           <section className="grid gap-4 md:grid-cols-2">
             {visible.map(item => {
               const receipt = item.lastReceipt;
-              const check = liveChecks.find(row => row.connectorName === "domain-tls") ?? liveChecks[0];
+              const check = liveChecks.find(row => row.itemId === item.id);
               return (
                 <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                   <div className="flex items-start justify-between gap-3">

@@ -153,5 +153,11 @@ assert_eq OPERATIONAL_ASSET_COLUMNS 5 "select count(*) from information_schema.c
 assert_eq OPERATIONAL_ASSET_NUMBER_UNIQUE 1 "select count(*) from pg_constraint where conname='assets_tenant_number_uq';"
 assert_eq OPERATIONAL_ASSET_MOVEMENT_APPEND_ONLY 1 "select count(*) from pg_trigger where not tgisinternal and tgname='asset_movements_append_only_guard' and tgrelid='public.asset_movements'::regclass;";
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0072\n'
+# 0073: platform subscription vault. No production rows are inserted by this migration.
+assert_eq SUBSCRIPTION_VAULT_TABLES 3 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('subscription_items','subscription_sync_receipts','subscription_spend_approvals');"
+assert_eq SUBSCRIPTION_VAULT_ITEM_UNIQUE 1 "select count(*) from pg_constraint where conname='subscription_items_slug_uq';"
+assert_eq SUBSCRIPTION_VAULT_RECEIPT_HASH_UNIQUE 1 "select count(*) from pg_constraint where conname='subscription_sync_receipts_raw_hash_uq';"
+assert_eq SUBSCRIPTION_VAULT_SPEND_KEY_UNIQUE 1 "select count(*) from pg_constraint where conname='subscription_spend_approvals_key_uq';"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0073\n'
 

@@ -125,7 +125,7 @@ function quoteExpiryMs(value: Date | string): number {
 }
 
 async function rejectAndLock(db: VaultDb, quoteId: string, token: string | null, reason: string, approvedBy: string | null): Promise<never> {
-  await lockSpend(db, quoteId, {
+  const won = await lockSpend(db, quoteId, {
     status: "BLOCKED",
     jwsTokenHash: token ? hashToken(token) : null,
     approvedBy,
@@ -137,7 +137,7 @@ async function rejectAndLock(db: VaultDb, quoteId: string, token: string | null,
       lockedAt: new Date().toISOString(),
     },
   });
-  throw new UnauthorizedSpendAttempt(reason);
+  throw new UnauthorizedSpendAttempt(won ? reason : "QUOTE_NOT_OPEN");
 }
 
 /**
@@ -191,7 +191,7 @@ export async function executeSubscriptionAction(db: VaultDb, input: {
     await rejectAndLock(db, quote.id, token, "QUOTE_EXPIRED", claims.approvedBy);
   }
 
-  await lockSpend(db, quote.id, {
+  const won = await lockSpend(db, quote.id, {
     status: "EXECUTED",
     jwsTokenHash: tokenHash,
     approvedBy: claims.approvedBy,
@@ -205,6 +205,7 @@ export async function executeSubscriptionAction(db: VaultDb, input: {
       lockedAt: new Date().toISOString(),
     },
   });
+  if (!won) throw new UnauthorizedSpendAttempt("QUOTE_NOT_OPEN");
   const locked = await findQuote(db, quote.idempotencyKey);
   if (!locked) throw new UnauthorizedSpendAttempt("RECEIPT_MISSING");
   return locked;

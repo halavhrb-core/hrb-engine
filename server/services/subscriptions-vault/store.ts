@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { PgDatabase } from "drizzle-orm/pg-core";
 import type { VaultCategory, VaultItemView, VaultReceiptView, VaultSpendAction } from "../../../shared/subscriptions-vault";
 import {
@@ -215,11 +215,15 @@ export async function lockSpend(db: VaultDb, id: string, patch: {
   jwsTokenHash: string | null;
   executionReceiptJson: Record<string, unknown>;
   approvedBy?: string | null;
-}): Promise<void> {
-  await db.update(subscriptionSpendApprovals).set({
+}): Promise<boolean> {
+  const updated = await db.update(subscriptionSpendApprovals).set({
     status: patch.status,
     jwsTokenHash: patch.jwsTokenHash,
     executionReceiptJson: patch.executionReceiptJson,
     approvedBy: patch.approvedBy,
-  }).where(eq(subscriptionSpendApprovals.id, id));
+  }).where(and(
+    eq(subscriptionSpendApprovals.id, id),
+    eq(subscriptionSpendApprovals.status, "QUOTED"),
+  )).returning({ id: subscriptionSpendApprovals.id });
+  return updated.length === 1;
 }

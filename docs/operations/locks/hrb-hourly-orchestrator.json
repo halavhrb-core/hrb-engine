@@ -1,17 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hrb-continuity-20261220",
-  "task_id": "HRB-CONTINUITY-20261220-LEASE-GUARD",
-  "purpose": "Isolated lease heartbeat regression fix and evidence only; no deploy.",
-  "expected_head": "f00e84ca289ffa8d31f38481a49c881f2c7cf3f5",
+  "status": "LEASED",
+  "owner": "codex-hrb30h-t23-1797735981000",
+  "task_id": "HRB-30H-T23-AGRI-FIELD-CYCLE-20261220",
+  "purpose": "Task 23 synthetic tenant-bound agricultural field-cycle proof only. No runtime actions.",
+  "expected_head": "b9f1d892cadd9edd45f4160b37f901932fbc78d6",
   "canonical_head": "82d0845f3756dff3e025afc72595809631717304",
-  "acquired_at": "2026-12-20T02:23:00.226Z",
-  "heartbeat_at": "2026-12-20T02:23:29.666Z",
-  "expires_at": "2026-12-20T02:23:29.666Z",
-  "round": 152,
-  "next_task": 23,
-  "released_at": "2026-12-20T02:23:29.666Z",
-  "result": "CODE_TESTED_CONTINUITY_CANDIDATE_NO_DEPLOY",
-  "evidence": "docs/operations/evidence/hrb705/HRB-CONTINUITY-20261220.json"
+  "acquired_at": "2026-12-20T03:06:21.000Z",
+  "heartbeat_at": "2026-12-20T03:06:21.000Z",
+  "expires_at": "2026-12-20T03:16:21.000Z",
+  "round": 153,
+  "next_task": 23
 }

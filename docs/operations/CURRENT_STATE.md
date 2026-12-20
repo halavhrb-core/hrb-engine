@@ -1,3 +1,7 @@
+# 2026-12-20 — Task 23 synthetic agricultural plan on draft PR 76
+
+At `7ed85ca0321307e8a0afe8cea9bcf50ba13155c7`, the [receipt](evidence/hrb705/HRB-30H-T23-AGRI-20261220.json) records 24 passing cases for active fields, same-tenant crop cycles, harvest plans and in-memory replay. This is not physical, mounted API, database or release acceptance. Cloud executions dispatched in this cycle: zero. Resume T23 with a focused mounted agricultureRouter.createCycle A/B test: tenant B cannot reference tenant A's active field, verify zero rows written. Inspect existing tests first. Keep G23/G24 pending. Do not repeat offline proof or lease patch.
+
 # 2026-12-17 — Verify private HRB delivery files on draft PR 76
 
 At 7487f999adf8cb5a44713326d51749ee75218e53, the [handoff guide](../../scripts/hrb705/handoff/README.md) records 374 matching app files, verified model weights, 11 passing local tests and 841 laboratory operation hashes. The [sanitized receipt](evidence/hrb705/HRB705-HANDOFF-20261217.json) separates archive checks from service availability. The old July database catalog did not establish a production restore. R5 remains blocked. No workflow dispatch, merge or deployment.

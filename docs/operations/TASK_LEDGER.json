@@ -1,7 +1,29 @@
 {
   "version": 1,
-  "updated_at": "2026-12-17T09:30:23.418Z",
+  "updated_at": "2026-12-20T03:09:09.000Z",
   "tasks": [
+    {
+      "task_id": "HRB-30H-T23-AGRI-FIELD-CYCLE-20261220",
+      "idempotency_key": "hrb30h-t23-field-cycle-v1-ce3616e2d8",
+      "assigned_executor": "Codex",
+      "objective": "Task 23 synthetic agriculture field to crop cycle to harvest plan. No physical claims.",
+      "base_sha": "b9f1d892cadd9edd45f4160b37f901932fbc78d6",
+      "candidate_sha": "7ed85ca0321307e8a0afe8cea9bcf50ba13155c7",
+      "updated_at": "2026-12-20T03:09:09.000Z",
+      "status": "CODE_TESTED_ACCEPTANCE_BLOCKED",
+      "completed_steps": [
+        "Verified 24 synthetic field and crop plan cases against exact PR files and the same cases against compiled ESM. No physical harvest or persisted replay claimed."
+      ],
+      "evidence": "docs/operations/evidence/hrb705/HRB-30H-T23-AGRI-20261220.json",
+      "blocked_by": [
+        "PR76 conflicts with canonical",
+        "No exact-head CI evidence or independent review",
+        "Mounted tenant permissions, PostgreSQL and physical evidence unverified"
+      ],
+      "next_action": "Resume T23 with a focused mounted agricultureRouter.createCycle A/B test: tenant B cannot reference tenant A's active field, verify zero rows written. Inspect existing tests first. Keep G23/G24 pending. Do not repeat offline proof or lease patch.",
+      "merged": false,
+      "deployed": false
+    },
     {
       "task_id": "HRB705-HANDOFF-20261217",
       "idempotency_key": "hrb-handoff-20261217-546871d3",

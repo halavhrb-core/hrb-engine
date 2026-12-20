@@ -1,0 +1,80 @@
+{
+  "task_id": "HRB-30H-T23-AGRI-FIELD-CYCLE-20261220",
+  "idempotency_key": "hrb30h-t23-field-cycle-v1-ce3616e2d8",
+  "round": 153,
+  "next_task": 23,
+  "recorded_at": "2026-12-20T03:09:09.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "pr": 76,
+  "branch": "work/hrb-24-e2e-20261014",
+  "canonical_head": "82d0845f3756dff3e025afc72595809631717304",
+  "start_head": "b9f1d892cadd9edd45f4160b37f901932fbc78d6",
+  "lease_commit": "1eb9a4b31ea68efcfd67ad45265277d483917cc5",
+  "heartbeat_commit": "70b76031ca21df73eaf20ba5227c2a88868b502a",
+  "candidate_sha": "7ed85ca0321307e8a0afe8cea9bcf50ba13155c7",
+  "owner": "codex-hrb30h-t23-1797735981000",
+  "status": "CODE_TESTED",
+  "objective": "Task 23 synthetic agriculture field to crop cycle to harvest plan. No physical claims.",
+  "verified_blobs": {
+    "scripts/verify-agriculture-journey.test.mjs": "02ce0df4985676e35c2d71aa73d6d05f611ba6c0",
+    "server/agricultureInput.ts": "ce3616e2d8fdfdbebcab96e029dcab73a9ab11c8",
+    "server/agricultureJourneyProof.ts": "e1d87c257823996927da5568b6b5e3e243caf1db"
+  },
+  "test": {
+    "name": "scripts/verify-agriculture-journey.test.mjs",
+    "command": "node --test scripts/verify-agriculture-journey.test.mjs",
+    "runtime": "Node 24.24.0",
+    "cases": 24,
+    "passed": 24,
+    "failed": 0,
+    "skipped": 0,
+    "candidate_tap_sha256": "4b7ef3dec075918506867c92b3a141033c3c5582fdf3b3a282830497ba2ad5de",
+    "scope": "Two synthetic tenants, active field binding, plan dates, malformed input, retry, bounded replay in one verifier instance. No database or live permissions tested."
+  },
+  "build": {
+    "scope": "Isolated Node TypeScript stripping to ESM only, no project typecheck or platform build",
+    "module_sha256": "3c59ec8aac1f190269674d195e73959b061e252f0d57d1b25dd97cb4784d8358",
+    "syntax_checks": 2,
+    "same_suite_passed": 24
+  },
+  "github": {
+    "sha": "7ed85ca0321307e8a0afe8cea9bcf50ba13155c7",
+    "head": "7ed85ca0321307e8a0afe8cea9bcf50ba13155c7",
+    "base": "hrb-phase3-orchestration",
+    "draft": true,
+    "mergeable": false,
+    "actions": [],
+    "statuses": 0,
+    "reviews": 0,
+    "threads": 0
+  },
+  "cloud": {
+    "batch_start": "2026-12-20T06:00:00+03:00",
+    "visible_count_at_initial_read": 0,
+    "shared_billing_total": null,
+    "executions_dispatched_in_cycle": 0,
+    "coordinator_batch_dispatched_through_this_cycle": 0,
+    "prior_failure_outside_batch": "35026",
+    "emergency_used": false
+  },
+  "unverified": [
+    "n8n self-hosted location and runtime",
+    "Public /api/version inaccessible through web tool; no HTTP code or release SHA observed",
+    "Account-wide Cloud count"
+  ],
+  "blocked_by": [
+    "PR76 conflicts with canonical",
+    "No exact-head CI evidence or independent review",
+    "Mounted tenant permissions, PostgreSQL and physical evidence unverified"
+  ],
+  "next_action": "Resume T23 with a focused mounted agricultureRouter.createCycle A/B test: tenant B cannot reference tenant A's active field, verify zero rows written. Inspect existing tests first. Keep G23/G24 pending. Do not repeat offline proof or lease patch.",
+  "safety": {
+    "ssh_attempts": 0,
+    "gcp_browser_attempts": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "merged": false,
+    "deployed": false,
+    "force_push": false
+  }
+}

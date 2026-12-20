@@ -1,0 +1,14 @@
+{
+  "name":"HRB | Continuity | Self-hosted 30m",
+  "active":false,
+  "nodes":[
+    {"id":"hrb30-schedule","name":"Every 30 minutes","type":"n8n-nodes-base.scheduleTrigger","typeVersion":1.2,"position":[0,0],"parameters":{"rule":{"interval":[{"field":"minutes","minutesInterval":30}]}}},
+    {"id":"hrb30-manual","name":"Manual acceptance","type":"n8n-nodes-base.manualTrigger","typeVersion":1,"position":[0,180],"parameters":{}},
+    {"id":"hrb30-tick","name":"Guarded local tick","type":"n8n-nodes-base.executeCommand","typeVersion":1,"position":[270,80],"parameters":{"command":"python3 /opt/hrb/continuity/guard.py --state /var/lib/hrb/continuity/guard.db --plan /opt/hrb/continuity/plan.json --lock /var/lib/hrb/continuity/tick.lock"}}
+  ],
+  "connections":{
+    "Every 30 minutes":{"main":[[{"node":"Guarded local tick","type":"main","index":0}]]},
+    "Manual acceptance":{"main":[[{"node":"Guarded local tick","type":"main","index":0}]]}
+  },
+  "settings":{"timezone":"Asia/Riyadh","executionOrder":"v1","executionTimeout":1700,"saveExecutionProgress":false}
+}

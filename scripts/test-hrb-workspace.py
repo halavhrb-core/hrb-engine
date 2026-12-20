@@ -231,6 +231,25 @@ class WorkspaceTests(unittest.TestCase):
             ):
                 m.heartbeat_work(poisoned, "a", "owner-1", 1000, 60)
 
+    def test_stale_heartbeat_cannot_shorten_or_steal_lease(self):
+        q = [{
+            "idempotency_key": "a", "status": "LEASED", "lease_owner": "owner-1",
+            "heartbeat_at": 1000, "lease_expires_at": 1060,
+        }]
+        with self.assertRaisesRegex(ValueError, "STALE_HEARTBEAT"):
+            m.heartbeat_work(q, "a", "owner-1", 900, 60)
+        renewed = m.heartbeat_work(q, "a", "owner-1", 1001, 30)
+        self.assertEqual(renewed[0]["lease_expires_at"], 1060)
+        self.assertEqual(renewed[0]["heartbeat_at"], 1001)
+
+    def test_heartbeat_rejects_ambiguous_duplicate_lease(self):
+        q = [{
+            "idempotency_key": "a", "status": "LEASED", "lease_owner": "owner-1",
+            "heartbeat_at": 1000, "lease_expires_at": 1060,
+        }] * 2
+        with self.assertRaisesRegex(ValueError, "DUPLICATE_IDEMPOTENCY_KEY"):
+            m.heartbeat_work(q, "a", "owner-1", 1001, 60)
+
     def test_evidence_is_hash_chained_and_high_risk_needs_independent_review(self):
         history = m.append_evidence([], {"task_id": "T21", "risk": "LOW", "status": "PASS"})
         history = m.append_evidence(history, {"task_id": "T21", "risk": "HIGH", "status": "PASS", "independent_review_id": "review-1"})

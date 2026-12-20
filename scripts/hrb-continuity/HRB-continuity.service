@@ -1,0 +1,12 @@
+[Unit]
+Description=HRB guarded local continuity tick (alternative to n8n only)
+[Service]
+Type=oneshot
+User=hrb-continuity
+WorkingDirectory=/opt/hrb/continuity
+ExecStart=/usr/bin/python3 /opt/hrb/continuity/guard.py --state /var/lib/hrb/continuity/guard.db --plan /opt/hrb/continuity/plan.json --lock /var/lib/hrb/continuity/tick.lock
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/hrb/continuity
+TimeoutStartSec=1700

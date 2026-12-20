@@ -255,7 +255,10 @@ def heartbeat_work(queue, idempotency_key, owner, now_epoch, lease_seconds=300):
     if not idempotency_key or not isinstance(idempotency_key, str):
         raise WorkspaceError("IDEMPOTENCY_KEY_REQUIRED")
     result = deepcopy(queue)
-    match = next((item for item in result if item.get("idempotency_key") == idempotency_key), None)
+    matches = [item for item in result if item.get("idempotency_key") == idempotency_key]
+    if len(matches) > 1:
+        raise WorkspaceError("DUPLICATE_IDEMPOTENCY_KEY")
+    match = matches[0] if matches else None
     if not match or match.get("status") != "LEASED":
         raise WorkspaceError("LEASE_NOT_FOUND")
     expires_at = match.get("lease_expires_at")
@@ -267,8 +270,20 @@ def heartbeat_work(queue, idempotency_key, owner, now_epoch, lease_seconds=300):
         raise WorkspaceError("INVALID_LEASE")
     if match.get("lease_owner") != owner or expires_at <= now_epoch:
         raise WorkspaceError("LEASE_OWNER_OR_EXPIRY_MISMATCH")
+    last_heartbeat = match.get("heartbeat_at")
+    if last_heartbeat is not None:
+        if (
+            type(last_heartbeat) not in (int, float)
+            or not math.isfinite(last_heartbeat)
+            or last_heartbeat < 0
+            or last_heartbeat >= expires_at
+        ):
+            raise WorkspaceError("INVALID_LEASE")
+        if now_epoch < last_heartbeat:
+            raise WorkspaceError("STALE_HEARTBEAT")
     match["heartbeat_at"] = now_epoch
-    match["lease_expires_at"] = now_epoch + lease_seconds
+    # A delayed or shorter renewal must never make the current lease expire sooner.
+    match["lease_expires_at"] = max(expires_at, now_epoch + lease_seconds)
     return result
 
 

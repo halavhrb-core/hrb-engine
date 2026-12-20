@@ -1,0 +1,51 @@
+{
+  "timestamp_riyadh": "2026-12-20T05:20:00+03:00",
+  "status": "CODE_TESTED_CANDIDATE__SELFHOST_BLOCKED__FALLBACK_SCHEDULED",
+  "repository": "halavhrb-core/hrb-engine",
+  "canonical": "82d0845f3756dff3e025afc72595809631717304",
+  "candidate": "f00e84ca289ffa8d31f38481a49c881f2c7cf3f5",
+  "pr": 76,
+  "exact_candidate_ci_runs": 0,
+  "independent_reviews": 0,
+  "lease_regression": {
+    "before_expiry": 960,
+    "expected_expiry": 1060,
+    "focused_tests_passed": 8,
+    "failed": 0
+  },
+  "guard_tests": {
+    "passed": 14,
+    "failed": 0,
+    "concurrent_reservations": 520,
+    "accepted": 500,
+    "denied": 20
+  },
+  "cloud_probe": {
+    "workflow": "5XlPU3s5HbL09AwM",
+    "execution": "35026",
+    "status": "error",
+    "reason": "All configured authentication methods failed",
+    "visible_today_count_at_check": 1
+  },
+  "browser_gcp": "HTTP 403",
+  "public_health_http_observed": 503,
+  "automation": {
+    "id": "Automation_17bcae3c28488191bfbba4f6848b40b3",
+    "active": true,
+    "start_riyadh": "2026-12-20T06:00:00+03:00",
+    "interval_hours": 1,
+    "count": 30
+  },
+  "deployment": false,
+  "force_push": false,
+  "production_writes": 0,
+  "customer_data_writes": 0,
+  "limitations": [
+    "Self-hosted n8n location and runtime unverified",
+    "No account-wide billing counter verified",
+    "Provider adapters and live review not proven",
+    "PR lock acquired via branch compare-and-swap; no self-hosted runtime deployment or end-to-end acceptance"
+  ],
+  "lease_acquired_commit": "4eb48a5dfaf503066833eb92b31342fcc765b90e",
+  "pr_candidate_write": "atomic fast-forward expected SHA; no force"
+}

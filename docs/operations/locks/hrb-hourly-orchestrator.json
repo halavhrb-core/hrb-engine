@@ -1,17 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hrb-handoff-20261217",
-  "task_id": "HRB705-HANDOFF-20261217",
-  "purpose": "Match private delivery source against Git and preserve offline verification tools on PR 76. No deployment.",
-  "expected_head": "546871d30c58297db89d972dfd0c6dc019b6f5bc",
-  "canonical_head": "8a36af89a7cc0c2043ec74b60ab9a3529435a2e0",
-  "acquired_at": "2026-12-17T09:25:56.895Z",
-  "heartbeat_at": "2026-12-17T09:30:23.418Z",
-  "expires_at": "2026-12-17T09:30:23.418Z",
-  "round": 151,
-  "next_task": 15,
-  "released_at": "2026-12-17T09:30:23.418Z",
-  "result": "HANDOFF_VERIFIED_NO_RELEASE",
-  "evidence": "docs/operations/evidence/hrb705/HRB705-HANDOFF-20261217.json"
+  "status": "LEASED",
+  "owner": "codex-hrb-continuity-20261220",
+  "task_id": "HRB-CONTINUITY-20261220-LEASE-GUARD",
+  "purpose": "Isolated lease heartbeat regression fix and evidence only; no deploy.",
+  "expected_head": "f00e84ca289ffa8d31f38481a49c881f2c7cf3f5",
+  "canonical_head": "82d0845f3756dff3e025afc72595809631717304",
+  "acquired_at": "2026-12-20T02:23:00.226Z",
+  "heartbeat_at": "2026-12-20T02:23:00.226Z",
+  "expires_at": "2026-12-20T02:33:00.226Z",
+  "round": 152,
+  "next_task": 23
 }

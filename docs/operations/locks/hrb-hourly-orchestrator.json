@@ -7,8 +7,8 @@
   "expected_head": "b9f1d892cadd9edd45f4160b37f901932fbc78d6",
   "canonical_head": "82d0845f3756dff3e025afc72595809631717304",
   "acquired_at": "2026-12-20T03:06:21.000Z",
-  "heartbeat_at": "2026-12-20T03:06:21.000Z",
-  "expires_at": "2026-12-20T03:16:21.000Z",
+  "heartbeat_at": "2026-12-20T03:07:49.000Z",
+  "expires_at": "2026-12-20T03:17:49.000Z",
   "round": 153,
   "next_task": 23
 }

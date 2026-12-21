@@ -1,7 +1,32 @@
 {
   "version": 1,
-  "updated_at": "2026-12-18T22:59:01+03:00",
+  "updated_at": "2026-12-21T20:50:00+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-RETAIL-LAUNCH-20261221",
+      "idempotency_key": "hrb-retail-launch-82d0845f",
+      "objective": "Verify a grocery checkout with isolated tenants, a retry-safe receipt and a reproducible Cloud Run build.",
+      "assigned_executor": "Codex",
+      "status": "REVIEW_REQUIRED_NOT_DEPLOYED",
+      "base_sha": "82d0845f3756dff3e025afc72595809631717304",
+      "updated_at": "2026-12-21T20:50:00+03:00",
+      "selected_changes": [
+        "#80 c96d5fb7 with stock ceiling warning and in-flight cart lock",
+        "#97 d87b86bd T07 and T08 only",
+        "PostgreSQL 0073 and UTC/Riyadh OTP clock checks",
+        "Serialize sale retries and reject reuse with a different cart or payment",
+        "HRB705 build allowlist, private source checks and Cloud Run configuration"
+      ],
+      "production_changed": false,
+      "real_data_writes": 0,
+      "next_action": "Inspect PR receipts, approve migration 0073 and verify private connectivity before a separately authorized canonical rollout.",
+      "evidence": [
+        "scripts/retail-production-rehearsal.mjs",
+        "server/auth/otp-time.db.test.ts",
+        "docs/operations/dammam-cloud-run.md"
+      ],
+      "scope": "The December 15 task is a historical record from #97. Only T07 and T08 are selected here. No external service or live release changed."
+    },
     {
       "task_id": "HRB31-ZONES-20261218",
       "idempotency_key": "hrb31-zones-20261218",
@@ -35,6 +60,35 @@
         "Dockerfile.hrb705",
         "docs/operations/HRB705_CONTAINER.md"
       ]
+    },
+    {
+      "task_id": "HRB-TEN-TASKS-20261215",
+      "idempotency_key": "hrb-ten-code-tasks-20261215",
+      "objective": "Close ten current-code gaps on an independent branch, each marked done only after its Vitest output",
+      "assigned_executor": "Cursor",
+      "status": "TESTS_PASS_NOT_DEPLOYED",
+      "base_sha": "a855816b31b5a1613f11e335d606883dd5cd8be7",
+      "updated_at": "2026-12-15T05:29:00+03:00",
+      "completed_steps": [
+        "Wrote TASKS.md with ten tasks and acceptance commands before implementation.",
+        "Normalized asset writes, skipped unchanged updates, accepted Arabic CSV headers, and folded Arabic-Indic asset numbers.",
+        "Folded office search, accepted image/jpg, detected synthetic Bearer and private-key text, and required an independent ledger approver.",
+        "Routed merchant text about الأصول and rejected a silent external content provider."
+      ],
+      "blockers": [
+        "Branch is not merged and nothing was deployed.",
+        "Asset migration 0072 is still not applied on HRB705."
+      ],
+      "evidence_links": [
+        "TASKS.md",
+        "shared/operationalAssets.test.ts",
+        "shared/office-services.test.ts",
+        "shared/tenant-commands.test.ts",
+        "shared/accounting-decision-gates.test.ts",
+        "shared/merchant-advisor-policy.test.ts",
+        "shared/content-production.test.ts"
+      ],
+      "production_changed": false
     },
     {
       "task_id": "HRB-ASSETS-20261214",

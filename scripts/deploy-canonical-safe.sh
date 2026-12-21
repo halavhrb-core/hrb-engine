@@ -250,6 +250,7 @@ MIGRATIONS=(
   drizzle/0070_retail_goods_receipt_idempotency.sql
   drizzle/0071_whatsapp_business_inbox.sql
   drizzle/0072_operational_assets.sql
+  drizzle/0073_otp_timestamptz.sql
 )
 for f in "${MIGRATIONS[@]}"; do [ -f "$f" ] || { echo "FAIL=MIGRATION_FILE_MISSING:$f"; exit 65; }; done
 

@@ -1,3 +1,20 @@
+# 2026-12-21 — grocery checkout review candidate
+
+Based on `82d0845f3756dff3e025afc72595809631717304`. This review includes
+the barcode queue from #80 with a stock limit message. It takes only T07 and
+T08 from #97 (tenant command validation and the accounting decision helper).
+The December 15 entry below and its ledger item are preserved as historical
+evidence for [the source branch](https://github.com/halavhrb-core/hrb-engine/blob/d87b86bd2569ec9756d92c862345f7682867610b/TASKS.md).
+No other workstreams or merges from #97, #48 or #76 are included.
+
+See the [Dammam build and test procedure](dammam-cloud-run.md) and the
+pull request for local test results. PostgreSQL migration 0073 converts
+OTP timestamps and expires outstanding legacy codes once. Schedule it in the
+original database time zone before switching versions. Keep customer admission
+closed until a separate operational review. The printed sale receipt is
+operational only. The local rehearsal does not establish live mail delivery,
+cloud connectivity, fiscal clearance or a deployed SHA.
+
 # 2026-12-18 — HRB31 agent boundaries and sector monitoring
 
 The [checkpoint](checkpoints/2026-12-18-hrb31-zones.md) records 22 sovereign, 6 control and 3 showcase assignments, 35 packaged sources and 90 local checks. Only the n8n HTTPS monitor was activated. Hosting authorization and Dammam rollout remain open.
@@ -5,6 +22,10 @@ The [checkpoint](checkpoints/2026-12-18-hrb31-zones.md) records 22 sovereign, 6 
 # 2026-12-18 — HRB705 source packaging
 
 Node packaging verifies 33 governed sources outside dist/public and 29 registered agents. Source tests pass on a staged runtime. Docker execution, the database restore and Cloud Run rollout remain unverified. See [build instructions](HRB705_CONTAINER.md).
+
+# 2026-12-15 — ten code tasks, tests only
+
+Ten gaps already in the source are closed on `cursor/ten-code-tasks-e09c`: asset writes use the CSV normalizer, an unchanged asset update does not write, CSV headers accept أل التعريف and a quoted comma, Arabic-Indic digits fold into the asset number, office search folds `ة/ه` and `ى/ي`, `image/jpg` is accepted for a `.jpg` file, command text rejects a synthetic Bearer header and a private-key block, a posted ledger decision is not strong when the author approves their own entry, merchant topic routing recognizes الأصول, and captioning is an internal slot that cannot claim a silent external provider. Acceptance is the focused Vitest output in `TASKS.md` plus 120 passed tests across the seven touched files at 05:29 Asia/Riyadh. No production deploy, no secret, and no payment path was changed.
 
 # 2026-12-14 — operational assets register
 

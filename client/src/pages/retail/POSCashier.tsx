@@ -16,6 +16,15 @@ import {
 } from "lucide-react";
 import BarcodeScanner, { type BarcodeSource } from "@/components/BarcodeScanner";
 import { trpc } from "@/lib/trpc";
+import {
+  MAX_PENDING_POS_SCANS,
+  addPOSUnit,
+  completePOSScan,
+  enqueuePOSScan,
+  type CartLine,
+  type POSCartState,
+  type QueuedPOSScan,
+} from "@/lib/retailScanFlow";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
   emergencySaleQueueKey,
@@ -27,18 +36,6 @@ import {
 } from "@/lib/emergencySaleQueue";
 
 type PaymentMethod = "CASH" | "MADA" | "CARD" | "OTHER";
-
-type CartLine = {
-  sector: "inventory" | "grocery" | "spare_parts";
-  id: number;
-  sku_ref: string;
-  barcode: string | null;
-  name: string;
-  quantityAvailable: number;
-  sellPrice: number;
-  vatRate: number;
-  quantity: number;
-};
 
 type CustomerCartSnapshot = {
   version: 1;
@@ -228,11 +225,15 @@ export default function POSCashier() {
     ? Number(cashierScope.warehouse_id)
     : undefined;
 
-  const [scanCode, setScanCode] = useState("");
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const [scanQueue, setScanQueue] = useState<QueuedPOSScan[]>([]);
+  const activeScan = scanQueue[0];
+  const scanCode = activeScan?.code ?? "";
+  const nextScanId = useRef(0);
+  const [{ cart, sourceKind, notice }, setCheckout] = useState<POSCartState>({
+    cart: [], sourceKind: "MOBILE_CAMERA", notice: "",
+  });
+  const setNotice = (notice: string) => setCheckout(current => ({ ...current, notice }));
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("MADA");
-  const [sourceKind, setSourceKind] = useState<BarcodeSource>("MOBILE_CAMERA");
-  const [notice, setNotice] = useState("");
   const [isOnline, setIsOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
   const [pendingSales, setPendingSales] = useState<QueuedEmergencySale[]>([]);
   const [lastReceipt, setLastReceipt] = useState<{
@@ -242,7 +243,7 @@ export default function POSCashier() {
   } | null>(null);
   const [saleRef, setSaleRef] = useState(newSaleRef);
   const [inlineCustomerView, setInlineCustomerView] = useState(false);
-  const processedCode = useRef("");
+  const processedScanId = useRef<number | null>(null);
   const restoredScope = useRef("");
 
   const lookup = trpc.retailOperationalControls.closureAutomation.visual.lookupEmergencyBarcode.useQuery(
@@ -256,7 +257,24 @@ export default function POSCashier() {
       retry: 0,
     },
   );
-  const postSale = trpc.retailOperationalControls.closureAutomation.visual.postEmergencySale.useMutation();
+  const postSale = trpc.retailOperationalControls.closureAutomation.visual.postEmergencySale.useMutation({
+    // Let the local queue handle a failed connection instead of pausing a locked cart.
+    networkMode: "always", retry: false,
+  });
+  const posting = useRef(false);
+  const [isPosting, setIsPosting] = useState(false);
+  const withPostingLock = async (submit: () => Promise<void>) => {
+    // Guard the gap before React disables the controls, including camera callbacks.
+    if (posting.current || scanQueue.length > 0) return;
+    posting.current = true;
+    setIsPosting(true);
+    try {
+      await submit();
+    } finally {
+      posting.current = false;
+      setIsPosting(false);
+    }
+  };
   const tenantId = String((user as { tenantId?: string } | null)?.tenantId ?? "").trim();
   const userId = Number((user as { id?: number } | null)?.id ?? 0);
   const pendingSalesKey = useMemo(
@@ -321,12 +339,14 @@ export default function POSCashier() {
     if (!restored || restored.version !== 1 || restored.saleRef !== activeRef) return;
 
     setSaleRef(restored.saleRef);
-    setCart(Array.isArray(restored.cart) ? restored.cart : []);
+    setCheckout({
+      cart: Array.isArray(restored.cart) ? restored.cart : [],
+      sourceKind: restored.sourceKind ?? "MANUAL",
+      notice: restored.cart?.length
+        ? "استعد HRB السلة السابقة. سيعيد الخادم التحقق من السعر والمخزون عند الإتمام."
+        : "",
+    });
     setPaymentMethod(restored.paymentMethod ?? "MADA");
-    setSourceKind(restored.sourceKind ?? "MANUAL");
-    if ((restored.cart?.length ?? 0) > 0) {
-      setNotice("استعد HRB السلة السابقة. سيعيد الخادم التحقق من السعر والمخزون عند الإتمام.");
-    }
   }, [branchId, cashDrawerRef, customerSaleRef]);
 
   useEffect(() => {
@@ -365,71 +385,55 @@ export default function POSCashier() {
     }
   }, [branchId, cashDrawerRef, cart, customerSaleRef, paymentMethod, saleRef, sourceKind, totals.total]);
 
-  const addMatch = (match: any) => {
-    const available = Number(match.quantity ?? 0);
-    if (available <= 0) {
-      setNotice(`الصنف ${match.name} غير متاح في المخزون.`);
-      return;
-    }
-    setCart(current => {
-      const index = current.findIndex(
-        line => line.sector === match.sector && line.id === Number(match.id),
-      );
-      if (index < 0) {
-        return [
-          ...current,
-          {
-            sector: match.sector,
-            id: Number(match.id),
-            sku_ref: String(match.sku_ref),
-            barcode: match.barcode ? String(match.barcode) : null,
-            name: String(match.name),
-            quantityAvailable: available,
-            sellPrice: Number(match.sell_price ?? 0),
-            vatRate: Number(match.vat_rate ?? 0),
-            quantity: 1,
-          },
-        ];
-      }
-      const copy = [...current];
-      const line = copy[index]!;
-      copy[index] = {
-        ...line,
-        quantity: Math.min(line.quantity + 1, available),
-      };
-      return copy;
-    });
-    setNotice(`أضيف: ${match.name}`);
+  const addMatch = (match: any, source: BarcodeSource) => {
+    const item = {
+      sector: match.sector,
+      id: Number(match.id),
+      sku_ref: String(match.sku_ref),
+      barcode: match.barcode ? String(match.barcode) : null,
+      name: String(match.name),
+      quantityAvailable: Number(match.quantity ?? 0),
+      sellPrice: Number(match.sell_price ?? 0),
+      vatRate: Number(match.vat_rate ?? 0),
+    };
+    setCheckout(current => addPOSUnit(current, item, source));
   };
 
   useEffect(() => {
-    if (!scanCode || lookup.isFetching || processedCode.current === scanCode) return;
+    if (!activeScan || lookup.isFetching || processedScanId.current === activeScan.id) return;
     if (lookup.data) {
-      processedCode.current = scanCode;
-      if (lookup.data.state === "RESOLVED") addMatch(lookup.data.matches[0]);
-      else if (lookup.data.state === "NOT_FOUND") {
+      // Each scan attempt is processed once, even if the same code is scanned again.
+      processedScanId.current = activeScan.id;
+      if (lookup.data.state === "RESOLVED") {
+        addMatch(lookup.data.matches[0], activeScan.source);
+        setScanQueue(current => completePOSScan(current, activeScan.id));
+      } else if (lookup.data.state === "NOT_FOUND") {
         setNotice(`لم يُعثر على الرمز ${scanCode} داخل مخزون هذه المؤسسة.`);
+        setScanQueue(current => completePOSScan(current, activeScan.id));
       } else {
+        // An ambiguous barcode blocks the FIFO until the cashier chooses or skips.
         setNotice(`الرمز ${scanCode} يطابق أكثر من سجل. اختر الصنف الصحيح أدناه.`);
       }
     } else if (lookup.error) {
-      processedCode.current = scanCode;
+      processedScanId.current = activeScan.id;
       setNotice("تعذر قراءة الصنف من الخادم. تحقق من الاتصال والصلاحية ثم أعد المسح.");
+      setScanQueue(current => completePOSScan(current, activeScan.id));
     }
-  }, [scanCode, lookup.data, lookup.error, lookup.isFetching]);
+  }, [activeScan?.id, scanCode, lookup.data, lookup.error, lookup.isFetching]);
 
-  const changeQuantity = (line: CartLine, delta: number) => {
-    setCart(current => current.map(item =>
-      item.sector === line.sector && item.id === line.id
-        ? {
-            ...item,
-            quantity: Math.max(
-              1,
-              Math.min(item.quantity + delta, item.quantityAvailable),
-            ),
-          }
-        : item,
-    ));
+  const changeQuantity = (line: CartLine, delta: -1 | 1) => {
+    setCheckout(current => {
+      if (delta === 1) return addPOSUnit(current, line);
+      return {
+        ...current,
+        notice: "",
+        cart: current.cart.map(item =>
+          item.sector === line.sector && item.id === line.id
+            ? { ...item, quantity: Math.max(1, item.quantity - 1) }
+            : item,
+        ),
+      };
+    });
   };
 
   const openCustomerDisplay = () => {
@@ -438,10 +442,10 @@ export default function POSCashier() {
     if (!opened) setInlineCustomerView(true);
   };
 
-  const queueCurrentSale = (completedSaleRef: string, message: string) => {
+  const queueCurrentSale = (completedSaleRef: string, occurredAt: string) => {
     if (!pendingSalesKey || !tenantId || !userId || !branchId || !cashDrawerRef || cart.length === 0) return false;
     const queuedAt = new Date().toISOString();
-    const queued = enqueueEmergencySale(window.localStorage, {
+    const entry: QueuedEmergencySale = {
       version: 1,
       saleRef: completedSaleRef,
       tenantId,
@@ -452,24 +456,31 @@ export default function POSCashier() {
       sourceKind,
       paymentMethod,
       lines: cart.map(line => ({ sector: line.sector, itemId: line.id, quantity: line.quantity })),
-      occurredAt: queuedAt,
+      occurredAt,
       queuedAt,
       attemptCount: 0,
-      lastError: message,
-    });
-    setPendingSales(queued);
+      lastError: "SALE_CONFIRMATION_UNAVAILABLE",
+    };
+    try {
+      const queued = enqueueEmergencySale(window.localStorage, entry);
+      // A different pending cart with this reference must never replace the active cart.
+      if (!queued.includes(entry)) return false;
+      setPendingSales(queued);
+    } catch {
+      return false;
+    }
     safeRemove(privateCartKey(completedSaleRef));
     safeRemove(customerCartKey(completedSaleRef));
     safeRemove(activeCartKey(branchId, cashDrawerRef));
-    setCart([]);
-    setScanCode("");
-    processedCode.current = "";
+    setCheckout({ cart: [], sourceKind: "MOBILE_CAMERA", notice: "" });
+    setScanQueue([]);
+    processedScanId.current = null;
     setSaleRef(newSaleRef());
     setLastReceipt(null);
     return true;
   };
 
-  const syncPendingSales = async () => {
+  const syncPendingSales = () => withPostingLock(async () => {
     if (!pendingSalesKey || pendingSales.length === 0) return;
     if (!isOnline) {
       setNotice("لا توجد شبكة الآن. تبقى العمليات المؤقتة محفوظة على هذا الجهاز.");
@@ -494,13 +505,18 @@ export default function POSCashier() {
         remaining.push(queuedSaleForRetry(queued, String(error?.message ?? "SYNC_RETRY_REQUIRED")));
       }
     }
-    replaceEmergencySaleQueue(window.localStorage, pendingSalesKey, remaining);
+    try {
+      replaceEmergencySaleQueue(window.localStorage, pendingSalesKey, remaining);
+    } catch {
+      setNotice("تعذّر تحديث قائمة المزامنة على الجهاز. راجع الإيصالات قبل إعادة المزامنة بنفس المراجع.");
+      return;
+    }
     setPendingSales(remaining);
     setNotice(completed > 0
       ? `تمت مزامنة ${completed} عملية مؤقتة. ${remaining.length ? `${remaining.length} تنتظر مراجعة أو اتصالاً لاحقاً.` : ""}`
       : "لم تُعتمد أي عملية مؤقتة بعد. تحقّق من الشبكة والصلاحية والمخزون ثم أعد المحاولة.");
     if (completed > 0) void recent.refetch();
-  };
+  });
 
   const printLastReceipt = () => {
     if (!lastReceipt) return;
@@ -518,13 +534,15 @@ export default function POSCashier() {
     receiptWindow.print();
   };
 
-  const completeSale = async () => {
+  const completeSale = () => withPostingLock(async () => {
     if (!branchId || !cashDrawerRef || cart.length === 0) return;
     setNotice("");
     const completedSaleRef = saleRef;
+    const occurredAt = new Date().toISOString();
     try {
       const result: any = await postSale.mutateAsync({
         saleRef: completedSaleRef,
+        occurredAt,
         branchId,
         warehouseId,
         cashDrawerRef,
@@ -548,11 +566,10 @@ export default function POSCashier() {
       safeRemove(activeCartKey(branchId, cashDrawerRef));
 
       const nextRef = newSaleRef();
-      setCart([]);
-      setScanCode("");
-      processedCode.current = "";
+      setCheckout({ cart: [], sourceKind: "MOBILE_CAMERA", notice: "" });
+      setScanQueue([]);
+      processedScanId.current = null;
       setSaleRef(nextRef);
-      setSourceKind("MOBILE_CAMERA");
       setInlineCustomerView(false);
       setNotice(
         result.replayed
@@ -565,12 +582,21 @@ export default function POSCashier() {
         setNotice("تغيّر المخزون قبل الإتمام والكمية لم تعد كافية. أعد مسح الصنف.");
         return;
       }
-      const queued = queueCurrentSale(completedSaleRef, String(error?.message ?? "SALE_POST_UNAVAILABLE"));
+      if (error?.data?.code === "CONFLICT" || error?.data?.httpStatus === 409) {
+        setNotice("تعارض مرجع البيع مع عملية سابقة. احتفظنا بالسلة والمرجع. راجع إيصالات الصندوق قبل المتابعة.");
+        void recent.refetch();
+        return;
+      }
+      if (error?.data?.code) {
+        setNotice("تعذّر تأكيد البيع. راجع السلة والصلاحيات ثم أعد المحاولة بنفس المرجع.");
+        return;
+      }
+      const queued = queueCurrentSale(completedSaleRef, occurredAt);
       setNotice(queued
-        ? "حُفظت العملية مؤقتاً على هذا الجهاز ولم يخصم HRB المخزون بعد. بعد عودة الشبكة اضغط «مزامنة العمليات المؤقتة»؛ يعيد الخادم التحقق من الصلاحية والمخزون ويمنع تكرار الخصم بالمرجع نفسه."
-        : "لم يكتمل البيع ولم تُعتمد العملية. السلة محفوظة محلياً؛ تحقق من الاتصال والصلاحية ثم أعد المحاولة بنفس المرجع.");
+        ? "حُفظت العملية مؤقتاً على هذا الجهاز. لم يصل تأكيد البيع. استخدم «مزامنة العمليات المؤقتة» للتحقق بنفس المرجع دون تكرار الخصم."
+        : "لم يصل تأكيد البيع وتعذّر حفظه في قائمة المزامنة. أبقِ السلة مفتوحة وراجع الإيصالات قبل المحاولة بنفس المرجع.");
     }
-  };
+  });
 
   if (customerSaleRef) return <CustomerCartMirror saleRef={customerSaleRef} />;
 
@@ -595,7 +621,7 @@ export default function POSCashier() {
     );
   }
 
-  const ambiguous = lookup.data?.state === "AMBIGUOUS"
+  const ambiguous = activeScan && processedScanId.current === activeScan.id && lookup.data?.state === "AMBIGUOUS"
     ? lookup.data.matches
     : [];
 
@@ -633,21 +659,29 @@ export default function POSCashier() {
           </div>
         </header>
 
-        <div className="grid gap-5 p-4 md:p-5 lg:grid-cols-[.9fr_1.1fr]">
+        <fieldset disabled={isPosting} aria-busy={isPosting} className="grid min-w-0 gap-5 p-4 md:p-5 lg:grid-cols-[.9fr_1.1fr]">
           <div className="space-y-4">
             <BarcodeScanner
               onScan={(code, source) => {
-                processedCode.current = "";
-                setSourceKind(source);
-                setScanCode(code);
+                if (posting.current) return;
+                if (scanQueue.length >= MAX_PENDING_POS_SCANS) {
+                  setNotice("قائمة مسح الأصناف ممتلئة. انتظر اكتمال المطابقة ثم أعد المسح.");
+                  return;
+                }
+                // A new physical scan is a new attempt; do not use the code as its identity.
+                const attempt: QueuedPOSScan = { id: ++nextScanId.current, code, source };
+                setScanQueue(current => enqueuePOSScan(current, attempt));
                 setNotice("جارٍ مطابقة الصنف…");
               }}
               label="تعرف على الصنف"
               placeholder="باركود أو رمز الصنف أو قارئ سلكي أو لاسلكي"
             />
 
-            {lookup.isFetching ? (
-              <p className="text-sm font-bold text-slate-500">جارٍ قراءة الصنف…</p>
+            {activeScan ? (
+              <p className="text-sm font-bold text-slate-500" role="status">
+                {lookup.isFetching ? "جارٍ قراءة الصنف…" : "جارٍ التحقق من نتيجة المسح…"}
+                {" "}({scanQueue.length} رمز في قائمة المسح)
+              </p>
             ) : null}
 
             {ambiguous.length ? (
@@ -659,8 +693,9 @@ export default function POSCashier() {
                       type="button"
                       key={`${match.sector}:${match.id}`}
                       onClick={() => {
-                        addMatch(match);
-                        setScanCode("");
+                        if (!activeScan) return;
+                        addMatch(match, activeScan.source);
+                        setScanQueue(current => completePOSScan(current, activeScan.id));
                       }}
                       className="block w-full rounded-xl bg-white p-3 text-right text-sm shadow-sm"
                     >
@@ -671,11 +706,19 @@ export default function POSCashier() {
                     </button>
                   ))}
                 </div>
+                {activeScan ? (
+                  <button type="button" onClick={() => {
+                    setNotice("تم تجاوز الباركود غير المحدد، دون إضافة صنف.");
+                    setScanQueue(current => completePOSScan(current, activeScan.id));
+                  }} className="mt-2 rounded-lg border border-amber-500 px-3 py-2 text-xs font-bold text-amber-950">
+                    تجاوز هذا الرمز
+                  </button>
+                ) : null}
               </div>
             ) : null}
 
             {notice ? (
-              <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm leading-6 text-slate-700">
+              <p role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm leading-6 text-slate-700">
                 {notice}
               </p>
             ) : null}
@@ -732,9 +775,11 @@ export default function POSCashier() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => setCart(current => current.filter(item =>
-                          !(item.sector === line.sector && item.id === line.id),
-                        ))}
+                        onClick={() => setCheckout(current => ({
+                          ...current,
+                          notice: "",
+                          cart: current.cart.filter(item => !(item.sector === line.sector && item.id === line.id)),
+                        }))}
                         className="rounded-lg p-2 text-red-600"
                         aria-label={`حذف ${line.name}`}
                       >
@@ -784,17 +829,17 @@ export default function POSCashier() {
 
             <button
               type="button"
-              disabled={postSale.isPending || cart.length === 0}
+              disabled={isPosting || cart.length === 0 || scanQueue.length > 0}
               onClick={() => void completeSale()}
               className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-5 text-base font-black text-white disabled:opacity-50"
             >
               <ReceiptText className="h-5 w-5" />
-              {postSale.isPending ? "جارٍ التثبيت…" : "إتمام البيع وخصم المخزون"}
+              {isPosting ? "انتظر تأكيد الخادم قبل المسح…" : "إتمام البيع وخصم المخزون"}
             </button>
 
             <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              لا تعتبر العملية مكتملة إلا بعد ظهور رقم الإيصال. عند انقطاع الاتصال يمكن حفظ العملية مؤقتاً على هذا الجهاز فقط؛ لا يخصم HRB المخزون قبل المزامنة والمراجعة الخادمية.
+              لا تعتبر العملية مكتملة إلا بعد ظهور رقم الإيصال. قد ينقطع الاتصال بعد خصم المخزون. زامن العملية المحفوظة بنفس المرجع قبل تسجيل بيع جديد للأصناف نفسها.
             </div>
 
             {pendingSales.length > 0 ? (
@@ -803,17 +848,17 @@ export default function POSCashier() {
                 <p className="mt-1 text-xs leading-5">لا تظهر هذه العمليات كبيع مثبت ولا تُطبع كفاتورة نظامية حتى يعيد الخادم التحقق منها.</p>
                 <button
                   type="button"
-                  disabled={!isOnline || postSale.isPending}
+                  disabled={!isOnline || isPosting || scanQueue.length > 0}
                   onClick={() => void syncPendingSales()}
                   className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-3 text-xs font-black text-white disabled:opacity-50"
                 >
-                  <RefreshCw className={postSale.isPending ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
+                  <RefreshCw className={isPosting ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
                   مزامنة العمليات المؤقتة
                 </button>
               </div>
             ) : null}
           </div>
-        </div>
+        </fieldset>
       </div>
 
       {inlineCustomerView ? (

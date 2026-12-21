@@ -1,12 +1,12 @@
 import crypto from "crypto";
 import { recordAuditEvent } from "./auditRecorder";
-import { and, desc, eq, gt } from "drizzle-orm";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { otpCodes } from "../../drizzle/schema";
 
 const OTP_EXPIRY_MINUTES = 5;
 const MAX_ATTEMPTS = 5;
-const RATE_LIMIT_WINDOW_MS = 60_000; // 1 min between sends per email
+const RATE_LIMIT_WINDOW_SECONDS = 60; // 1 min between sends per email
 const IP_RATE_LIMIT_WINDOW_MS = 300_000; // 5 min window for IP-based limiting
 const IP_MAX_REQUESTS = 10; // max 10 OTP requests per IP per 5 min
 
@@ -58,14 +58,15 @@ export async function requestOtp(
     return { success: false, message: "تم تجاوز الحد المسموح. يرجى المحاولة لاحقاً" };
   }
 
-  // Rate limiting: check last OTP sent to this email
+  // All persisted OTP times use the same PostgreSQL clock, across app hosts
+  // and database sessions with different time zones.
   const recentOtp = await db
     .select()
     .from(otpCodes)
     .where(
       and(
         eq(otpCodes.email, email),
-        gt(otpCodes.createdAt, new Date(Date.now() - RATE_LIMIT_WINDOW_MS))
+        gt(otpCodes.createdAt, sql`statement_timestamp() - ${RATE_LIMIT_WINDOW_SECONDS} * interval '1 second'`)
       )
     )
     .limit(1);
@@ -77,18 +78,18 @@ export async function requestOtp(
   // Invalidate previous unused OTPs for this email
   await db
     .update(otpCodes)
-    .set({ used: true, usedAt: new Date() })
+    .set({ used: true, usedAt: sql`clock_timestamp()` })
     .where(and(eq(otpCodes.email, email), eq(otpCodes.used, false)));
 
   const code = generateOtp();
   const codeHash = hmacCode(code);
-  const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
 
   await db.insert(otpCodes).values({
     email,
     codeHash,
     purpose,
-    expiresAt,
+    createdAt: sql`statement_timestamp()`,
+    expiresAt: sql`statement_timestamp() + ${OTP_EXPIRY_MINUTES} * interval '1 minute'`,
     ipAddress: ipAddress || null,
     attempts: 0,
     maxAttempts: MAX_ATTEMPTS,
@@ -109,7 +110,7 @@ export async function requestOtp(
 
   if (!sent) {
     // Fail closed: a code that was not delivered must never authorize a login.
-    await db.update(otpCodes).set({ used: true, usedAt: new Date() }).where(and(
+    await db.update(otpCodes).set({ used: true, usedAt: sql`clock_timestamp()` }).where(and(
       eq(otpCodes.email, email), eq(otpCodes.purpose, purpose),
       eq(otpCodes.codeHash, codeHash), eq(otpCodes.used, false),
     ));
@@ -152,23 +153,24 @@ export async function verifyOtp(
         eq(otpCodes.email, email),
         eq(otpCodes.purpose, purpose),
         eq(otpCodes.used, false),
-        gt(otpCodes.expiresAt, new Date()),
+        gt(otpCodes.expiresAt, sql`statement_timestamp()`),
       ))
       .orderBy(desc(otpCodes.createdAt))
       .limit(1)
       .for("update");
 
     const otpRecord = records[0];
-    if (!otpRecord) return {
+    const noValidOtp: Outcome = {
       valid: false,
       message: "رمز التحقق منتهي الصلاحية أو غير صالح",
       action: "otp_verify_failed",
       metadata: { email, purpose, reason: "no_valid_otp" },
       auditStatus: "failure",
     };
+    if (!otpRecord) return noValidOtp;
 
     if (otpRecord.attempts >= otpRecord.maxAttempts) {
-      await tx.update(otpCodes).set({ used: true, usedAt: new Date() }).where(eq(otpCodes.id, otpRecord.id));
+      await tx.update(otpCodes).set({ used: true, usedAt: sql`clock_timestamp()` }).where(eq(otpCodes.id, otpRecord.id));
       return {
         valid: false,
         message: "تم تجاوز الحد الأقصى للمحاولات. يرجى طلب رمز جديد",
@@ -183,11 +185,17 @@ export async function verifyOtp(
     const providedHash = Buffer.from(codeHash);
     const valid = expectedHash.length === providedHash.length && crypto.timingSafeEqual(expectedHash, providedHash);
     const consumed = valid || attempts >= otpRecord.maxAttempts;
-    await tx.update(otpCodes).set({
+    // The row lock can outlast the remaining lifetime. Recheck at the write,
+    // using wall time rather than PostgreSQL's transaction start time.
+    const [updated] = await tx.update(otpCodes).set({
       attempts,
       used: consumed,
-      usedAt: consumed ? new Date() : null,
-    }).where(eq(otpCodes.id, otpRecord.id));
+      usedAt: consumed ? sql`clock_timestamp()` : null,
+    }).where(and(
+      eq(otpCodes.id, otpRecord.id),
+      gt(otpCodes.expiresAt, sql`clock_timestamp()`),
+    )).returning({ id: otpCodes.id });
+    if (!updated) return noValidOtp;
 
     return valid ? {
       valid: true,

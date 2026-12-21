@@ -148,6 +148,10 @@ suite("logistics accounting — atomicity, idempotency and tenant isolation", ()
     const state = await db.execute(sql`
       SELECT
         (SELECT quantity FROM spare_parts WHERE tenant_id=${tenantA} AND id=${partA}) AS quantity,
+        (SELECT quantity_before FROM spare_part_movements
+          WHERE tenant_id=${tenantA} AND reference_number=${`LOG-${firstKey}`}) AS quantity_before,
+        (SELECT quantity_after FROM spare_part_movements
+          WHERE tenant_id=${tenantA} AND reference_number=${`LOG-${firstKey}`}) AS quantity_after,
         (SELECT count(*)::int FROM spare_part_movements
           WHERE tenant_id=${tenantA} AND reference_number=${`LOG-${firstKey}`}) AS movement_count,
         (SELECT count(*)::int FROM journal_entries
@@ -157,6 +161,8 @@ suite("logistics accounting — atomicity, idempotency and tenant isolation", ()
     `);
     expect(state.rows[0]).toMatchObject({
       quantity: 7,
+      quantity_before: 10,
+      quantity_after: 7,
       movement_count: 1,
       entry_count: 1,
       line_count: 2,

@@ -45,6 +45,7 @@ describe("agent permissions",()=>{
     expect(net).not.toHaveBeenCalled();
   });
   it("checks a simulated full session and does not copy tokens, session IDs or tool names into receipts", async()=>{
+    vi.stubEnv("DATABASE_URL", undefined);
     vi.stubEnv("HRB_RUNTIME_ZONE","showcase"); vi.stubEnv("HRB_CPANEL_MCP_TOKEN","fake-token");
     const calls:string[]=[];
     vi.stubGlobal("fetch",async(url:string,opts:RequestInit)=>{
@@ -65,6 +66,7 @@ describe("agent permissions",()=>{
     expect(calls).toEqual(["initialize","notifications/initialized","tools/list"]);
   });
   it("never falls back to other credentials on 401", async()=>{
+    vi.stubEnv("DATABASE_URL", undefined);
     vi.stubEnv("HRB_RUNTIME_ZONE","showcase");
     const net=vi.fn(async()=>new Response("do not log",{status:401,headers:{"WWW-Authenticate":"Bearer"}}));
     vi.stubGlobal("fetch",net);

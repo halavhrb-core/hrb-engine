@@ -127,8 +127,45 @@ export const retailVisualControlRouter = router({
       merged.set(key, { sector: line.sector, itemId: line.itemId, quantity: money((prior?.quantity ?? 0) + line.quantity) });
     }
     const result = await db.transaction(async (tx: any) => {
-      const replay = await tx.execute(sql`SELECT sale_id,receipt_number,total,status FROM retail_emergency_sales WHERE tenant_id=${ctx.tenantId} AND sale_ref=${input.saleRef} LIMIT 1`);
-      if (replay.rows[0]) return { ...(replay.rows[0] as any), replayed: true, fiscalState: "OPERATIONAL_RECEIPT_ONLY" as const };
+      // Serialize identical sale references before checking stock. A concurrent
+      // retry must still find the first receipt after the last unit was sold.
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${ctx.tenantId}), hashtext(${input.saleRef}))`);
+      const replayReceipt = async () => {
+        const { rows: [sale] } = await tx.execute(sql`
+          SELECT sale_id,receipt_number,total,subtotal,vat_total,status,branch_id,warehouse_id,
+                 cash_drawer_ref,cashier_user_id,source_kind,payment_method,evidence_hash
+          FROM retail_emergency_sales
+          WHERE tenant_id=${ctx.tenantId} AND sale_ref=${input.saleRef} LIMIT 1
+        `);
+        if (!sale) return null;
+        const conflict = () => new TRPCError({ code: "CONFLICT", message: "SALE_REFERENCE_CONFLICT" });
+        // Queued retries may add a client timestamp after losing a response.
+        // Preserve the original sale time and compare the business fields.
+        if (sale.status !== "POSTED" || sale.branch_id !== input.branchId ||
+            sale.warehouse_id !== (input.warehouseId ?? null) || sale.cash_drawer_ref !== input.cashDrawerRef ||
+            sale.cashier_user_id !== ctx.user.id || sale.source_kind !== input.sourceKind ||
+            sale.payment_method !== input.paymentMethod || sale.evidence_hash !== (input.evidenceHash?.toLowerCase() ?? null)) {
+          throw conflict();
+        }
+        const lines = await tx.execute(sql`
+          SELECT source_sector,item_id,quantity FROM retail_emergency_sale_lines
+          WHERE tenant_id=${ctx.tenantId} AND sale_id=${sale.sale_id}
+        `);
+        const expected = new Map(merged);
+        for (const line of lines.rows) {
+          const key = `${line.source_sector}:${line.item_id}`;
+          if (expected.get(key)?.quantity !== Number(line.quantity)) throw conflict();
+          expected.delete(key);
+        }
+        if (expected.size) throw conflict();
+        return {
+          sale_id: sale.sale_id, receipt_number: sale.receipt_number, status: sale.status,
+          total: Number(sale.total), subtotal: Number(sale.subtotal), vat_total: Number(sale.vat_total),
+          replayed: true, fiscalState: "OPERATIONAL_RECEIPT_ONLY" as const,
+        };
+      };
+      const replay = await replayReceipt();
+      if (replay) return replay;
       const branch = await tx.execute(sql`SELECT id FROM branches WHERE tenant_id=${ctx.tenantId} AND id=${input.branchId} AND is_active=true LIMIT 1`);
       if (!branch.rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "BRANCH_NOT_FOUND" });
       if (input.warehouseId) {
@@ -136,7 +173,8 @@ export const retailVisualControlRouter = router({
         if (!warehouse.rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "WAREHOUSE_NOT_FOUND" });
       }
       const resolved: Array<{ sector:SaleSector; item:StockRow; quantity:number; subtotal:number; vat:number; total:number }> = [];
-      for (const line of merged.values()) {
+      // Independent carts must lock shared stock rows in the same order.
+      for (const line of [...merged.values()].sort((a,b) => a.sector.localeCompare(b.sector) || a.itemId - b.itemId)) {
         const item = await lockStock(tx, ctx.tenantId, line.sector, line.itemId);
         if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "SALE_ITEM_NOT_FOUND" });
         if (line.sector === "inventory" && item.branch_id && item.branch_id !== input.branchId) throw new TRPCError({ code: "FORBIDDEN", message: "SALE_ITEM_OUTSIDE_BRANCH" });
@@ -157,8 +195,9 @@ export const retailVisualControlRouter = router({
         ON CONFLICT (tenant_id,sale_ref) DO NOTHING RETURNING sale_id
       `);
       if (!inserted.rows[0]) {
-        const existing = await tx.execute(sql`SELECT sale_id,receipt_number,total,status FROM retail_emergency_sales WHERE tenant_id=${ctx.tenantId} AND sale_ref=${input.saleRef} LIMIT 1`);
-        return { ...(existing.rows[0] as any), replayed: true, fiscalState: "OPERATIONAL_RECEIPT_ONLY" as const };
+        const existing = await replayReceipt();
+        if (!existing) throw new TRPCError({ code: "CONFLICT", message: "SALE_REFERENCE_CONFLICT" });
+        return existing;
       }
       for (const line of resolved) {
         const before = Number(line.item.quantity); const after = money(before - line.quantity);

@@ -196,7 +196,7 @@ export const logisticsAccountingRouter = router({
 
         const unitCost = Number(part.cost_price ?? 0);
         const totalAmount = input.quantity * unitCost;
-        const remainingQuantity = Number(part.quantity) - input.quantity;
+        const quantityBefore = Number(part.quantity);
         const updated = await tx.execute(sql`
           UPDATE spare_parts
           SET quantity=quantity-${input.quantity}, updated_at=${Date.now()}
@@ -205,7 +205,8 @@ export const logisticsAccountingRouter = router({
             AND quantity >= ${input.quantity}
           RETURNING quantity
         `);
-        if (updated.rows.length !== 1) {
+        const remainingQuantity = Number(updated.rows[0]?.quantity);
+        if (updated.rows.length !== 1 || remainingQuantity !== quantityBefore - input.quantity) {
           throw new TRPCError({
             code: "CONFLICT",
             message: "تغير الرصيد أثناء تنفيذ العملية؛ أعد المحاولة",
@@ -263,6 +264,8 @@ export const logisticsAccountingRouter = router({
           partId: input.partId,
           movementType: movementType(input.reason),
           quantity: input.quantity,
+          quantityBefore,
+          quantityAfter: remainingQuantity,
           unitCost: String(unitCost),
           referenceNumber: receiptReference,
           journalEntryId: entry.id,

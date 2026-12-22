@@ -15,7 +15,7 @@ const request: ChatCompletionRequest = {
 };
 const result = {
   choices: [{ message: { role: "assistant", content: "HRB" } }],
-  model: "gemini-helium",
+  model: "gemini-2.5-flash",
   usage: { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 },
 };
 
@@ -53,15 +53,15 @@ describe("optional Gemini transport (simulated network and tenant registry)", ()
     expect(init.redirect).toBe("error");
     expect(init.headers.Authorization).toBe("Bearer test-environment");
     expect(JSON.parse(init.body)).toEqual({
-      model: "gemini-helium", messages: request.messages,
-      reasoning_effort: "minimal", temperature: 0.3, max_tokens: 1024,
+      model: "gemini-2.5-flash", messages: request.messages,
+      temperature: 0.3, max_tokens: 1024,
     });
     expect(execute.mock.calls.length).toBeGreaterThan(3);
     expect(JSON.stringify(reply)).not.toContain("test-environment");
   });
 
   it("uses a tenant's own encrypted credential and ignores arbitrary endpoint overrides", async () => {
-    registry({ is_active: true, api_key_encrypted: "ciphertext", model_name: "gemini-4-neon",
+    registry({ is_active: true, api_key_encrypted: "ciphertext", model_name: "gemini-2.5-flash-lite",
       api_endpoint: "https://untrusted.invalid" });
     vi.stubEnv("HRB_AI_LEGACY_ENV_FALLBACK", "false");
     const reply = await hrbChatCompletion(request);
@@ -70,7 +70,7 @@ describe("optional Gemini transport (simulated network and tenant registry)", ()
     const [url, init] = send.mock.calls[0];
     expect(new URL(url).hostname).toBe("generativelanguage.googleapis.com");
     expect(init.headers.Authorization).toBe("Bearer test-registry");
-    expect(JSON.parse(init.body).model).toBe("gemini-4-neon");
+    expect(JSON.parse(init.body).model).toBe("gemini-2.5-flash-lite");
   });
 
   it.each(["HRB_AI_EXTERNAL_PROCESSING_ENABLED", "HRB_GEMINI_CHAT_ENABLED",

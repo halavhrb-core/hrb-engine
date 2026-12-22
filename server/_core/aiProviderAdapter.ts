@@ -262,7 +262,7 @@ async function resolveGeminiCredential(
       api_key_encrypted: string | null;
       model_name: string | null;
     } | undefined;
-    const model = row?.model_name?.trim() || process.env.HRB_GEMINI_CHAT_MODEL?.trim() || "gemini-helium";
+    const model = row?.model_name?.trim() || process.env.HRB_GEMINI_CHAT_MODEL?.trim() || "gemini-2.5-flash";
     if (!/^gemini-[a-z0-9._-]{1,120}$/i.test(model) ||
         (request.model && request.model !== model)) return null;
     let key: string | undefined;
@@ -504,7 +504,6 @@ async function callProvider(
         messages: provider === "gemini"
           ? request.messages.map(({ role, content }) => ({ role, content }))
           : request.messages,
-        ...(provider === "gemini" && model === "gemini-helium" ? { reasoning_effort: "minimal" } : {}),
         temperature: request.temperature ?? 0.3,
         max_tokens: request.max_tokens ?? 1024,
       }),

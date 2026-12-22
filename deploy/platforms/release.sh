@@ -53,8 +53,8 @@ if [[ "$app" == smart-house ]]; then inputs+=(server/smartEdge/contracts.ts); fi
 # Discard untracked files and any uncommitted changes. Never upload a repository tree.
 git archive "$sha" -- "${inputs[@]}" | tar -xf - -C "$work"
 node "$work/deploy/platforms/context.mjs" "$platform" "$sha" "$work/upload"
-build=$(gcloud builds submit "$work/upload" --project="$project" --region="$region" \
-  --config="$work/upload/cloudbuild.json" --default-buckets-behavior=regional-user-owned-bucket \
+build=$(gcloud builds submit --no-source --project="$project" --region="$region" \
+  --config="$work/upload/cloudbuild.json" \
   --suppress-logs --format='value(id)' --quiet)
 [[ "$build" =~ ^[a-f0-9-]{36}$ ]]
 digest=$(gcloud builds describe "$build" --project="$project" --region="$region" --format='value(results.images[0].digest)')

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -18,7 +19,16 @@ for (const platform of ['office','ledger','house','sawti']) {
     assert.deepEqual(readdirSync(join(folder, 'dist')).sort(), ['index.html','app.js','styles.css', ...extra].sort())
     const config = JSON.parse(readFileSync(join(folder, 'cloudbuild.json')))
     assert.deepEqual(config.images, ['me-central1-docker.pkg.dev/halavhrb/hrb/' + service + ':' + sha + '-$BUILD_ID'])
-    assert.equal(config.steps.length, 1)
+    assert.equal(config.steps.length, 2)
+    const restored = join(root, 'workspace')
+    mkdirSync(restored)
+    assert(config.steps[0].args.every(a => a.length <= 3000))
+    execFileSync(process.execPath, config.steps[0].args, { cwd: restored })
+    assert.deepEqual(readdirSync(restored).sort(), ['Dockerfile','dist','server.mjs'])
+    assert.deepEqual(readdirSync(join(restored, 'dist')).sort(), readdirSync(join(folder, 'dist')).sort())
+    for (const file of ['Dockerfile','server.mjs', ...readdirSync(join(folder, 'dist')).map(f=>'dist/'+f)]) {
+      assert.deepEqual(readFileSync(join(restored, file)), readFileSync(join(folder, file)))
+    }
     assert.throws(() => prepare(platform, sha, folder))
   })
 }

@@ -1,7 +1,8 @@
-import { copyFileSync, lstatSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, readFileSync, lstatSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
+import { gzipSync } from 'node:zlib'
 import { createServer } from './server.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -30,9 +31,25 @@ export function prepare(platform, sha, output) {
   createServer({ platform, sha, dir })
   const service = 'hrb-' + platform
   const image = 'me-central1-docker.pkg.dev/halavhrb/hrb/' + service + ':' + sha + '-$BUILD_ID'
+  // These public assets only total a few KiB compressed. Supply them directly
+  // to the regional build without granting project-wide access to a source bucket.
+  const files = ['Dockerfile', 'server.mjs', ...assets.map(f => 'dist/' + f)]
+  const sources = files.map(f => [f, readFileSync(join(output, f), 'utf8')])
+  const payload = gzipSync(JSON.stringify(sources)).toString('base64')
+  assert(payload.length < 180000, 'Frontend exceeds inline build size budget')
+  const restore = [
+    "const fs = require('node:fs')",
+    "const bytes = Buffer.from(process.argv.slice(1).join(''), 'base64')",
+    "const files = JSON.parse(require('node:zlib').gunzipSync(bytes))",
+    "fs.mkdirSync('dist')",
+    "for (const [name, data] of files) fs.writeFileSync(name, data, { flag: 'wx' })"
+  ].join('\n')
   const config = {
     options: { logging: 'CLOUD_LOGGING_ONLY' },
-    steps: [{ name: 'gcr.io/cloud-builders/docker', args: [
+    steps: [{
+      name: 'node:24-bookworm-slim', entrypoint: 'node',
+      args: ['-e', restore, ...payload.match(/.{1,3000}/g)]
+    }, { name: 'gcr.io/cloud-builders/docker', args: [
       'build', '--platform=linux/amd64', '--build-arg', 'HRB_PLATFORM=' + platform,
       '--build-arg', 'HRB_SOURCE_SHA=' + sha, '-t', image, '.'
     ] }],

@@ -30,7 +30,8 @@ Never use the legacy Dammam submission mode for the Doha environment.
 For each release use a clean, reviewed commit. Only committed inputs enter
 the release. The build creates a fresh upload directory with a new Dockerfile,
 a static HTTP server, a Cloud Build config and that product's allowlisted files.
-The image is built in me-central1, pushed to the existing hrb repository and
+Small allowlisted files travel inline in the build request. The builder never
+needs access to the source bucket. The image is built in me-central1, pushed to the existing hrb repository and
 selected by digest. No engine variables, secrets, database or user session are
 required. The service identity is hrb-<platform>-web@halavhrb.iam.gserviceaccount.com
 without project roles. Ingress uses the existing external managed load balancer.

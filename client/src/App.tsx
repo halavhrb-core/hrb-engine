@@ -48,7 +48,6 @@ const Expenses = lazy(() => import("./pages/logistics/Expenses"));
 
 const LocationsDashboard = lazy(() => import("./pages/locations/LocationsDashboard"));
 const Factories = lazy(() => import("./pages/locations/Factories"));
-const Farms = lazy(() => import("./pages/locations/Farms"));
 const Warehouses = lazy(() => import("./pages/locations/Warehouses"));
 const Branches = lazy(() => import("./pages/locations/Branches"));
 
@@ -466,12 +465,8 @@ function AppContent() {
           <Route element={<RouteGuard moduleCode="manufacturing" />}>
             <Route path="sectors/manufacturing" element={<Factories />} />
           </Route>
-          <Route element={<RouteGuard moduleCode="agriculture" />}>
-            <Route path="sectors/agriculture" element={<Farms />} />
-          </Route>
 
           <Route path="locations/factories" element={<Navigate to="/sectors/manufacturing" replace />} />
-          <Route path="locations/farms" element={<Navigate to="/sectors/agriculture" replace />} />
           <Route path="locations/stores" element={<Navigate to="/retail" replace />} />
 
           <Route element={<RouteGuard moduleCode="inventory" />}>

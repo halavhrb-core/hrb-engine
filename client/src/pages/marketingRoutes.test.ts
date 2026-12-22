@@ -13,8 +13,8 @@ const journeys = [
   "/sectors/manufacturing",
   ...HRB_PUBLIC_SERVICES.map(service => service.workspacePath),
   "/monitoring/cameras",
-  "/logistics/tracking",
-  "/automation-center",
+  "/locations/warehouses",
+  "/integrations",
 ];
 
 describe("Marketing cards link to real guarded HRB workspaces", () => {
@@ -26,11 +26,11 @@ describe("Marketing cards link to real guarded HRB workspaces", () => {
     expect(app).toContain(`path="${path.slice(1)}"`);
   });
 
-  it("presents one set of Business controls and keeps farming within the signed-in shell", () => {
+  it("presents one set of Business controls and excludes farming even after sign-in", () => {
     expect(landing).not.toMatch(/مزارع|مزرع|زراع|agriculture|farms/i);
     expect(app).not.toContain('path="agri"');
-    expect(app).toContain('<Route path="sectors/agriculture" element={<Farms />} />');
-    expect(app).toContain('<Route element={<RouteGuard moduleCode="agriculture" />}>' );
+    expect(app).not.toMatch(/locations\/farms|sectors\/agriculture|<Farms\b/i);
+    expect(landing).not.toContain("/logistics/tracking");
     for (const token of ['navigate("/login")', 'navigate("/login?mode=signup")', "<InterfaceReader ", "<h1 "]) {
       expect(landing.split(token)).toHaveLength(2);
     }

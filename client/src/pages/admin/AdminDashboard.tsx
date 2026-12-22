@@ -52,7 +52,6 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
     choices: [
       { path: "/retail/pos", title: "المبيعات ونقطة البيع", requiredModule: "retail", requiredPermission: "retail" },
       { path: "/sectors/manufacturing", title: "الإنتاج", requiredModule: "manufacturing", requiredPermission: "manufacturing" },
-      { path: "/sectors/agriculture", title: "المزارع", requiredModule: "agriculture", requiredPermission: "agriculture" },
       { path: "/logistics/shipments", title: "الشحن والتوصيل", requiredModule: "logistics", requiredPermission: "fleet" },
       { path: "/sectors/maintenance", title: "الصيانة والخدمة", requiredModule: "maintenance", requiredPermission: "maintenance" },
       { path: "/inventory/spare-parts", title: "الأصناف المتخصصة", requiredModule: "inventory", requiredPermission: "inventory" },

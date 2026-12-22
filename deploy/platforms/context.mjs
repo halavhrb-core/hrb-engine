@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib'
 import { createServer } from './server.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
-const names = { office: 'office', ledger: 'ledger', house: 'smart-house', sawti: 'sawti' }
+const names = { office: 'office', ledger: 'ledger', house: 'smart-house', sawti: 'sawti', farm: 'farm' }
 export function prepare(platform, sha, output) {
   assert(Object.hasOwn(names, platform), 'Unknown standalone platform')
   assert.match(sha, /^[0-9a-f]{40}$/)
@@ -29,7 +29,7 @@ export function prepare(platform, sha, output) {
   }
   for (const file of ['Dockerfile', 'server.mjs']) copyFileSync(join(import.meta.dirname, file), join(output, file))
   createServer({ platform, sha, dir })
-  const service = 'hrb-' + platform
+  const service = 'hrb-' + names[platform]
   const image = 'me-central1-docker.pkg.dev/halavhrb/hrb/' + service + ':' + sha + '-$BUILD_ID'
   // These public assets only total a few KiB compressed. Supply them directly
   // to the regional build without granting project-wide access to a source bucket.

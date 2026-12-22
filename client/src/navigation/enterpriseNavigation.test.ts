@@ -40,7 +40,6 @@ describe("enterprise navigation", () => {
   it("offers one internal destination per Business capability within each tenant's grants", () => {
     const destinations = [
       ["dashboard", "/", "لوحة الوصول"],
-      ["agriculture", "/sectors/agriculture", "المزارع"],
       ["monitoring", "/monitoring/cameras", "المنشآت والكاميرات التجارية"],
       ["accounting", "/accounting", "مركز القيادة المالي"],
     ] as const;
@@ -63,6 +62,16 @@ describe("enterprise navigation", () => {
     expect(allPaths.every(path => path.startsWith("/") && !path.startsWith("//"))).toBe(true);
     expect(allPaths).not.toContain("/agri");
     expect(allPaths).not.toContain("/locations/farms");
+  });
+
+  it("never brings Farms back through historical grants, role or activity metadata", () => {
+    for (const owner of [true, false]) {
+      const paths = pathsFor(MODULE_CODES, ["*"], "admin", owner, "FARM_AGRICULTURE");
+      expect(paths).not.toContain("/sectors/agriculture");
+      expect(paths).not.toContain("/locations/farms");
+      expect(paths).not.toContain("/agri");
+    }
+    expect(pathsFor(["agriculture"], ["agriculture"])).toEqual([]);
   });
 
   it("uses enabled services as the customer presentation authority", () => {
@@ -131,7 +140,7 @@ describe("enterprise navigation", () => {
     const paths = pathsFor(enabled, ["*"], "admin");
 
     expect(paths).toContain("/sectors/manufacturing");
-    expect(paths).toContain("/sectors/agriculture");
+    expect(paths).not.toContain("/sectors/agriculture");
     expect(paths).toContain("/projects");
     expect(paths).toContain("/retail");
   });

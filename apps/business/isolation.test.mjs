@@ -12,15 +12,37 @@ test("the Business entry identifies the owner only once, in its footer", () => {
 });
 test("Business uses the existing authenticated and permission-scoped modules", () => {
   const nav = src("../../client/src/navigation/enterpriseNavigation.ts");
-  for (const label of ["لوحة الوصول","المزارع","المنشآت والكاميرات التجارية","مركز القيادة المالي"]) {
+  for (const label of ["لوحة الوصول","الإنتاج","المنشآت والكاميرات التجارية","المخزون والأصناف","المبيعات ونقاط البيع","المستودعات والمرافق"]) {
     assert.equal(nav.split('label: "' + label + '"').length, 2);
   }
   const app = src("../../client/src/App.tsx");
-  assert.match(app, /<RouteGuard moduleCode="agriculture" \/>}?>\s*<Route path="sectors\/agriculture" element=\{<Farms \/>/);
-  assert.doesNotMatch(app, /path="agri"/);
-  for (const component of [nav, app, src("../../client/src/pages/LandingPage.tsx")]) {
-    assert.doesNotMatch(component, /(?:\/apps\/|https?:\/\/(?:office|ledger|sawti|smart-house)\.)/);
+  for (const [grant, path] of [
+    ["manufacturing", "sectors/manufacturing"],
+    ["locations", "locations/warehouses"],
+    ["monitoring", "monitoring/cameras"],
+    ["inventory", "inventory/items"],
+    ["retail", "retail"],
+    ["integrations", "integrations"],
+  ]) {
+    const guard = '<Route element={<RouteGuard moduleCode="' + grant + '" />}>';
+    assert.ok(app.split(guard).slice(1).some(section =>
+      section.split("</Route>")[0].includes('path="' + path + '"')
+    ), "missing guard: " + path);
   }
+  assert.match(app, /trpc\.auth\.me\.useQuery/);
+});
+test("Business has no Farms entry, aliases, product menus or sibling imports", () => {
+  for (const file of [
+    "App.tsx", "navigation/enterpriseNavigation.ts", "components/Layout.tsx",
+    "pages/LandingPage.tsx", "pages/SectorHub.tsx", "pages/SubscriberDashboard.tsx",
+    "pages/admin/AdminDashboard.tsx",
+  ]) {
+    const component = src("../../client/src/" + file);
+    assert.doesNotMatch(component, /sectors\/agriculture|locations\/farms|path="agri"|المزارع|حَصاد|<Farms\b/i, file);
+    assert.doesNotMatch(component, /(?:\/apps\/|\/platforms\/|(?:office|ledger|sawti|house|smart-house|farm)\.hrb\.it\.com)/i, file);
+  }
+  const capture = src("../../client/src/pages/SmartCapturePage.tsx");
+  assert.doesNotMatch(capture, /value(?:: |=)"(?:home|farm|field)"/);
 });
 test("Vite builds Business as the only entry", () => {
   assert.match(src("../../vite.config.ts"), /root: path.resolve\(import.meta.dirname, "apps", "business"\)/);

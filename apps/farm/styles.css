@@ -1,0 +1,88 @@
+/* Adapted from HRB Farms v6 record.css. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,h3,p{margin:0}
+body{font:1rem/1.7 Tahoma,Arial,sans-serif;color:var(--ink)}
+button{cursor:pointer;color:inherit;font:inherit;border:0;background:none;touch-action:manipulation}
+button:enabled:hover{filter:brightness(.94)}
+:focus-visible{outline:3px solid #b98d32;outline-offset:3px}
+:root{--deep:#102f26;--accent:#daba68;--muted:#536b60;--ink:#142f25;--line:#d7e3da}
+body{background:#f3f6f2}
+main.shell{max-width:1140px;margin:0 auto;padding:25px 28px 40px}
+#appbar{background:#fff;border-bottom:1px solid var(--line);position:static}
+#appbar>div,.lineup,.actions,.metrics,.itemline,.formfoot,.inline{display:flex;align-items:center;gap:14px;justify-content:space-between}
+#appbar>div{max-width:1140px;margin:auto;padding:16px 28px}
+#appbar .wordmark{display:flex;align-items:center;gap:12px}
+#appbar .monogram{border-radius:50%;height:45px;width:45px;background:var(--deep);color:var(--accent);display:grid;place-items:center;font:700 30px Georgia}
+#appbar .wordmark strong{font-size:1.18rem}
+#appbar .wordmark small{display:block;line-height:1.15;color:#496657;font:700 .9rem Georgia;letter-spacing:.1em}
+.shell button,.shell a,#appbar a{border-radius:13px;padding:9px 15px;font-weight:600;font-size:.96rem;display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.7}
+.shell button:disabled{cursor:default;opacity:.58}
+#appbar a,.neutral{border:1px solid var(--line);color:var(--deep);background:white}
+.shell .solid{background:#14573d;color:white;padding:12px 22px}
+.vhero{background:radial-gradient(ellipse at top left,#235344,transparent 66%),var(--deep);border-radius:24px;position:relative;overflow:hidden;color:#fff;padding:26px 30px;margin:14px 0 20px}
+.vhero>*{position:relative}
+.eyeline{font-size:.98rem;color:#e4d098;font-weight:600}
+.metrics{border-top:1px solid #ffffff38;padding-top:14px;margin-top:17px;justify-content:flex-start;gap:0}
+.metrics>div{flex:1;display:grid;gap:4px;padding-inline-start:20px;border-inline-start:1px solid #ffffff38}
+.metrics>div:first-child{padding-inline-start:0;border:0}
+.metrics span{font-size:.91rem;color:#d5e3dc}
+.metrics b{font-size:1.16rem}
+.shell .muted,.subnote,.itemline small{font-size:.92rem;color:var(--muted)}
+.shell h2{font-size:1.25rem;line-height:1.7}
+.shell h1{font-size:1.3rem}
+.shell .topstatus{font-size:.93rem;color:#345347}
+.shell select,.shell input{font:inherit;width:100%;min-width:0;color:var(--ink);padding:9px 12px;border:1px solid #b9cdbf;border-radius:11px;background:#fcfdfb;min-height:46px;line-height:1.55}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px}
+.panel,.paper{padding:21px 23px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.panel{min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:13px}
+.grid2 label{font-size:.94rem;font-weight:600;min-width:0}
+.grid2 label input,.grid2 label select{display:block;margin-top:3px;font-size:1rem;font-weight:400}
+label.full,.grid2 .full{grid-column:1/-1}
+.formfoot{margin-top:13px;flex-wrap:wrap}
+.shell .formfoot .solid{width:100%}
+.actions{flex-wrap:wrap;justify-content:flex-start;margin-top:16px;gap:9px}
+.itemline{padding:13px 0;border-bottom:1px solid #e3eae3;overflow-wrap:anywhere}
+.itemline small{display:block}
+.itemline:last-child{border:0}
+.itemline strong{font-size:1.03rem}
+.info{background:#eef5ed;margin:13px 0 0;padding:11px 14px;border-radius:13px;color:#244c39;font-size:.94rem}
+.feedback{margin:10px 0 0;padding:10px 13px;background:#e5f2e7;border-radius:12px;line-height:1.7;color:#134f36}
+.feedback:empty{display:none}
+.feedback[data-bad=true]{color:#842f18;background:#fff0e8}
+button svg,a svg{flex-shrink:0}
+.shell .emptycopy{padding:20px 0 8px;color:#546960;line-height:1.8}
+.shell footer{border-top:1px solid var(--line);margin-top:24px;padding:17px 0 0;font-size:.91rem;color:var(--muted)}
+@media(max-width:800px){.layout{grid-template-columns:1fr}main.shell{padding:17px 14px 30px}#appbar>div{padding:13px 15px}.vhero{padding:19px 17px;border-radius:19px;margin:12px 0 15px}.amount{font-size:2rem}.metrics>div{padding-inline-start:8px}.metrics b{font-size:1rem}.metrics span{font-size:.86rem}.panel,.paper{padding:16px}.shell button,.shell a,#appbar a{padding:8px 10px;font-size:.93rem}.shell h2{font-size:1.12rem}.grid2{gap:10px}.shell .actions{margin-top:10px}.shell .topstatus{font-size:.87rem}#appbar .wordmark strong{font-size:1.07rem}#appbar .monogram{height:39px;width:39px}.shell .vhero .lineup{flex-wrap:wrap;gap:6px}}
+@media(max-width:375px){.grid2{grid-template-columns:1fr}.metrics b{font-size:.92rem}.vhero{padding:17px 13px}#appbar .wordmark{gap:8px}.metrics span{font-size:.8rem}.shell .lineup{flex-wrap:wrap}}
+.farmnav{display:flex;gap:6px;padding:5px;border-radius:16px;background:#e2ebe3;margin:10px 0 18px}.shell .farmnav button{flex:1;color:#22533c;text-align:center;min-height:44px}.farmnav button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #13352717}.vhero h1{font-size:clamp(1.65rem,4vw,2.4rem);margin:.3em 0;color:white}
+
+.vhero>.contours{position:absolute;inset:0 auto 0 0;max-width:95%;height:100%;opacity:.55;pointer-events:none}
+#appbar .wordmark small{letter-spacing:.02em}
+#appbar .wordmark strong{font-size:1.55rem}
+#appbar .wordmark{line-height:1.3}
+#appbar .lineup{gap:6px}
+#appbar button{min-height:44px;border:1px solid var(--line);padding:5px 12px;border-radius:12px;font-size:.9rem;color:var(--deep)}
+#appbar button:disabled{cursor:default;opacity:.55}
+.itemline b{color:#16664c;font-size:.94rem}
+.itemline b.warn{color:#934016}
+#summary{font-size:clamp(1.55rem,4vw,2.3rem);line-height:1.45;margin-top:6px}
+#entries{max-height:490px;overflow:auto}
+#entries button{padding:4px 10px;font-size:.88rem}
+#entries article{flex-wrap:wrap;gap:7px}
+#entries article>div{min-width:0;flex:1 1 210px}
+#entries p{font-size:.95rem}
+#entries small{margin-block:3px}
+#cycleChoice{display:block;margin-top:10px}
+footer{text-align:center}
+@media(max-width:520px){
+ #appbar button{font-size:.8rem;padding:5px 9px}
+ #appbar .wordmark small{font-size:.76rem}
+ #appbar>div{gap:6px;flex-wrap:wrap}
+ .shell .farmnav button{padding:7px 3px;font-size:.85rem}
+ .shell .farmnav{gap:2px}
+ .metrics>div{padding-inline:6px}
+ .grid2 .date{grid-column:1/-1}
+}

@@ -4,10 +4,11 @@ param(
     [Parameter(ParameterSetName='Maps')][switch]$ApplyMaps,
     [Parameter(ParameterSetName='Dns')][switch]$PublishDns,
     [Parameter(ParameterSetName='Dns',Mandatory=$true)][ValidatePattern('^[0-9a-f]{40}$')][string]$ExpectedSha,
+    [Parameter(ParameterSetName='Dns',Mandatory=$true)][ValidatePattern('^[0-9a-f]{40}$')][string]$PreviousSha,
     [Parameter(ParameterSetName='Test')][switch]$SelfTest
 )
 $ErrorActionPreference = 'Stop'
-$apps = 'office','ledger','house','sawti'
+$apps = 'office','ledger','house','sawti','farm'
 $ip = '35.227.222.78'
 $compute = 'https://compute.googleapis.com/compute/v1/projects/halavhrb/global'
 $backend = 'https://www.googleapis.com/compute/v1/projects/halavhrb/global/backendServices'
@@ -44,24 +45,32 @@ function Get-HrbPlan($name, $old) {
         $resource.defaultUrlRedirect = $old.defaultUrlRedirect
     }
     $active = ($old.hostRules.Count -gt 0 -or $old.pathMatchers.Count -gt 0)
-    if ($active -and ($old.hostRules.Count -ne 4 -or $old.pathMatchers.Count -ne 4)) { throw "Foreign routes: $name" }
+    $complete = $active -and $old.hostRules.Count -eq 5
+    if ($active -and ($old.hostRules.Count -notin 4,5 -or $old.pathMatchers.Count -ne $old.hostRules.Count)) { throw "Foreign routes: $name" }
     foreach ($app in $apps) {
         $fqdn = "$app.hrb.it.com"
         $key = "hrb-$app"
         $resource.hostRules += @{hosts=@($fqdn); pathMatcher=$key}
         $matcher = @{name=$key}
-        if ($secure) { $matcher.defaultService = "$backend/$key-backend" }
+        if ($secure) {
+            $target = if ($app -eq 'house') { 'hrb-smart-house' } else { $key }
+            $matcher.defaultService = "$backend/$target-backend"
+        }
         else { $matcher.defaultUrlRedirect = @{httpsRedirect=$true; stripQuery=$false; redirectResponseCode='MOVED_PERMANENTLY_DEFAULT'} }
         $resource.pathMatchers += $matcher
-        if (!$active) { continue }
+        if (!$active -or ($app -eq "farm" -and $old.hostRules.Count -eq 4)) { continue }
         $rules = @($old.hostRules | Where-Object { $_.pathMatcher -ceq $key -and $_.hosts.Count -eq 1 -and $_.hosts[0] -ceq $fqdn })
         $paths = @($old.pathMatchers | Where-Object { $_.name -ceq $key })
         $path = $paths[0]
         if ($rules.Count -ne 1 -or $paths.Count -ne 1 -or $path.pathRules -or $path.routeRules -or $path.defaultRouteAction -or $path.headerAction) { throw "Route drift: $fqdn" }
+        if ($secure -and $app -eq 'house' -and !$path.defaultUrlRedirect -and $path.defaultService -ceq "$backend/hrb-house-backend") {
+            $complete = $false
+            continue
+        }
         if ($secure -and ($path.defaultService -cne $matcher.defaultService -or $path.defaultUrlRedirect)) { throw "Backend drift: $fqdn" }
         if (!$secure -and ($path.defaultService -or !(Test-HrbRedirect $path.defaultUrlRedirect ''))) { throw "Redirect drift: $fqdn" }
     }
-    return @{name=$name; active=$active; resource=$resource; fingerprint=$old.fingerprint}
+    return @{name=$name; active=$complete; resource=$resource; fingerprint=$old.fingerprint}
 }
 
 function Get-HrbAdditions($records) {
@@ -83,13 +92,19 @@ if ($SelfTest) {
         $mock.hostRules = $plan.resource.hostRules
         $mock.pathMatchers = $plan.resource.pathMatchers
         if ($plan.active -or !(Get-HrbPlan $name $mock).active) { throw 'Idempotence check failed' }
+        $mock.hostRules = @($mock.hostRules[0..3])
+        $mock.pathMatchers = @($mock.pathMatchers[0..3])
+        if ($name -eq $maps[0]) { $mock.pathMatchers[2].defaultService = "$backend/hrb-house-backend" }
+        $upgrade = Get-HrbPlan $name $mock
+        if ($upgrade.active -or $upgrade.resource.hostRules.Count -ne 5) { throw 'Four-host upgrade failed' }
+        if ($name -eq $maps[0] -and $upgrade.resource.pathMatchers[2].defaultService -ne "$backend/hrb-smart-house-backend") { throw 'House upgrade failed' }
         $mock.hostRules[0].hosts = @('*')
         $blocked = $false
         try { $null = Get-HrbPlan $name $mock } catch { $blocked = $true }
         if (!$blocked) { throw 'Wildcard accepted' }
     }
     $records = @(Get-HrbAdditions @())
-    if ($records.Count -ne 4 -or @(Get-HrbAdditions $records).Count -ne 0) { throw 'DNS check failed' }
+    if ($records.Count -ne 5 -or @(Get-HrbAdditions $records).Count -ne 0) { throw 'DNS check failed' }
     $records[0].type = 'CNAME'
     $blocked = $false
     try { $null = Get-HrbAdditions $records } catch { $blocked = $true }
@@ -132,21 +147,22 @@ try {
         }
     }
     if (!$PublishDns) { return }
-    $cert = Invoke-HrbApi "$manager/certificates/hrb-platforms-dns"
+
     $entries = (Invoke-HrbApi "$manager/certificateMaps/hrb-web-map/certificateMapEntries?pageSize=1000").certificateMapEntries
-    # Certificate Manager returns the project ID on a GET but its numeric ID in map entries.
-    $certNames = @('projects/halavhrb/locations/global/certificates/hrb-platforms-dns',
-                   'projects/933480943206/locations/global/certificates/hrb-platforms-dns')
-    if ($certNames -cnotcontains $cert.name) { throw 'Unexpected certificate project or name' }
-    if ($cert.managed.state -ne 'ACTIVE') { throw 'TLS certificate not active' }
     foreach ($app in $apps) {
         $fqdn = "$app.hrb.it.com"
+        $certId = if ($app -eq 'farm') { 'hrb-farm-cert' } else { 'hrb-platforms-dns' }
+        $cert = Invoke-HrbApi "$manager/certificates/$certId"
+        $certNames = @("projects/halavhrb/locations/global/certificates/$certId",
+                       "projects/933480943206/locations/global/certificates/$certId")
+        if ($certNames -cnotcontains $cert.name -or $cert.managed.state -ne 'ACTIVE') { throw "TLS certificate not active: $fqdn" }
+        $release = if ($app -in 'farm','house') { $ExpectedSha } else { $PreviousSha }
         $entry = @($entries | Where-Object { $_.hostname -eq $fqdn -and $_.state -eq 'ACTIVE' -and $_.certificates.Count -eq 1 -and $certNames -ccontains $_.certificates[0] })
         if ($entry.Count -ne 1 -or $cert.managed.domains -notcontains $fqdn) { throw "TLS mapping incomplete: $fqdn" }
         $probe = & curl.exe -q -fsS --noproxy '*' --max-time 15 --resolve "${fqdn}:443:$ip" "https://$fqdn/healthz"
         if ($LASTEXITCODE -ne 0) { throw "TLS probe failed: $fqdn" }
         $health = $probe | ConvertFrom-Json
-        if ($health.platform -cne $app -or $health.ok -ne $true -or $health.sha -cne $ExpectedSha) { throw "Wrong application or source: $fqdn" }
+        if ($health.platform -cne $app -or $health.ok -ne $true -or $health.sha -cne $release) { throw "Wrong application or source: $fqdn" }
         $redirect = & curl.exe -q -sS --noproxy '*' --max-time 15 --resolve "${fqdn}:80:$ip" -o NUL -w '%{http_code} %{redirect_url}' "http://$fqdn/healthz?check=1"
         if ($LASTEXITCODE -ne 0 -or $redirect -cnotin @("301 https://$fqdn/healthz?check=1", "301 https://${fqdn}:443/healthz?check=1")) { throw "Redirect not propagated: $fqdn" }
         Write-Host "$fqdn TLS and redirect verified, source $($health.sha)"
@@ -160,7 +176,7 @@ try {
     }
     $after = Invoke-HrbApi "$zone/rrsets?maxResults=1000"
     if (@(Get-HrbAdditions $after.rrsets).Count) { throw 'DNS readback pending' }
-    Write-Host 'All four A records verified in Cloud DNS'
+    Write-Host 'All five A records verified in Cloud DNS'
 } finally {
     $credential = $null
     $auth.Clear()

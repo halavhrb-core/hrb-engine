@@ -17,7 +17,6 @@ import {
   Loader2,
   Package,
   ShoppingCart,
-  Sprout,
   Truck,
   Users,
   Wrench,
@@ -38,7 +37,6 @@ type SectorCard = {
 
 const SECTORS: readonly SectorCard[] = [
   { id: "dashboard", label: "لوحة الوصول", desc: "المهام والخدمات المتاحة لمؤسستك", icon: LayoutDashboard, path: "/", moduleCode: "dashboard", permission: "dashboard" },
-  { id: "agriculture", label: "المزارع", desc: "الحقول والمحاصيل ودورات الإنتاج", icon: Sprout, path: "/sectors/agriculture", moduleCode: "agriculture", permission: "agriculture" },
   { id: "logistics", label: "اللوجستيات", desc: "إدارة الأسطول والشحنات والسائقين والرحلات", icon: Truck, path: "/sectors/logistics", moduleCode: "logistics", permission: "fleet" },
   { id: "hr", label: "الموارد البشرية", desc: "الموظفون والرواتب والحضور والتوظيف", icon: Users, path: "/sectors/hr", moduleCode: "hr", permission: "hr" },
   { id: "accounting", label: "مركز القيادة المالي", desc: "الدفاتر والقيود والفواتير والتقارير", icon: BarChart3, path: "/accounting", moduleCode: "accounting", permission: "accounting" },

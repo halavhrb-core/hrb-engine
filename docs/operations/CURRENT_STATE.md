@@ -1,3 +1,20 @@
+# 2026-12-23 — Six independent platforms, superseding the five-platform plan
+
+Business, Office, Ledger, Smart House, Sawti and Farms each have a separate
+apps directory, build entry, deployment command, hostname and service.
+Farms owns farm.hrb.it.com and uses the original Farm contract and v6
+interface. The Business candidate removes farm UI, routes and selectors.
+Historical permissions and database records remain intact. The account
+and tenant checks for commercial operations remain in force.
+
+See deploy/platforms/README.md for each deployment and its limits.
+The five standalone tools do not implement account sign-in. Local data
+in Farms must be exported before closing the page. A validated Business
+revision with secret references is independent from a successful provider
+sign-in or an end-to-end chat. Gemini access still requires opt-in and
+tenant approval. Do not enable or rotate credentials based on this note.
+The previous entries below record earlier releases only.
+
 # 2026-12-22 — Independent Cloud Run releases for the five HRB platforms
 
 Business uses hrb-engine, hrb.it.com and the canonical Business SHA. This review

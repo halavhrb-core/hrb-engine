@@ -6,7 +6,8 @@ const titles = {
   office: 'دِيوان الأعمال | HRB Office',
   ledger: 'مِيزان | HRB Ledger',
   house: 'مَلاذ | HRB Smart House',
-  sawti: 'صَوتي ستوديو | HRB Sawti'
+  sawti: 'صَوتي ستوديو | HRB Sawti',
+  farm: 'حَصاد | HRB Farms'
 }
 
 // Resolve only trusted build-time names. No request path reaches the filesystem.

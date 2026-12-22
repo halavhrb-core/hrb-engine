@@ -22,7 +22,7 @@ if (platform === 'business') {
   }
   assert.match(page, /HRB Business/)
 } else {
-  assert(['office','ledger','house','sawti'].includes(platform))
+  assert(['office','ledger','house','sawti','farm'].includes(platform))
   const [health, home] = await Promise.all([read('/healthz'), read('/', true)])
   assert.deepEqual(health, { ok: true, platform, sha, scope: 'frontend' })
   assert.match(home, /<title>[^<]+<\/title>/i)

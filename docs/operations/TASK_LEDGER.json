@@ -1,7 +1,22 @@
 {
   "version": 1,
-  "updated_at": "2026-12-22T23:12:00+03:00",
+  "updated_at": "2026-12-23T00:03:00+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-SIX-PLATFORMS-20261223",
+      "idempotency_key": "hrb-six-hosts-ef9826ec",
+      "objective": "Separate HRB Farms from Business. Pin six independent build and release targets and move house.hrb.it.com to hrb-smart-house.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "ef9826ec817ec9d98de8d2c435aaa35f8d7406c7",
+      "updated_at": "2026-12-23T00:03:00+03:00",
+      "verified_business_sha": "a9ea93831230a83d26312e6212c2eceecaa4c262",
+      "production_changed": true,
+      "production_scope": "Created Farm DNS authorization, CNAME, managed certificate and map entry. Dedicated Farm and Smart House web identities. Maps server secret and tagged Business runtime with Gemini and Maps bindings verified before traffic.",
+      "real_data_writes": 0,
+      "checks": "30 platform checks, 76 Business tests, 19 AI adapter tests. Farm browser flows use synthetic inputs.",
+      "next_action": "Check independent Cloud Run revisions, DNS, certificate, public hosts, Business identity and actual login. Google and SMTP secrets have no enabled versions."
+    },
     {
       "task_id": "HRB-PLATFORM-RELEASES-20261222",
       "idempotency_key": "hrb-platform-hosts-a9ea938",

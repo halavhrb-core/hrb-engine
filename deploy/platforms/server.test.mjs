@@ -10,7 +10,8 @@ import { createServer } from './server.mjs'
 const sha = 'a'.repeat(40)
 const titles = {
   office: 'دِيوان الأعمال | HRB Office', ledger: 'مِيزان | HRB Ledger',
-  house: 'مَلاذ | HRB Smart House', sawti: 'صَوتي ستوديو | HRB Sawti'
+  house: 'مَلاذ | HRB Smart House', sawti: 'صَوتي ستوديو | HRB Sawti',
+  farm: 'حَصاد | HRB Farms'
 }
 
 function build(t, platform) {

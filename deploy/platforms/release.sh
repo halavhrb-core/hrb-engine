@@ -2,7 +2,14 @@
 # Run from the repository root. Business promotes a verified candidate only.
 set -euo pipefail
 platform=${1:?missing platform}
-case "$platform" in business|office|ledger|house|sawti) ;; *) exit 2 ;; esac
+case "$platform" in business|office|ledger|house|sawti|farm) ;; *) exit 2 ;; esac
+[[ $# == 2 ]] || exit 2
+service=hrb-$platform
+case "$platform" in
+  business) service=hrb-engine ;;
+  house) service=hrb-smart-house ;;
+esac
+[[ "$2" == "$service" ]] || exit 2
 cd "$(git rev-parse --show-toplevel)"
 branch=hrb-phase3-orchestration
 [[ "$(git remote get-url origin)" =~ ^(https://github\.com/|git@github\.com:)halavhrb-core/hrb-engine(\.git)?$ ]]
@@ -43,12 +50,12 @@ if [[ "$platform" == business ]]; then
   fi
   exit 0
 fi
-service=hrb-$platform
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 app=$platform
 if [[ "$app" == house ]]; then app=smart-house; fi
-inputs=("apps/$app" deploy/platforms)
+inputs=("apps/$app" deploy/platforms/context.mjs deploy/platforms/Dockerfile deploy/platforms/server.mjs)
+if [[ "$app" == farm ]]; then inputs+=(platforms/farm/platform.json); fi
 if [[ "$app" == smart-house ]]; then inputs+=(server/smartEdge/contracts.ts); fi
 # Discard untracked files and any uncommitted changes. Never upload a repository tree.
 git archive "$sha" -- "${inputs[@]}" | tar -xf - -C "$work"

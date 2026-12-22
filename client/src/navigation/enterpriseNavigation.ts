@@ -14,7 +14,6 @@ import {
   Plug,
   Settings,
   Shield,
-  Sprout,
   Store,
   Truck,
   Users,
@@ -118,7 +117,6 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     items: [
       { id: "manufacturing", path: "/sectors/manufacturing", label: "الإنتاج", requiredModule: "manufacturing", requiredPermissions: ["manufacturing"] },
       { id: "maintenance", path: "/sectors/maintenance", label: "الصيانة", requiredModule: "maintenance", requiredPermissions: ["maintenance"] },
-      { id: "agriculture", path: "/sectors/agriculture", label: "المزارع", requiredModule: "agriculture", requiredPermissions: ["agriculture"] },
       { id: "construction", path: "/projects", label: "المشاريع", requiredModule: "construction", requiredPermissions: ["projects"] },
       { id: "retail", path: "/retail", label: "المبيعات ونقاط البيع", requiredModule: "retail", requiredPermissions: ["retail"] },
     ],
@@ -259,7 +257,6 @@ export const NAVIGATION_ICON_REFERENCES = {
   settings: Settings,
   documents: FileText,
   manufacturing: Factory,
-  agriculture: Sprout,
   construction: HardHat,
   retail: Store,
 } as const;

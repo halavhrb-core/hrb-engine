@@ -65,7 +65,7 @@ interface CircuitBreakerState {
 }
 
 interface ResolvedProviderCredential {
-  name: "openai" | "deepseek";
+  name: "openai" | "deepseek" | "gemini";
   key: string;
   endpoint: string;
   model?: string;
@@ -229,6 +229,61 @@ async function resolveProviderCredential(
   };
 }
 
+// https://ai.google.dev/gemini-api/docs/openai
+// Keep the destination fixed even if the registry contains a custom URL.
+const GEMINI_CHAT_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+
+async function resolveGeminiCredential(
+  request: ChatCompletionRequest,
+): Promise<ResolvedProviderCredential | null> {
+  const tenantId = request.tenant_id?.trim();
+  if (
+    process.env.HRB_GEMINI_CHAT_ENABLED !== "true" ||
+    !tenantId || tenantId !== request.tenant_id || !request.user_id?.trim() ||
+    request.messages.some(({ role, content }) =>
+      !["assistant", "system", "user"].includes(role) || typeof content !== "string"
+    ) || !latestUserMessage(request)
+  ) return null;
+
+  try {
+    const db = await getDb();
+    if (!db) return null;
+    // A disabled or unreadable tenant entry must never fall through to a
+    // shared key. Look for an explicit disable even when no row is active.
+    const result = await db.execute(sql`
+      SELECT is_active, api_key_encrypted, model_name
+      FROM ai_providers
+      WHERE tenant_id = ${tenantId} AND provider_type = 'gemini'
+      ORDER BY is_active DESC, is_default DESC, id ASC
+      LIMIT 1
+    `);
+    const row = result.rows[0] as {
+      is_active: boolean;
+      api_key_encrypted: string | null;
+      model_name: string | null;
+    } | undefined;
+    const model = row?.model_name?.trim() || process.env.HRB_GEMINI_CHAT_MODEL?.trim() || "gemini-helium";
+    if (!/^gemini-[a-z0-9._-]{1,120}$/i.test(model) ||
+        (request.model && request.model !== model)) return null;
+    let key: string | undefined;
+    if (row) {
+      if (row.is_active !== true || !row.api_key_encrypted) return null;
+      key = decryptSecret(row.api_key_encrypted).trim();
+    } else {
+      if (process.env.HRB_AI_LEGACY_ENV_FALLBACK !== "true" ||
+          process.env.HRB_GEMINI_TENANT_ID?.trim() !== tenantId) return null;
+      key = process.env.GEMINI_API_KEY?.trim();
+    }
+    if (!key) return null;
+    return {
+      name: "gemini", key, endpoint: GEMINI_CHAT_URL, model,
+      source: row ? "tenant_registry" : "legacy_env",
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function recordUsage(input: {
   request: ChatCompletionRequest;
   provider: string;
@@ -246,7 +301,7 @@ async function recordUsage(input: {
     if (!db) return;
     let providerId: number | null = null;
     let pricing: Record<string, unknown> = {};
-    if (input.provider === "openai" || input.provider === "deepseek") {
+    if (input.provider === "openai" || input.provider === "deepseek" || input.provider === "gemini") {
       const match = await db.execute(sql`
         SELECT id, pricing_mode, cost_per_1k_tokens, cost_per_request_sar,
                cost_per_minute_sar, input_cost_per_1m_tokens_sar,
@@ -254,6 +309,7 @@ async function recordUsage(input: {
         FROM ai_providers
         WHERE tenant_id = ${tenantId}
           AND provider_type = ${input.provider}
+          ${input.provider === "gemini" ? sql`AND is_active = true` : sql``}
         ORDER BY is_default DESC, is_active DESC, id ASC
         LIMIT 1
       `);
@@ -426,7 +482,8 @@ async function callProvider(
   request: ChatCompletionRequest,
 ): Promise<ChatCompletionResponse> {
   const provider = credential.name;
-  if (isCircuitOpen(provider)) throw new Error(`CIRCUIT_OPEN:${provider}`);
+  const circuit = provider === "gemini" ? `gemini:${request.tenant_id}` : provider;
+  if (isCircuitOpen(circuit)) throw new Error(`CIRCUIT_OPEN:${provider}`);
   const model =
     request.model ||
     credential.model ||
@@ -437,13 +494,17 @@ async function callProvider(
     setProviderState(provider, "TESTING");
     const response = await fetch(credential.endpoint, {
       method: "POST",
+      ...(provider === "gemini" ? { redirect: "error" as const } : {}),
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${credential.key}`,
       },
       body: JSON.stringify({
         model,
-        messages: request.messages,
+        messages: provider === "gemini"
+          ? request.messages.map(({ role, content }) => ({ role, content }))
+          : request.messages,
+        ...(provider === "gemini" && model === "gemini-helium" ? { reasoning_effort: "minimal" } : {}),
         temperature: request.temperature ?? 0.3,
         max_tokens: request.max_tokens ?? 1024,
       }),
@@ -451,28 +512,40 @@ async function callProvider(
     });
     if (response.status === 401 || response.status === 403) {
       setProviderState(provider, "AUTH_FAILED");
-      recordFailure(provider);
+      recordFailure(circuit);
       throw new Error(`AUTH_FAILED:${provider}`);
     }
     if (response.status === 429) {
       setProviderState(provider, "RATE_LIMITED");
-      recordFailure(provider);
+      recordFailure(circuit);
       throw new Error(`RATE_LIMITED:${provider}`);
     }
     if (!response.ok) {
       setProviderState(provider, "DEGRADED");
-      recordFailure(provider);
+      recordFailure(circuit);
       throw new Error(`HTTP_${response.status}:${provider}`);
     }
     const data = (await response.json()) as ChatCompletionResponse;
-    recordSuccess(provider);
+    if (provider === "gemini") {
+      const reply = data?.choices?.[0]?.message;
+      if (reply?.role !== "assistant" || typeof reply.content !== "string" || !reply.content.trim()) {
+        setProviderState(provider, "DEGRADED");
+        recordFailure(circuit);
+        throw new Error("INVALID_RESPONSE:gemini");
+      }
+    }
+    recordSuccess(circuit);
     setProviderState(provider, "ACTIVE");
     return data;
   } catch (error) {
     if ((error as Error).name === "AbortError") {
       setProviderState(provider, "DEGRADED");
-      recordFailure(provider);
+      recordFailure(circuit);
       throw new Error(`TIMEOUT:${provider}`);
+    }
+    if (provider === "gemini" && getProviderState(provider) === "TESTING") {
+      setProviderState(provider, "DEGRADED");
+      recordFailure(circuit);
     }
     throw error;
   } finally {
@@ -534,6 +607,8 @@ export async function hrbChatCompletion(
     const credential = await resolveProviderCredential(request.tenant_id, name);
     if (credential) providers.push(credential);
   }
+  const gemini = await resolveGeminiCredential(request);
+  if (gemini) providers.push(gemini);
   if (providers.length === 0) {
     await recordUsage({
       request,
@@ -547,7 +622,8 @@ export async function hrbChatCompletion(
   }
 
   for (const provider of providers) {
-    for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const limit = provider.name === "gemini" ? 1 : 3;
+    for (let attempt = 1; attempt <= limit; attempt += 1) {
       attempts += 1;
       try {
         if (attempt > 1) {

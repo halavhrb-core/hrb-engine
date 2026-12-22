@@ -5,9 +5,11 @@
 import { Router, Request, Response } from "express";
 import { recordAuditEvent } from "./auditRecorder";
 import crypto from "crypto";
-import { eq, and } from "drizzle-orm";
+import { eq, and, isNull, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { users } from "../../drizzle/schema";
+import { startPhone, finishPhone, phoneReady } from "./phoneLogin";
+import { normalizeSaudiMobile } from "./phoneProvider";
 import { requestOtp, verifyOtp } from "./otp";
 import {
   createSession,
@@ -68,9 +70,11 @@ async function setCanonicalSessionCookie(
   req: Request,
   res: Response,
   user: { openId: string; name?: string | null },
+  primaryLogin = false,
 ): Promise<void> {
   const token = await sdk.createSessionToken(user.openId, {
     name: user.name ?? "HRB user",
+    primaryLogin,
     expiresInMs: ONE_YEAR_MS,
   });
   res.cookie(COOKIE_NAME, token, {
@@ -156,7 +160,7 @@ authRouter.post("/verify-otp", async (req: Request, res: Response) => {
       req.headers["user-agent"],
     );
     setRefreshCookie(req, res, session.refreshToken);
-    await setCanonicalSessionCookie(req, res, user);
+    await setCanonicalSessionCookie(req, res, user, true);
     const permissions = await getUserPermissions(
       user.role,
       user.tenantId || "default",
@@ -182,6 +186,62 @@ authRouter.post("/verify-otp", async (req: Request, res: Response) => {
     return res.status(500).json({ error: "خطأ في الخادم" });
   }
 });
+
+// A binding is only accepted from a fresh primary sign-in. Neither a user ID
+// in the request nor a refreshed, SMS-only or pre-upgrade cookie is sufficient.
+function phoneRoute(link: boolean, verify: boolean) {
+  return async (req: Request, res: Response) => {
+    res.set("Cache-Control", "no-store");
+    try {
+      const appUrl = process.env.PUBLIC_APP_URL || process.env.APP_URL;
+      if (!appUrl || !req.is("application/json") || req.get("origin") !== new URL(appUrl).origin)
+        return res.status(403).json({ error: "ORIGIN_DENIED" });
+      if (!await phoneReady()) return res.status(503).json({ error: "PHONE_UNAVAILABLE" });
+      const phone = normalizeSaudiMobile(req.body?.phone);
+      if (!phone) return res.status(400).json({ error: "INVALID_PHONE" });
+      const db = await getDb();
+      if (!db) return res.status(503).json({ error: "PHONE_UNAVAILABLE" });
+      let linkUserId: number | undefined;
+      if (link) {
+        const auth = await sdk.verifySession(req.cookies?.[COOKIE_NAME], true);
+        if (!auth) return res.status(403).json({ error: "REAUTH_REQUIRED" });
+        const [account] = await db.select({ id: users.id }).from(users).where(and(
+          eq(users.openId, auth.openId), eq(users.role, "user"), eq(users.status, "active"),
+        )).limit(1);
+        if (!account) return res.status(403).json({ error: "REAUTH_REQUIRED" });
+        linkUserId = account.id;
+      }
+      if (!verify) {
+        const challenge = await startPhone(phone, getIp(req), linkUserId);
+        return res.status(202).json({ challenge });
+      }
+      const userId = await finishPhone(phone, req.body?.challenge, req.body?.code, getIp(req), linkUserId);
+      if (!userId || (link && userId !== linkUserId))
+        return res.status(401).json({ error: "INVALID_CHALLENGE" });
+      const [user] = await db.select().from(users).where(and(
+        eq(users.id, userId), eq(users.status, "active"), eq(users.role, "user"),
+      )).limit(1);
+      if (!user) return res.status(401).json({ error: "INVALID_CHALLENGE" });
+      await recordAuditEvent({
+        userId, tenantId: user.tenantId, action: link ? "phone_link" : "phone_login",
+        entityType: "auth", auditStatus: "success",
+      });
+      if (link) return res.json({ success: true });
+      const session = await createSession(userId, getIp(req), req.headers["user-agent"]);
+      await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, userId));
+      await setCanonicalSessionCookie(req, res, user);
+      setRefreshCookie(req, res, session.refreshToken);
+      return res.json({ success: true, redirectTo: postLoginPathForIdentity(user) });
+    } catch {
+      return res.status(503).json({ error: "PHONE_UNAVAILABLE" });
+    }
+  };
+}
+
+authRouter.post("/phone/request", phoneRoute(false, false));
+authRouter.post("/phone/verify", phoneRoute(false, true));
+authRouter.post("/phone/link/request", phoneRoute(true, false));
+authRouter.post("/phone/link/verify", phoneRoute(true, true));
 
 authRouter.post("/refresh", async (req: Request, res: Response) => {
   try {
@@ -333,12 +393,25 @@ authRouter.post("/check-access", async (req: Request, res: Response) => {
   }
 });
 
+// An OAuth redirect comes from another site. Bind its destination to our
+// configured origin and the initiating cookie, not the browser's Origin header.
+function googleLoginOrigin(req: Request) {
+  const host = req.get("host")?.toLowerCase();
+  if (!host || !googleOAuth.loginOrigin) return "";
+  const expected = new URL(googleOAuth.loginOrigin);
+  const protocol = isSecureRequest(req) ? "https:" : "http:";
+  return protocol === expected.protocol && host === expected.host ? expected.origin : "";
+}
+
 authRouter.get("/oauth/:provider", (req: Request, res: Response) => {
   const { provider } = req.params;
   const state = crypto.randomBytes(32).toString("hex");
   const codeVerifier = crypto.randomBytes(32).toString("base64url");
 
-  res.cookie("oauth_state", JSON.stringify({ state, codeVerifier, provider }), {
+  const origin = provider === "google" ? googleLoginOrigin(req) : undefined;
+  if (provider === "google" && googleOAuth.isConfigured() && !origin)
+    return res.status(403).json({ error: "ORIGIN_DENIED" });
+  res.cookie("oauth_state", JSON.stringify({ state, codeVerifier, provider, origin }), {
     httpOnly: true,
     secure: true,
     sameSite: "lax",
@@ -396,8 +469,11 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
     const cookieData = req.cookies?.oauth_state;
     if (!cookieData) return res.redirect("/?auth_error=invalid_state");
 
-    const { state: savedState, codeVerifier } = JSON.parse(cookieData);
-    if (state !== savedState)
+    const { state: savedState, provider: savedProvider, origin, codeVerifier } = JSON.parse(cookieData);
+    if (typeof state !== "string" || !state || state !== savedState || provider !== savedProvider ||
+        (provider === "google" && (!origin || origin !== googleLoginOrigin(req) ||
+          typeof codeVerifier !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(codeVerifier) ||
+          typeof code !== "string" || !code)))
       return res.redirect("/?auth_error=state_mismatch");
     res.clearCookie("oauth_state");
 
@@ -434,9 +510,39 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
           eq(users.oauthProviderId, userInfo.providerId),
         ),
       )
-      .limit(1);
+      .limit(provider === "google" ? 2 : 1);
 
-    if (userRows.length === 0) {
+    if (provider === "google" && userRows.length > 1)
+      return res.redirect("/?auth_error=account_not_provisioned");
+    if (provider === "google" && userRows.length === 0) {
+      const email = normalizeEmail(userInfo.email);
+      if (!email || userInfo.googleAuthoritativeEmail !== true)
+        return res.redirect("/?auth_error=account_not_provisioned");
+      const address = sql`lower(trim(${users.email})) = ${email}`;
+      const matches = await db.select().from(users).where(address).limit(2);
+      const first = matches[0];
+      if (matches.length !== 1 || first.status !== "active" ||
+          first.oauthProvider !== null || first.oauthProviderId !== null)
+        return res.redirect("/?auth_error=account_not_provisioned");
+      // Compare and set so a concurrent provider link or suspension wins.
+      userRows = await db.update(users).set({
+        oauthProvider: "google", oauthProviderId: userInfo.providerId, lastSignedIn: new Date(),
+      }).where(and(
+        eq(users.id, first.id), eq(users.status, "active"), address,
+        isNull(users.oauthProvider), isNull(users.oauthProviderId),
+      )).returning();
+      if (userRows.length !== 1)
+        return res.redirect("/?auth_error=account_not_provisioned");
+    } else if (provider === "google") {
+      if (userRows[0].status !== "active")
+        return res.redirect("/?auth_error=account_disabled");
+      userRows = await db.update(users).set({ lastSignedIn: new Date() }).where(and(
+        eq(users.id, userRows[0].id), eq(users.status, "active"),
+        eq(users.oauthProvider, "google"), eq(users.oauthProviderId, userInfo.providerId),
+      )).returning();
+      if (userRows.length !== 1)
+        return res.redirect("/?auth_error=account_not_provisioned");
+    } else if (userRows.length === 0) {
       userRows = await db
         .select()
         .from(users)
@@ -483,7 +589,7 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
     });
 
     setRefreshCookie(req, res, session.refreshToken);
-    await setCanonicalSessionCookie(req, res, user);
+    await setCanonicalSessionCookie(req, res, user, true);
     const postLoginPath = postLoginPathForIdentity({
       id: user.id,
       role: user.role,

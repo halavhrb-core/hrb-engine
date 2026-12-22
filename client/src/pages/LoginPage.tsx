@@ -1,4 +1,5 @@
 import { trpc } from "@/lib/trpc";
+import { PhoneLogin } from "@/components/PhoneLogin";
 import { isNativeShell } from "@/lib/nativeRuntime";
 import { resolveMarketingReturnTarget } from "@/lib/marketingEntry";
 import {
@@ -13,7 +14,7 @@ import {
   publicAuthError,
   type FieldErrors,
 } from "@/lib/authEntry";
-import { Building2, KeyRound, Loader2, LogIn, Mail, ShieldCheck, UserPlus } from "lucide-react";
+import { Building2, KeyRound, Loader2, LogIn, Mail, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 type EntryMode = "login" | "signup" | "forgot";
@@ -21,6 +22,7 @@ type MethodState = {
   password: boolean;
   microsoft: boolean;
   emailOtp?: { configured: boolean };
+  phoneOtp?: { configured: boolean };
 };
 type OAuthProviderMap = {
   google?: { configured: boolean };
@@ -65,6 +67,7 @@ function useAuthReadiness() {
             password: value.password,
             microsoft: Boolean(value.microsoft),
             emailOtp: { configured: value.emailOtp.configured },
+            phoneOtp: { configured: value.phoneOtp?.configured === true },
           });
         }
       }
@@ -694,6 +697,7 @@ export default function LoginPage() {
     return requested === "signup" ? "signup" : requested === "forgot" ? "forgot" : "login";
   });
   const [loginMethod, setLoginMethod] = useState<"password" | "otp" | null>(null);
+  const [phoneSelected, setPhoneSelected] = useState(false);
 
   const callbackError =
     new URLSearchParams(window.location.search).get("auth_error") ??
@@ -701,6 +705,7 @@ export default function LoginPage() {
 
   const passwordAvailable = readiness.methods?.password === true;
   const emailOtpReady = readiness.methods?.emailOtp?.configured === true;
+  const phoneReady = readiness.methods?.phoneOtp?.configured === true;
   const googleReady = !nativeShell && readiness.providers?.google?.configured === true;
   const microsoftReady =
     !nativeShell &&
@@ -708,16 +713,18 @@ export default function LoginPage() {
     typeof microsoft.data?.url === "string";
 
   const anyLoginReady =
-    passwordAvailable || emailOtpReady || googleReady || microsoftReady;
+    passwordAvailable || emailOtpReady || phoneReady || googleReady || microsoftReady;
   const busy = readiness.loading || microsoft.isLoading;
 
   useEffect(() => {
     setLoginMethod(null);
+    setPhoneSelected(false);
   }, [mode]);
 
   const selectMode = (next: EntryMode) => {
     setMode(next);
     setLoginMethod(null);
+    setPhoneSelected(false);
     const url = new URL(window.location.href);
     url.searchParams.delete("auth_error");
     url.searchParams.delete("error");
@@ -777,6 +784,11 @@ export default function LoginPage() {
         {callbackError && (
           <div className="mt-5">
             <FormError value={publicAuthError(callbackError)} />
+            {["invalid_state", "state_mismatch", "microsoft_callback_failed", "oauth_failed"].includes(callbackError) && (
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                إذا انقطعت جلسة الدخول، افتح hrb.it.com في متصفح الجهاز وابدأ تسجيل الدخول من جديد. أكمل الخطوات في التبويب نفسه.
+              </p>
+            )}
           </div>
         )}
 
@@ -811,7 +823,7 @@ export default function LoginPage() {
 
             {mode === "login" && (
               <div className="space-y-4">
-                {!loginMethod ? (
+                {!loginMethod && !phoneSelected ? (
                   <div className="grid gap-3">
                     {googleReady && (
                       <a href="/api/auth/oauth/google" className={secondaryButton}>
@@ -834,6 +846,12 @@ export default function LoginPage() {
                       <button type="button" onClick={() => setLoginMethod("otp")} className={secondaryButton}>
                         <Mail className="h-4 w-4 text-primary" />
                         الدخول برمز البريد
+                      </button>
+                    )}
+                    {phoneReady && (
+                      <button type="button" onClick={() => setPhoneSelected(true)} className={secondaryButton}>
+                        <Smartphone className="h-4 w-4 text-primary" />
+                        الدخول برقم الجوال
                       </button>
                     )}
 
@@ -863,9 +881,10 @@ export default function LoginPage() {
                       />
                     )}
                     {loginMethod === "otp" && emailOtpReady && <EmailOtpLogin />}
+                    {phoneSelected && phoneReady && <PhoneLogin mode="login" onLogin={finishLogin} />}
                     <button
                       type="button"
-                      onClick={() => setLoginMethod(null)}
+                      onClick={() => { setLoginMethod(null); setPhoneSelected(false); }}
                       className="mt-4 w-full text-center text-xs font-semibold text-primary hover:underline"
                     >
                       اختيار طريقة أخرى

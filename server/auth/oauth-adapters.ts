@@ -19,6 +19,7 @@ export interface OAuthUserInfo {
   email: string;
   name: string;
   picture?: string;
+  googleAuthoritativeEmail?: boolean;
 }
 
 const googleJwks = createRemoteJWKSet(
@@ -28,22 +29,45 @@ const googleJwks = createRemoteJWKSet(
 // ═══════════════════════════════════════════════════════════
 // GOOGLE OAuth 2.0
 // ═══════════════════════════════════════════════════════════
+function googleRedirectUri(): string {
+  // Login and signup must use the same registered callback, including when
+  // only PUBLIC_APP_URL is set. Never infer it from an incoming Host header.
+  const canonical = "https://hrb.it.com";
+  const configured = process.env.APP_URL?.trim() || process.env.PUBLIC_APP_URL?.trim() || canonical;
+  try {
+    const base = new URL(configured);
+    const local = process.env.NODE_ENV !== "production" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname) &&
+      ["http:", "https:"].includes(base.protocol);
+    if ((!local && base.origin !== canonical) || base.username || base.password ||
+        base.pathname !== "/" || base.search || base.hash) return "";
+    return new URL("/api/auth/callback/google", base).href;
+  } catch {
+    return "";
+  }
+}
+
 export class GoogleOAuth {
   private config: OAuthConfig;
 
   constructor() {
     this.config = {
-      clientId: process.env.GOOGLE_CLIENT_ID || "",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
-      redirectUri: `${process.env.APP_URL || ""}/api/auth/callback/google`,
+      clientId: process.env.GOOGLE_CLIENT_ID?.trim() || "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() || "",
+      redirectUri: googleRedirectUri(),
     };
   }
 
   isConfigured(): boolean {
-    return !!(this.config.clientId && this.config.clientSecret);
+    return !!(this.config.clientId && this.config.clientSecret && this.config.redirectUri);
+  }
+
+  get loginOrigin(): string {
+    return this.config.redirectUri ? new URL(this.config.redirectUri).origin : "";
   }
 
   getAuthUrl(state: string, codeVerifier?: string): string {
+    if (!this.isConfigured()) throw new Error("Google OAuth is not configured");
     const params = new URLSearchParams({
       client_id: this.config.clientId,
       redirect_uri: this.config.redirectUri,
@@ -67,6 +91,7 @@ export class GoogleOAuth {
   }
 
   async handleCallback(code: string, codeVerifier?: string): Promise<OAuthUserInfo> {
+    if (!this.isConfigured()) throw new Error("Google OAuth is not configured");
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -99,18 +124,25 @@ export class GoogleOAuth {
 
     if (
       typeof payload.sub !== "string" ||
-      !payload.sub ||
+      !payload.sub.trim() ||
       typeof payload.email !== "string" ||
-      !payload.email ||
+      !payload.email.trim() ||
       payload.email_verified !== true
     ) {
       throw new Error("Google identity is missing a verified email or subject");
     }
 
+    const email = payload.email.trim().toLowerCase();
+    // A verified external address alone doesn't establish current mailbox
+    // ownership. Only Gmail or the account's signed Workspace domain may
+    // initiate an email-based first link to an existing account.
+    const domain = email.split("@")[1];
     return {
       provider: "google",
       providerId: payload.sub,
-      email: payload.email.trim().toLowerCase(),
+      email,
+      googleAuthoritativeEmail: domain === "gmail.com" ||
+        (typeof payload.hd === "string" && !!domain && payload.hd.toLowerCase() === domain),
       name:
         typeof payload.name === "string" && payload.name.trim()
           ? payload.name.trim()

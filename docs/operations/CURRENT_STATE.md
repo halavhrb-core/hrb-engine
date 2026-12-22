@@ -1,3 +1,22 @@
+# 2026-12-22 — Browser maps and verified login methods
+
+This changeset targets the existing Doha service and hrb.it.com.
+Use the domain-restricted Maps JavaScript credential at frontend build time.
+A basic map can display confirmed positions without an advanced marker map ID.
+Server-side geocoding remains gated separately.
+
+Google first-link requires an authoritative verified address, a single active,
+unbound user and a callback matching the original provider and origin. Email
+OTP readiness requires a relay with credentials and a sender. Phone login
+requires 0074, an approved sender, Taqnyat credentials and an explicit switch.
+Only recently authenticated regular accounts may bind a verified number.
+No contact records are imported. Provider tests use mocks. Check actual delivery
+and a fresh sign-in before declaring a method operational.
+
+The prior production revision hrb-engine-ms-dc51bd is the rollback target.
+A build or a successful provider redirect alone does not confirm a deployment.
+Verify /ready, /api/health, the build and commit, and the public page.
+
 # 2026-12-21 — grocery checkout review candidate
 
 Based on `82d0845f3756dff3e025afc72595809631717304`. This review includes

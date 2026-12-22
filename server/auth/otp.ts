@@ -96,7 +96,7 @@ export async function requestOtp(
     used: false,
   });
 
-  // Send OTP via SMTP (or log in dev mode)
+  // Delivery is mandatory. Never print the code, including in development.
   const sent = await sendOtpEmail(email, code);
 
   // Audit log
@@ -222,37 +222,63 @@ export async function verifyOtp(
   return { valid: outcome.valid, message: outcome.message };
 }
 
-async function sendOtpEmail(email: string, code: string): Promise<boolean> {
-  const smtpHost = process.env.SMTP_HOST;
-  const smtpPort = parseInt(process.env.SMTP_PORT || "587");
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
-  const smtpFrom = process.env.SMTP_FROM || "noreply@hrb-engine.com";
+const mailbox = /^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:"]+$/;
+
+function smtpConfig(recipient?: string) {
+  const host = process.env.SMTP_HOST?.trim();
+  const portText = process.env.SMTP_PORT?.trim() || "587";
+  const port = Number(portText);
+  if (!host || /[\s/@\\?#]/.test(host) || !/^\d{1,5}$/.test(portText) ||
+      port < 1 || port > 65535) return null;
 
   // Mailpit-style capture is restricted to development and loopback only.
-  // Real SMTP still requires credentials, including in production.
-  const localCapture = process.env.NODE_ENV !== "production" &&
+  const localCapture = !!recipient && process.env.NODE_ENV !== "production" &&
     process.env.HRB_TEST_SMTP_CAPTURE === "true" &&
-    (smtpHost === "127.0.0.1" || smtpHost === "localhost") &&
-    email.toLowerCase() === process.env.HRB_TEST_EMAIL_RECIPIENT?.toLowerCase();
-  if (!smtpHost || (!localCapture && (!smtpUser || !smtpPass))) {
-    return false; // A code without a delivery path must never authorize login.
-  }
+    (host === "127.0.0.1" || host === "localhost") &&
+    recipient.toLowerCase() === process.env.HRB_TEST_EMAIL_RECIPIENT?.toLowerCase();
+  if (localCapture) return { host, port, from: "otp@example.invalid", auth: undefined };
+
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASS;
+  if (!user || /[\r\n]/.test(user) || !pass?.trim()) return null;
+  // Some services use an API key name as the SMTP username. They need an
+  // explicit sender. Never invent an address on an unrelated domain.
+  const from = process.env.SMTP_FROM?.trim() || user;
+  const address = from.match(/^[^<>\r\n]*<([^<>]+)>$/)?.[1] ?? from;
+  if (!mailbox.test(address)) return null;
+  return { host, port, from, auth: { user, pass } };
+}
+
+export function isSmtpConfigured(): boolean {
+  return smtpConfig() !== null;
+}
+
+async function sendOtpEmail(email: string, code: string): Promise<boolean> {
+  const config = smtpConfig(email);
+  if (!config || !mailbox.test(email)) return false;
+  const secure = config.port === 465;
 
   try {
     // Dynamic import to avoid bundling issues
-    const nodemailer = await import("nodemailer");
-    const transporter = (nodemailer as any).default.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpPort === 465,
-      ...(localCapture ? {} : { auth: { user: smtpUser, pass: smtpPass } }),
+    const { default: nodemailer } = await import("nodemailer");
+    const transporter = nodemailer.createTransport({
+      host: config.host,
+      port: config.port,
+      secure,
+      // Port 465 starts inside TLS. Other real relays must offer STARTTLS.
+      requireTLS: !!config.auth && !secure,
+      tls: { rejectUnauthorized: true, minVersion: "TLSv1.2" },
+      auth: config.auth,
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+      socketTimeout: 10000,
     });
 
-    await transporter.sendMail({
-      from: smtpFrom,
+    const result = await transporter.sendMail({
+      from: config.from,
       to: email,
-      subject: `HRB ENGINE — رمز التحقق: ${code}`,
+      subject: "HRB ENGINE — رمز التحقق",
+      text: `رمز التحقق الخاص بك هو ${code}. صالح لمدة ${OTP_EXPIRY_MINUTES} دقائق فقط.`,
       html: `<div dir="rtl" style="font-family:sans-serif;max-width:400px;margin:0 auto;padding:20px;">
         <div style="background:#0f172a;border-radius:12px;padding:30px;text-align:center;">
           <h2 style="color:#f1f5f9;">HRB ENGINE</h2>
@@ -264,7 +290,7 @@ async function sendOtpEmail(email: string, code: string): Promise<boolean> {
         </div>
       </div>`,
     });
-    return true;
+    return result.accepted.length === 1;
   } catch {
     console.error("[OTP-ERROR] SMTP send failed; details redacted");
     return false;

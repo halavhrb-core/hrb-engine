@@ -10,7 +10,8 @@ import {
   MIN_PASSWORD_LENGTH,
   setPassword,
 } from "./passwordCredential";
-import { verifyOtp } from "../auth/otp";
+import { phoneReady } from "../auth/phoneLogin";
+import { verifyOtp, isSmtpConfigured } from "../auth/otp";
 import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "../auth/platformOwner";
 import * as db from "../db";
 
@@ -76,7 +77,8 @@ export function registerPasswordLoginRoutes(app: Express) {
     res.json({
       password: passwordUsable,
       microsoft: true,
-      emailOtp: { configured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) },
+      emailOtp: { configured: isSmtpConfigured() },
+      phoneOtp: { configured: await phoneReady() },
     });
   });
 
@@ -109,6 +111,7 @@ export function registerPasswordLoginRoutes(app: Express) {
       case "ok": {
         const sessionToken = await sdk.createSessionToken(outcome.openId, {
           name: email,
+          primaryLogin: !outcome.mustChangePassword,
           expiresInMs: ONE_YEAR_MS,
         });
         res.cookie(COOKIE_NAME, sessionToken, {

@@ -166,7 +166,7 @@ class SDKServer {
    */
   async createSessionToken(
     openId: string,
-    options: { expiresInMs?: number; name?: string } = {}
+    options: { expiresInMs?: number; name?: string; primaryLogin?: boolean } = {}
   ): Promise<string> {
     return this.signSession(
       {
@@ -180,7 +180,7 @@ class SDKServer {
 
   async signSession(
     payload: SessionPayload,
-    options: { expiresInMs?: number } = {}
+    options: { expiresInMs?: number; primaryLogin?: boolean } = {}
   ): Promise<string> {
     const issuedAt = Date.now();
     const expiresInMs = options.expiresInMs ?? ONE_YEAR_MS;
@@ -191,6 +191,8 @@ class SDKServer {
       openId: payload.openId,
       appId: payload.appId,
       name: payload.name,
+      // Refreshes and SMS sign-ins must not create a new enrolment window.
+      ...(options.primaryLogin ? { auth_time: Math.floor(issuedAt / 1000) } : {}),
     })
       .setProtectedHeader({ alg: "HS256", typ: "JWT" })
       .setExpirationTime(expirationSeconds)
@@ -198,7 +200,8 @@ class SDKServer {
   }
 
   async verifySession(
-    cookieValue: string | undefined | null
+    cookieValue: string | undefined | null,
+    requireRecentPrimary = false,
   ): Promise<{ openId: string; appId: string; name: string } | null> {
     if (!cookieValue) {
       console.warn("[Auth] Missing session cookie");
@@ -210,6 +213,11 @@ class SDKServer {
       const { payload } = await jwtVerify(cookieValue, secretKey, {
         algorithms: ["HS256"],
       });
+      if (requireRecentPrimary) {
+        const now = Math.floor(Date.now() / 1000);
+        const at = payload.auth_time;
+        if (typeof at !== "number" || !Number.isSafeInteger(at) || at > now || now - at > 600) return null;
+      }
       const { openId, appId, name } = payload as Record<string, unknown>;
 
       // Identity is the only claim that cannot be absent: without openId there

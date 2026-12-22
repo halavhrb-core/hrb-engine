@@ -413,6 +413,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
           });
           const sessionToken = await sdk.createSessionToken(subscriber.openId, {
             name: subscriber.name,
+            primaryLogin: true,
             expiresInMs: ONE_YEAR_MS,
           });
           res.cookie(COOKIE_NAME, sessionToken, {
@@ -458,6 +459,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
               typeof payload.name === "string"
                 ? payload.name
                 : "Microsoft user",
+            primaryLogin: true,
             expiresInMs: ONE_YEAR_MS,
           },
         );

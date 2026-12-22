@@ -56,25 +56,32 @@ let loaderPromise: Promise<void> | null = null;
  * from "network failure", so the surfaced message matches the real cause.
  */
 let authFailureObserved = false;
+let authHookInstalled = false;
+const rejectedListeners = new Set<() => void>();
 
 function installAuthFailureHook() {
+  if (authHookInstalled) return;
   const globalScope = window as unknown as { gm_authFailure?: () => void };
   const existing = globalScope.gm_authFailure;
   globalScope.gm_authFailure = () => {
     authFailureObserved = true;
+    // Authorization can fail after the map constructor has already returned.
+    rejectedListeners.forEach(listener => listener());
     existing?.();
   };
+  authHookInstalled = true;
 }
 
-function loadGoogleMaps(): Promise<void> {
-  if (window.google?.maps?.Map) return Promise.resolve();
+export function loadGoogleMaps(): Promise<void> {
   if (!BROWSER_KEY) return Promise.reject(new Error("MAPS_NOT_CONFIGURED"));
   if (!isValidGoogleMapsBrowserKey(BROWSER_KEY)) {
     return Promise.reject(new Error("MAPS_INVALID_CONFIGURATION"));
   }
+  if (authFailureObserved) return Promise.reject(new Error("MAPS_REJECTED"));
   if (loaderPromise) return loaderPromise;
 
   installAuthFailureHook();
+  if (window.google?.maps?.Map) return Promise.resolve();
 
   loaderPromise = new Promise<void>((resolve, reject) => {
     const existing = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null;
@@ -104,6 +111,9 @@ function loadGoogleMaps(): Promise<void> {
     script.onerror = () => reject(new Error("MAPS_LOAD_FAILED"));
     document.head.appendChild(script);
   }).catch(error => {
+    // A failed script has already fired its error event. Do not let a retry
+    // wait forever on an element that cannot fire another load event.
+    document.getElementById(SCRIPT_ID)?.remove();
     loaderPromise = null;
     throw error;
   });
@@ -136,8 +146,8 @@ const FAILURE_COPY: Record<MapFailure, { title: string; detail: string; retryabl
   MAPS_REJECTED: {
     title: "رفضت Google مفتاح الخرائط",
     detail:
-      "تم تحميل خدمة الخرائط لكن المفتاح مرفوض. الأسباب المعتادة: قيود المُحيل لا تسمح بهذا النطاق، أو الفوترة غير مفعّلة، أو تجاوز الحصة المسموحة.",
-    retryable: true,
+      "راجع صلاحية المفتاح لهذا النطاق وحالة الفوترة والحصة المتاحة، ثم أعد تحميل الصفحة.",
+    retryable: false,
   },
   MAPS_LOAD_FAILED: {
     title: "تعذر تحميل خدمة الخرائط",
@@ -170,15 +180,18 @@ export function MapView({
 }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<google.maps.Map | null>(null);
+  const generation = useRef(0);
   const [status, setStatus] = useState<MapStatus>("loading");
   const [failure, setFailure] = useState<MapFailure | null>(null);
 
   const init = usePersistFn(async () => {
+    const attempt = ++generation.current;
     setStatus("loading");
     setFailure(null);
     try {
       await loadGoogleMaps();
-      if (!mapContainer.current || !window.google?.maps) return;
+      if (attempt !== generation.current || !mapContainer.current) return;
+      if (!window.google?.maps?.Map) throw new Error("MAPS_RUNTIME_UNAVAILABLE");
 
       const options: google.maps.MapOptions = {
         zoom: initialZoom,
@@ -192,9 +205,11 @@ export function MapView({
         ...(MAP_ID ? { mapId: MAP_ID } : {}),
       };
       map.current = new window.google.maps.Map(mapContainer.current, options);
+      if (attempt !== generation.current) return;
       setStatus("ready");
       onMapReady?.(map.current);
     } catch (error) {
+      if (attempt !== generation.current) return;
       const classified = classifyFailure(error);
       setFailure(classified);
       setStatus(
@@ -208,7 +223,17 @@ export function MapView({
   });
 
   useEffect(() => {
+    const onRejected = () => {
+      generation.current++;
+      setFailure("MAPS_REJECTED");
+      setStatus("failed");
+    };
+    rejectedListeners.add(onRejected);
     void init();
+    return () => {
+      generation.current++;
+      rejectedListeners.delete(onRejected);
+    };
   }, [init]);
 
   const copy = failure ? FAILURE_COPY[failure] : null;

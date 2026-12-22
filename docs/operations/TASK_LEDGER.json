@@ -1,7 +1,25 @@
 {
   "version": 1,
-  "updated_at": "2026-12-21T20:50:00+03:00",
+  "updated_at": "2026-12-22T20:57:00+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-WEB-LOGIN-20261222",
+      "idempotency_key": "hrb-web-login-dc51bda",
+      "objective": "Prepare login by Google, verified email and verified Saudi mobile, and integrate browser maps.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "dc51bdada4e3cb6961284792c63ffb97c5680985",
+      "updated_at": "2026-12-22T20:57:00+03:00",
+      "selected_changes": [
+        "Browser Maps loader, isolated server gate and error handling",
+        "Google callback validation, encrypted email delivery and readiness",
+        "Opt-in Taqnyat verification, recent primary sign-in requirement and 0074 SQL candidate"
+      ],
+      "production_changed": true,
+      "production_scope": "Maps JS origin restriction only as of source preparation. No database writes or changes to billing.",
+      "real_data_writes": 0,
+      "next_action": "Verify the new service revision in me-central1 before shifting traffic. Enable each credentialed provider only when its own readiness checks pass."
+    },
     {
       "task_id": "HRB-RETAIL-LAUNCH-20261221",
       "idempotency_key": "hrb-retail-launch-82d0845f",

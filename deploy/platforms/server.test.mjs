@@ -14,14 +14,16 @@ const titles = {
   farm: 'حَصاد | HRB Farms'
 }
 
+const index = platform => '<meta name="hrb-app-scope" content="' + platform + '"><title>' + titles[platform] + '</title>'
 function build(t, platform) {
   const dir = mkdtempSync(join(tmpdir(), 'hrb-static-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  writeFileSync(join(dir, 'index.html'), '<title>' + titles[platform] + '</title>')
+  writeFileSync(join(dir, 'index.html'), index(platform))
   for (const name of ['styles.css', 'app.js', 'office-services.mjs', 'isolate-wav.py', 'secret.txt']) {
     writeFileSync(join(dir, name), name)
   }
-  return { dir, platform, sha }
+  writeFileSync(join(dir, 'app.js'), '// HRB_APP_SCOPE:' + platform + '\n')
+  return { dir, platform, sha, appScope: platform }
 }
 
 for (const platform of Object.keys(titles)) test(platform + ' serves only its own selected assets', async t => {
@@ -39,7 +41,12 @@ for (const platform of Object.keys(titles)) test(platform + ' serves only its ow
   assert.deepEqual(JSON.parse((await get('/healthz')).body), { ok: true, platform, sha, scope: 'frontend' })
   const home = await get('/')
   assert.equal(home.status, 200)
-  assert.equal(home.body, '<title>' + titles[platform] + '</title>')
+  assert.equal(home.body, index(platform))
+  assert.equal(home.headers['x-hrb-app-scope'], platform)
+  assert.equal(home.headers['content-security-policy'].includes('/api/trpc/scopeIntegrations.summary'), platform !== 'office')
+  for (const host of ['other.example', 'hrb.it.com', 'fake.run.app', ...Object.keys(titles).filter(p => p !== platform).map(p => p + '.hrb.it.com')]) {
+    assert.equal((await get('/?scope=' + platform, {host})).status, 421)
+  }
   const head = await get('/index.html', {}, 'HEAD')
   assert.equal(head.body, '')
   assert.equal(+head.headers['content-length'], Buffer.byteLength(home.body))
@@ -61,6 +68,11 @@ test('refuses mismatched platform, invalid build metadata and linked assets', t 
   assert.throws(() => createServer({ ...config, platform: 'house' }), /title/)
   assert.throws(() => createServer({ ...config, sha: 'latest' }), /HRB_SOURCE_SHA/)
   const script = join(config.dir, 'app.js')
+  for (const appScope of ['business', '', 'ledger', 'all']) {
+    assert.throws(() => createServer({ ...config, appScope }), /VITE_HRB_APP_SCOPE/)
+  }
+  writeFileSync(script, '// HRB_APP_SCOPE:farm\n')
+  assert.throws(() => createServer(config), /VITE_HRB_APP_SCOPE/)
   rmSync(script)
   assert.throws(() => createServer(config), /Invalid asset/)
   symlinkSync('secret.txt', script)

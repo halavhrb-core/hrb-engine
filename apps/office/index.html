@@ -43,8 +43,22 @@
           <select id="service" aria-describedby="serviceHelp"></select>
           <p id="serviceHelp" class="hint">لكل خدمة مسودة مستقلة. اختر خدمة لتعبئة الموضوع، ثم عدّله حسب حاجتك. لا تُرسل المسودة إلى أي جهة.</p>
         </div>
-        <label for="subject">الموضوع <small>اختياري</small></label>
+        <label id="subjectLabel" for="subject">الموضوع</label>
         <input id="subject" maxlength="120" autocomplete="off" placeholder="اكتب عنوانًا مختصرًا">
+        <div id="marketing" hidden>
+          <label for="audience">الجمهور المستهدف</label>
+          <input id="audience" maxlength="120" autocomplete="off">
+          <label for="channel">قناة النشر</label>
+          <input id="channel" maxlength="80" autocomplete="off">
+          <p class="hint">أكمل اسم الحملة والجمهور والقناة والرسالة لتنزيل بيانات الموجز بصيغة JSON لسير عمل n8n. راجعها قبل مشاركتها. لا يحدث نشر تلقائي.</p>
+        </div>
+        <div id="billing" hidden>
+          <label for="quantity">عدد الخدمات</label>
+          <input id="quantity" inputmode="numeric" maxlength="5" autocomplete="off">
+          <label for="price">سعر الخدمة بالريال</label>
+          <input id="price" inputmode="decimal" maxlength="11" autocomplete="off">
+          <p class="hint" id="total" role="status"></p>
+        </div>
         <label id="prompt" for="note">تفاصيل العمل</label>
         <textarea id="note" rows="4" maxlength="1300" autocomplete="off"></textarea>
         <p class="hint">تُحفظ المدخلات في هذه الصفحة فقط حتى إغلاقها أو تحديثها. تجنّب إدخال بيانات حساسة.</p>
@@ -55,6 +69,7 @@
         <div id="list"></div>
         <details><summary>معاينة المسودة</summary><pre id="preview"></pre></details>
         <button type="button" id="download" class="primary">تنزيل المسودة النصية ↓</button>
+        <button type="button" id="brief" class="quiet" hidden disabled>تنزيل موجز n8n ↓</button>
         <p id="feedback" role="status"></p>
       </section>
     </div>

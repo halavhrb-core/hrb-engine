@@ -1,7 +1,21 @@
 {
   "version": 1,
-  "updated_at": "2026-12-23T00:19:34+03:00",
+  "updated_at": "2026-12-23T00:37:03+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-APP-SCOPE-20261223",
+      "idempotency_key": "hrb-app-scope-87c4b071",
+      "objective": "Lock six independent frontends to their build and runtime scopes. Check every inter-app grant in the shared engine.",
+      "assigned_executor": "Codex",
+      "status": "TESTED_LOCALLY_REVIEW_PENDING",
+      "base_sha": "87c4b071c91730f970cc0f8c1095daa25b0abf09",
+      "updated_at": "2026-12-23T00:37:03+03:00",
+      "production_changed": false,
+      "real_data_writes": 0,
+      "checks": "43 platform tests, 46 client tests, 42 grant and router tests, 8 additional temporary PostgreSQL cases, 10 local Chromium flows including simulated metric responses.",
+      "next_action": "Check CI and Business image before promotion. Verify each scope independently. No live tenant grants or connected device operations were enabled.",
+      "evidence": "deploy/platforms/README.md"
+    },
     {
       "task_id": "HRB-SIX-PLATFORMS-20261223",
       "idempotency_key": "hrb-six-hosts-ef9826ec",

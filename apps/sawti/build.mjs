@@ -1,9 +1,11 @@
+import { requireScope, seal } from "../../deploy/platforms/seal.mjs";
 import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { strict as assert } from "node:assert";
 
+const appScope = requireScope("sawti");
 const root = fileURLToPath(new URL(".", import.meta.url));
 const local = process.argv[2] === "--local";
 const output = join(root, local ? "dist-local" : "dist");
@@ -32,3 +34,5 @@ assert.ok((await readdir(output)).every(file => files.includes(file)), "Unexpect
 for (const file of ["styles.css", "app.js"]) await copyFile(join(root, file), join(output, file));
 await writeFile(join(output, "index.html"), page);
 await writeFile(join(output, "isolate-wav.py"), launcher);
+
+await seal(output, appScope, local);

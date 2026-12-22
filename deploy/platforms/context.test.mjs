@@ -20,6 +20,16 @@ for (const platform of ['office','ledger','house','sawti','farm']) {
     const config = JSON.parse(readFileSync(join(folder, 'cloudbuild.json')))
     assert.deepEqual(config.images, ['me-central1-docker.pkg.dev/halavhrb/hrb/' + service + ':' + sha + '-$BUILD_ID'])
     assert.equal(config.steps.length, 2)
+    assert.ok(config.steps[1].args.includes('VITE_HRB_APP_SCOPE=' + platform))
+    const page = readFileSync(join(folder,'dist/index.html'), 'utf8')
+    const script = readFileSync(join(folder,'dist/app.js'), 'utf8')
+    assert.ok(page.includes('<meta name="hrb-app-scope" content="' + platform + '">'))
+    assert.ok(script.startsWith('// HRB_APP_SCOPE:' + platform + '\n'))
+    assert.equal(script.includes('/api/trpc/scopeIntegrations.summary'), platform !== 'office')
+    for (const other of ['office','ledger','house','sawti','farm'].filter(p => p !== platform)) {
+      assert.equal((page + script).includes('https://' + other + '.hrb.it.com'), false)
+    }
+    execFileSync(process.execPath, ['--check', join(folder,'dist/app.js')])
     const restored = join(root, 'workspace')
     mkdirSync(restored)
     assert(config.steps[0].args.every(a => a.length <= 3000))

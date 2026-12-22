@@ -1,3 +1,18 @@
+# 2026-12-23 — APP_SCOPE and the shared engine in PR 101
+
+Six independent build targets now check VITE_HRB_APP_SCOPE. Existing engine
+routers, Smart Edge contracts, membership and subscription checks remain
+central. The shared grant query covers every ordered pair. Four count-only
+projections are implemented between Farm and Ledger and between House and
+Sawti. No grant, tenant record, provider or credential was changed by this
+source update. See [scope and verification](../../deploy/platforms/README.md).
+
+Local checks passed for the five specialist releases, both viewport sizes,
+scope rejection, Business navigation and the scoped tRPC procedure. PostgreSQL
+checks used temporary synthetic rows. These results do not verify the live
+engine, a customer login or external services. Keep the previous production
+evidence separate from this candidate until each revision is verified.
+
 # 2026-12-23 — Six public hosts verified in Doha
 
 The DNS and certificate checks passed for all five subdomains. Smart House

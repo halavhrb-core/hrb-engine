@@ -12,7 +12,7 @@ const titles = {
 
 // Resolve only trusted build-time names. No request path reaches the filesystem.
 export function createServer({
-  dir = 'dist', platform = process.env.HRB_PLATFORM, sha = process.env.HRB_SOURCE_SHA
+  dir = 'dist', appScope = process.env.VITE_HRB_APP_SCOPE, platform = process.env.HRB_PLATFORM, sha = process.env.HRB_SOURCE_SHA
 } = {}) {
   if (!Object.hasOwn(titles, platform) || !/^[a-f0-9]{40}$/.test(sha)) {
     throw new Error('Invalid HRB_PLATFORM or HRB_SOURCE_SHA')
@@ -34,21 +34,29 @@ export function createServer({
   if (index.body.toString().match(/<title>([^<]*)<\/title>/i)?.[1] !== titles[platform]) {
     throw new Error('Unexpected platform title')
   }
+  const markers = index.body.toString().match(/<meta name="hrb-app-scope" content="[^"]+">/g)
+  if (platform !== appScope || markers?.length !== 1 ||
+      markers[0] !== '<meta name="hrb-app-scope" content="' + platform + '">' ||
+      !assets.get('/app.js').body.toString().startsWith('// HRB_APP_SCOPE:' + platform + '\n')) {
+    throw new Error('VITE_HRB_APP_SCOPE does not match built assets')
+  }
   assets.set('/', index)
   assets.set('/healthz', {
     type: 'application/json',
     body: Buffer.from(JSON.stringify({ ok: true, platform, sha, scope: 'frontend' }))
   })
 
+  const connect = platform === 'office' ? "'self'" : "'self' https://hrb.it.com/api/trpc/scopeIntegrations.summary"
   return httpServer((req, res) => {
+    res.setHeader('X-HRB-App-Scope', appScope)
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
-    res.setHeader('Content-Security-Policy', "default-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+    res.setHeader('Content-Security-Policy', "default-src 'self'; connect-src " + connect + "; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
     if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405, { Allow: 'GET, HEAD' }).end()
     if (Object.keys(req.headers).some(name => name.startsWith('oai-'))) return res.writeHead(400).end()
     const host = req.headers.host?.toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '')
-    if (/(^|\.)hrb\.it\.com$/.test(host) && host !== platform + '.hrb.it.com') {
+    if (host !== platform + '.hrb.it.com' && req.url !== '/healthz') {
       return res.writeHead(421).end()
     }
     const asset = assets.get(req.url.split('?', 1)[0])

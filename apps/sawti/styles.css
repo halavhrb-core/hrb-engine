@@ -41,5 +41,12 @@ form input{flex:1}.actions button{flex:auto}
 #empty,#hint{margin-top:10px}
 ol{list-style:none;padding:0}
 li{border-top:1px solid var(--line);margin-top:9px}li button:first-child{text-align:right;overflow-wrap:anywhere;flex:1}
+.engine{margin-top:18px}.engine summary{font-weight:bold;cursor:pointer;color:var(--accent)}
+.engine p,.engine button{margin-top:12px}.engine a{width:fit-content}
+.engine pre{padding:12px;border-radius:10px;background:#13111e;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
 footer{text-align:center;font-size:13px;color:#aaa4bf;padding:30px 0}
 @media(max-width:750px){.columns{grid-template-columns:1fr}.intro{align-items:stretch;flex-direction:column;margin:22px 0 18px}header .bar{gap:4px;flex-wrap:wrap;padding:12px 0}.brand strong{font-size:19px}.brand span{font-size:13px}.brand svg{width:36px}.local{font-size:12px}.panel .bar h2{font-size:16px}input,select,button{padding-inline:10px}#info{font-size:13px}}
+
+.transcription{margin-top:18px}
+.transcription select{width:auto;flex:auto}
+#transcript{font:inherit;background:#13111e;color:inherit;border:1px solid #514966;border-radius:10px;padding:12px;width:100%;resize:vertical}

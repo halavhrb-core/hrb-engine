@@ -6,13 +6,15 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY patches/ ./patches/
 RUN pnpm install --frozen-lockfile
 COPY . .
+ARG VITE_HRB_APP_SCOPE
+RUN test "$VITE_HRB_APP_SCOPE" = business
 RUN pnpm test:hrb-sources && pnpm build && node scripts/package-hrb-missions.mjs \
     && node scripts/test-hrb-source-reads.mjs && node --check dist/index.js
 
 FROM node:24-bookworm-slim AS hrb705
 ARG HRB_COMMIT
 RUN echo "$HRB_COMMIT" | grep -Eq '^[0-9a-f]{40}$'
-ENV NODE_ENV=production PORT=8080 HRB_REPO_DIR=/opt/hrb-engine
+ENV NODE_ENV=production PORT=8080 HRB_REPO_DIR=/opt/hrb-engine HRB_APP_SCOPE=business VITE_HRB_APP_SCOPE=business
 WORKDIR /srv/hrb/${HRB_COMMIT}
 # vite and plugins are external imports, including in the production bundle.
 COPY --from=builder /build/node_modules/ ./node_modules/

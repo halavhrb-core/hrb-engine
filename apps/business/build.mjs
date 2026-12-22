@@ -1,6 +1,8 @@
 // Use the repository's pinned React/Vite dependencies, with this app as the only entry.
-import { build } from "vite";
 import path from "node:path";
+import { selectScope } from "../../shared/app-scopes.mjs";
+selectScope("business", process.env, true);
+const { build } = await import("vite");
 const root = import.meta.dirname;
 const repo = path.resolve(root, "../..");
 process.chdir(repo);

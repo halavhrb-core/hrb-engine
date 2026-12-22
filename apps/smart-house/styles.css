@@ -60,3 +60,7 @@ footer {text-align:center;padding:28px 0}
   .brand svg {width:35px}
   .quiet {padding-inline:12px}
 }
+
+#observation button{margin-top:12px}
+#observations{overflow-wrap:anywhere}
+#error{color:#ffcf8e}

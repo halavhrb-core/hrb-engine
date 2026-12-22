@@ -5,7 +5,13 @@ const signal = AbortSignal.timeout(5000)
 async function read(path, html = false) {
   const r = await fetch(new URL(path, origin), { redirect: 'error', signal, cache: 'no-store' })
   assert.equal(r.status, 200)
-  return html ? r.text() : r.json()
+  if (platform !== 'business') assert.equal(r.headers.get('x-hrb-app-scope'), platform)
+  if (html) {
+    const page = await r.text()
+    assert.deepEqual([...page.matchAll(/<meta\s+name="hrb-app-scope"\s+content="([^"]+)"\s*\/?>/g)].map(m => m[1]), [platform])
+    return page
+  }
+  return r.json()
 }
 if (platform === 'business') {
   const [ready, health, version, page] = await Promise.all([

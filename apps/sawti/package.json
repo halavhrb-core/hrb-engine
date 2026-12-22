@@ -2,5 +2,5 @@
   "name": "@hrb/sawti",
   "private": true,
   "version": "1.0.0",
-  "scripts": { "build": "node build.mjs", "build:local": "node build.mjs --local", "test:audio": "python3 test_audio.py" }
+  "scripts": { "build": "node ../../scripts/run-scoped-build.mjs sawti", "build:local": "node ../../scripts/run-scoped-build.mjs sawti --local", "test:audio": "python3 test_audio.py" }
 }

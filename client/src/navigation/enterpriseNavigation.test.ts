@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CORE_MODULES, MODULE_CODES, type ModuleCode } from "@shared/enterprise-modules";
+import { serviceForProvider } from "@shared/integration-fabric";
+import { getIntegrationCatalogEntry } from "@shared/integration-catalog";
 import { ENTERPRISE_NAVIGATION, buildEnterpriseNavigation, findNavigationTitle } from "./enterpriseNavigation";
 
 function pathsFor(
@@ -87,7 +89,6 @@ describe("enterprise navigation", () => {
 
   it("never advertises known non-operational destinations", () => {
     const paths = pathsFor(MODULE_CODES, ["*"], "admin", false);
-    expect(paths).not.toContain("/logistics/tracking");
     expect(paths).not.toContain("/insurance");
     expect(paths).not.toContain("/live");
   });
@@ -130,9 +131,27 @@ describe("enterprise navigation", () => {
     expect(pathsFor(enabled, [])).not.toContain("/logistics/shipments");
     expect(pathsFor(enabled, ["fleet"])).toContain("/logistics/shipments");
     expect(pathsFor(enabled, ["fleet"])).not.toContain("/logistics/tracking");
-    // Tracking is intentionally not advertised until it has a verified live
-    // provider and a result-producing implementation.
-    expect(pathsFor(enabled, ["fleet", "tracking"])).not.toContain("/logistics/tracking");
+    expect(pathsFor(enabled, ["tracking"])).not.toContain("/logistics/tracking");
+    expect(pathsFor(CORE_MODULES, ["fleet", "tracking"])).not.toContain("/logistics/tracking");
+    expect(pathsFor(enabled, ["fleet", "tracking"])).toContain("/logistics/tracking");
+    expect(pathsFor(enabled, ["*"], "admin", true)).not.toContain("/logistics/tracking");
+  });
+
+  it("keeps Salla and Zid with retail and the permission-gated connection center", () => {
+    const enabled: ModuleCode[] = ["retail", "integrations"];
+    const paths = pathsFor(enabled, ["retail", "integrations"]);
+    expect(paths).toContain("/integrations");
+    expect(paths).toContain("/retail");
+    expect(pathsFor(enabled, ["retail"])).not.toContain("/integrations");
+    expect(pathsFor(enabled, ["integrations"])).not.toContain("/retail");
+    for (const provider of ["salla", "zid"]) {
+      expect(serviceForProvider(provider)).toMatchObject({
+        module: "retail", permission: "retail", nativePath: "/retail",
+      });
+      expect(getIntegrationCatalogEntry(provider)).toMatchObject({
+        sector: "RETAIL", workspacePath: "/retail", requiresProviderContract: true,
+      });
+    }
   });
 
   it("uses independent optional service routes", () => {

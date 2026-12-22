@@ -20,8 +20,8 @@
     <section class="intro">
       <div>
         <p class="eyebrow">مراجعة حماية المنزل</p>
-        <h1>لكل وقتٍ روتينه</h1>
-        <p>اختر الموقف ثم راجع البنود بنفسك. هذه قائمة شخصية لا تتصل بالأجهزة ولا ترصد المنزل.</p>
+        <h1>حماية المنزل الذكي</h1>
+        <p>دوّن حالة الأجهزة وراجع التنبيهات يدويًا. هذه القائمة لا تتصل بالأجهزة ولا ترصد المنزل.</p>
       </div>
       <svg viewBox="0 0 330 160" aria-hidden="true" class="art">
         <circle cx="97" cy="58" r="48" fill="#ffcf8e"/>
@@ -37,9 +37,18 @@
     </section>
     <div class="desk">
       <section class="sheet settings" aria-labelledby="choose">
-        <h2 id="choose">روتين المنزل</h2>
-        <label for="kind">الموقف أو مصدر التسجيل</label>
+        <h2 id="choose">سجل المراجعة</h2>
+        <label for="kind">نوع المراجعة أو مصدر التسجيل</label>
         <select id="kind"></select>
+        <form id="observation" autocomplete="off">
+          <label for="subject">رمز الجهاز أو موقعه</label>
+          <input id="subject" required maxlength="48" placeholder="اسم مختصر دون روابط">
+          <label for="result">نتيجة الفحص اليدوي</label>
+          <select id="result" required></select>
+          <button type="submit" class="quiet">تسجيل النتيجة</button>
+          <p id="error" role="alert"></p>
+        </form>
+        <ul id="observations" aria-live="polite"></ul>
         <label id="prompt" for="note">تذكير شخصي</label>
         <textarea id="note" rows="3" maxlength="600" autocomplete="off"></textarea>
         <p class="hint">تبقى الملاحظات في الصفحة حتى تحديثها أو إغلاقها. لا تكتب عناوين البث أو بيانات الدخول.</p>

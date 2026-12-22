@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { assertBusinessContext } from "./scope.mjs";
 import { readFileSync } from "node:fs";
 const src = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 test("the Business entry identifies the owner only once, in its footer", () => {
@@ -22,6 +25,10 @@ test("Business uses the existing authenticated and permission-scoped modules", (
     ["monitoring", "monitoring/cameras"],
     ["inventory", "inventory/items"],
     ["retail", "retail"],
+    ["retail", "retail/pos"],
+    ["hr", "hr/employees"],
+    ["accounting", "accounting/journal-entries"],
+    ["logistics", "logistics/tracking"],
     ["integrations", "integrations"],
   ]) {
     const guard = '<Route element={<RouteGuard moduleCode="' + grant + '" />}>';
@@ -47,4 +54,52 @@ test("Business has no Farms entry, aliases, product menus or sibling imports", (
 test("Vite builds Business as the only entry", () => {
   assert.match(src("../../vite.config.ts"), /root: path.resolve\(import.meta.dirname, "apps", "business"\)/);
   assert.match(src("../../.dockerignore"), /apps\/\*\s+!apps\/business/);
+});
+
+test("Business verifies the built scope and origin before loading any client code", () => {
+  const entry = src("main.ts");
+  assert.match(src("index.html"), /<meta name="hrb-app-scope" content="business">/);
+  assert.match(entry, /assertBusinessContext\(import\.meta\.env\.VITE_HRB_APP_SCOPE, import\.meta\.env\.DEV, window\);\s*void import\("@\/main"\)/);
+  assert.doesNotMatch(entry, /import\s+["']@\/main/);
+  const check = (url, scope, markers = ["business"], dev = false, native = false) => {
+    assertBusinessContext(scope, dev, {
+      location: new URL(url),
+      __HRB_NATIVE_SHELL__: native,
+      document: {
+        querySelectorAll: (selector) => {
+          assert.equal(selector, 'meta[name="hrb-app-scope"]');
+          return markers.map(content => ({ content }));
+        },
+        body: { replaceChildren: () => {} },
+      },
+    });
+  };
+  const origin = "https://hrb.it.com";
+  const closed = /scope mismatch/;
+  check(origin + "/retail/pos", "business");
+  for (const other of ["farm", "house", "sawti", "ledger", "office"]) {
+    assert.throws(() => check("https://" + other + ".hrb.it.com/?scope=business", "business"), closed);
+    assert.throws(() => check(origin, other), closed);
+    assert.throws(() => check(origin, "business", [other]), closed);
+  }
+  for (const markers of [[], ["business", "business"]]) {
+    assert.throws(() => check(origin, "business", markers), closed);
+  }
+  for (const wrong of ["http://hrb.it.com", origin + ".invalid", origin + ":8443", "http://localhost", "capacitor://localhost"]) {
+    assert.throws(() => check(wrong, "business"), closed);
+  }
+  assert.throws(() => check(origin, undefined), closed);
+  check("http://127.0.0.1:5173", "business", undefined, true);
+  check("capacitor://localhost", "business", undefined, false, true);
+});
+
+test("direct Business build rejects incorrect or absent scope before bundling", () => {
+  for (const scope of [undefined, "", "farm", "BUSINESS", "*"]) {
+    const env = { ...process.env };
+    if (scope === undefined) delete env.VITE_HRB_APP_SCOPE;
+    else env.VITE_HRB_APP_SCOPE = scope;
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL("build.mjs", import.meta.url))], { env, encoding: "utf8" });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Expected VITE_HRB_APP_SCOPE=business/);
+  }
 });

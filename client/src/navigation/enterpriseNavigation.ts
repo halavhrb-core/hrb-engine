@@ -25,6 +25,7 @@ export interface NavigationItem {
   path: string;
   label: string;
   requiredModule: ModuleCode;
+  /** Every grant is required. Tracking lists fleet trips before reading a trip’s GPS points. */
   requiredPermissions?: readonly string[];
   /** Tenant-local administration, such as users and roles. */
   adminOnly?: boolean;
@@ -131,7 +132,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "fleet", path: "/logistics/fleet", label: "المركبات", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "drivers", path: "/logistics/drivers", label: "السائقون", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "trips", path: "/logistics/trips", label: "الرحلات", requiredModule: "logistics", requiredPermissions: ["fleet"] },
-      { id: "tracking", path: "/logistics/tracking", label: "التتبع", requiredModule: "logistics", requiredPermissions: ["tracking"] },
+      { id: "tracking", path: "/logistics/tracking", label: "سجل مواقع الرحلات (GPS)", requiredModule: "logistics", requiredPermissions: ["fleet", "tracking"] },
       { id: "incidents", path: "/logistics/incidents", label: "الحوادث", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "expenses", path: "/logistics/expenses", label: "مصروفات التشغيل", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "insurance", path: "/insurance", label: "التأمين", requiredModule: "logistics", requiredPermissions: ["fleet"] },
@@ -193,11 +194,10 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
 function canUsePermission(item: NavigationItem, permissions: ReadonlySet<string>, isAdmin: boolean): boolean {
   if (isAdmin || permissions.has("*")) return true;
   if (!item.requiredPermissions?.length) return true;
-  return item.requiredPermissions.some(permission => permissions.has(permission));
+  return item.requiredPermissions.every(permission => permissions.has(permission));
 }
 
 const NON_OPERATIONAL_CUSTOMER_IDS = new Set([
-  "tracking",   // GPS page is an EmptyState until a real provider + live data engine exists.
   "insurance",  // UI is intentionally non-operational until insurer integration is verified.
   "live",       // legacy page synthesizes a system-status event and must not be sold as live service.
 ]);

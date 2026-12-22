@@ -19,6 +19,55 @@ helper checks the pair and stages only one selected product. No combined
 release archive is allowed. The house subdomain and the house command
 are the public aliases of the smart-house directory and service.
 
+## Scope, identity and shared data
+
+Each named build supplies exactly one VITE_HRB_APP_SCOPE. Passing a different
+value, an empty string or a second target fails. Direct build.mjs calls must
+set the matching scope. For a standalone release, the selected app, sealed HTML,
+script, build argument and server must agree. The server refuses foreign hosts
+on all UI paths. The Business image takes --build-arg=VITE_HRB_APP_SCOPE=business.
+Vite rejects foreign app entries and imports. No request, query parameter or
+integration grant selects a frontend. Separate services can run different SHAs.
+
+The engine on hrb.it.com is the sole database and session authority. Keep
+server/routers and shared in the engine. AccountingSector and InventorySector
+are existing React screens. Do not package those screens in other apps.
+Specialist builds do not expose database credentials, n8n tokens, camera
+streams or relay configuration. No go2rtc endpoint is created.
+
+An explicit click requests GET /api/trpc/scopeIntegrations.summary from the
+engine using its existing cookie. No tenant, scope, payload or bearer token
+is accepted. The CORS allowlist limits browser access. A matching Origin alone
+does not grant access. The procedure enforces the existing session, membership,
+module permissions, legal admission, an active subscription or valid trial,
+and both per-tenant grants in the same database snapshot. Counts are optional,
+cleared when hidden, expired after one minute and never written to a draft.
+
+The shared integrationGrant helper accepts all 30 ordered pairs. Only a
+reviewed, server-defined query can expose a result. The initial four are
+
+| Source | Recipient | Data allowed |
+| --- | --- | --- |
+| farm | ledger | Count of active fields in this tenant |
+| ledger | farm | Count of approved posted entries referencing farm:<field ID> in this tenant |
+| house | sawti | Count of the signed-in user's consented and purpose-tagged recordings |
+| sawti | house | Count of matching completed transcripts with the required consents |
+
+Review catalog.sql before registering missing service definitions. It makes
+no tenant grants. The subscription authority must separately enable both
+integration.farm.ledger.export and integration.farm.ledger.import for the same
+tenant for the first direction, for example. A reverse flow has different
+keys. Disabling either grant blocks the next request. Missing permissions,
+consent, tags or a matching reviewed query never fall back to broader data.
+Audio requires a matching storage owner and media record with entity_type
+house, entity_id equal to the recording ID and purpose sawti. No files are
+transferred. No data is sent from local drafts to the database by this feature.
+
+Run npm run test:platforms with Node 24 and pnpm exec vitest run
+server/routers/scopeIntegrations.test.ts with the locked dependencies.
+Check the Business engine first. Verify each app's scope marker and host after
+promotion and use a consented test tenant before reporting a live integration.
+
 ## Business
 
 Install the locked pnpm dependencies first. build:business runs the Vite entry.
@@ -47,9 +96,10 @@ and restore the previous revision on failure. Check the reported sha against
 the release commit for that service independently of the Business SHA.
 
 Office uses the pinned directory from hrb-office-services to prepare drafts.
-Ledger keeps entries in page memory until exported. House derives review options
+The n8n brief is a local JSON export and invoices are drafts. Ledger keeps
+entries in page memory until exported. House derives review options
 from Smart Edge source kinds. It cannot arm or control devices. Sawti processes
-audio in the browser. For optional offline isolation put the pinned isolate.py
+audio in the browser and supports manual transcription. For optional offline isolation put the pinned isolate.py
 next to the downloaded launcher and install NumPy. Set HRB_AUDIO_ISOLATE to the
 approved local engine for the test:audio and build:local scripts in apps/sawti.
 The private engine never belongs in the public image.

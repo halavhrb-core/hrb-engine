@@ -14,11 +14,13 @@ test('six explicit targets, no wildcard deployment', () => {
     const dir = p === 'house' ? 'smart-house' : p
     const service = p === 'business' ? 'hrb-engine' : 'hrb-' + dir
     assert.equal(scripts['deploy:' + p], 'bash apps/' + dir + '/deploy.sh')
+    const env = { ...process.env, VITE_HRB_APP_SCOPE: p === 'farm' ? 'business' : 'farm' }
+    assert.equal(spawnSync('bash', ['-c', script, 'release.sh', p, service], {env}).status, 2)
     const entry = read('../../apps/' + dir + '/deploy.sh')
     assert.ok(entry.endsWith('exec bash deploy/platforms/release.sh ' + p + ' ' + service + '\n'))
     assert.equal(spawnSync('bash', ['-c', script, 'release.sh', p, 'hrb-foreign']).status, 2)
     assert.equal(spawnSync('bash', ['-c', entry, 'deploy.sh', 'all']).status, 2)
-    assert.equal(scripts['build:' + p], 'node apps/' + (p === 'house' ? 'smart-house' : p) + '/build.mjs')
+    assert.equal(scripts['build:' + p], 'node scripts/run-scoped-build.mjs ' + p)
   }
   for (const p of ['all', 'hrb-engine', '../ledger']) {
     assert.equal(spawnSync('bash', ['-c', script, 'release.sh', p]).status, 2)

@@ -86,3 +86,7 @@ footer{text-align:center}
  .metrics>div{padding-inline:6px}
  .grid2 .date{grid-column:1/-1}
 }
+
+.farmnav{flex-wrap:wrap}
+.farmnav button{flex:1 1 auto}
+@media(max-width:600px){.farmnav button{flex-basis:45%}}

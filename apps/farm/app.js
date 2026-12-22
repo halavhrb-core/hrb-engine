@@ -38,12 +38,12 @@ export function flags(r){
 }
 
 export function emptyFile() {
-  return { hrbFile: "hrb-farm", version: 1, cycles: [], readings: [], harvests: [] };
+  return { hrbFile: "hrb-farm", version: 2, cycles: [], readings: [], harvests: [], supplies: [], costs: [], labor: [], cameras: [] };
 }
 
 // The same rules apply to an individual form and to every row of a local file.
 export function add(file, kind, x, now = nowLocal()) {
-  requireValue(["cycles","harvests","readings"].includes(kind) && x && typeof x === "object",
+  requireValue(["cycles","harvests","readings","supplies","costs","labor","cameras"].includes(kind) && x && typeof x === "object",
     "سجل غير متوافق مع حَصاد.");
   const rows = file[kind];
   requireValue(rows.length < 2500, "بلغ هذا السجل ٢٥٠٠ صف. نزّل نسخة قبل بدء سجل جديد.");
@@ -68,6 +68,30 @@ export function add(file, kind, x, now = nowLocal()) {
     rows.push({code, batch, kg, day:date});
     return;
   }
+  if (kind !== "readings") {
+    const date = day(x.day), name = clean(x.name);
+    requireValue(date >= cycle.planted && date <= now.slice(0,10), "راجع تاريخ السجل وتاريخ بداية الموسم.");
+    const row = {code, day:date, name};
+    if (kind === "supplies") {
+      requireValue(["كجم","لتر","وحدة"].includes(x.unit), "اختر وحدة الجرد.");
+      rows.push({...row, unit:x.unit, qty:quantity(x.qty)});
+    } else if (kind === "costs") {
+      const amount = digits(clean(x.amount, 14));
+      requireValue(["مصروف","إيراد"].includes(x.type) && /^\d{1,10}(\.\d{1,2})?$/.test(amount) && +amount > 0,
+        "راجع نوع الحركة والمبلغ بالريال والهللة.");
+      rows.push({...row, type:x.type, amount});
+    } else if (kind === "labor") {
+      const workers = quantity(x.workers), hours = quantity(x.hours);
+      requireValue(Number.isInteger(+workers) && +workers > 0 && +hours > 0 && +hours <= 24,
+        "أدخل عددًا صحيحًا للعمال وساعات عمل لا تتجاوز ٢٤ ساعة.");
+      rows.push({...row, workers, hours});
+    } else {
+      requireValue(/^[\p{L}\p{M}\p{N} _-]+$/u.test(name) && ["واضحة","تحتاج صيانة","لا توجد إشارة"].includes(x.status),
+        "أدخل اسم الموقع أو رمز الكاميرا فقط، وراجع حالة الصورة.");
+      rows.push({...row, status:x.status});
+    }
+    return;
+  }
   const id = key(x.id), time = digits(clean(x.time, 16)), pump = clean(x.pump, 5);
   requireValue(day(time.slice(0, 10)) >= cycle.planted && /^.{10}T([01]\d|2[0-3]):[0-5]\d$/.test(time)
     && time <= now, "راجع وقت القراءة بتوقيت الرياض وتاريخ الزراعة.");
@@ -83,13 +107,30 @@ export function add(file, kind, x, now = nowLocal()) {
 
 export function restore(data) {
   const next = emptyFile();
-  requireValue(data?.hrbFile === next.hrbFile && data.version === next.version, "اختر ملفًا صادرًا من حَصاد.");
+  requireValue(data?.hrbFile === next.hrbFile && [1,next.version].includes(data.version), "اختر ملفًا صادرًا من حَصاد.");
   const now = nowLocal();
-  for (const kind of ["cycles","readings","harvests"]) {
+  for (const kind of Object.keys(next).filter(k => Array.isArray(next[k]))) {
+    if (data.version === 1 && !["cycles","readings","harvests"].includes(kind)) {
+      requireValue(!Object.hasOwn(data,kind), "إصدار الملف لا يطابق السجلات.");
+      continue;
+    }
     requireValue(Array.isArray(data[kind]) && data[kind].length <= 2500, "تعذر التحقق من سجلات الملف.");
     for (const row of data[kind]) add(next, kind, row, now);
   }
   return next;
+}
+
+// Quantities have already been validated. Sum this season's local draft in halalas.
+export function seasonTotals(costs, code) {
+  let income = 0, expense = 0;
+  for (const row of costs) {
+    if (row.code !== code) continue;
+    const [whole, fraction = ""] = row.amount.split(".");
+    const value = Number(whole) * 100 + Number(fraction.padEnd(2,"0"));
+    if (row.type === "إيراد") income += value;
+    else expense += value;
+  }
+  return {income, expense, net:income - expense};
 }
 
 function start() {
@@ -98,7 +139,11 @@ function start() {
   const views = {
     cycles: ["إضافة موسم زراعي", "سجل المواسم", ""],
     readings: ["تسجيل قراءة الحقل", "سجل القياسات", "القراءات يدوية. يُقارن كل قياس بحدودك ولا تُرسل أوامر إلى المضخة."],
-    harvests: ["تسجيل دفعة حصاد", "سجل الحصاد", "يمكن تسجيل أكثر من دفعة للموسم نفسه."]
+    harvests: ["تسجيل دفعة حصاد", "سجل الحصاد", "يمكن تسجيل أكثر من دفعة للموسم نفسه."],
+    supplies: ["جرد مستلزمات الزراعة", "جرد مخزن المزرعة", "سجّل الكمية الموجودة وقت الجرد."],
+    costs: ["حسابات الموسم", "إيرادات الموسم ومصروفاته", "هذه مسودة محلية لحركات الموسم."],
+    labor: ["ساعات العمل بالحقل", "سجل عمالة الحقل", "أدخل عدد العاملين في المهمة ومدة عمل كل منهم."],
+    cameras: ["فحص كاميرات المزرعة", "سجل فحص الكاميرات", "دوّن حالة الصورة يدويًا بعد معاينتها. لا تُدخل روابط البث أو كلمات المرور."]
   };
   let file = emptyFile(), active = "cycles";
   function message(s = "", bad = false, id = "message") {
@@ -116,11 +161,17 @@ function start() {
     const target = el("entries");
     const cycles = new Map(file.cycles.map(c => [c.code,c]));
     target.replaceChildren();
-    const date = {cycles:"planted", readings:"time", harvests:"day"}[active];
+    const date = {cycles:"planted", readings:"time"}[active] || "day";
+    if (active === "costs") {
+      const {income,expense,net} = seasonTotals(file.costs,el("selected").value);
+      el("balance").textContent = "بالريال للموسم المحدد · الإيرادات " + num(income/100) +
+        " · المصروفات " + num(expense/100) + " · الصافي " + num(net/100);
+    }
     const rows = [...file[active]].sort((a,b) => b[date].localeCompare(a[date]));
     for (const r of rows) {
+      if (active === "costs" && r.code !== el("selected").value) continue;
       const c = cycles.get(r.code);
-      if (![label(c), r.id, r.batch].some(v => v?.toUpperCase().includes(q))) continue;
+      if (![label(c), r.id, r.batch, r.name].some(v => v?.toUpperCase().includes(q))) continue;
       const entry = card(target,"article","");
       entry.className = "itemline";
       const details = card(entry,"div","");
@@ -137,9 +188,18 @@ function start() {
         const warnings = flags(r);
         const status = card(details,"b",warnings.join(" · ") || "ضمن الحدود المدخلة");
         if (warnings.length) status.className = "warn";
-      } else {
+      } else if (active === "harvests") {
         card(details,"small","دفعة " + r.batch + " · " + r.day);
         card(details,"b",num(+r.kg) + " كجم");
+      } else {
+        card(details,"small",r.name + " · " + r.day);
+        if (active === "supplies") card(details,"b",num(+r.qty) + " " + r.unit);
+        if (active === "costs") card(details,"b",r.type + " · " + num(+r.amount) + " ر.س");
+        if (active === "labor") card(details,"b","عدد العمال " + num(+r.workers) + " · لكل عامل " + num(+r.hours) + " ساعة");
+        if (active === "cameras") {
+          const status = card(details,"b",r.status);
+          if (r.status !== "واضحة") status.className = "warn";
+        }
       }
     }
     if (!target.children.length) card(target,"p",q ? "لا توجد مطابقة." : "لا توجد سجلات بعد.").className = "emptycopy";
@@ -182,11 +242,12 @@ function start() {
   }
   function resetTime() {
     el("time").value = nowLocal();
-    el("day").value = nowLocal().slice(0,10);
+    for (const input of document.querySelectorAll("input[name=day]")) input.value = nowLocal().slice(0,10);
   }
   for (const button of document.querySelectorAll("[data-view]"))
     button.onclick = () => change(button.dataset.view);
   el("search").oninput = history;
+  el("selected").onchange = history;
   for (const name of Object.keys(views)) el(name).onsubmit = e => {
     e.preventDefault();
     const row = Object.fromEntries(new FormData(e.target));
@@ -215,7 +276,7 @@ function start() {
     if (!selected) return;
     e.target.value = "";
     try {
-      requireValue(selected.size <= 8 * 1024 * 1024, "حجم الملف يتجاوز ٨ ميغابايت.");
+      requireValue(selected.size <= 16 * 1024 * 1024, "حجم الملف يتجاوز ١٦ ميغابايت.");
       const next = restore(JSON.parse(await selected.text()));
       if (file.cycles.length && !confirm("فتح الملف سيستبدل سجل الجلسة الحالي. هل نزّلت نسخة منه وتريد المتابعة؟")) return;
       file = next;

@@ -1,7 +1,9 @@
+import { requireScope, seal } from "../../deploy/platforms/seal.mjs";
 import assert from "node:assert/strict";
 import { copyFile, mkdir, readFile, readdir, lstat } from "node:fs/promises";
 import { join } from "node:path";
 
+const appScope = requireScope("farm");
 const root = import.meta.dirname;
 const out = join(root,"dist");
 const assets = ["index.html","app.js","styles.css"];
@@ -24,3 +26,5 @@ for (const asset of assets) {
   assert((await lstat(path)).isFile());
   await copyFile(path,join(out,asset));
 }
+
+await seal(out, appScope);

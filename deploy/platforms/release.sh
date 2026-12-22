@@ -4,6 +4,8 @@ set -euo pipefail
 platform=${1:?missing platform}
 case "$platform" in business|office|ledger|house|sawti|farm) ;; *) exit 2 ;; esac
 [[ $# == 2 ]] || exit 2
+[[ "${VITE_HRB_APP_SCOPE-$platform}" == "$platform" ]] || exit 2
+export VITE_HRB_APP_SCOPE="$platform"
 service=hrb-$platform
 case "$platform" in
   business) service=hrb-engine ;;
@@ -54,7 +56,7 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 app=$platform
 if [[ "$app" == house ]]; then app=smart-house; fi
-inputs=("apps/$app" deploy/platforms/context.mjs deploy/platforms/Dockerfile deploy/platforms/server.mjs)
+inputs=("apps/$app" deploy/platforms/context.mjs deploy/platforms/seal.mjs shared/app-scopes.mjs deploy/platforms/Dockerfile deploy/platforms/server.mjs)
 if [[ "$app" == farm ]]; then inputs+=(platforms/farm/platform.json); fi
 if [[ "$app" == smart-house ]]; then inputs+=(server/smartEdge/contracts.ts); fi
 # Discard untracked files and any uncommitted changes. Never upload a repository tree.
@@ -79,7 +81,7 @@ if [[ -n "$previous" ]]; then
   flags+=(--no-traffic)
 fi
 revision=$(run_cloud deploy "$service" --image="$image" --service-account="$service-web@$project.iam.gserviceaccount.com" \
-  --port=8080 --ingress=internal-and-cloud-load-balancing --no-invoker-iam-check \
+  --port=8080 --update-env-vars="VITE_HRB_APP_SCOPE=$platform" --ingress=internal-and-cloud-load-balancing --no-invoker-iam-check \
   --min-instances=0 --max-instances=2 --cpu=1 --memory=256Mi --concurrency=80 \
   "${flags[@]}" --format='value(status.latestReadyRevisionName)')
 [[ "$revision" == "$service-"* ]]

@@ -89,6 +89,10 @@
 <button data-view="cycles" aria-pressed="true">الحقول والمواسم</button>
 <button data-view="readings" aria-pressed="false">الري والمراقبة</button>
 <button data-view="harvests" aria-pressed="false">الحصاد</button>
+<button data-view="supplies" aria-pressed="false">مخزن المزرعة</button>
+<button data-view="costs" aria-pressed="false">حسابات الموسم</button>
+<button data-view="labor" aria-pressed="false">عمالة الحقل</button>
+<button data-view="cameras" aria-pressed="false">كاميرات المزرعة</button>
 </nav>
 <div class="layout">
 <section class="panel">
@@ -125,6 +129,38 @@
 <label>رمز الدفعة<input name="batch" required maxlength="70"></label>
 <label>الوزن بالكيلوغرام<input name="kg" required inputmode="decimal"></label>
 </div><div class="formfoot"><button class="solid">تسجيل دفعة الحصاد</button></div>
+</form>
+<form id="supplies" hidden autocomplete="off">
+<div class="grid2">
+<label>التاريخ<input type="date" name="day" required></label>
+<label>مستلزمات الزراعة<input name="name" maxlength="80" required></label>
+<label>الكمية المتبقية<input name="qty" inputmode="decimal" required></label>
+<label>الوحدة<select name="unit" required><option>كجم</option><option>لتر</option><option>وحدة</option></select></label>
+</div><div class="formfoot"><button class="solid">تسجيل الجرد</button></div>
+</form>
+<form id="costs" hidden autocomplete="off">
+<p id="balance" class="info" role="status"></p>
+<div class="grid2">
+<label>التاريخ<input type="date" name="day" required></label>
+<label>البيان<input name="name" maxlength="80" required></label>
+<label>الحركة<select name="type" required><option>مصروف</option><option>إيراد</option></select></label>
+<label>المبلغ بالريال<input name="amount" inputmode="decimal" required></label>
+</div><div class="formfoot"><button class="solid">إضافة الحركة</button></div>
+</form>
+<form id="labor" hidden autocomplete="off">
+<div class="grid2">
+<label>التاريخ<input type="date" name="day" required></label>
+<label>المهمة<input name="name" maxlength="80" required></label>
+<label>عدد العمال<input name="workers" inputmode="numeric" required></label>
+<label>ساعات العمل للفرد<input name="hours" inputmode="decimal" required></label>
+</div><div class="formfoot"><button class="solid">تسجيل العمل</button></div>
+</form>
+<form id="cameras" hidden autocomplete="off">
+<div class="grid2">
+<label>التاريخ<input type="date" name="day" required></label>
+<label>رمز الكاميرا أو موقعها<input name="name" maxlength="80" required></label>
+<label class="full">حالة الصورة<select name="status" required><option value="">اختر الحالة</option><option>واضحة</option><option>تحتاج صيانة</option><option>لا توجد إشارة</option></select></label>
+</div><div class="formfoot"><button class="solid">تسجيل الفحص</button></div>
 </form>
 <p id="message" role="status" class="feedback"></p>
 </section>

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { emptyFile, restore, flags, add } from "./app.js";
+import { emptyFile, restore, flags, add, seasonTotals } from "./app.js";
 
 // Synthetic values for isolated tests, never included in the public output.
 const cycle = {code:"c١", farm:"A", field:"B", crop:"قمح", planted:"2024-02-29",
@@ -56,4 +56,34 @@ test("Standalone products do not appear in farm navigation, forms or scripts", (
     const body = readFileSync(new URL(file,import.meta.url),"utf8");
     assert.doesNotMatch(body,/https?:\/\/|fetch\(|localStorage|innerHTML|\.hrb\.it\.com|HRB (Ledger|Office|Sawti)|(?:href|src)="\//i);
   }
+});
+test("Farm season records migrate, validate and round-trip without mixing products", () => {
+  const file = restore({hrbFile:"hrb-farm",version:1,cycles:[cycle],readings:[],harvests:[]});
+  assert.deepEqual(file, setup());
+  const record = {code:"C1",day:"2024-03-01",name:"A"};
+  for (const [kind,data,invalid] of [
+    ["supplies",{unit:"كجم",qty:"٢٫٥"},{qty:"-1"}],
+    ["costs",{type:"مصروف",amount:"١٫٢٠"},{amount:"0.005"}],
+    ["labor",{hours:"7",workers:"3"},{workers:"2.5"}],
+    ["cameras",{status:"واضحة"},{name:"rtsp://camera"}]
+  ]) {
+    add(file,kind,{...record,...data});
+    for (const bad of [invalid,{code:"another"},{day:"2024-01-15"}])
+      assert.throws(()=>add(file,kind,{...record,...data,...bad}));
+    assert.equal(file[kind].length,1);
+  }
+  assert.deepEqual(restore(JSON.parse(JSON.stringify(file))),file);
+  assert.throws(()=>restore({...file,version:1}));
+});
+
+test("Season totals use integer halalas and never include another field's draft", () => {
+  const file = setup();
+  add(file,"cycles",{...cycle,code:"C2"});
+  const record = {name:"A",day:"2024-04-01",type:"مصروف",code:"C1"};
+  add(file,"costs",{...record,amount:"٠٫١٠"});
+  add(file,"costs",{...record,amount:"0.20"});
+  add(file,"costs",{...record,type:"إيراد",amount:"0.31"});
+  add(file,"costs",{...record,code:"C2",amount:"500"});
+  assert.deepEqual(seasonTotals(file.costs,"C1"),{income:31,expense:30,net:1});
+  assert.deepEqual(seasonTotals(file.costs,"C2"),{income:0,expense:50000,net:-50000});
 });

@@ -4,6 +4,7 @@ import type { Express, Request, Response } from "express";
 import { createRemoteJWKSet, decodeJwt, jwtVerify, SignJWT } from "jose";
 import { sql } from "drizzle-orm";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
+import { marketingServiceTarget, postAuthMarketingPath } from "@shared/marketingReturn";
 import * as db from "../db";
 import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "../auth/platformOwner";
 import { getSessionCookieOptions } from "./cookies";
@@ -48,6 +49,7 @@ type Transaction = {
   allowOrgAccounts: boolean;
   intent: "login" | "signup";
   businessName: string | null;
+  next?: string | null;
 };
 
 type ProvisionedUserRow = {
@@ -165,6 +167,7 @@ async function verifyTransaction(value: string): Promise<Transaction> {
     ...(transaction as Transaction),
     intent,
     businessName,
+    next: marketingServiceTarget(transaction.next),
   };
 }
 
@@ -280,6 +283,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
         allowOrgAccounts: config.allowOrgAccounts ?? true,
         intent,
         businessName,
+        next: marketingServiceTarget(req.query.next),
       });
       res.cookie(transactionCookieName(), token, {
         httpOnly: true,
@@ -428,7 +432,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
             tenantId: subscriber.tenantId,
             identityKey,
           });
-          res.redirect(302, subscriber.redirectTo);
+          res.redirect(302, postAuthMarketingPath(subscriber.redirectTo, transaction.next));
           return;
         }
 
@@ -478,7 +482,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
           tenantId: user.tenantId,
           identityKey,
         });
-        res.redirect(302, postLoginPathForIdentity(identity));
+        res.redirect(302, postAuthMarketingPath(postLoginPathForIdentity(identity), transaction.next));
       } catch (error) {
         if (error instanceof SubscriberProvisioningError) {
           await recordAudit("microsoft_oauth_signup", "failure", req, {

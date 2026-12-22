@@ -1202,6 +1202,65 @@ export default function SmartCapturePage() {
                 هندسية لمواصفات العدسات.
               </div>
 
+              <section className="rounded-2xl border p-5" aria-label="خطة تجهيز الموقع بالأجهزة">
+                <h2 className="text-xl font-bold">خطة تجهيز الموقع وربط الأجهزة</h2>
+                <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                  هذه مسودة تنفيذ من نتائج المسح، وليست إثباتًا لتركيب جهاز أو اتصاله.
+                  تحديد موضع الأجهزة والمواصفات يحتاج معاينة واعتماد مشغل الموقع.
+                </p>
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-muted p-4">
+                    <div className="text-2xl font-bold">{report.documentation_completeness_percent ?? 0}%</div>
+                    <p className="text-xs">اكتمال توثيق الموقع</p>
+                  </div>
+                  <div className="rounded-xl bg-muted p-4">
+                    <div className="text-2xl font-bold">{typeof report.equipment_plan?.deviceConnectionPercent === "number" ? report.equipment_plan.deviceConnectionPercent + "%" : "غير متحقق"}</div>
+                    <p className="text-xs">اتصال الأجهزة المتحقق منه</p>
+                  </div>
+                </div>
+                {!report.equipment_plan && (
+                  <p className="mt-4 text-sm text-amber-800">
+                    هذا تقرير سابق لا يحتوي خطة تجهيز الأجهزة. لا نعرض أرقامًا أو اتصالًا غير مثبت.
+                  </p>
+                )}
+                <div className="mt-4 grid gap-3 md:grid-cols-2">
+                  {(report.equipment_plan?.items ?? []).map((item: any) => (
+                    <article key={item.id} className="rounded-xl border bg-background p-4">
+                      <p className="font-semibold">
+                        {item.category === "CAMERA" ? "كاميرا" : item.category === "SENSOR" ? "حساس" : "ميزان"} · {item.zoneNameAr}
+                      </p>
+                      <p className="mt-2 text-sm">{item.labelAr}</p>
+                      <p className="mt-2 text-xs leading-6 text-muted-foreground">{item.evidenceAr}</p>
+                      <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                        <span className="rounded-lg bg-muted px-2 py-1">{item.installationStatus === "REQUIRED" ? "مطلوب" : "بانتظار معاينة"}</span>
+                        <span className="rounded-lg bg-muted px-2 py-1">الاتصال: غير متحقق</span>
+                        <span className="rounded-lg bg-muted px-2 py-1">الاختبار: غير متحقق</span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                {report.equipment_plan && (
+                  <>
+                    <p className="mt-4 text-xs leading-6 text-muted-foreground">{report.equipment_plan.noteAr}</p>
+                    <button type="button" className="mt-4 min-h-11 rounded-xl border px-4 py-2 font-semibold"
+                      onClick={() => {
+                        const content = JSON.stringify(report, null, 2);
+                        const blob = new Blob([content], { type: "application/json;charset=utf-8" });
+                        const href = URL.createObjectURL(blob);
+                        const link = document.createElement("a");
+                        link.href = href;
+                        link.download = "hrb-site-report-" + sessionId + ".json";
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        window.setTimeout(() => URL.revokeObjectURL(href), 30000);
+                      }}>
+                      حفظ ملف الموقع وخطة التجهيز (JSON)
+                    </button>
+                  </>
+                )}
+              </section>
+
               <details className="rounded-2xl border p-5">
                 <summary className="cursor-pointer font-bold">
                   التقرير الفني الكامل

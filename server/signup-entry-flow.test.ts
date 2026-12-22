@@ -114,7 +114,7 @@ describe("verified account creation entry", () => {
     expect(loginPage).toContain("الدخول عبر حساب Google");
     expect(loginPage).toContain("الدخول عبر حساب Microsoft");
     expect(loginPage).toContain("الدخول برمز البريد");
-    expect(loginPage).toContain('href="/api/auth/oauth/google"');
+    expect(loginPage).toContain('oauthLoginHref("/api/auth/oauth/google")');
     expect(loginPage).toContain("microsoft.data.url");
   });
 

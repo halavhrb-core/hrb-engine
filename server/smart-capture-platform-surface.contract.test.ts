@@ -26,12 +26,12 @@ describe("smart capture platform surface and tenant service isolation", () => {
     expect(landing).not.toContain("القطاعات المدعومة");
     expect(landing).not.toContain("/sectors/logistics");
     expect(landing).not.toContain("وكيل المزارع");
-    expect(landing).toContain("منصة HRB لإدارة الأعمال");
+    expect(landing).toContain("مَدار الأعمال | HRB Business");
     expect(landing).toContain("المصانع والتصنيع");
     expect(landing).toContain("المؤسسات والتجزئة");
-    expect(landing).toContain("المزارع");
+    expect(landing).not.toMatch(/مزارع|زراع|agriculture|farms/i);
     expect(landing).toContain("الثقة والأمان");
-    expect(landing).toContain("أعمالك تبدأ بخطوة");
+    expect(landing).toContain("إنشاء حساب");
     expect(landing).toContain('navigate("/login?mode=signup")');
     expect(landing).not.toContain("اختر نشاط مؤسستك");
     expect(landing).not.toContain("ماذا تريد أن تنجز؟");

@@ -1,5 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { PhoneLogin } from "@/components/PhoneLogin";
+import InterfaceReader from "@/components/InterfaceReader";
 import { isNativeShell } from "@/lib/nativeRuntime";
 import { resolveMarketingReturnTarget } from "@/lib/marketingEntry";
 import {
@@ -737,19 +738,26 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-background px-4 py-10" dir="rtl">
       <section className="w-full max-w-lg rounded-3xl border bg-card p-6 shadow-xl sm:p-8">
         <div className="text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
-            {mode === "signup" ? (
-              <Building2 className="h-7 w-7 text-primary" />
-            ) : (
-              <LogIn className="h-7 w-7 text-primary" />
-            )}
+          <div className="mb-4 grid grid-cols-[1fr_auto_1fr] items-center">
+            <div className="col-start-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
+              {mode === "signup" ? (
+                <Building2 className="h-7 w-7 text-primary" />
+              ) : (
+                <LogIn className="h-7 w-7 text-primary" />
+              )}
+            </div>
+            <InterfaceReader
+              key={`${mode}-${loginMethod}-${phoneSelected}`}
+              compact
+              className="min-h-11 min-w-11 justify-self-end"
+            />
           </div>
           <h1 className="text-2xl font-bold">
             {mode === "signup"
-              ? "إنشاء حساب HRB"
+              ? "إنشاء حساب مَدار الأعمال"
               : mode === "forgot"
                 ? "استعادة كلمة المرور"
-                : "تسجيل الدخول إلى HRB"}
+                : "تسجيل الدخول إلى مَدار الأعمال"}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {mode === "signup"

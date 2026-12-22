@@ -12,12 +12,12 @@ import {
   Brain,
   Building2,
   Camera,
-  ChevronLeft,
   FileText,
   LayoutDashboard,
   Loader2,
   Package,
   ShoppingCart,
+  Sprout,
   Truck,
   Users,
   Wrench,
@@ -37,14 +37,16 @@ type SectorCard = {
 };
 
 const SECTORS: readonly SectorCard[] = [
+  { id: "dashboard", label: "لوحة الوصول", desc: "المهام والخدمات المتاحة لمؤسستك", icon: LayoutDashboard, path: "/", moduleCode: "dashboard", permission: "dashboard" },
+  { id: "agriculture", label: "المزارع", desc: "الحقول والمحاصيل ودورات الإنتاج", icon: Sprout, path: "/sectors/agriculture", moduleCode: "agriculture", permission: "agriculture" },
   { id: "logistics", label: "اللوجستيات", desc: "إدارة الأسطول والشحنات والسائقين والرحلات", icon: Truck, path: "/sectors/logistics", moduleCode: "logistics", permission: "fleet" },
   { id: "hr", label: "الموارد البشرية", desc: "الموظفون والرواتب والحضور والتوظيف", icon: Users, path: "/sectors/hr", moduleCode: "hr", permission: "hr" },
-  { id: "accounting", label: "المحاسبة والمالية", desc: "الدفاتر والقيود والفواتير والتقارير", icon: BarChart3, path: "/sectors/accounting", moduleCode: "accounting", permission: "accounting" },
+  { id: "accounting", label: "مركز القيادة المالي", desc: "الدفاتر والقيود والفواتير والتقارير", icon: BarChart3, path: "/accounting", moduleCode: "accounting", permission: "accounting" },
   { id: "retail", label: "التجزئة ونقاط البيع", desc: "المبيعات والمنتجات والفواتير والعملاء", icon: ShoppingCart, path: "/sectors/retail", moduleCode: "retail", permission: "retail" },
   { id: "inventory", label: "المستودعات والمخزون", desc: "الأصناف والحركات والجرد والمشتريات", icon: Package, path: "/sectors/inventory", moduleCode: "inventory", permission: "inventory" },
   { id: "projects", label: "المشاريع والمقاولات", desc: "الكميات والجداول والمطالبات والجودة", icon: Building2, path: "/sectors/projects", moduleCode: "construction", permission: "projects" },
   { id: "crm", label: "إدارة العلاقات", desc: "العملاء والعروض والعقود والشكاوى", icon: FileText, path: "/sectors/crm", moduleCode: "crm", permission: "crm" },
-  { id: "monitoring", label: "المراقبة والأمن", desc: "الكاميرات والحساسات والمراقبة التشغيلية", icon: Camera, path: "/sectors/monitoring", moduleCode: "monitoring", permission: "monitoring" },
+  { id: "monitoring", label: "المنشآت والكاميرات التجارية", desc: "أجهزة كل موقع وحالة اتصال الكاميرات", icon: Camera, path: "/monitoring/cameras", moduleCode: "monitoring", permission: "monitoring" },
   { id: "ai", label: "خدمات النمو الذكية", desc: "خدمات ذكاء اصطناعي مفعلة للمؤسسة وفق الحزمة", icon: Brain, path: "/sectors/ai", moduleCode: "ai_services", permission: "ai_services" },
   { id: "integrations", label: "التكاملات", desc: "التكاملات التي فُعّلت لهذه المؤسسة فقط", icon: Zap, path: "/sectors/integrations", moduleCode: "integrations", permission: "integrations" },
   { id: "maintenance", label: "الصيانة والأصول", desc: "الصيانة والأصول وقطع الغيار المرتبطة بالنشاط", icon: Wrench, path: "/sectors/maintenance", moduleCode: "maintenance", permission: "inventory" },
@@ -63,7 +65,8 @@ export default function SectorHub() {
   const permissions = moduleData?.access.permissions ?? [];
 
   const availableSectors = SECTORS.filter(
-    sector => enabled.includes(sector.moduleCode) && permissions.includes(sector.permission),
+    sector => !moduleData?.access.isPlatformOwner && enabled.includes(sector.moduleCode)
+      && (permissions.includes(sector.permission) || permissions.includes("*")),
   );
 
   return (
@@ -79,10 +82,6 @@ export default function SectorHub() {
               <p className="text-xs text-muted-foreground">الخدمات المفعلة للمؤسسة</p>
             </div>
           </div>
-          <button type="button" onClick={() => navigate("/dashboard")} className="flex min-h-10 items-center gap-2 rounded-lg bg-primary/10 px-3 py-2 text-sm font-medium text-primary">
-            <LayoutDashboard size={16} />
-            <span className="hidden sm:inline">مركز القيادة</span>
-          </button>
         </div>
       </header>
 
@@ -91,17 +90,6 @@ export default function SectorHub() {
           <h1 className="mb-2 text-3xl font-bold text-foreground">خدمات مؤسستك</h1>
           <p className="text-muted-foreground">لا تظهر هنا إلا الخدمات المفعلة للمؤسسة والتي يملك حسابك صلاحية استخدامها.</p>
         </div>
-
-        <button type="button" onClick={() => navigate("/dashboard")} className="group mb-6 flex w-full items-center gap-4 rounded-2xl border border-primary/30 bg-primary/5 p-5 text-right">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary">
-            <LayoutDashboard className="h-6 w-6 text-primary-foreground" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h2 className="font-bold text-foreground">مركز القيادة</h2>
-            <p className="mt-1 text-sm text-muted-foreground">المؤشرات والمهام وحالة التشغيل</p>
-          </div>
-          <ChevronLeft className="h-5 w-5 shrink-0 text-muted-foreground" />
-        </button>
 
         {modulesQuery.isLoading ? (
           <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>

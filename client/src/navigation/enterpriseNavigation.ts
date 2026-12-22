@@ -58,7 +58,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     label: "مركز القيادة",
     icon: LayoutDashboard,
     items: [
-      { id: "dashboard", path: "/", label: "لوحة التحكم العامة", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
+      { id: "dashboard", path: "/", label: "لوحة الوصول", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
       { id: "workspace", path: "/workspace", label: "مساحة العمل الموحدة", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
       { id: "tenant-advisor", path: "/advisor", label: "مستشار المؤسسة", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
       { id: "smart-capture", path: "/smart-capture", label: "تصوير الموقع الذكي", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
@@ -92,7 +92,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     label: "المالية والموارد",
     icon: Calculator,
     items: [
-      { id: "accounting", path: "/accounting", label: "المحاسبة والمالية", requiredModule: "accounting", requiredPermissions: ["accounting"] },
+      { id: "accounting", path: "/accounting", label: "مركز القيادة المالي", requiredModule: "accounting", requiredPermissions: ["accounting"] },
       { id: "audit-readiness", path: "/sectors/audit-readiness", label: "جاهزية التدقيق", requiredModule: "accounting", requiredPermissions: ["accounting"] },
       { id: "invoices", path: "/accounting/invoices", label: "الفواتير", requiredModule: "accounting", requiredPermissions: ["accounting"] },
       { id: "hr", path: "/hr", label: "الموارد البشرية", requiredModule: "hr", requiredPermissions: ["hr"] },
@@ -118,7 +118,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     items: [
       { id: "manufacturing", path: "/sectors/manufacturing", label: "الإنتاج", requiredModule: "manufacturing", requiredPermissions: ["manufacturing"] },
       { id: "maintenance", path: "/sectors/maintenance", label: "الصيانة", requiredModule: "maintenance", requiredPermissions: ["maintenance"] },
-      { id: "agriculture", path: "/sectors/agriculture", label: "الإنتاج الميداني", requiredModule: "agriculture", requiredPermissions: ["agriculture"] },
+      { id: "agriculture", path: "/sectors/agriculture", label: "المزارع", requiredModule: "agriculture", requiredPermissions: ["agriculture"] },
       { id: "construction", path: "/projects", label: "المشاريع", requiredModule: "construction", requiredPermissions: ["projects"] },
       { id: "retail", path: "/retail", label: "المبيعات ونقاط البيع", requiredModule: "retail", requiredPermissions: ["retail"] },
     ],
@@ -151,7 +151,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     items: [
       { id: "monitoring-center", path: "/monitoring", label: "غرفة المراقبة", requiredModule: "monitoring", requiredPermissions: ["monitoring"] },
       { id: "sensors", path: "/monitoring/sensors", label: "الحساسات", requiredModule: "monitoring", requiredPermissions: ["monitoring"] },
-      { id: "cameras", path: "/monitoring/cameras", label: "الأجهزة والكاميرات", requiredModule: "monitoring", requiredPermissions: ["monitoring"] },
+      { id: "cameras", path: "/monitoring/cameras", label: "المنشآت والكاميرات التجارية", requiredModule: "monitoring", requiredPermissions: ["monitoring"] },
     ],
   },
   {
@@ -237,14 +237,15 @@ export function buildEnterpriseNavigation(context: NavigationContext): Navigatio
 
 export function findNavigationTitle(groups: readonly NavigationGroup[], pathname: string): string {
   const items = groups.flatMap(group => group.items);
-  const exact = items.find(item => item.path === pathname);
+  const canonicalPath = pathname === "/dashboard" ? "/" : pathname;
+  const exact = items.find(item => item.path === canonicalPath);
   if (exact) return exact.label;
 
   const nested = items
     .filter(item => item.path !== "/" && pathname.startsWith(`${item.path}/`))
     .sort((a, b) => b.path.length - a.path.length)[0];
 
-  return nested?.label ?? "HRB ENGINE";
+  return nested?.label ?? "مَدار الأعمال";
 }
 
 export const NAVIGATION_ICON_REFERENCES = {

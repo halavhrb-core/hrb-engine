@@ -23,15 +23,14 @@ describe("one-tap role surfaces", () => {
     for (const required of [
       "المصانع والتصنيع",
       "المؤسسات والتجزئة",
-      "المزارع",
       "الأتمتة والتكامل",
-      "تعرف على HRB",
+      "استكشف الخدمات",
       "الثقة والأمان",
-      "أعمالك تبدأ بخطوة",
+      "إنشاء حساب",
     ]) {
       expect(landing).toContain(required);
     }
-    for (const anchor of ["#about", "#why-hrb", "#services", "#trust", "#start"]) {
+    for (const anchor of ["#about", "#services", "#trust", "#faq"]) {
       expect(landing).toContain(anchor);
     }
     for (const operationalPrompt of ["ماذا تريد أن تنجز؟", "اختر نشاط مؤسستك", "تشغيل النشاط"]) {
@@ -48,8 +47,8 @@ describe("one-tap role surfaces", () => {
 
   it("keeps the public page commercial rather than operational", () => {
     expect(landing).toContain('aria-label="التعريف بالمنصة"');
-    expect(landing).toContain("إدارة تناسب طبيعة أعمالك");
-    expect(landing).toContain("خدمات تخدم يومك وتدعم نموك");
+    expect(landing).not.toMatch(/مزارع|مزرع|زراع|agriculture|farms/i);
+    expect(landing).toContain("خدمات إدارة الأعمال");
     expect(landing).not.toContain("requiredModule");
     expect(landing).not.toContain("requiredPermission");
     expect(landing).not.toContain("TENANT_ACTIONS");

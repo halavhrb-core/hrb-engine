@@ -13,3 +13,8 @@ build/
 .idea/
 .vscode/
 *.log
+
+# The HRB705 service builds Business only.
+apps/*
+!apps/business
+apps/business/dist/

@@ -52,7 +52,7 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
     choices: [
       { path: "/retail/pos", title: "المبيعات ونقطة البيع", requiredModule: "retail", requiredPermission: "retail" },
       { path: "/sectors/manufacturing", title: "الإنتاج", requiredModule: "manufacturing", requiredPermission: "manufacturing" },
-      { path: "/sectors/agriculture", title: "الإنتاج الميداني", requiredModule: "agriculture", requiredPermission: "agriculture" },
+      { path: "/sectors/agriculture", title: "المزارع", requiredModule: "agriculture", requiredPermission: "agriculture" },
       { path: "/logistics/shipments", title: "الشحن والتوصيل", requiredModule: "logistics", requiredPermission: "fleet" },
       { path: "/sectors/maintenance", title: "الصيانة والخدمة", requiredModule: "maintenance", requiredPermission: "maintenance" },
       { path: "/inventory/spare-parts", title: "الأصناف المتخصصة", requiredModule: "inventory", requiredPermission: "inventory" },
@@ -78,6 +78,7 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
     description: "الفواتير والمستحقات والتحصيل والتقارير.",
     icon: Calculator,
     choices: [
+      { path: "/accounting", title: "مركز القيادة المالي", requiredModule: "accounting", requiredPermission: "accounting" },
       { path: "/accounting/invoices", title: "الفواتير", requiredModule: "accounting", requiredPermission: "accounting" },
       { path: "/accounting/payables", title: "المستحقات", requiredModule: "accounting", requiredPermission: "accounting" },
       { path: "/accounting/receivables", title: "التحصيل", requiredModule: "accounting", requiredPermission: "accounting" },
@@ -91,7 +92,8 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
     icon: Camera,
     choices: [
       { path: "/integrations", title: "ربط المتجر والخدمات والتواصل", requiredModule: "integrations", requiredPermission: "integrations" },
-      { path: "/monitoring", title: "الكاميرات والمراقبة", requiredModule: "monitoring", requiredPermission: "monitoring" },
+      { path: "/monitoring/cameras", title: "المنشآت والكاميرات التجارية", requiredModule: "monitoring", requiredPermission: "monitoring" },
+      { path: "/monitoring", title: "غرفة المراقبة", requiredModule: "monitoring", requiredPermission: "monitoring" },
       { path: "/smart-capture", title: "المسح الذكي للموقع", requiredModule: "dashboard", requiredPermission: "dashboard" },
       { path: "/sectors/ai", title: "خدمات النمو الذكية", requiredModule: "ai_services", requiredPermission: "ai_services" },
     ],

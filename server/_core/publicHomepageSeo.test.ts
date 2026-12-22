@@ -6,7 +6,7 @@ import { HRB_PUBLIC_FAQS, HRB_PUBLIC_HOME, HRB_PUBLIC_SERVICES } from "../../sha
 import { renderPublicHomepageHtml } from "./publicHomepageSeo";
 
 const dir = dirname(fileURLToPath(import.meta.url));
-const template = readFileSync(resolve(dir, "../../client/index.html"), "utf8");
+const template = readFileSync(resolve(dir, "../../apps/business/index.html"), "utf8");
 const landing = readFileSync(resolve(dir, "../../client/src/pages/LandingPage.tsx"), "utf8");
 const app = readFileSync(resolve(dir, "../../client/src/App.tsx"), "utf8");
 const serverMount = readFileSync(resolve(dir, "vite.ts"), "utf8");

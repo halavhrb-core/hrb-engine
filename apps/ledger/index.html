@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#103e35">
+<title>مِيزان | HRB Ledger</title>
+<link rel="stylesheet" href="./styles.css">
+<script defer src="./app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg width="42" height="42" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M22 4v35M14 39h16M5 11h34M11 11 3 26h16zM33 11l-8 15h16z"/><path d="M3 26c2 7 14 7 16 0m6 0c2 7 14 7 16 0" fill="currentColor"/><circle cx="22" cy="11" r="3" fill="#103e35"/></svg><strong>مِيزان <span>| HRB Ledger</span></strong></div>
+<span class="tag">دفتر محلي</span>
+</div></header>
+<main class="wrap">
+<div class="intro"><div><small>دفتر اليومية</small><h1>قيد محاسبي جديد</h1></div><p>القيود تبقى في هذه الصفحة حتى تحديثها أو إغلاقها. صدّرها للاحتفاظ بها.</p></div>
+<form id="entry" novalidate>
+<section class="paper" aria-label="تفاصيل القيد">
+<div class="fields"><label>تاريخ القيد<input id="date" type="date" required></label>
+<label>البيان<input id="memo" required maxlength="160" placeholder="اكتب الغرض من القيد"></label></div>
+<div class="lines-head"><h2>أطراف القيد</h2><span>بالريال السعودي</span></div>
+<div class="row titles" aria-hidden="true"><span>اسم الحساب</span><span>مدين</span><span>دائن</span></div>
+<div id="lines"></div>
+<button class="add" id="add" type="button">＋ إضافة سطر</button>
+</section>
+<aside aria-label="مراجعة القيد">
+<h2>ميزان القيد</h2>
+<dl>
+<div><dt>إجمالي المدين</dt><dd id="debit">0.00</dd></div>
+<div><dt>إجمالي الدائن</dt><dd id="credit">0.00</dd></div>
+</dl>
+<div class="balance"><b>الفرق</b><strong id="delta">0.00</strong><span>ر.س</span></div>
+<p id="state" aria-live="polite">أدخل مبلغين متساويين على الأقل.</p>
+<button class="save" type="submit">إضافة إلى الدفتر</button>
+</aside>
+</form>
+<section class="journal paper" aria-labelledby="history">
+<div class="lines-head"><h2 id="history">قيود الجلسة <b id="count">0</b></h2><button type="button" id="export" disabled>تصدير CSV ↓</button></div>
+<p id="empty">ستظهر قيودك المتوازنة هنا بعد إضافتها.</p>
+<div id="entries"></div>
+<p id="notice" role="status"></p>
+</section>
+</main>
+<footer>إحدى منصات HRB Business Smart House</footer>
+<template id="line"><div class="row line">
+<label><span>اسم الحساب</span><input required maxlength="90" placeholder="اسم الحساب"></label>
+<label><span>مدين</span><input dir="ltr" inputmode="decimal" maxlength="20" placeholder="0.00"></label>
+<label><span>دائن</span><input dir="ltr" inputmode="decimal" maxlength="20" placeholder="0.00"></label>
+<button type="button" class="remove" aria-label="حذف السطر">×</button>
+</div></template>
+</body></html>

@@ -1,7 +1,18 @@
 {
   "version": 1,
-  "updated_at": "2026-12-22T20:57:00+03:00",
+  "updated_at": "2026-12-22T22:43:00+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-BUSINESS-UI-20261222",
+      "idempotency_key": "hrb-business-five-apps-a186dcc",
+      "objective": "Create five isolated entry packages. Keep farms inside Business and release only Business with opt-in interface speech.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "a186dccca73b97da71879776c0cb3e716ce5c1d8",
+      "updated_at": "2026-12-22T22:43:00+03:00",
+      "production_changed": false,
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-WEB-LOGIN-20261222",
       "idempotency_key": "hrb-web-login-dc51bda",

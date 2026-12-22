@@ -1,86 +1,86 @@
 import { Link, useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
-  BarChart3,
-  Building2,
-  Camera,
-  CheckCircle2,
-  Factory,
-  Link2,
-  Loader2,
-  LogIn,
-  ShieldCheck,
-  Sparkles,
-  Sprout,
-  Store,
-  Truck,
-  Workflow,
-  Zap,
+  ArrowLeft, Boxes, Building2, Camera, ChevronDown, Factory, Link2, Loader2,
+  LogIn, ReceiptText, ShieldCheck, ShoppingCart, Truck, Workflow,
 } from "lucide-react";
+import InterfaceReader from "@/components/InterfaceReader";
 import { trpc } from "@/lib/trpc";
 import { HRB_PUBLIC_FAQS, HRB_PUBLIC_HOME, HRB_PUBLIC_SERVICES } from "@shared/publicHomepageSeo";
 
 type Props = { onEnter?: () => void };
 
-const VALUE_CARDS = [
-  {
-    title: "أتمتة الأعمال",
-    description: "نُنظّم المتابعة ونؤتمت المهام المتكررة، لتمنح وقتك لما يستحق.",
-    icon: Workflow,
-  },
-  {
-    title: "تشغيل وقرارات",
-    description: "رؤية أوضح للمبيعات والمخزون والموارد، وقرارات تستند إلى أعمالك.",
-    icon: BarChart3,
-  },
-  {
-    title: "أعمالك في مكان واحد",
-    description: "اجمع متابعة أعمالك وخدماتك في مساحة واحدة تناسب احتياج منشأتك.",
-    icon: Link2,
-  },
-] as const;
+const managementIcons = {
+  "/inventory/items": Boxes,
+  "/retail": ReceiptText,
+  "/warehouse/purchase-orders": ShoppingCart,
+  "/locations/branches": Building2,
+};
 
-const WHY_HRB = [
-  {
-    title: "للمصانع",
-    description: "تنظيم الإنتاج والمواد والمخزون، ومتابعة العمل من الطلب إلى التسليم.",
-  },
-  {
-    title: "للمؤسسات والتجزئة",
-    description: "مبيعات ومخزون ونقاط بيع ومشتريات وفروع وتقارير، في مساحة عمل واحدة لكل مؤسسة.",
-  },
-  {
-    title: "للمزارع",
-    description: "تنظيم الموارد والمخزون والمهام الميدانية لتبقى أعمال المزرعة تحت المتابعة.",
-  },
-  {
-    title: "للعمليات المتحركة",
-    description: "تنظيم الرحلات والمهام ومتابعة حركة العمل بحسب احتياج المنشأة.",
-  },
-] as const;
+const workspaces = [
+  ...HRB_PUBLIC_SERVICES.map(item => ({ ...item, icon: managementIcons[item.workspacePath] })),
+  { title: "المصانع والتصنيع", description: "راجع المواد الخام ودفعات الإنتاج.", icon: Factory, workspacePath: "/sectors/manufacturing" },
+  { title: "المنشآت والكاميرات التجارية", description: "تابع مواقع العمل والتنبيهات المتاحة.", icon: Camera, workspacePath: "/monitoring/cameras" },
+  { title: "الأسطول والتتبع", description: "نسّق رحلات المركبات ومهام التوصيل.", icon: Truck, workspacePath: "/logistics/tracking" },
+  { title: "الأتمتة والتكامل", description: "اربط خدماتك ونظّم المهام المتكررة.", icon: Workflow, workspacePath: "/automation-center" },
+];
 
-const SERVICE_AREAS = [
-  { title: "المصانع والتصنيع", description: "إدارة المنتجات والدفعات والمواد الخام والمخزون ومتابعة التنفيذ.", icon: Factory, workspacePath: "/sectors/manufacturing" },
-  { title: "المؤسسات والتجزئة", description: "مبيعات ونقاط بيع ومشتريات وفروع ومخزون وصلاحيات تشغيل.", icon: Store, workspacePath: "/retail" },
-  { title: "المزارع", description: "تنظيم المواقع والموارد والعمليات الميدانية من لوحة موحدة.", icon: Sprout, workspacePath: "/sectors/agriculture" },
-  { title: "الكاميرات والمراقبة", description: "متابعة مواقع العمل والتنبيهات عبر خدمات المراقبة المتاحة لمنشأتك.", icon: Camera, workspacePath: "/monitoring/cameras" },
-  { title: "الأسطول والتتبع", description: "تنظيم الرحلات والمركبات ومتابعة المهام عبر خدمات منشأتك المتاحة.", icon: Truck, workspacePath: "/logistics/tracking" },
-  { title: "الأتمتة والتكامل", description: "نربط خطوات العمل ونؤتمت المتابعة لتقل المهام المتكررة.", icon: Workflow, workspacePath: "/automation-center" },
-] as const;
-
-const START_STEPS = [
-  { number: "01", title: "أنشئ حسابك", description: "ابدأ بإنشاء حساب جديد في HRB أو سجّل الدخول إذا كان لديك حساب." },
-  { number: "02", title: "عرّف مؤسستك", description: "أدخل اسم المؤسسة ووصف عملها، وتجهز HRB خدماتها تلقائياً." },
-  { number: "03", title: "تظهر تجربتك", description: "تُرتّب الواجهة لتعرض ما يناسب مؤسستك وحسابك فقط." },
-  { number: "04", title: "ابدأ العمل", description: "استخدم الخدمات المتاحة، واربط ما تحتاجه عندما تصبح المؤسسة جاهزة له." },
-] as const;
-
-const TRUST_POINTS = [
-  { title: "خصوصية بيانات مؤسستك", description: "مساحة عمل مستقلة تحمي بيانات منشأتك وتتيح الوصول للمستخدمين المصرح لهم." },
-  { title: "صلاحيات واضحة لفريقك", description: "حدد مسؤوليات الموظفين ومن يستطيع الاطلاع والمراجعة والاعتماد." },
-  { title: "خدمات تناسب عملك", description: "نظّم أعمال منشأتك واربط الخدمات التي تحتاجها من مساحة واحدة." },
-  { title: "متابعة موثقة", description: "راجع الإجراءات والتغييرات وسجل المتابعة لاتخاذ قرارات مدعومة ببيانات." },
-] as const;
+// A decorative storefront, without fabricated account metrics or customer data.
+function Storefront() {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 500 340" className="mx-auto w-full max-w-[460px]">
+      <defs>
+        <linearGradient id="shop-light" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="#93ddff" /><stop offset="1" stopColor="#4385ee" />
+        </linearGradient>
+        <linearGradient id="shop-wall" x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="#fff" /><stop offset="1" stopColor="#c4dfff" />
+        </linearGradient>
+        <pattern id="shop-grid" width="30" height="30" patternUnits="userSpaceOnUse">
+          <path d="M30 0H0V30" fill="none" stroke="#97bfff" strokeOpacity=".14" />
+        </pattern>
+      </defs>
+      <circle cx="248" cy="179" r="159" fill="url(#shop-grid)" stroke="#365a9c" />
+      <g fill="none" stroke="#6797ec" strokeDasharray="3 7" strokeLinecap="round" strokeWidth="2">
+        <path d="M89 217H39V87H204M332 44H455V208H372" />
+      </g>
+      <g fill="#8dceff">
+        <circle cx="39" cy="88" r="5" /><circle cx="455" cy="208" r="5" />
+        <path d="m94 24 4 13 13 4-13 4-4 13-4-13-13-4 13-4Zm319 92 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/>
+      </g>
+      <ellipse cx="250" cy="297" rx="219" ry="19" fill="#061739" opacity=".68" />
+      <rect x="99" y="90" width="292" height="199" rx="9" fill="url(#shop-wall)" />
+      <rect x="94" y="78" width="302" height="45" rx="9" fill="#e3f1ff" />
+      <rect x="185" y="57" width="120" height="53" rx="10" fill="#153678" stroke="#a6cbff" strokeWidth="3" />
+      <path d="M208 72v22m0-11h14m0-11v22m13 0V72h10a6 6 0 0 1 0 12h-10m9 0 8 10m12 0V72h10q12 6 0 11h-10 11q12 6 0 11h-11" fill="none" stroke="white" strokeWidth="5" strokeLinejoin="round" />
+      <rect x="115" y="148" width="141" height="117" rx="7" fill="#153678" />
+      <rect x="270" y="149" width="104" height="141" rx="7" fill="#153678" />
+      <path d="M278 157h41v131h-41zm47 0h41v131h-41z" fill="url(#shop-light)" />
+      <path d="m278 226 41-42v16l-41 42zm47-48 20-21h16l-36 37z" fill="#dff7ff" opacity=".4" />
+      <path d="M311 224v15m22-15v15" stroke="white" strokeWidth="4" strokeLinecap="round" />
+      {[0, 1].map(row => (
+        <g key={row} transform={`translate(121 ${182 + 38 * row})`}>
+          {[0, 1, 2, 3, 4].map(i => (
+            <rect key={i} x={6 + i * 24} y={(i + row) % 2 ? 8 : 1} width="19" height={(i + row) % 2 ? 16 : 23}
+              rx="3" fill={["#a1e2ff", "#fcbe6c", "#78b5ff"][(i + row) % 3]} />
+          ))}
+          <path d="M0 25h129" stroke="#b4d7ff" strokeWidth="5" />
+        </g>
+      ))}
+      {Array.from({ length: 10 }, (_, i) => (
+        <path key={i} d={`M${95 + i * 30} 118h30l${(i - 4) * 3} 31v4a16.5 16.5 0 0 1-33 0v-4Z`}
+          fill={i % 2 ? "#f4fbff" : "#347cfa"} />
+      ))}
+      <rect x="88" y="286" width="314" height="10" rx="5" fill="#90baf0" />
+      <g stroke="#a9662a" strokeWidth="1.5" fill="#ffc783">
+        <rect x="50" y="254" width="58" height="44" rx="3"/><rect x="105" y="265" width="49" height="33" rx="3"/>
+        <rect x="70" y="222" width="46" height="32" rx="3"/>
+      </g>
+      <path d="M79 255v17m50-6v12M93 223v13" stroke="#fff2d5" strokeWidth="10" />
+      <circle cx="391" cy="65" r="30" fill="#a7dcff" stroke="#102956" strokeWidth="7" />
+      <path d="m380 65 7 7 15-16" fill="none" stroke="#14376c" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export default function LandingPage({ onEnter }: Props) {
   const navigate = useNavigate();
@@ -95,52 +95,28 @@ export default function LandingPage({ onEnter }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground" dir="rtl">
-      <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <a href="#top" className="flex items-center gap-3" aria-label="HRB">
-            <div className="grid size-10 place-items-center rounded-xl bg-primary">
-              <Zap className="size-5 text-primary-foreground" />
-            </div>
-            <div>
-              <p className="text-sm font-extrabold">HRB</p>
-              <p className="text-xs text-muted-foreground">منصة لإدارة الأعمال</p>
-            </div>
+    <div className="min-h-screen bg-white text-slate-950 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-4" dir="rtl" lang="ar" id="top">
+      <a href="#about" className="sr-only focus:not-sr-only">تخطَّ إلى المحتوى</a>
+      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
+        <div className="mx-auto flex min-h-[72px] max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+          <a href="#top" className="flex items-center gap-2 [&_img]:max-[360px]:hidden" aria-label="مَدار الأعمال | HRB Business">
+            <img src="/icon.svg" alt="" width="38" height="38" />
+            <span className="text-sm font-black leading-5 text-[#112951] sm:text-base">مَدار الأعمال<bdi dir="ltr" className="block text-xs font-bold text-blue-700">HRB Business</bdi></span>
           </a>
-
-          <nav className="hidden items-center gap-5 text-sm font-semibold text-muted-foreground lg:flex" aria-label="التعريف بالمنصة">
-            <a href="#about" className="transition hover:text-foreground">عن HRB</a>
-            <a href="#why-hrb" className="transition hover:text-foreground">لماذا HRB</a>
-            <a href="#services" className="transition hover:text-foreground">الخدمات</a>
-            <a href="#trust" className="transition hover:text-foreground">الثقة والأمان</a>
-            <a href="#start" className="transition hover:text-foreground">كيف تبدأ</a>
-            <a href="#faq" className="transition hover:text-foreground">الأسئلة الشائعة</a>
+          <nav aria-label="التعريف بالمنصة" className="hidden items-center gap-8 text-sm font-bold text-slate-700 lg:flex [&_a:hover]:text-blue-700">
+            <a href="#services">الخدمات</a>
+            <a href="#trust">الثقة والأمان</a>
+            <a href="#faq">الأسئلة الشائعة</a>
           </nav>
-
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate("/login")}
-              className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-sm font-semibold"
-            >
-              <LogIn className="size-4" />
-              تسجيل الدخول
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("/login?mode=signup")}
-              className="hidden items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground sm:inline-flex"
-            >
-              ابدأ مع HRB
-              <ArrowLeft className="size-4" />
-            </button>
+            <InterfaceReader className="min-h-11 min-w-11 border-slate-200" />
+            <button type="button" onClick={() => navigate("/login")} className="min-h-11 rounded-xl bg-blue-700 px-2 text-sm font-bold text-white hover:bg-blue-800 sm:px-5">تسجيل الدخول</button>
           </div>
         </div>
       </header>
-
-      <main id="top">
+      <main>
         {retailClosureToken ? (
-          <section className="mx-auto max-w-6xl px-5 pt-8 sm:px-6 sm:pt-12">
+          <section data-reader-skip="" className="mx-auto max-w-6xl px-5 pt-8 sm:px-6 sm:pt-12">
             <div className={`rounded-3xl border p-6 shadow-sm ${bootstrap.isError ? "border-red-200 bg-red-50" : "border-blue-200 bg-blue-50"}`}>
               {bootstrap.isLoading ? (
                 <div className="flex items-center gap-3 text-sm text-slate-700">
@@ -160,7 +136,7 @@ export default function LandingPage({ onEnter }: Props) {
                     </div>
                     <div>
                       <p className="text-xs font-bold text-blue-700">تم التعرف على رابط HRB</p>
-                      <h1 className="mt-1 text-2xl font-black text-slate-950">{bootstrap.data.businessLabel}</h1>
+                      <h2 className="mt-1 text-2xl font-black text-slate-950">{bootstrap.data.businessLabel}</h2>
                       <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-700">
                         لا تُعرض بيانات المؤسسة قبل تسجيل الدخول وربط الجلسة بالحساب الصحيح.
                       </p>
@@ -181,309 +157,73 @@ export default function LandingPage({ onEnter }: Props) {
           </section>
         ) : null}
 
-        <section id="about" className="relative overflow-hidden border-b border-white/10 bg-[#081A32] text-white scroll-mt-24">
-          <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-300/20 bg-blue-300/10 px-3 py-1.5 text-xs font-semibold text-blue-200">
-                <Sparkles className="size-3.5" />
-                منصة HRB لإدارة الأعمال
-              </div>
-
-              <h1 className="mt-5 text-4xl font-black leading-tight tracking-tight text-white sm:text-6xl">
-                <span className="mb-4 block text-base font-semibold leading-relaxed tracking-normal text-blue-200 sm:text-lg">{HRB_PUBLIC_HOME.heading}</span>
-                نخفّف عبء الإدارة.
-                <br />
-                <span className="text-blue-200">ونضاعف قيمة العمل.</span>
-              </h1>
-
-              <p className="mt-5 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
-                {HRB_PUBLIC_HOME.introduction}
-              </p>
-
-              <div className="mt-8 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => navigate("/login?mode=signup")}
-                  className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#0052FF] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-950/20 transition hover:bg-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  ابدأ مع HRB
-                  <ArrowLeft className="size-4" />
+        <section id="about" className="scroll-mt-20 bg-[radial-gradient(ellipse_at_left,#1b468f,#0b2248_68%)] text-white">
+          <div className="mx-auto grid max-w-6xl items-center gap-2 px-5 py-9 sm:px-6 sm:py-14 md:grid-cols-[1.1fr_1fr] lg:gap-12 lg:py-16">
+            <div id="start">
+              <p className="mb-3 text-sm font-bold text-blue-200">المؤسسات والتجزئة</p>
+              <h1 className="max-w-lg text-balance text-[2.2rem] font-black leading-[1.4] sm:text-5xl lg:text-[3.5rem]">{HRB_PUBLIC_HOME.heading}</h1>
+              <p className="mt-4 max-w-lg text-pretty text-base leading-8 text-blue-100 sm:text-lg">{HRB_PUBLIC_HOME.introduction}</p>
+              <div className="mt-6 flex flex-wrap items-center gap-5 sm:mt-8">
+                <button type="button" onClick={() => navigate("/login?mode=signup")} className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-white px-5 font-bold text-[#082443] hover:bg-blue-100">
+                  إنشاء حساب <ArrowLeft className="size-5" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => navigate("/login")}
-                  className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  لدي حساب
-                  <LogIn className="size-4" />
-                </button>
-              </div>
-
-              <p className="mt-4 text-xs leading-6 text-slate-300">
-                أقل انشغالًا بالتفاصيل. أكثر تركيزًا على أعمالك.
-              </p>
-            </div>
-
-            <div className="rounded-[2rem] border border-white/10 bg-[#122C4E] p-6 text-white shadow-2xl shadow-black/20 sm:p-8">
-              <div className="mb-6 rounded-2xl bg-white p-5 text-slate-900 shadow-lg" aria-label="تصوّر توضيحي لمركز أعمال HRB">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-blue-50 px-3 py-1 text-[11px] font-bold text-blue-700">نموذج للواجهة</span>
-                  <span className="text-xs font-black">مركز الأعمال الموحّد</span>
-                </div>
-                <p className="mt-4 text-base font-black">من البيانات إلى القرار</p>
-                <div className="mt-4 flex h-16 items-end gap-2" aria-hidden="true">
-                  {[34, 52, 44, 72, 60, 90, 75].map((height, index) => (
-                    <span key={index} className={index === 5 ? "flex-1 rounded-t-md bg-[#0052FF]" : "flex-1 rounded-t-md bg-blue-200"} style={{ height: height + "%" }} />
-                  ))}
-                </div>
-                <p className="mt-3 text-[10px] leading-5 text-slate-500">تصوّر بصري للوحة الإدارة، وليس بيانات تشغيلية أو إحصاءات فعلية.</p>
-              </div>
-              <p className="text-xs font-bold text-blue-200">تعرف على HRB</p>
-              <h2 className="mt-2 text-2xl font-black text-white">إدارة أخف. أثر أكبر.</h2>
-              <p className="mt-4 text-sm leading-7 text-slate-300">
-                كل ما يهم أعمالك في رؤية واضحة؛ ترتّب الأولويات وتتابع الإنجاز وتعرف خطوتك التالية.
-              </p>
-
-              <div className="mt-6 space-y-3">
-                {[
-                  "متابعة المبيعات والمخزون والموارد من مكان واحد",
-                  "تنظيم المهام والمتابعة اليومية لفريقك",
-                  "خدمات تختارها حسب احتياج أعمالك",
-                ].map(item => (
-                  <div key={item} className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
-                    <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-blue-300" />
-                    <span className="text-sm leading-6 text-slate-100">{item}</span>
-                  </div>
-                ))}
+                <a href="#management" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold hover:underline">
+                  استكشف الخدمات <ChevronDown className="size-4" />
+                </a>
               </div>
             </div>
+            <div className="mx-auto w-[72%] max-w-xs md:w-full md:max-w-none"><Storefront /></div>
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-5 py-20 sm:px-6">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold text-primary">وقتك للأعمال التي تصنع الفرق</p>
-            <h2 className="mt-2 text-3xl font-black">نُنظّم. نؤتمت. ونقرّب لك النتائج.</h2>
-            <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              من متابعة الطلبات إلى تنظيم المهام، اجعل يوم عملك أوضح وأسهل.
-            </p>
+        <section id="services" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-10 sm:px-6 sm:py-16">
+          <div id="why-hrb" className="scroll-mt-24">
+            <h2 id="management" className="scroll-mt-24 text-2xl font-black text-[#112951] sm:text-3xl">خدمات إدارة الأعمال</h2>
+            <p className="mt-2 leading-7 text-slate-600">اختر الخدمة التي تحتاجها. بعد التسجيل، تظهر لك الأدوات المتاحة حسب صلاحياتك.</p>
           </div>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {VALUE_CARDS.map(item => {
-              const Icon = item.icon;
-              return (
-                <article key={item.title} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-                  <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
-                    <Icon className="size-5" />
-                  </span>
-                  <h3 className="mt-4 font-black">{item.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{item.description}</p>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        <section id="why-hrb" className="border-y border-border bg-muted/30 scroll-mt-24">
-          <div className="mx-auto max-w-6xl px-5 py-20 sm:px-6">
-            <div className="max-w-2xl">
-              <p className="text-xs font-bold text-primary">مصممة لطبيعة عملك</p>
-              <h2 className="mt-2 text-3xl font-black">إدارة تناسب طبيعة أعمالك</h2>
-              <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                يختلف ما يحتاجه المصنع عن المتجر أو المزرعة أو الأسطول، لذلك تُرتب الوظائف بحسب نشاط المؤسسة وصلاحياتها.
-              </p>
-            </div>
-
-            <div className="mt-8 grid gap-4 md:grid-cols-2">
-              {WHY_HRB.map((item, index) => (
-                <article key={item.title} className="rounded-2xl border border-border bg-background p-5">
-                  <div className="flex items-start gap-4">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-black text-primary">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <div>
-                      <h3 className="font-black">{item.title}</h3>
-                      <p className="mt-2 text-sm leading-6 text-muted-foreground">{item.description}</p>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="services" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-20 sm:px-6">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold text-primary">قدرات HRB</p>
-            <h2 className="mt-2 text-3xl font-black">خدمات تخدم يومك وتدعم نموك</h2>
-            <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              ابدأ بالخدمات المتاحة التي تحتاجها منشأتك، وتابع أعمالك من مكان واحد.
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {SERVICE_AREAS.map(item => {
-              const Icon = item.icon;
-              return (
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+            {workspaces.map(item => (
+              <li key={item.workspacePath}>
                 <Link
-                  key={item.title}
                   to={"/login?mode=signup&next=" + encodeURIComponent(item.workspacePath)}
-                  aria-label={"استكشف خدمة " + item.title + " بعد إنشاء حسابك"}
-                  className="group block rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="group grid h-full grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 rounded-2xl border border-slate-200 p-4 transition-colors hover:border-blue-400 hover:bg-blue-50/50 focus-visible:outline-blue-700 sm:items-start sm:p-5"
                 >
-                  <Icon className="size-6 text-primary" />
-                  <h3 className="mt-4 font-black">{item.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{item.description}</p>
-                  <span className="mt-5 inline-flex items-center gap-2 text-xs font-bold text-primary">
-                    استكشف الخدمة بعد التسجيل
-                    <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" />
+                  <span className="row-span-2 grid size-11 place-items-center rounded-xl bg-blue-50 text-blue-700 group-hover:bg-blue-700 group-hover:text-white sm:row-span-1">
+                    <item.icon className="size-5" />
                   </span>
+                  <h3 className="text-base font-extrabold text-[#112951] sm:col-span-3 sm:row-start-2 sm:mt-3 sm:text-lg">{item.title}</h3>
+                  <p className="col-start-2 text-sm leading-6 text-slate-600 sm:col-span-3 sm:col-start-1 sm:row-start-3">{item.description}</p>
+                  <ArrowLeft className="col-start-3 row-span-2 row-start-1 size-4 self-center text-blue-700 sm:row-span-1" />
                 </Link>
-              );
-            })}
-          </div>
-        </section>
-
-        <section id="management" className="border-t border-border bg-muted/20 scroll-mt-24">
-          <div className="mx-auto max-w-6xl px-5 py-20 sm:px-6">
-            <div className="max-w-3xl">
-              <p className="text-xs font-bold text-primary">خدمات إدارة الأعمال</p>
-              <h2 className="mt-2 text-3xl font-black">إدارة المخزون والمبيعات والمشتريات والفروع</h2>
-              <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                اختر مجال إدارة العمل الذي تحتاجه. تتيح لك HRB الوصول إلى المساحات المفعلة لحساب مؤسستك وفق صلاحياتك.
-              </p>
-            </div>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              {HRB_PUBLIC_SERVICES.map(item => (
-                <article key={item.title} className="rounded-2xl border border-border bg-background p-6 shadow-sm">
-                  <h3 className="text-lg font-black">{item.title}</h3>
-                  <p className="mt-3 text-sm leading-7 text-muted-foreground">{item.description}</p>
-                  <Link
-                    to={"/login?mode=signup&next=" + encodeURIComponent(item.workspacePath)}
-                    className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline"
-                  >
-                    استكشف الخدمة بعد التسجيل
-                    <ArrowLeft className="size-4" />
-                  </Link>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="trust" className="border-y border-border bg-slate-950 text-white scroll-mt-24">
-          <div className="mx-auto max-w-6xl px-5 py-20 sm:px-6">
-            <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
-              <div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold text-blue-200">
-                  <ShieldCheck className="size-4" />
-                  الثقة والأمان
-                </div>
-                <h2 className="mt-4 text-3xl font-black">بياناتك بخصوصية. وفريقك بصلاحيات واضحة.</h2>
-                <p className="mt-4 text-sm leading-7 text-slate-300">
-                  تحكّم بمن يطّلع ومن يراجع ومن يعتمد، واحتفظ بمتابعة واضحة لأعمال مؤسستك.
-                </p>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                {TRUST_POINTS.map(item => (
-                  <article key={item.title} className="rounded-2xl border border-white/10 bg-white/5 p-5">
-                    <CheckCircle2 className="size-5 text-blue-300" />
-                    <h3 className="mt-4 font-black">{item.title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-slate-300">{item.description}</p>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="faq" className="border-b border-border scroll-mt-24">
-          <div className="mx-auto max-w-6xl px-5 py-20 sm:px-6">
-            <div className="max-w-3xl">
-              <p className="text-xs font-bold text-primary">إجابات مباشرة</p>
-              <h2 className="mt-2 text-3xl font-black">أسئلة شائعة عن HRB</h2>
-              <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                تعرف على خدمات HRB قبل التسجيل، وما الذي يعتمد على صلاحيات حساب مؤسستك وتجهيز خدماتها.
-              </p>
-            </div>
-            <div className="mt-8 grid gap-4 md:grid-cols-2">
-              {HRB_PUBLIC_FAQS.map(item => (
-                <article key={item.question} className="rounded-2xl border border-border bg-card p-6">
-                  <h3 className="text-base font-black">{item.question}</h3>
-                  <p className="mt-3 text-sm leading-7 text-muted-foreground">{item.answer}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="start" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-20 sm:px-6">
-          <div className="text-center">
-            <p className="text-xs font-bold text-primary">بداية بسيطة</p>
-            <h2 className="mt-2 text-3xl font-black">أعمالك تبدأ بخطوة</h2>
-            <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
-              أنشئ حسابك، عرّفنا بأعمالك، وابدأ بالخدمات المناسبة لك.
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-4">
-            {START_STEPS.map(step => (
-              <article key={step.number} className="rounded-2xl border border-border bg-card p-5">
-                <span className="text-3xl font-black text-primary/30">{step.number}</span>
-                <h3 className="mt-3 font-black">{step.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">{step.description}</p>
-              </article>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
-
-        <section className="px-5 pb-20 sm:px-6">
-          <div className="mx-auto max-w-6xl rounded-[2rem] bg-primary px-6 py-10 text-center text-primary-foreground sm:px-10 sm:py-14">
-            <p className="text-sm font-bold opacity-80">ابدأ مع HRB</p>
-            <h2 className="mt-2 text-3xl font-black">امنح أعمالك مساحة أكبر للنمو.</h2>
-            <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 opacity-80">
-              ابدأ مع HRB لتجربة إدارة أبسط، ومتابعة أوضح، ووقت أكثر لأعمالك.
-            </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => navigate("/login?mode=signup")}
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-slate-950"
-              >
-                إنشاء حساب
-                <ArrowLeft className="size-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/login")}
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-6 py-3 text-sm font-bold text-white"
-              >
-                تسجيل الدخول
-                <LogIn className="size-4" />
-              </button>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-sm text-muted-foreground sm:px-6 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="font-bold text-foreground">HRB لإدارة الأعمال</p>
-            <p className="mt-1 text-xs">منصة موحّدة لتنظيم خدمات المؤسسة وتجربتها التشغيلية.</p>
-          </div>
-          <div className="flex flex-wrap gap-4 text-xs font-semibold">
-            <a href="#about" className="hover:text-foreground">عن HRB</a>
-            <a href="#services" className="hover:text-foreground">الخدمات</a>
-            <a href="#trust" className="hover:text-foreground">الثقة والأمان</a>
-            <button type="button" onClick={() => navigate("/login")} className="hover:text-foreground">
-              تسجيل الدخول
-            </button>
+        <div className="border-y border-slate-200 bg-slate-50">
+          <div className="mx-auto grid max-w-6xl items-start gap-9 px-5 py-10 sm:px-6 sm:py-16 md:grid-cols-[1fr_1.6fr] md:gap-16">
+            <section id="trust" className="scroll-mt-24">
+              <ShieldCheck className="mb-3 size-8 text-blue-700" />
+              <h2 className="text-xl font-black text-[#112951]">الثقة والأمان</h2>
+              <p className="my-3 leading-8 text-slate-600">لكل موظف صلاحيات تحدد ما يمكنه الاطلاع عليه أو تعديله. إذا لم تظهر لك خدمة، راجع مسؤول منشأتك.</p>
+              <Link to="/privacy" className="inline-flex min-h-11 items-center gap-2 font-bold text-blue-700 hover:underline">سياسة الخصوصية <ArrowLeft className="size-4" /></Link>
+            </section>
+            <section id="faq" className="scroll-mt-24">
+              <h2 className="mb-3 text-2xl font-black text-[#112951]">الأسئلة الشائعة</h2>
+              {HRB_PUBLIC_FAQS.map(item => (
+                <details key={item.question} className="group border-b border-slate-200">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-4 font-bold text-slate-800 hover:text-blue-700 [&::-webkit-details-marker]:hidden">
+                    {item.question}<ChevronDown className="size-5 shrink-0 text-blue-700 group-open:rotate-180" />
+                  </summary>
+                  <p className="pb-5 leading-8 text-slate-600">{item.answer}</p>
+                </details>
+              ))}
+            </section>
           </div>
         </div>
-      </footer>
+      </main>
+      <div className="mx-auto flex max-w-6xl justify-end px-5 py-3 text-sm text-slate-600 sm:px-6">
+        <a href="#top" className="inline-flex min-h-11 items-center font-bold hover:text-blue-700">العودة للأعلى</a>
+      </div>
     </div>
   );
 }

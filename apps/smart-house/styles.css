@@ -1,0 +1,62 @@
+:root {
+  color-scheme:dark;
+  --paper:#0b2727; --card:#123635; --ink:#f1fff7; --muted:#b8d8d1; --line:#345b55;
+  --action:#a4f0bd; --on:#0b2727; --focus:#ffcb84; --r:24px;
+}
+body {background-image:radial-gradient(ellipse at 10% 0%,#174b43,transparent 56%)}
+main .intro {background:#103e38;border:1px solid var(--line);border-radius:28px;padding:clamp(20px,4vw,44px);margin-block:8px 24px}
+main .eyebrow {color:#ffcf8e}
+main .desk {grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+main .art {width:33%}
+main #list label {background:#0e2d2d;border:1px solid var(--line);border-radius:16px;padding-inline:14px;margin-block:8px}
+main #list label:has(:checked) {color:var(--action);border-color:#579378}
+main .primary {border-radius:44px}
+* {box-sizing:border-box}
+body {margin:0;background-color:var(--paper);color:var(--ink);font:16px/1.75 Tahoma,Arial,sans-serif}
+header,main,footer {width:min(1090px,92%);margin:auto}
+header,.brand,.intro,.progress {display:flex;align-items:center;gap:14px}
+header,.intro {justify-content:space-between}
+header {padding:23px 0;flex-wrap:wrap}
+.brand {font-size:clamp(16px,2vw,20px);gap:10px}
+.brand svg {width:42px;flex:none}
+button,input,textarea,select {font:inherit;color:inherit}
+button,select,summary,#list label,input[type=checkbox] {cursor:pointer;touch-action:manipulation}
+button {border:0;min-height:46px;padding:7px 18px;border-radius:var(--r);font-weight:700}
+.quiet {border:1px solid var(--line);background:var(--card);font-size:14px}
+.skip {position:absolute;top:-12rem;color:var(--on);background:var(--action);padding:1em}
+.skip:focus {top:0}
+:focus-visible {outline:3px solid var(--focus);outline-offset:4px}
+.intro {padding:32px 0}
+h1,h2,p {margin:0}
+h1 {font-size:clamp(32px,4.2vw,53px);line-height:1.4;margin:5px 0}
+h2 {font-size:22px;line-height:1.5}
+.intro p {color:var(--muted);max-width:57ch}
+.eyebrow {font-weight:700;font-size:15px}
+.art {width:25%;flex:none}
+.desk {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+.sheet {background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:clamp(18px,3vw,32px)}
+.sheet.review {border-top-color:var(--action)}
+label {display:block;font-weight:bold;margin:17px 0 6px}
+small,.hint,footer,#feedback {font-size:14px;color:var(--muted);font-weight:400}
+select,input:not([type=checkbox]),textarea {width:100%;padding:11px 13px;min-height:49px;border:1px solid var(--muted);background:var(--card);border-radius:10px}
+textarea {resize:vertical;display:block}
+::placeholder {color:var(--muted);opacity:1}
+.hint,#feedback:not(:empty) {margin-top:12px}
+.progress {margin:15px 0;color:var(--muted);font-size:14px}
+progress {flex:1;height:10px;min-width:0;accent-color:var(--action)}
+#list label {display:flex;align-items:center;gap:12px;min-height:54px;font-weight:normal;border-bottom:1px solid var(--line);padding-block:11px;margin:0}
+input[type=checkbox] {width:21px;height:21px;flex:none;margin:0;accent-color:var(--action)}
+details {margin-block:12px}
+summary {padding:10px 0;font-weight:bold}
+pre {white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);padding:14px;font:inherit;border-radius:10px}
+.primary {display:block;width:100%;background:var(--action);color:var(--on);min-height:52px}
+button:hover,summary:hover {text-decoration:underline;text-underline-offset:4px}
+footer {text-align:center;padding:28px 0}
+@media (max-width:760px) {
+  main .desk {grid-template-columns:minmax(0,1fr);gap:16px}
+  .art {display:none}
+  header {padding:16px 0;gap:10px}
+  .intro {padding:22px 0}
+  .brand svg {width:35px}
+  .quiet {padding-inline:12px}
+}

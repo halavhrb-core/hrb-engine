@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CORE_MODULES, MODULE_CODES, type ModuleCode } from "@shared/enterprise-modules";
-import { ENTERPRISE_NAVIGATION, buildEnterpriseNavigation } from "./enterpriseNavigation";
+import { ENTERPRISE_NAVIGATION, buildEnterpriseNavigation, findNavigationTitle } from "./enterpriseNavigation";
 
 function pathsFor(
   enabledModules: readonly ModuleCode[],
@@ -35,6 +35,34 @@ describe("enterprise navigation", () => {
     }
     expect(paths.filter(path => path === "/accounting")).toHaveLength(1);
     expect(paths.filter(path => path === "/inventory")).toHaveLength(1);
+  });
+
+  it("offers one internal destination per Business capability within each tenant's grants", () => {
+    const destinations = [
+      ["dashboard", "/", "لوحة الوصول"],
+      ["agriculture", "/sectors/agriculture", "المزارع"],
+      ["monitoring", "/monitoring/cameras", "المنشآت والكاميرات التجارية"],
+      ["accounting", "/accounting", "مركز القيادة المالي"],
+    ] as const;
+
+    for (const [grant, path, label] of destinations) {
+      const items = buildEnterpriseNavigation({
+        enabledModules: MODULE_CODES,
+        permissions: [grant],
+        role: "user",
+      }).flatMap(group => group.items);
+      expect(items.filter(item => item.path === path).map(item => item.label)).toEqual([label]);
+      expect(pathsFor(MODULE_CODES, [])).not.toContain(path);
+      expect(pathsFor(MODULE_CODES.filter(code => code !== grant), ["*"])).not.toContain(path);
+      expect(pathsFor(MODULE_CODES, ["*"], "admin", true)).not.toContain(path);
+    }
+    const groups = buildEnterpriseNavigation({ enabledModules: CORE_MODULES, permissions: ["dashboard"] });
+    expect(findNavigationTitle(groups, "/dashboard")).toBe("لوحة الوصول");
+    expect(findNavigationTitle([], "/dashboard")).toBe("مَدار الأعمال");
+    const allPaths = pathsFor(MODULE_CODES, ["*"], "admin");
+    expect(allPaths.every(path => path.startsWith("/") && !path.startsWith("//"))).toBe(true);
+    expect(allPaths).not.toContain("/agri");
+    expect(allPaths).not.toContain("/locations/farms");
   });
 
   it("uses enabled services as the customer presentation authority", () => {

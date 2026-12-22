@@ -1,3 +1,15 @@
+# 2026-12-22 — HRB Business Smart House platform structure
+
+Exactly five independent entry directories under apps. Each owns index.html,
+package.json, identity and its build. No public directory of destinations or
+links between products. Business alone uses HRB705 in Doha and the existing
+tenant API. The private dashboard, farms, commercial cameras and financial
+command center remain internal, subject to the existing grants. No separate
+farm product is published. Do not include other app sources in a Business build.
+Interface speech is opt-in. The separate local tools have no live external
+integration or deployment implied by this changeset. Verify the resulting
+revision, browser journeys, database and canonical SHA before claiming release.
+
 # 2026-12-22 — Browser maps and verified login methods
 
 This changeset targets the existing Doha service and hrb.it.com.

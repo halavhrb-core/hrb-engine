@@ -14,3 +14,9 @@ prohibited:
   - alternate_delivery_branch
 legacy_addresses:
   policy: diagnostics_only
+platforms:
+  business: https://hrb.it.com
+  office: https://office.hrb.it.com
+  ledger: https://ledger.hrb.it.com
+  house: https://house.hrb.it.com
+  sawti: https://sawti.hrb.it.com

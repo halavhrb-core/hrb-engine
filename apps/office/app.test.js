@@ -1,7 +1,34 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { plans, summary, brand } from "./app.js";
+import { plans, summary, brand, createDraftBook } from "./app.js";
+import { groups, searchServices, services } from "./office-services.mjs";
 import { readFileSync } from "node:fs";
+
+test("the Office directory searches Arabic aliases and all services fit the subject field", () => {
+  assert.equal(services.length, 132);
+  assert.equal(new Set(services.map(s => s.id)).size, services.length);
+  assert.ok(services.every(s => s.title.length <= 120 && groups[s.group]));
+  assert.ok(searchServices("نَقْل كفالة").some(s => s.id === "labor-transfer"));
+  assert.deepEqual(searchServices("خدمة غير مدرجة إطلاقًا"), []);
+});
+
+test("different requests and non-service briefs never inherit a draft", () => {
+  const draft = createDraftBook();
+  const first = draft(plans[0], "labor-transfer");
+  assert.equal(first.subject, "نقل خدمات موظف وافد");
+  first.subject = "طلب خاص";
+  first.note = "ملاحظة";
+  first.done.add(2);
+  for (const next of [draft(plans[0], "commerce"), draft(plans[0]), draft(plans[1])]) {
+    assert.equal(next.note, "");
+    assert.notEqual(next.subject, first.subject);
+    assert.equal(next.done.size, 0);
+  }
+  assert.equal(draft(plans[0], "labor-transfer"), first);
+  assert.match(summary(plans[0], first).text, /نقل خدمات موظف وافد\nطلب خاص\nملاحظة/);
+  assert.throws(() => draft(plans[0], "unknown"));
+  assert.throws(() => draft(plans[2], "commerce"));
+});
 
 test("each plan produces an independent checklist and a complete Arabic text export", () => {
   for (const plan of plans) {

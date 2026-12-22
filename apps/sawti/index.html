@@ -35,6 +35,16 @@
 <form id="marker"><input id="label" aria-label="اسم العلامة" maxlength="100" placeholder="اسم العلامة عند وقت التشغيل"><button id="mark" disabled>＋ إضافة</button></form>
 <p id="empty">أوقف التسجيل عند لحظة مهمة وأضف علامتك للعودة إليها.</p><ol id="markers"></ol></section>
 </div>
+<details class="panel engine">
+<summary>عزل الضوضاء الثابتة على الكمبيوتر باستخدام <bdi>HRB Audio</bdi></summary>
+<p>هذا الخيار لمن لديهم نسخة معتمدة من محرك <bdi>isolate.py</bdi>. تعمل الأداة على جهازك وتترك التسجيل الأصلي كما هو. يمكنك استخدام أدوات المتصفح أعلاه دون تثبيت أي برنامج.</p>
+<button id="exportRaw" type="button" class="secondary" disabled>تنزيل التسجيل دون مؤثرات بصيغة WAV</button>
+<a href="./isolate-wav.py" download="isolate-wav.py">تنزيل أداة تشغيل المحرك ↓</a>
+<p id="setup">ضع أداة التشغيل وملف <bdi>isolate.py</bdi> المعتمد والتسجيل <bdi>Sawti-input.wav</bdi> في مجلد واحد. افتح الطرفية في المجلد وشغّل الأمرين باستخدام بايثون 3.9 أو أحدث.</p>
+<pre dir="ltr"><code>python3 -m pip install numpy
+python3 isolate-wav.py Sawti-input.wav Sawti-clean.wav</code></pre>
+<p>بعد اكتمال المعالجة، افتح <bdi>Sawti-clean.wav</bdi> في الاستوديو للاستماع إليه. نزّل فهرس التسجيل الحالي قبل فتح الملف الجديد.</p>
+</details>
 </main>
 <footer>إحدى منصات HRB Business Smart House</footer>
 </body></html>

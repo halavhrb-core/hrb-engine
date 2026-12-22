@@ -1,7 +1,20 @@
 {
   "version": 1,
-  "updated_at": "2026-12-22T22:43:00+03:00",
+  "updated_at": "2026-12-22T22:58:00+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-PLATFORM-RELEASES-20261222",
+      "idempotency_key": "hrb-platform-hosts-a9ea938",
+      "objective": "Separate five build and release commands, four Cloud Run services, certificate and load-balancer routing without changing Business.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "a9ea93831230a83d26312e6212c2eceecaa4c262",
+      "updated_at": "2026-12-22T22:58:00+03:00",
+      "production_changed": true,
+      "production_scope": "DNS authorizations, additional certificate and map entries, dedicated identities. Confirm actual traffic, A records and certificate activation separately.",
+      "real_data_writes": 0,
+      "next_action": "Verify each public health check and canonical Business SHA before merge."
+    },
     {
       "task_id": "HRB-BUSINESS-UI-20261222",
       "idempotency_key": "hrb-business-five-apps-a186dcc",

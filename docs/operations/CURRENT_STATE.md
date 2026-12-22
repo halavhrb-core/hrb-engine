@@ -1,3 +1,14 @@
+# 2026-12-22 — Independent Cloud Run releases for the five HRB platforms
+
+Business uses hrb-engine, hrb.it.com and the canonical Business SHA. This review
+does not move its traffic. Office, Ledger, Smart House and Sawti have separate
+build contexts and identities in halavhrb / me-central1. See deploy/platforms.
+Office exposes the pinned Office directory to prepare local drafts. Ledger
+exports local entries. House uses Smart Edge source kinds for offline checks.
+Sawti keeps recordings local and its downloadable launcher verifies isolate.py.
+No live device, case submission, private record or financial integration is implied.
+Confirm HTTPS, host routing, source SHA, and readiness independently after rollout.
+
 # 2026-12-22 — HRB Business Smart House platform structure
 
 Exactly five independent entry directories under apps. Each owns index.html,

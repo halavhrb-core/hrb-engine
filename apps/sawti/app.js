@@ -11,7 +11,7 @@ function clock(seconds) {
 function lock(on) {
   busy = on;
   el("pick").disabled = el("preset").disabled = on;
-  el("mark").disabled = el("render").disabled = on || !original;
+  el("exportRaw").disabled = el("mark").disabled = el("render").disabled = on || !original;
   el("compare").disabled = on || !processedUrl;
 }
 function draw(buffer) {
@@ -89,6 +89,16 @@ function wav(audio) {
   }
   return new Blob([bytes],{type:"audio/wav"});
 }
+// Export decoded PCM, never a filtered mix or a recording sent to a server.
+el("exportRaw").onclick = () => {
+  if (!original || busy) return;
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(wav(original));
+  link.href = url;
+  link.download = "Sawti-input.wav";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+};
 const descriptions = {
   voice:"يخفّف الترددات المنخفضة ويوازن جهارة الحديث.",
   rumble:"يمرّر الترددات فوق 120 هرتز لتخفيف الدويّ.",

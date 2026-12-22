@@ -1,8 +1,23 @@
 export const brand = "مَلاذ | HRB Smart House";
+const homeKinds = /* SMART_EDGE_SOURCE_KINDS */ [];
+const sourceReviews = {
+  CAMERA_ONVIF: ["كاميرا منزلية · ONVIF", "راجعت دعم الكاميرا لمعيار ONVIF في دليلها"],
+  CAMERA_RTSP: ["بث الكاميرا · RTSP", "راجعت دعم الكاميرا للبث المحلي عبر RTSP"],
+  NVR_EXPORT: ["التصدير من مسجّل المنزل · NVR", "راجعت خيارات تصدير المقاطع من المسجّل"],
+};
 export const plans = [
   { name: "قبل الخروج", prompt: "تذكير قبل المغادرة", hint: "اكتب بندًا إضافيًا للمتابعة", items: ["راجعت الأبواب والنوافذ","تحقّقت من تجهيزات المطبخ","راجعت الإضاءة والأجهزة غير المستخدمة","راجعت احتياجات من سيبقى في المنزل"] },
   { name: "قبل النوم", prompt: "تذكير مسائي", hint: "ما الذي تريد مراجعته الليلة؟", items: ["راجعت إغلاق المداخل","تحقّقت من خلو الممرات من العوائق","راجعت إضاءة الممرات الليلية","تأكدت من مكان وسائل الاتصال"] },
   { name: "استقبال ضيف", prompt: "تذكير للاستقبال", hint: "ما الذي يحتاج إلى ترتيب؟", items: ["حدّدت المساحات المخصصة للضيوف","راجعت خصوصية الغرف والشاشات","راجعت صلاحيات الدخول المؤقتة","حدّدت موعد مراجعة الصلاحيات بعد الزيارة"] },
+  ...homeKinds.map(source => ({
+    source, name: sourceReviews[source][0], prompt: "تذكير للمراجعة", hint: "ما الذي يحتاج إلى متابعة؟",
+    items: [
+      sourceReviews[source][1],
+      "راجعت حدود التصوير وخصوصية أفراد المنزل",
+      "راجعت من يملك صلاحية الاطّلاع على التسجيلات",
+      "حدّدت مدة الاحتفاظ بالمقاطع ومن يتولى حذفها",
+    ],
+  })),
 ];
 const fileName = "home-review.txt";
 
@@ -57,7 +72,14 @@ function mount() {
     }));
     update();
   }
-  plans.forEach(plan => kind.add(new Option(plan.name)));
+  const sources = document.createElement("optgroup");
+  sources.label = "مراجعة مصادر المنزل · HRB Smart Edge";
+  for (const plan of plans) {
+    const option = new Option(plan.name);
+    if (plan.source) sources.append(option);
+    else kind.add(option);
+  }
+  if (sources.childElementCount) kind.append(sources);
   kind.addEventListener("change", render);
   subject?.addEventListener("input", () => { state.subject = subject.value; update(); });
   note.addEventListener("input", () => { state.note = note.value; update(); });

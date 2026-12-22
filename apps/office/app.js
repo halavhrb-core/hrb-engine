@@ -1,3 +1,5 @@
+import { groups, searchServices, services } from "./office-services.mjs";
+
 export const brand = "دِيوان الأعمال | HRB Office";
 export const plans = [
   { name: "تجهيز معاملة", prompt: "الطلب والنتيجة المطلوبة", hint: "ما المطلوب، ولأي جهة، ومتى؟", items: ["تحديد الجهة المستلمة وموضوع الطلب","مراجعة أسماء المرفقات المطلوبة","تدقيق التواريخ ووسيلة المتابعة","مراجعة المسودة مع صاحب الطلب"] },
@@ -6,10 +8,26 @@ export const plans = [
 ];
 const fileName = "office-draft.txt";
 
+// Switching services must never transfer a note or a completed item to another request.
+export function createDraftBook() {
+  const drafts = new Map();
+  return (plan, serviceId = "") => {
+    const service = serviceId && services.find(row => row.id === serviceId);
+    if (serviceId && (!service || plan !== plans[0])) throw new Error("Invalid Office service");
+    const key = serviceId || plan;
+    if (!drafts.has(key)) {
+      const title = service?.title || "";
+      drafts.set(key, { done: new Set(), subject: title, serviceTitle: title, note: "" });
+    }
+    return drafts.get(key);
+  };
+}
+
 export function summary(plan, state) {
   const checked = plan.items.filter((_, i) => state.done.has(i)).length;
   const progress = checked + " من " + plan.items.length;
-  const text = [brand, plan.name, state.subject.trim(), state.note.trim(), progress,
+  const subject = state.subject.trim();
+  const text = [brand, plan.name, state.serviceTitle, subject !== state.serviceTitle && subject, state.note.trim(), progress,
     ...plan.items.map((item, i) => (state.done.has(i) ? "✓ " : "○ ") + item)
   ].filter(Boolean).join("\n");
   return { checked, progress, text };
@@ -18,7 +36,24 @@ export function summary(plan, state) {
 function mount() {
   const byId = id => document.getElementById(id);
   const kind = byId("kind"), subject = byId("subject"), note = byId("note");
-  const states = plans.map(() => ({ done: new Set(), subject: "", note: "" }));
+  const query = byId("query"), service = byId("service");
+  const draft = createDraftBook();
+  function filterDirectory() {
+    const selected = service.value;
+    const rows = searchServices(query.value);
+    const current = services.find(row => row.id === selected);
+    service.replaceChildren(new Option("معاملة عامة", ""));
+    // A search narrows the list without changing the draft already open.
+    if (current && !rows.includes(current)) service.add(new Option(current.title, current.id));
+    for (const [key, label] of Object.entries(groups)) {
+      const group = document.createElement("optgroup");
+      group.label = label;
+      for (const row of rows) if (row.group === key) group.append(new Option(row.title, row.id));
+      if (group.childElementCount) service.append(group);
+    }
+    service.value = selected;
+    byId("matches").textContent = rows.length ? `(${rows.length} من ${services.length})` : "لا توجد نتائج مطابقة";
+  }
   let state, plan, speech;
   const stop = () => {
     if (!speech) return;
@@ -37,7 +72,8 @@ function mount() {
   function render() {
     stop();
     plan = plans[kind.selectedIndex];
-    state = states[kind.selectedIndex];
+    byId("directory").hidden = plan !== plans[0];
+    state = draft(plan, plan === plans[0] ? service.value : "");
     if (subject) subject.value = state.subject;
     byId("prompt").textContent = plan.prompt;
     note.placeholder = plan.hint;
@@ -58,6 +94,9 @@ function mount() {
     update();
   }
   plans.forEach(plan => kind.add(new Option(plan.name)));
+  filterDirectory();
+  query.addEventListener("input", filterDirectory);
+  service.addEventListener("change", render);
   kind.addEventListener("change", render);
   subject?.addEventListener("input", () => { state.subject = subject.value; update(); });
   note.addEventListener("input", () => { state.note = note.value; update(); });

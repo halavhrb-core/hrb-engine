@@ -36,6 +36,13 @@
         <h2 id="choose">إعداد المسودة</h2>
         <label for="kind">نوع العمل</label>
         <select id="kind"></select>
+        <div id="directory">
+          <label for="query">البحث في دليل الخدمات</label>
+          <input id="query" type="search" maxlength="100" autocomplete="off" placeholder="ابحث باسم الخدمة أو الجهة" aria-controls="service">
+          <label for="service">الخدمة <small id="matches" role="status"></small></label>
+          <select id="service" aria-describedby="serviceHelp"></select>
+          <p id="serviceHelp" class="hint">لكل خدمة مسودة مستقلة. اختر خدمة لتعبئة الموضوع، ثم عدّله حسب حاجتك. لا تُرسل المسودة إلى أي جهة.</p>
+        </div>
         <label for="subject">الموضوع <small>اختياري</small></label>
         <input id="subject" maxlength="120" autocomplete="off" placeholder="اكتب عنوانًا مختصرًا">
         <label id="prompt" for="note">تفاصيل العمل</label>

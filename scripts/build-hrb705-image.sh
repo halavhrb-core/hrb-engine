@@ -26,7 +26,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 git archive "$sha" -- \
   Dockerfile.hrb705 .dockerignore .npmrc pnpm-lock.yaml pnpm-workspace.yaml package.json \
-  patches vite.config.ts tsconfig.json tsconfig.node.json client server shared drizzle AGENTS.md \
+  patches apps/business/index.html apps/business/main.ts vite.config.ts tsconfig.json tsconfig.node.json client server shared drizzle AGENTS.md \
   config/source-governance.json config/source-bound-agents.json config/domains.yaml config/market-sources.json \
   docs/operations/OWNER_PLATFORM_STATE.md docs/operations/CURRENT_STATE.md \
   docs/operations/HRB_OPERATING_SOURCE.md docs/operations/TASK_LEDGER.json \

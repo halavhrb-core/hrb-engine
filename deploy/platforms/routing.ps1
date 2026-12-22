@@ -134,17 +134,21 @@ try {
     if (!$PublishDns) { return }
     $cert = Invoke-HrbApi "$manager/certificates/hrb-platforms-dns"
     $entries = (Invoke-HrbApi "$manager/certificateMaps/hrb-web-map/certificateMapEntries?pageSize=1000").certificateMapEntries
+    # Certificate Manager returns the project ID on a GET but its numeric ID in map entries.
+    $certNames = @('projects/halavhrb/locations/global/certificates/hrb-platforms-dns',
+                   'projects/933480943206/locations/global/certificates/hrb-platforms-dns')
+    if ($certNames -cnotcontains $cert.name) { throw 'Unexpected certificate project or name' }
     if ($cert.managed.state -ne 'ACTIVE') { throw 'TLS certificate not active' }
     foreach ($app in $apps) {
         $fqdn = "$app.hrb.it.com"
-        $entry = @($entries | Where-Object { $_.hostname -eq $fqdn -and $_.state -eq 'ACTIVE' -and $_.certificates -contains $cert.name })
+        $entry = @($entries | Where-Object { $_.hostname -eq $fqdn -and $_.state -eq 'ACTIVE' -and $_.certificates.Count -eq 1 -and $certNames -ccontains $_.certificates[0] })
         if ($entry.Count -ne 1 -or $cert.managed.domains -notcontains $fqdn) { throw "TLS mapping incomplete: $fqdn" }
         $probe = & curl.exe -q -fsS --noproxy '*' --max-time 15 --resolve "${fqdn}:443:$ip" "https://$fqdn/healthz"
         if ($LASTEXITCODE -ne 0) { throw "TLS probe failed: $fqdn" }
         $health = $probe | ConvertFrom-Json
         if ($health.platform -cne $app -or $health.ok -ne $true -or $health.sha -cne $ExpectedSha) { throw "Wrong application or source: $fqdn" }
         $redirect = & curl.exe -q -sS --noproxy '*' --max-time 15 --resolve "${fqdn}:80:$ip" -o NUL -w '%{http_code} %{redirect_url}' "http://$fqdn/healthz?check=1"
-        if ($LASTEXITCODE -ne 0 -or $redirect -cne "301 https://$fqdn/healthz?check=1") { throw "Redirect not propagated: $fqdn" }
+        if ($LASTEXITCODE -ne 0 -or $redirect -cnotin @("301 https://$fqdn/healthz?check=1", "301 https://${fqdn}:443/healthz?check=1")) { throw "Redirect not propagated: $fqdn" }
         Write-Host "$fqdn TLS and redirect verified, source $($health.sha)"
     }
     $rr = Invoke-HrbApi "$zone/rrsets?maxResults=1000"

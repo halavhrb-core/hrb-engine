@@ -7,7 +7,11 @@ Office exposes the pinned Office directory to prepare local drafts. Ledger
 exports local entries. House uses Smart Edge source kinds for offline checks.
 Sawti keeps recordings local and its downloadable launcher verifies isolate.py.
 No live device, case submission, private record or financial integration is implied.
-Confirm HTTPS, host routing, source SHA, and readiness independently after rollout.
+Verified on 22 December at 23:11 Riyadh time. All five public hosts returned
+HTTPS 200. All four new frontends matched b39a3c5f and Business matched its
+independently checked canonical a9ea9383. DNS change 7 is done. See
+deploy/platforms/rollout-20261222.md. PR 101 remains a draft. GitHub Actions
+did not start the checks. No protected branch merge was performed.
 
 # 2026-12-22 — HRB Business Smart House platform structure
 

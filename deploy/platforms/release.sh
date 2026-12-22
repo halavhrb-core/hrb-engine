@@ -72,7 +72,7 @@ if [[ -n "$previous" ]]; then
   flags+=(--no-traffic)
 fi
 revision=$(run_cloud deploy "$service" --image="$image" --service-account="$service-web@$project.iam.gserviceaccount.com" \
-  --port=8080 --ingress=internal-and-cloud-load-balancing --allow-unauthenticated \
+  --port=8080 --ingress=internal-and-cloud-load-balancing --no-invoker-iam-check \
   --min-instances=0 --max-instances=2 --cpu=1 --memory=256Mi --concurrency=80 \
   "${flags[@]}" --format='value(status.latestReadyRevisionName)')
 [[ "$revision" == "$service-"* ]]

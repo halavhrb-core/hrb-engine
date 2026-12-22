@@ -1,19 +1,22 @@
 {
   "version": 1,
-  "updated_at": "2026-12-22T22:58:00+03:00",
+  "updated_at": "2026-12-22T23:12:00+03:00",
   "tasks": [
     {
       "task_id": "HRB-PLATFORM-RELEASES-20261222",
       "idempotency_key": "hrb-platform-hosts-a9ea938",
       "objective": "Separate five build and release commands, four Cloud Run services, certificate and load-balancer routing without changing Business.",
       "assigned_executor": "Codex",
-      "status": "RELEASE_CANDIDATE",
+      "status": "DEPLOYED_FRONTENDS_REVIEW_PENDING",
       "base_sha": "a9ea93831230a83d26312e6212c2eceecaa4c262",
-      "updated_at": "2026-12-22T22:58:00+03:00",
+      "updated_at": "2026-12-22T23:12:00+03:00",
       "production_changed": true,
-      "production_scope": "DNS authorizations, additional certificate and map entries, dedicated identities. Confirm actual traffic, A records and certificate activation separately.",
+      "production_scope": "Four static services and their serverless NEGs in me-central1, global backends, HTTPS routing, HTTP redirects, managed certificate and Cloud DNS change 7. No Business traffic change by this release.",
       "real_data_writes": 0,
-      "next_action": "Verify each public health check and canonical Business SHA before merge."
+      "next_action": "Review PR 101. Resolve GitHub Actions startup_failure separately before any merge. Keep the four frontend identities separate from the Business release.",
+      "release_sha": "b39a3c5fa75ab5ff1cbc46e6dd3351a1be26c008",
+      "verified_business_sha": "a9ea93831230a83d26312e6212c2eceecaa4c262",
+      "evidence": "deploy/platforms/rollout-20261222.md"
     },
     {
       "task_id": "HRB-BUSINESS-UI-20261222",

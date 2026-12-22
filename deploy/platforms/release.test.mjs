@@ -1,0 +1,32 @@
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { spawnSync } from 'node:child_process'
+
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
+const script = read('./release.sh')
+const scripts = JSON.parse(read('../../package.json')).scripts
+
+test('five explicit targets, no wildcard deployment', () => {
+  assert.deepEqual(Object.keys(scripts).filter(k => k.startsWith('deploy:')).sort(),
+    ['business', 'house', 'ledger', 'office', 'sawti'].map(p => 'deploy:' + p))
+  for (const p of ['business','ledger','house','office','sawti']) {
+    assert.equal(scripts['deploy:' + p], 'bash deploy/platforms/release.sh ' + p)
+    assert.equal(scripts['build:' + p], 'node apps/' + (p === 'house' ? 'smart-house' : p) + '/build.mjs')
+  }
+  for (const p of ['all', 'hrb-engine', '../ledger']) {
+    assert.equal(spawnSync('bash', ['-c', script, 'release.sh', p]).status, 2)
+  }
+})
+test('Doha only and release identity checks remain in force', () => {
+  assert.match(script, /project=halavhrb\nregion=me-central1/)
+  assert.doesNotMatch(script, /me-central2|europe-west|--allow-unauthenticated|--to-latest/)
+  assert.match(script, /--ingress=internal-and-cloud-load-balancing --no-invoker-iam-check/)
+  assert.match(script, /gcloud builds submit --no-source/)
+  assert.match(script, /--to-revisions="\$previous=100"/)
+  const standalone = script.slice(script.indexOf('service=hrb-$platform'))
+  assert.doesNotMatch(standalone, /hrb-engine|deploy:business|apps\/business/)
+  const business = read('../../scripts/build-hrb705-image.sh')
+  assert.match(business, /apps\/business\/index.html apps\/business\/main.ts/)
+  assert.doesNotMatch(business, /apps\/(office|ledger|smart-house|sawti)\//)
+})

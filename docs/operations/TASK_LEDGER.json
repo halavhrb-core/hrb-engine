@@ -1,21 +1,24 @@
 {
   "version": 1,
-  "updated_at": "2026-12-23T00:03:00+03:00",
+  "updated_at": "2026-12-23T00:19:34+03:00",
   "tasks": [
     {
       "task_id": "HRB-SIX-PLATFORMS-20261223",
       "idempotency_key": "hrb-six-hosts-ef9826ec",
       "objective": "Separate HRB Farms from Business. Pin six independent build and release targets and move house.hrb.it.com to hrb-smart-house.",
       "assigned_executor": "Codex",
-      "status": "RELEASE_CANDIDATE",
+      "status": "SIX_HOSTS_LIVE_BUSINESS_UI_REVIEW_PENDING",
       "base_sha": "ef9826ec817ec9d98de8d2c435aaa35f8d7406c7",
-      "updated_at": "2026-12-23T00:03:00+03:00",
+      "updated_at": "2026-12-23T00:19:34+03:00",
       "verified_business_sha": "a9ea93831230a83d26312e6212c2eceecaa4c262",
       "production_changed": true,
-      "production_scope": "Created Farm DNS authorization, CNAME, managed certificate and map entry. Dedicated Farm and Smart House web identities. Maps server secret and tagged Business runtime with Gemini and Maps bindings verified before traffic.",
+      "production_scope": "Five standalone hosts plus Business. Cloud DNS change 9. Verified Farm and Smart House service identities and asset readback. Business secrets-only revision kept the canonical release digest.",
       "real_data_writes": 0,
       "checks": "30 platform checks, 76 Business tests, 19 AI adapter tests. Farm browser flows use synthetic inputs.",
-      "next_action": "Check independent Cloud Run revisions, DNS, certificate, public hosts, Business identity and actual login. Google and SMTP secrets have no enabled versions."
+      "next_action": "Resolve pre-job CI startup failure for Business. Supply enabled OAuth and SMTP versions and verify sign-in, OTP and tenant chat before readiness sign-off.",
+      "evidence": "deploy/platforms/six-platforms-20261223.md",
+      "standalone_release": "54ba7be73fb91397f66eece31e321a7097d70b6b",
+      "business_build_test": "f7c4ca42440db1f06703f9b8fc1a3f69186d78ec"
     },
     {
       "task_id": "HRB-PLATFORM-RELEASES-20261222",

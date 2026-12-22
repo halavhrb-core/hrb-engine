@@ -15,7 +15,7 @@ const request: ChatCompletionRequest = {
 };
 const result = {
   choices: [{ message: { role: "assistant", content: "HRB" } }],
-  model: "gemini-2.5-flash",
+  model: "gemini-3.5-flash-lite",
   usage: { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 },
 };
 
@@ -53,7 +53,7 @@ describe("optional Gemini transport (simulated network and tenant registry)", ()
     expect(init.redirect).toBe("error");
     expect(init.headers.Authorization).toBe("Bearer test-environment");
     expect(JSON.parse(init.body)).toEqual({
-      model: "gemini-2.5-flash", messages: request.messages,
+      model: "gemini-3.5-flash-lite", messages: request.messages,
       temperature: 0.3, max_tokens: 1024,
     });
     expect(execute.mock.calls.length).toBeGreaterThan(3);

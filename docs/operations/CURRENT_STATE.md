@@ -1,3 +1,12 @@
+# 2026-12-23 — Six public hosts verified in Doha
+
+The DNS and certificate checks passed for all five subdomains. Smart House
+now serves house.hrb.it.com via hrb-smart-house. Farm is a separate Cloud Run
+service. See [the deployment record](../../deploy/platforms/six-platforms-20261223.md).
+Business is serving the original a9ea938 release with pinned server Maps and
+Gemini versions. Google OAuth and SMTP have no enabled secret versions.
+The Business UI changes remain on PR 101. Production SHA alignment was retained.
+
 # 2026-12-23 — Six independent platforms, superseding the five-platform plan
 
 Business, Office, Ledger, Smart House, Sawti and Farms each have a separate

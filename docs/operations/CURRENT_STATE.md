@@ -1,3 +1,15 @@
+# 2026-12-23 — Madar owner and subscriber navigation
+
+The first account isolation build passed service checks, then the owner
+navigation query failed on a browser refresh. Traffic returned to the previous
+revision. This follow-up checks the two authenticated navigation queries
+independently from tenant data. The owner must have platform scope. Customer
+records still require a valid membership, a tenant, and existing policy gates.
+
+The mounted router tests cover platform navigation, rejected customer reads,
+non-owner administrators, wrong scope and suspended accounts. The isolated
+PostgreSQL test also opens both distinct customer shells and the owner shell.
+
 # 2026-12-23 — Madar account separation (Doha)
 
 Business only. The server rechecks active users, unique active membership and

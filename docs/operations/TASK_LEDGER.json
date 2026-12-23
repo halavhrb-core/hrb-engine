@@ -1,20 +1,36 @@
 {
   "version": 1,
-  "updated_at": "2026-12-23T12:40:00+03:00",
+  "updated_at": "2026-12-23T12:54:00+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-MADAR-OWNER-NAV-20261223",
+      "idempotency_key": "hrb-madar-nav-825abb43",
+      "parent_task": "HRB-MADAR-TENANT-AUTH-20261223",
+      "objective": "Restore owner navigation without tenant membership or access to subscriber data.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "825abb431172e524ffd31f98bb1201507736160d",
+      "updated_at": "2026-12-23T12:54:00+03:00",
+      "local_tests": "3 mounted navigation tests plus 13 PostgreSQL isolation tests passed including real modules.current and canAccessRoute handlers.",
+      "target": "https://hrb.it.com",
+      "region": "me-central1",
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-MADAR-TENANT-AUTH-20261223",
       "idempotency_key": "hrb-madar-tenant-auth-03f4435",
       "parent_task": "HRB-MADAR-GIS-20261223",
       "objective": "Check active account and tenant membership on authenticated requests. Match Microsoft organization accounts by verified identity only. Separate Madar platform and subscriber access.",
       "assigned_executor": "Codex",
-      "status": "RELEASE_CANDIDATE",
+      "status": "ROLLED_BACK",
       "base_sha": "03f443595fd0f73d4079fc7f791cde2df1ebcbe4",
       "updated_at": "2026-12-23T12:40:00+03:00",
       "local_tests": "77 unit and 30 isolated route checks passed (13 subscriber, 2 platform, 11 Microsoft and 4 email). Local identity signing keys, disposable PostgreSQL, loopback SMTP.",
       "target": "https://hrb.it.com",
       "region": "me-central1",
-      "real_data_writes": 0
+      "real_data_writes": 0,
+      "release_commit": "825abb431172e524ffd31f98bb1201507736160d",
+      "reason": "Owner modules.current returned 403 on refresh. Previous traffic restored."
     },
     {
       "task_id": "HRB-MADAR-GIS-20261223",

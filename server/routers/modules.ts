@@ -12,7 +12,7 @@ import { tenants } from "../../drizzle/schema";
 import { recordAuditEvent } from "../auth/auditRecorder";
 import { getDb } from "../db";
 import { checkRouteAccess, getModuleForRoute, getUserPermissions } from "../auth/rbac";
-import { platformOwnerProcedure, protectedProcedure, router } from "../_core/trpc";
+import { navigationProcedure, platformOwnerProcedure, protectedProcedure, router } from "../_core/trpc";
 import { tenantActivity } from "../auth/tenantActivity";
 import { evaluateLegalDataAdmission } from "../_core/legalDataAdmission";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
@@ -151,7 +151,7 @@ async function platformOwnerConfiguration(role: string, userId: number) {
 
 export const modulesRouter = router({
   /** Returns the authoritative module configuration and RBAC context for the session. */
-  current: protectedProcedure.query(async ({ ctx }) => {
+  current: navigationProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) {
       throw new TRPCError({
@@ -250,7 +250,7 @@ export const modulesRouter = router({
     }),
 
   /** Server-authoritative permission check used by route guards. */
-  canAccessRoute: protectedProcedure
+  canAccessRoute: navigationProcedure
     .input(z.object({ route: z.string().min(1).max(512) }))
     .query(async ({ ctx, input }) => {
       const module = getModuleForRoute(input.route);

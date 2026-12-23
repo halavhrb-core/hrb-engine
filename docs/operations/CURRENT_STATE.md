@@ -1,3 +1,19 @@
+# 2026-12-24 — Office guest directory search
+
+This Office-only change synchronizes the already deployed 132-service catalog
+and draft book from b39a3c5fa75ab5ff1cbc46e6dd3351a1be26c008 before adding
+a first-name display fragment. The fragment grants no identity or privileges.
+Guest searches use only the public catalog. No name is built into the page,
+no search or view metrics are stored, and no account is created.
+The ordinary page and the #work bookmark retain their original behavior.
+
+Release candidate for hrb-office in me-central1 only. The isolated packaging
+and verification inputs remain pinned to deploy/platforms at the Office SHA
+above. Local checks passed all 23 tests in that suite with the updated Office
+directory. WebKit checks exercised narrow and wide guest entry, search,
+ordinary mode, and return to guest. Verify the served SHA and asset digests
+separately after promotion. No change to the Business service.
+
 # 2026-12-23 — Madar email and registration checks
 
 Production was aligned with 5036fd861 at the start of this work. The candidate

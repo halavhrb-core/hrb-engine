@@ -1,7 +1,22 @@
 {
   "version": 1,
-  "updated_at": "2026-12-23T22:22:42+03:00",
+  "updated_at": "2026-12-24T00:32:55+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-OFFICE-GUEST-SEARCH-20261224",
+      "idempotency_key": "office-guest-fragment-b39a3c5f",
+      "objective": "Optional display-only greeting and local directory search on the existing public Office site. No account, auth changes, form submission or analytics.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "d5a9b31a9f8402b9f871b42c925e5f6a8d1ad42b",
+      "updated_at": "2026-12-24T00:32:55+03:00",
+      "region": "me-central1",
+      "service": "hrb-office",
+      "target": "https://office.hrb.it.com",
+      "office_base": "b39a3c5fa75ab5ff1cbc46e6dd3351a1be26c008",
+      "tests": "23/23 offline platform checks, guest on 375px and 1150px, fragment changes and local search; deployed independently of Business.",
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-MADAR-EMAIL-READINESS-20261223",
       "idempotency_key": "hrb-madar-mail-5036fd86",

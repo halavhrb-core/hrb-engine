@@ -56,3 +56,9 @@ footer {text-align:center;padding:28px 0}
   .brand svg {width:35px}
   .quiet {padding-inline:12px}
 }
+
+.desk[hidden],#read[hidden],.guest [hidden] {display:none}
+.guest label {margin-top:0}
+.guest ul {margin:12px 0 0;list-style:none;padding:0}
+.guest li {border-top:1px solid var(--line);padding:10px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 22px}
+.guest .quiet {margin-top:12px}

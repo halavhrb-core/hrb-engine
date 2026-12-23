@@ -7,6 +7,7 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-route
 import { lazy, Suspense, useEffect } from "react";
 import Layout from "./components/Layout";
 import LoginPage from "./pages/LoginPage";
+import { TRIAL_TERMS_AR } from "@shared/trialTerms";
 import LandingPage from "./pages/LandingPage";
 import RouteGuard from "./components/RouteGuard";
 import { trpc } from "@/lib/trpc";
@@ -353,6 +354,28 @@ function AppContent() {
 
   if (!isLoggedIn && publicPath === "/login") {
     return <LoginPage />;
+  }
+
+  // A shared signup link must not create another account in an active session.
+  if (isLoggedIn && publicPath === "/login") {
+    if (new URLSearchParams(window.location.search).get("mode") !== "signup") {
+      return <Navigate to="/" replace />;
+    }
+    return (
+      <main dir="rtl" className="min-h-screen bg-background px-4 py-14 text-foreground">
+        <section className="mx-auto max-w-xl space-y-5 rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <p className="text-sm font-semibold text-primary">مَدار الأعمال</p>
+          <h1 className="text-2xl font-bold">شروط تجربة مَدار الأعمال</h1>
+          <p className="leading-8">{TRIAL_TERMS_AR}</p>
+          <p className="rounded-xl bg-muted p-4 text-sm leading-7">
+            أنت مسجّل الدخول حاليًا. هذه معاينة فقط، ولا يترتب عليها قبول الشروط أو إنشاء حساب جديد.
+          </p>
+          <a href="/" className="inline-flex rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground">
+            العودة إلى حسابي
+          </a>
+        </section>
+      </main>
+    );
   }
 
   if (!isLoggedIn && publicPath === "/") {

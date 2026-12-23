@@ -1,7 +1,20 @@
 {
   "version": 1,
-  "updated_at": "2026-12-23T16:50:29+03:00",
+  "updated_at": "2026-12-23T17:03:02+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-MADAR-TRIAL-PREVIEW-20261223",
+      "idempotency_key": "hrb-madar-trial-preview-71016f81",
+      "parent_task": "HRB-MADAR-TRIAL-TERMS-20261223",
+      "objective": "Avoid a missing page when an authenticated user opens the signup URL. Preview the same terms without creating another account.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "71016f8198be75db4b62bf3bf7a7713f29618c24",
+      "updated_at": "2026-12-23T17:03:02+03:00",
+      "target": "https://hrb.it.com",
+      "region": "me-central1",
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-MADAR-TRIAL-TERMS-20261223",
       "idempotency_key": "hrb-madar-trial-terms-9b1ae0c1",

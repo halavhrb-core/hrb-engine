@@ -132,3 +132,16 @@ describe("verified account creation entry", () => {
     expect(authEntry).toContain("استخدم 12 حرفًا على الأقل");
   });
 });
+
+it("keeps shared trial links read-only in authenticated sessions and signup interactive for visitors", () => {
+  const app = readFileSync(resolve(process.cwd(), "client/src/App.tsx"), "utf8");
+  const visitor = app.indexOf('if (!isLoggedIn && publicPath === "/login")');
+  const active = app.indexOf('if (isLoggedIn && publicPath === "/login")');
+  expect(visitor).toBeGreaterThan(0);
+  expect(active).toBeGreaterThan(visitor);
+  expect(app.slice(visitor, active)).toContain("<LoginPage />");
+  const preview = app.slice(active, app.indexOf('if (!isLoggedIn && publicPath === "/")', active));
+  expect(preview).toContain('get("mode") !== "signup"');
+  expect(preview).toContain("{TRIAL_TERMS_AR}");
+  expect(preview).not.toMatch(/<LoginPage|<form|termsAccepted|\/api\/auth|onSubmit/);
+});

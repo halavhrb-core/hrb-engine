@@ -1,3 +1,12 @@
+# 2026-12-23 — Madar authenticated trial link
+
+The 71016f819 release passed public checks in 1619 ms with matching SHA and 100% traffic.
+The owner session remained isolated. Riyadh rendered ten map tiles and Microsoft
+accepted the application credential. Interactive customer Microsoft login remains
+unverified. Public requests with missing or invalid consent were rejected four
+times. An owner opening the signup link saw a missing page. This follow-up
+shows the same trial terms in read-only mode for authenticated visitors.
+
 # 2026-12-23 — Madar trial consent and owner diagnostics
 
 Candidate on 9b1ae0c16ee5c20ec0435b72063e288f04a0175e for hrb-engine in me-central1 only.

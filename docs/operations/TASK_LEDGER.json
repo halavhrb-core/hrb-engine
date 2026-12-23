@@ -1,7 +1,21 @@
 {
   "version": 1,
-  "updated_at": "2026-12-23T12:54:00+03:00",
+  "updated_at": "2026-12-23T16:50:29+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-MADAR-TRIAL-TERMS-20261223",
+      "idempotency_key": "hrb-madar-trial-terms-9b1ae0c1",
+      "parent_task": "HRB-MADAR-OWNER-NAV-20261223",
+      "objective": "Require versioned acceptance on verified subscriber creation. Add on-demand owner map check and distinguish Microsoft configuration from sign-in.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "9b1ae0c16ee5c20ec0435b72063e288f04a0175e",
+      "updated_at": "2026-12-23T16:50:29+03:00",
+      "local_tests": "Isolated PostgreSQL suites passed (14 customer, 11 Microsoft, 4 mail, 2 owner). Browser interaction tested locally with simulated providers. Live Microsoft subscriber access and external mail delivery not established.",
+      "target": "https://hrb.it.com",
+      "region": "me-central1",
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-MADAR-OWNER-NAV-20261223",
       "idempotency_key": "hrb-madar-nav-825abb43",

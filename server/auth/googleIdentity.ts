@@ -1,3 +1,4 @@
+import { captureTrialAcceptance, TRIAL_REQUIRED, type TrialAcceptance } from "../_core/trialAcceptance";
 import { createHmac, randomBytes } from "node:crypto";
 import type { Request, Response, Router } from "express";
 import { sql } from "drizzle-orm";
@@ -9,7 +10,7 @@ const ttl = 600;
 const origin = "https://hrb.it.com";
 const options = { path: "/", secure: true, httpOnly: true, sameSite: "strict" } as const;
 type Intent = "login" | "signup";
-type Finish = (req: Request, res: Response, identity: OAuthUserInfo, name: string | null) => Promise<string>;
+type Finish = (req: Request, res: Response, identity: OAuthUserInfo, name: string | null, trialAcceptance?: TrialAcceptance) => Promise<string>;
 
 export function identityClientId(): string {
   const id = googleOAuth.identityClientId;
@@ -104,8 +105,10 @@ export function registerGoogleIdentity(router: Router, login: Finish, signup: Fi
       return invalid();
     }
     try {
+      const trialAcceptance = intent === "signup" ? captureTrialAcceptance(req) : undefined;
+      if (intent === "signup" && !trialAcceptance) return res.status(400).json(TRIAL_REQUIRED);
       if (!await redeem(nonce)) return invalid();
-      const path = await (intent === "login" ? login : signup)(req, res, identity, business);
+      const path = await (intent === "login" ? login : signup)(req, res, identity, business, trialAcceptance);
       if (path.startsWith("/?auth_error=")) {
         const error = path.slice("/?auth_error=".length);
         return res.status(error === "db_unavailable" ? 503 : 403).json({ error });

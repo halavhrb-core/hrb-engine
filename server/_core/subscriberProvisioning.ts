@@ -1,3 +1,5 @@
+import { TRIAL_TERMS_AR } from "@shared/trialTerms";
+import { isTrialAcceptance, TRIAL_REQUIRED, type TrialAcceptance } from "./trialAcceptance";
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { MODULE_CODES } from "@shared/enterprise-modules";
@@ -13,6 +15,7 @@ export type ProvisionVerifiedSubscriberInput = {
   ownerName: string;
   businessName: string;
   provider: SubscriberIdentityProvider;
+  trialAcceptance: TrialAcceptance;
   providerId?: string | null;
 };
 
@@ -65,6 +68,10 @@ export function normalizeSubscriberLabel(value: unknown, max: number): string | 
 export async function provisionVerifiedSubscriber(
   input: ProvisionVerifiedSubscriberInput,
 ): Promise<ProvisionedSubscriber> {
+  const receipt = input.trialAcceptance;
+  if (!isTrialAcceptance(receipt)) {
+    throw new SubscriberProvisioningError(TRIAL_REQUIRED.error, 400, TRIAL_REQUIRED.message);
+  }
   const email = normalizeVerifiedEmail(input.email);
   const ownerName = normalizeSubscriberLabel(input.ownerName, 120);
   const businessName = normalizeSubscriberLabel(input.businessName, 256);
@@ -197,6 +204,12 @@ export async function provisionVerifiedSubscriber(
         (${tenantId}, 'VERIFIED_SUBSCRIPTION_CREATED', ${userId}, ${randomUUID()}, 'TENANT', ${tenantId},
          ${JSON.stringify({
            provider: input.provider,
+           trialAcceptance: {
+             accepted: true,
+             version: receipt.version,
+             acceptedAt: receipt.acceptedAt,
+             text: TRIAL_TERMS_AR,
+           },
            planCode: "FULL_PLATFORM_TRIAL",
            trialDays: SUBSCRIBER_TRIAL_DAYS,
            autoRenew: false,

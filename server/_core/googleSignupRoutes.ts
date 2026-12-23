@@ -1,3 +1,4 @@
+import { captureTrialAcceptance, isTrialAcceptance, TRIAL_REQUIRED, type TrialAcceptance } from "./trialAcceptance";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { Express, NextFunction, Request, Response } from "express";
 import { jwtVerify, SignJWT } from "jose";
@@ -21,6 +22,7 @@ type GoogleSignupTransaction = {
   state: string;
   codeVerifier: string;
   businessName: string;
+  trialAcceptance: TrialAcceptance;
 };
 
 const cookieName = () =>
@@ -59,6 +61,7 @@ async function verifyTransaction(value: string): Promise<GoogleSignupTransaction
   if (
     typeof transaction.state !== "string" || !transaction.state ||
     typeof transaction.codeVerifier !== "string" || !transaction.codeVerifier ||
+    !isTrialAcceptance(transaction.trialAcceptance) ||
     !normalizeSubscriberLabel(transaction.businessName, 256)
   ) {
     throw new Error("Invalid Google signup transaction");
@@ -77,7 +80,9 @@ function clearTransactionCookie(res: Response) {
 
 export async function finishGoogleSignup(
   req: Request, res: Response, identity: OAuthUserInfo, businessName: string | null,
+  trialAcceptance?: TrialAcceptance,
 ): Promise<string> {
+  if (!isTrialAcceptance(trialAcceptance)) return "/?auth_error=trial_terms_required";
   if (!businessName) throw new Error("Missing business name");
   const ownerName = normalizeSubscriberLabel(identity.name, 120) ?? "Google User";
   const subscriber = await provisionVerifiedSubscriber({
@@ -85,6 +90,7 @@ export async function finishGoogleSignup(
     ownerName,
     businessName,
     provider: "google",
+    trialAcceptance,
     providerId: identity.providerId,
   });
   const sessionToken = await sdk.createSessionToken(subscriber.openId, {
@@ -135,9 +141,11 @@ export function registerGoogleSignupRoutes(app: Express) {
         return;
       }
 
+      const trialAcceptance = captureTrialAcceptance(req, true);
+      if (!trialAcceptance) return void res.status(400).json(TRIAL_REQUIRED);
       const state = randomBytes(32).toString("base64url");
       const codeVerifier = randomBytes(64).toString("base64url");
-      const transaction = await signTransaction({ state, codeVerifier, businessName });
+      const transaction = await signTransaction({ state, codeVerifier, businessName, trialAcceptance });
       res.cookie(cookieName(), transaction, {
         httpOnly: true,
         secure: ENV.isProduction,
@@ -175,7 +183,7 @@ export function registerGoogleSignupRoutes(app: Express) {
         }
 
         const identity = await googleOAuth.handleCallback(code, transaction.codeVerifier);
-        res.redirect(302, await finishGoogleSignup(req, res, identity, transaction.businessName));
+        res.redirect(302, await finishGoogleSignup(req, res, identity, transaction.businessName, transaction.trialAcceptance));
       } catch (error) {
         if (error instanceof SubscriberProvisioningError) {
           if ((req.headers.accept ?? "").includes("application/json")) {

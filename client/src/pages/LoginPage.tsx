@@ -2,6 +2,7 @@ import { trpc } from "@/lib/trpc";
 import { PhoneLogin } from "@/components/PhoneLogin";
 import InterfaceReader from "@/components/InterfaceReader";
 import GoogleIdentityButton from "./GoogleIdentityButton";
+import { TRIAL_TERMS_VERSION, TRIAL_TERMS_AR } from "@shared/trialTerms";
 import { isNativeShell } from "@/lib/nativeRuntime";
 import { resolveMarketingReturnTarget } from "@/lib/marketingEntry";
 import {
@@ -351,6 +352,7 @@ function Signup({
   microsoftLoginUrl: string | null;
 }) {
   const [businessName, setBusinessName] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [googlePending, setGooglePending] = useState(false);
   const [ownerName, setOwnerName] = useState("");
   const [email, setEmail] = useState("");
@@ -371,19 +373,21 @@ function Signup({
   }
 
   function startFederatedSignup(provider: "google" | "microsoft") {
-    if (!validateBusinessName()) return;
+    if (!termsAccepted || !validateBusinessName()) return;
     const base = provider === "google" ? "/api/auth/signup/oauth/google" : microsoftLoginUrl;
     if (!base) return;
     const url = new URL(base, window.location.origin);
     if (url.origin !== window.location.origin) return;
     url.searchParams.set("intent", "signup");
     url.searchParams.set("businessName", businessName.trim());
+    url.searchParams.set("termsAccepted", "true");
+    url.searchParams.set("termsVersion", TRIAL_TERMS_VERSION);
     window.location.assign(`${url.pathname}${url.search}`);
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (inFlight.current || !emailReady || googlePending) return;
+    if (inFlight.current || !emailReady || googlePending || !termsAccepted) return;
 
     const parsed = sent
       ? signupVerifySchema.safeParse({ businessName, ownerName, email, code })
@@ -406,7 +410,11 @@ function Signup({
       const payload = sent
         ? parsed.data
         : { email: parsed.data.email };
-      const { response, body } = await postJson(url, payload);
+      const { response, body } = await postJson(url, {
+        ...payload,
+        termsAccepted: true,
+        termsVersion: TRIAL_TERMS_VERSION,
+      });
       if (response.ok && body?.success) {
         if (sent) finishLogin(body.redirectTo);
         else setSent(true);
@@ -446,29 +454,48 @@ function Signup({
         <FieldError id="signup-business-error" value={errors.businessName} />
       </div>
 
+      <div className="space-y-3 rounded-xl border border-border p-3 text-sm">
+        <details>
+          <summary className="cursor-pointer font-semibold text-primary">شروط تجربة مَدار الأعمال</summary>
+          <p className="mt-2 whitespace-pre-line leading-7">{TRIAL_TERMS_AR}</p>
+        </details>
+        <label className="flex cursor-pointer items-start gap-2">
+          <input
+            type="checkbox"
+            required
+            checked={termsAccepted}
+            onChange={event => setTermsAccepted(event.target.checked)}
+            disabled={pending || googlePending}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+          />
+          <span>أوافق على شروط التجربة لإنشاء حساب المنشأة.</span>
+        </label>
+      </div>
+
       {(googleReady || microsoftReady) && (
         <div className="grid gap-2 sm:grid-cols-2">
           {googleReady && googleIdentity && !pending && !sent && (
             <div className="sm:col-span-2">
-              {signupStartSchema.shape.businessName.safeParse(businessName).success ? (
+              {termsAccepted && signupStartSchema.shape.businessName.safeParse(businessName).success ? (
                 <GoogleIdentityButton
                   intent="signup"
                   businessName={businessName}
+                  termsAccepted={termsAccepted}
                   onPending={setGooglePending}
                   onSuccess={finishLogin}
                 />
               ) : (
-                <p className="text-sm text-muted-foreground">أدخل اسم المنشأة للتسجيل عبر Google.</p>
+                <p className="text-sm text-muted-foreground">للتسجيل عبر Google، أدخل اسم المنشأة ووافق على شروط التجربة.</p>
               )}
             </div>
           )}
           {googleReady && !googleIdentity && (
-            <button type="button" onClick={() => startFederatedSignup("google")} disabled={pending || sent} className={secondaryButton}>
+            <button type="button" onClick={() => startFederatedSignup("google")} disabled={pending || sent || !termsAccepted} className={secondaryButton}>
               إنشاء حساب عبر Google
             </button>
           )}
           {microsoftReady && microsoftLoginUrl && (
-            <button type="button" onClick={() => startFederatedSignup("microsoft")} disabled={pending || sent || googlePending} className={secondaryButton}>
+            <button type="button" onClick={() => startFederatedSignup("microsoft")} disabled={pending || sent || googlePending || !termsAccepted} className={secondaryButton}>
               <ShieldCheck className="h-4 w-4 text-primary" />
               إنشاء حساب عبر Microsoft
             </button>
@@ -544,7 +571,7 @@ function Signup({
             )}
 
             <FormError value={formError} />
-            <button type="submit" disabled={pending || googlePending} className={primaryButton}>
+            <button type="submit" disabled={pending || googlePending || !termsAccepted} className={primaryButton}>
               {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
               {sent ? "تحقق وأنشئ الحساب" : "إرسال رمز التحقق"}
             </button>

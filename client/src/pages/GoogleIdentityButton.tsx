@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { TRIAL_TERMS_VERSION } from "@shared/trialTerms";
 
 type GoogleId = {
   initialize(options: {
@@ -67,11 +68,12 @@ function message(code: unknown) {
 type Props = {
   intent: "login" | "signup";
   businessName?: string;
+  termsAccepted?: boolean;
   onPending?: (pending: boolean) => void;
   onSuccess: (redirectTo: string) => void;
 };
 
-export default function GoogleIdentityButton({ intent, businessName, onPending, onSuccess }: Props) {
+export default function GoogleIdentityButton({ intent, businessName, termsAccepted, onPending, onSuccess }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const currentName = useRef(businessName);
   const [attempt, setAttempt] = useState(0);
@@ -83,6 +85,7 @@ export default function GoogleIdentityButton({ intent, businessName, onPending, 
   useEffect(() => { currentName.current = businessName; }, [businessName]);
 
   useEffect(() => {
+    if (intent === "signup" && !termsAccepted) return;
     const target = mount.current!;
     const controller = new AbortController();
     const { signal } = controller;
@@ -111,7 +114,11 @@ export default function GoogleIdentityButton({ intent, businessName, onPending, 
       try {
         const { ok, body } = await postGoogle("credential", {
           intent, credential,
-          ...(intent === "signup" ? { businessName: currentName.current?.trim() } : {}),
+          ...(intent === "signup" ? {
+            businessName: currentName.current?.trim(),
+            termsAccepted: true,
+            termsVersion: TRIAL_TERMS_VERSION,
+          } : {}),
         }, signal);
         if (signal.aborted) return;
         if (!ok) return fail(message(body?.error));
@@ -169,7 +176,7 @@ export default function GoogleIdentityButton({ intent, businessName, onPending, 
       window.clearTimeout(timer);
       target.replaceChildren();
     };
-  }, [attempt, intent, onPending, onSuccess]);
+  }, [attempt, intent, termsAccepted, onPending, onSuccess]);
 
   return (
     <div className="grid min-h-11 justify-items-center gap-1 text-center text-sm">

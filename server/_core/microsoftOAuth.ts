@@ -1,3 +1,4 @@
+import { captureTrialAcceptance, isTrialAcceptance, TRIAL_REQUIRED, type TrialAcceptance } from "./trialAcceptance";
 import { attachTenantMembership } from "./tenantMembership";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { parse as parseCookieHeader } from "cookie";
@@ -49,6 +50,7 @@ type Transaction = {
   allowOrgAccounts: boolean;
   intent: "login" | "signup";
   businessName: string | null;
+  trialAcceptance?: TrialAcceptance;
 };
 
 type ProvisionedUserRow = {
@@ -268,6 +270,8 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
         return void res.status(400).json({ error: "BUSINESS_NAME_REQUIRED" });
       }
 
+      const trialAcceptance = intent === "signup" ? captureTrialAcceptance(req, true) : undefined;
+      if (intent === "signup" && !trialAcceptance) return void res.status(400).json(TRIAL_REQUIRED);
       const state = randomBytes(32).toString("base64url");
       const nonce = randomBytes(32).toString("base64url");
       const codeVerifier = randomBytes(64).toString("base64url");
@@ -285,6 +289,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
         allowOrgAccounts: config.allowOrgAccounts ?? true,
         intent,
         businessName,
+        trialAcceptance,
       });
       res.cookie(transactionCookieName(), token, {
         httpOnly: true,
@@ -402,6 +407,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
         const identityKey = microsoftIdentityKey(microsoftTenant, objectId);
 
         if (transaction.intent === "signup") {
+          if (!isTrialAcceptance(transaction.trialAcceptance)) throw new Error(TRIAL_REQUIRED.error);
           const ownerName = normalizeSubscriberLabel(
             typeof payload.name === "string" ? payload.name : email.split("@")[0],
             120,
@@ -414,6 +420,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
             ownerName,
             businessName,
             provider: "microsoft",
+            trialAcceptance: transaction.trialAcceptance,
             providerId: identityKey,
           });
           const sessionToken = await sdk.createSessionToken(subscriber.openId, {

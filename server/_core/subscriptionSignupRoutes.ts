@@ -1,3 +1,5 @@
+import { TRIAL_TERMS_AR, TRIAL_TERMS_VERSION } from "@shared/trialTerms";
+import { captureTrialAcceptance, TRIAL_REQUIRED } from "./trialAcceptance";
 import { randomUUID } from "node:crypto";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
@@ -74,6 +76,9 @@ export function registerSubscriptionSignupRoutes(app: Express) {
   app.get("/api/subscription/policy", (_req, res) => {
     res.json({
       planCode: "FULL_PLATFORM_TRIAL",
+      termsText: TRIAL_TERMS_AR,
+      termsVersion: TRIAL_TERMS_VERSION,
+      explicitAcceptanceRequired: true,
       trialDays: SUBSCRIBER_TRIAL_DAYS,
       mandatoryForNewAccounts: true,
       priceDuringTrial: 0,
@@ -92,6 +97,7 @@ export function registerSubscriptionSignupRoutes(app: Express) {
       res.status(400).json({ error: "VALID_EMAIL_REQUIRED" });
       return;
     }
+    if (!captureTrialAcceptance(req)) return void res.status(400).json(TRIAL_REQUIRED);
     try {
       const result = await requestOtp(email, "email_verify", req.ip);
       if (!result.success) {
@@ -126,6 +132,8 @@ export function registerSubscriptionSignupRoutes(app: Express) {
       return;
     }
 
+    const trialAcceptance = captureTrialAcceptance(req);
+    if (!trialAcceptance) return void res.status(400).json(TRIAL_REQUIRED);
     const verification = await verifyOtp(email, code, "email_verify", req.ip);
     if (!verification.valid) {
       res.status(401).json({
@@ -141,6 +149,7 @@ export function registerSubscriptionSignupRoutes(app: Express) {
         ownerName,
         businessName,
         provider: "email_otp",
+        trialAcceptance,
       });
       await setSession(req, res, subscriber.openId, subscriber.name);
       // Keep the public creation response intentionally small. The session cookie

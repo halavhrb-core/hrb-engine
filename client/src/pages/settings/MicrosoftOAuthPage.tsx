@@ -68,7 +68,7 @@ export default function MicrosoftOAuthPage() {
           {[
             ["Client ID", status?.has_client_id], ["Tenant ID", status?.has_tenant_id],
             ["Client Secret", status?.has_client_secret], ["مهيأ", status?.configured],
-            ["مفعّل", status?.enabled], ["جاهز E2E", status?.ready],
+            ["مفعّل", status?.enabled], ["اكتمل الإعداد", status?.ready],
           ].map(([label, ok]) => (
             <div key={String(label)} className="flex items-center gap-2 rounded-lg bg-slate-800 p-2 text-xs text-slate-300">
               {ok ? <CheckCircle className="h-4 w-4 text-green-400" /> : <XCircle className="h-4 w-4 text-red-400" />}{label}
@@ -114,7 +114,7 @@ export default function MicrosoftOAuthPage() {
             <input type="checkbox" checked={form.allow_org_accounts} onChange={event => saveAccountTypes({ allow_personal_accounts: form.allow_personal_accounts, allow_org_accounts: event.target.checked })} />
             حسابات Microsoft 365 / Entra المؤسسية
           </label>
-          <p className="text-xs leading-5 text-slate-500">صلاحية مالك المنصة لا تُمنح لكل مستخدم Microsoft؛ تُربط فقط بالبريد الموثق الموجود كـAdmin أو الموجود في OWNER_MICROSOFT_EMAILS على الخادم.</p>
+          <p className="text-xs leading-5 text-slate-500">يثبت فحص الاعتماد صلاحية إعدادات التطبيق فقط. يتطلب الدخول حسابًا مسموحًا به وجلسة يقبلها الخادم. تطابق البريد وحده لا يمنح صلاحيات المالك.</p>
         </div>
       </section>
 

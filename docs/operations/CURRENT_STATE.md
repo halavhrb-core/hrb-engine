@@ -1,3 +1,16 @@
+# 2026-12-23 — Madar trial consent and owner diagnostics
+
+Candidate on 9b1ae0c16ee5c20ec0435b72063e288f04a0175e for hrb-engine in me-central1 only.
+New subscriptions must accept the current 30-day trial terms. The server records
+the text, version and timestamp in the same transaction as the verified account
+and membership. Login and platform roles are unchanged. Real data admission
+remains separate. No paid subscription, provider onboarding or new secrets.
+
+The local PostgreSQL suites passed 31 cases including separate customer receipts.
+The owner can load a public Riyadh map on demand from platform health. Microsoft
+configuration and successful interactive sign-in are distinct. Confirm the
+candidate, public release identity and browser behavior before reporting live.
+
 # 2026-12-23 — Madar owner and subscriber navigation
 
 The first account isolation build passed service checks, then the owner

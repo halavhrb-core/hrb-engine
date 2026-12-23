@@ -1,3 +1,4 @@
+import { TRIAL_TERMS_VERSION } from "@shared/trialTerms";
 import { once } from "node:events";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -139,6 +140,7 @@ describe("Madar Google Identity Services", () => {
     const { nonce, cookie, intent } = await challenge("signup");
     const res = await post("credential", {
       intent, credential: await sign(nonce), businessName: "  Test   Business  ",
+      termsAccepted: true, termsVersion: TRIAL_TERMS_VERSION,
       email: "other@unit.invalid", providerId: "other", role: "admin",
     }, cookie);
     expect(res.status).toBe(200);
@@ -146,9 +148,17 @@ describe("Madar Google Identity Services", () => {
     expect(stub.provision).toHaveBeenCalledExactlyOnceWith({
       provider: "google", providerId: user.oauthProviderId, email: user.email,
       ownerName: "Owner", businessName: "Test Business",
+      trialAcceptance: { accepted: true, version: TRIAL_TERMS_VERSION, acceptedAt: expect.any(String) },
     });
     expect(res.headers.get("set-cookie")).toContain("app_session_id=unit-session");
     expect(stub.select).not.toHaveBeenCalled();
+  });
+  it("does not create an account with verified Google identity alone", async () => {
+    const { nonce, cookie, intent } = await challenge("signup");
+    const res = await post("credential", { intent, credential: await sign(nonce), businessName: "Example" }, cookie);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: "TRIAL_TERMS_REQUIRED" });
+    expect(stub.provision).not.toHaveBeenCalled();
   });
   it("requires a business name for signup", async () => {
     const { nonce, cookie, intent } = await challenge("signup");
@@ -167,7 +177,7 @@ describe("Madar Google Identity Services", () => {
     const { SubscriberProvisioningError } = await import("../_core/subscriberProvisioning");
     stub.provision.mockRejectedValueOnce(new SubscriberProvisioningError("ACCOUNT_ALREADY_EXISTS", 409, "duplicate"));
     const { nonce, cookie, intent } = await challenge("signup");
-    const res = await post("credential", { intent, credential: await sign(nonce), businessName: "Test" }, cookie);
+    const res = await post("credential", { intent, credential: await sign(nonce), businessName: "Test", termsAccepted: true, termsVersion: TRIAL_TERMS_VERSION }, cookie);
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: "account_already_exists" });
     expect(stub.session).not.toHaveBeenCalled();

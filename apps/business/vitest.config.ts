@@ -13,6 +13,7 @@ export default defineConfig({
     "server/_core/microsoftOAuthPolicy.test.ts",
     "server/routers/msOAuthReadiness.test.ts",
     "server/routers/modules.navigation.test.ts",
+    "server/_core/trialAcceptance.test.ts",
     "server/auth/googleIdentity.test.ts",
     "server/auth/googleLink.test.ts",
     "server/signup-entry-flow.test.ts",

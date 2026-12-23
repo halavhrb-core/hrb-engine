@@ -1,7 +1,23 @@
 {
   "version": 1,
-  "updated_at": "2026-12-23T06:30:50+03:00",
+  "updated_at": "2026-12-23T07:45:00+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-AGENT-ACCEPTANCE-20261223",
+      "idempotency_key": "hrb-agent-live-checks-2202705a",
+      "parent_task": "HRB-VERIFIED-PROJECTIONS-20261223",
+      "objective": "Verify owner routing, customer chat and live provider responses separately.",
+      "assigned_executor": "Codex",
+      "status": "N8N_CHAT_PUBLISHED_ENGINE_REVIEW_PENDING",
+      "base_sha": "2202705a73a421da1e615a082e406eda3984e24b",
+      "updated_at": "2026-12-23T07:45:00+03:00",
+      "verified_business_sha": "a9ea93831230a83d26312e6212c2eceecaa4c262",
+      "production_changed": true,
+      "real_data_writes": 0,
+      "checks": "Published the private n8n customer agent using its existing Gemini connection. Six synthetic preview responses verified. Tested both engine API key versions against the provider endpoints. No traffic or access grants changed. 27 new Vitest cases.",
+      "next_action": "Verify identity providers, scoped sign-in, customer subscription access and invocation over the website before rolling out gated pages. Test three sector agents through their authorized project UI.",
+      "evidence": "docs/operations/CURRENT_STATE.md"
+    },
     {
       "task_id": "HRB-VERIFIED-PROJECTIONS-20261223",
       "idempotency_key": "hrb-verified-projections-a2d99306",

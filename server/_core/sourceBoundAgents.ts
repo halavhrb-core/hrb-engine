@@ -94,6 +94,11 @@ function normalizeToken(token: string): string {
     .replace(/[^A-Za-z0-9_\-\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+/g, "");
 }
 
+// Strip Arabic vowel marks and elongation without folding identifiers or digits.
+function plainArabic(text: string): string {
+  return text.replace(/[ـً-ْٰ]/gu, "");
+}
+
 function tokens(text: string): string[] {
   return text.split(/\s+/).map(normalizeToken).filter(token => token.length >= 2);
 }
@@ -109,7 +114,7 @@ function extractExcerpts(content: string, questionTokens: string[], maxExcerpts 
   const lines = content.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const ranked = lines
     .map((line, index) => {
-      const haystack = line.toLocaleLowerCase("ar");
+      const haystack = plainArabic(line).toLocaleLowerCase("ar");
       const score = questionTokens.reduce((sum, token) => sum + (haystack.includes(token) ? 1 : 0), 0);
       return { line, index, score };
     })
@@ -136,22 +141,36 @@ export function listPrivateSourceBoundAgents(): AgentDefinition[] {
 export function routePrivateAgent(question: string): AgentDefinition {
   const agents = listPrivateSourceBoundAgents();
   // These local classifications never forward the question to a connector.
+  const plain = plainArabic(question);
   const routes: Array<[RegExp, string]> = [
-    [/فرو?ق|فروقات|مقايسة|تفاوت|مقارن/u, "inventory"],
     [/هوي[ةه]|آيبان|حساب بنكي|مرفق|وثائق|iban/i, "saudi-compliance"],
     [/سياق العميل|خدمات العميل|سياق منشأتي/u, "tenant-context"],
+    [/فرو?ق|فروقات|مقايسة|تفاوت|مقارن/u, "inventory"],
     [/رصد السوق|متابعة الأنظمة|أوامر ملكية|الأوامر الملكية|تحديثات تنظيمية|أسعار التجار|تجار السوبرماركت/u, "market-research"],
     [/مكتبة الخدمات المكتبية|موقع تسويقي|بناء المواقع|cpanel|onemcp/i, "showcase-hosting"],
     [/سوشل|إعلانات|اعلانات|حملات تسويقية/u, "showcase-publishing"],
     [/أسعار الجملة|اسعار الجملة|رصد الأسعار|أبحاث السوق|حراج/u, "market-research"],
     [/فحص الموصلات|إصلاح الموصلات|الإصلاحات التقنية/u, "integrations"],
     [/المحرك الذكي|طابور المهام/u, "coordinator"],
+    // Compound Arabic intents precede generic keyword scoring.
+    [/توزيع (?:منتجات )?(?:ال)?مصنع|منتجات (?:ال)?مصنع.{0,30}توزيع/u, "manufacturing-distribution"],
+    [/دفع(?:ة|ات) الإنتاج|هدر (?:ال)?خلطة|دقة (?:ال)?دفعات/u, "manufacturing-batch-integrity"],
+    [/قطع (?:ال)?غيار/u, /جرد|عجز|فروقات|رصيد/u.test(plain) ? "spare-parts-stock-integrity"
+      : /توريد|شراء|مورد/u.test(plain) ? "spare-parts-procurement" : "spare-parts"],
+    [/بقالة|سوبر ?ماركت/u, "grocery-freshness"],
+    [/مضخة (?:ال)?ري|رشاش محوري|ري (?:ال)?حقل|ديزل (?:ال)?مزرعة/u, "agriculture-irrigation-readiness"],
+    [/(?:موسم|دورة) (?:ال)?(?:زراع|حصاد|برسيم|ذرة|رودس|بصل|بطاطس)/u, "agriculture-cycle-readiness"],
+    [/مزرعة|مزارع|زراعة|حقول زراعية/u, "agriculture"],
+    [/الخدمات الحكومية|أبشر|تجديد الإقامة|تسجيل المواليد|ناجز|رخصة العمل|الرخص البلدية/u, "showcase-hosting"],
   ];
   for (const [pattern, id] of routes) {
-    if (id === "inventory" && !/فواتير|فاتور|مشتريات|الشراء/.test(question)) continue;
-    if (pattern.test(question)) return agents.find(agent => agent.id === id)!;
+    if (id === "inventory" && !/فواتير|فاتور|مشتريات|الشراء/.test(plain)) continue;
+    if (pattern.test(plain)) return agents.find(agent => agent.id === id)!;
   }
-  const q = tokens(question);
+  if (/المخزون والمشتريات|جرد (?:ال)?مخزون|حركة (?:ال)?مخزون|استلام (?:ال)?بضاعة|طلبات الشراء/u.test(plain)) {
+    return agents.find(agent => agent.id === "inventory")!;
+  }
+  const q = tokens(plain);
   let best = agents[0];
   let bestScore = -1;
   for (const agent of agents) {
@@ -166,6 +185,26 @@ export function routePrivateAgent(question: string): AgentDefinition {
   }
   return best;
 }
+
+// Translate only known source identifiers within an already-authorized file.
+// Never promote a schema or a service description to a live record.
+const sourceTerms: Record<string, Array<[RegExp, string]>> = {
+  "mission-source-11": [[/الخطوط|نوع الخط/u, "font-family"]],
+  "mission-source-18": [[/المخزون|جرد الأصناف/u, "listitems"]],
+  "mission-source-19": [
+    [/المشتريات|طلبات الشراء/u, "listmypurchaserequests"],
+    [/استلام البضاعة/u, "recordgoodsreceipt"],
+  ],
+  "mission-source-28": [[/عزل المؤسسات|عزل المنشآت/u, "rolepermissions.tenantid"]],
+  "accounting-integration": [[/المحاسبة|قيود محاسبية/u, "accounting"]],
+  "intelligence-layer": [
+    [/قطع (?:ال)?غيار/u, "spare parts"],
+    [/الفواتير/u, "invoices"],
+    [/القيود/u, "journal entries"],
+    [/الشحنات|توزيع رحلة/u, "shipments"],
+  ],
+  "public-office-catalog": [[/الخدمات الحكومية/u, "government service preparation"]],
+};
 
 function verifySource(source: SourceDefinition, question: string): VerifiedSourceEvidence | null {
   const readAt = new Date();
@@ -198,9 +237,15 @@ function verifySource(source: SourceDefinition, question: string): VerifiedSourc
 
   const content = fs.readFileSync(absolute, "utf8");
   const digest = createHash("sha256").update(content).digest("hex");
-  const questionTokens = tokens(question).filter(word => !["في", "من", "ما", "على", "عن", "هل", "the", "of"].includes(word));
+  const plain = plainArabic(question);
+  const questionTokens = tokens(plain).filter(word => !["في", "من", "ما", "على", "عن", "هل", "the", "of"].includes(word));
   // A public index describes movements, never an individual contract or invoice.
-  if (source.id === "public-market-policy" && /عقد|فاتور|فواتير|هوية|\d{8,}/.test(question)) return null;
+  if (source.id === "public-market-policy" && /عقد|فاتور|فواتير|هوية|[0-9٠-٩]{8,}/u.test(plain)) return null;
+  if (!/كم|اليوم|الآن|الحالي|رقم|رصيد|سعر|تاريخ|عجز|كمية|حالة|تأخير|[0-9٠-٩]/u.test(plain)) {
+    for (const [pattern, term] of sourceTerms[source.id] ?? []) {
+      if (pattern.test(plain)) questionTokens.push(term);
+    }
+  }
   const excerpts = extractExcerpts(content, questionTokens);
 
   gates.push({
@@ -230,7 +275,8 @@ function verifySource(source: SourceDefinition, question: string): VerifiedSourc
 }
 
 export function isCredentialRequest(question: string): boolean {
-  return /(?:database[_ -]?url|redis[_ -]?url|postgres(?:ql)?:\/\/|bearer\s+|password|passphrase|secret|api[ _-]?key|access[ _-]?token|credential|كلمة\s*المرور|مفتاح\s*api|رمز\s*الوصول|سرّي)/i.test(question);
+  const credential = /(?:database[_ -]?url|redis[_ -]?url|postgres(?:ql)?:\/\/|bearer\s+|password|passphrase|secret|api[ _-]?key|access[ _-]?token|credential|كلمة\s*المرور|مفتاح\s*api|رمز\s*الوصول|سرّي)/i;
+  return credential.test(question) || credential.test(plainArabic(question));
 }
 
 export function answerFromPrivateSources(question: string, explicitAgentId?: string): SourceBoundAnswer {

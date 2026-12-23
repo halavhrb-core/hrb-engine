@@ -1,3 +1,29 @@
+# 2026-12-23 — Owner routing and customer service checks
+
+The private n8n customer chat agent is published with an existing Gemini
+connection after the previous gateway reported exhausted credits. Web search
+and episodic memory on that gateway are off. Six synthetic preview checks
+on the published configuration covered retail, irrigation, manufacturing,
+office work, an invoice and a refusal to show another business's document.
+The website has no verified end-to-end chat session. The connector denied
+direct access to the three specialist agents. No customer records were used.
+
+Live checks matched a9ea938. A geocoding request resolved Riyadh and a
+Gemini chat completion answered a calculation correctly with the same
+credential versions referenced by the engine. Google sign-in still returned
+503. Neither the Google client secret nor SMTP password had an enabled
+version. Specialist login and the engine's session procedure returned 404.
+Keep the existing sites available until the engine and provider checks pass.
+
+The owner router now normalizes Arabic diacritics, recognizes compound intents
+and searches approved local sources for selected equivalent identifiers.
+The regional data gate, owner permissions and tenant-only denials are unchanged.
+In a local set of 31 questions the intended agent matched 31 instead of 29,
+and 20 instead of 14 returned verified excerpts. Eleven questions still
+lacked matching evidence. These are file reads, not model completions.
+Doha build a92774db-d501-4e62-a135-8c9b1cd26946 reproduced those counts
+in a network-isolated copy of the running image with the two router versions.
+
 # 2026-12-23 — Scoped session checks and six data directions under review
 
 The independent frontends in PR 101 now check the provider entry point before

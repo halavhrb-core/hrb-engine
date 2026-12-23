@@ -1,3 +1,4 @@
+import { registerOwnerMail } from "./ownerMail";
 /**
  * Auth API Router — Express routes for OAuth callbacks and direct auth endpoints.
  * tRPC handles the session-based auth, this handles OAuth redirects and OTP.
@@ -11,6 +12,8 @@ import { users } from "../../drizzle/schema";
 import { startPhone, finishPhone, phoneReady } from "./phoneLogin";
 import { normalizeSaudiMobile } from "./phoneProvider";
 import { requestOtp, verifyOtp } from "./otp";
+import { canIssueMail, MAIL_UNAVAILABLE } from "./mailDelivery";
+import { isMadarOwnerAccount } from "./platformOwner";
 import {
   createSession,
   refreshSession,
@@ -29,6 +32,7 @@ import { getSessionCookieOptions } from "../_core/cookies";
 import { sdk } from "../_core/sdk";
 
 export const authRouter = Router();
+registerOwnerMail(authRouter);
 
 function getIp(req: Request): string {
   return req.ip || req.socket.remoteAddress || "";
@@ -105,14 +109,16 @@ async function requestLoginOtp(req: Request, res: Response) {
     if (!email)
       return res.status(400).json({ error: "بريد إلكتروني صالح مطلوب" });
 
+    res.set("Cache-Control", "no-store");
+    if (!canIssueMail(email)) return res.status(503).json(MAIL_UNAVAILABLE);
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
     const rows = await db
       .select({ id: users.id })
       .from(users)
       .where(and(eq(users.email, email), eq(users.status, "active")))
-      .limit(1);
-    if (rows.length === 1) await requestOtp(email, "login", getIp(req));
+      .limit(2);
+    if (rows.length === 1 && !isMadarOwnerAccount(rows[0].id)) await requestOtp(email, "login", getIp(req));
     return res
       .status(202)
       .json({
@@ -147,7 +153,7 @@ authRouter.post("/verify-otp", async (req: Request, res: Response) => {
       .from(users)
       .where(and(eq(users.email, email), eq(users.status, "active")))
       .limit(2);
-    if (rows.length !== 1)
+    if (rows.length !== 1 || isMadarOwnerAccount(rows[0].id))
       return res.status(401).json({ error: "بيانات الدخول غير صالحة" });
     const verification = await verifyOtp(email, code, "login", getIp(req));
     if (!verification.valid)
@@ -663,14 +669,16 @@ authRouter.post("/forgot-password", async (req: Request, res: Response) => {
     const email = normalizeEmail(req.body?.email);
     if (!email)
       return res.status(400).json({ error: "بريد إلكتروني صالح مطلوب" });
+    res.set("Cache-Control", "no-store");
+    if (!canIssueMail(email)) return res.status(503).json(MAIL_UNAVAILABLE);
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
     const rows = await db
       .select({ id: users.id })
       .from(users)
       .where(and(eq(users.email, email), eq(users.status, "active")))
-      .limit(1);
-    if (rows.length === 1)
+      .limit(2);
+    if (rows.length === 1 && !isMadarOwnerAccount(rows[0].id))
       await requestOtp(email, "password_reset", getIp(req));
     return res
       .status(202)
@@ -685,15 +693,22 @@ authRouter.post("/forgot-password", async (req: Request, res: Response) => {
 
 authRouter.get("/verify-cr", async (req: Request, res: Response) => {
   try {
-    const cr = req.query.cr as string;
-    if (!cr || !/^\d{10}$/.test(cr)) return res.json({ name: null });
+    res.set("Cache-Control", "no-store");
+    const cr = req.query.cr;
+    if (typeof cr !== "string" || !/^\d{10}$/.test(cr)) return res.json({ name: null });
+    // Only confirm the signed-in subscriber's own record. This local check
+    // is not a public lookup service or evidence from a government provider.
+    const actor = await sdk.authenticateRequest(req);
+    const tenantId = actor.tenantId?.trim();
+    if (actor.isCron || actor.status !== "active" || isPlatformOwnerIdentity(actor) ||
+        !tenantId || /^(platform|default|1)$/i.test(tenantId)) return res.json({ name: null });
     const db = await getDb();
     if (!db) return res.json({ name: null });
     const { tenants } = await import("../../drizzle/schema");
     const result = await db
-      .select()
+      .select({ id: tenants.id, name: tenants.name })
       .from(tenants)
-      .where(eq(tenants.commercialRegNo, cr))
+      .where(and(eq(tenants.id, tenantId), eq(tenants.isActive, true), eq(tenants.commercialRegNo, cr)))
       .limit(1);
     if (result.length > 0)
       return res.json({ name: result[0].name, id: result[0].id });

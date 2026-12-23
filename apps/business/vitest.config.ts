@@ -16,6 +16,8 @@ export default defineConfig({
     "server/_core/trialAcceptance.test.ts",
     "server/auth/googleIdentity.test.ts",
     "server/auth/googleLink.test.ts",
+    "server/auth/otp-login-readiness.test.ts",
+    "server/auth/madarMail.test.ts",
     "server/signup-entry-flow.test.ts",
     "server/loginPageEntry.test.ts",
     "server/smart-capture-platform-surface.contract.test.ts",

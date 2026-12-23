@@ -1,7 +1,21 @@
 {
   "version": 1,
-  "updated_at": "2026-12-23T17:03:02+03:00",
+  "updated_at": "2026-12-23T22:22:42+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-MADAR-EMAIL-READINESS-20261223",
+      "idempotency_key": "hrb-madar-mail-5036fd86",
+      "parent_task": "HRB-MADAR-TRIAL-PREVIEW-20261223",
+      "objective": "Show email readiness accurately, serialize verification codes, limit mail tests to the owner and keep local registration checks within the active tenant.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "5036fd8616b1ffbe225a8b61daafbbf85b72105f",
+      "updated_at": "2026-12-23T22:22:42+03:00",
+      "local_tests": "148 Business tests and 17 disposable PostgreSQL/loopback SMTP checks passed. No external delivery or live subscriber sign-in assumed.",
+      "target": "https://hrb.it.com",
+      "region": "me-central1",
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-MADAR-TRIAL-PREVIEW-20261223",
       "idempotency_key": "hrb-madar-trial-preview-71016f81",

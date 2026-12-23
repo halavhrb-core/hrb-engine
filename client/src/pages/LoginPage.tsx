@@ -44,6 +44,8 @@ function useAuthReadiness() {
     setMethods(null);
     setProviders(null);
 
+    const timeout = window.setTimeout(() => controller.abort(), 10_000);
+    let disposed = false;
     const read = async (url: string) => {
       const response = await fetch(url, {
         credentials: "same-origin",
@@ -57,7 +59,8 @@ function useAuthReadiness() {
       read("/api/auth/methods"),
       read("/api/auth/providers"),
     ]).then(([methodsResult, providersResult]) => {
-      if (controller.signal.aborted) return;
+      window.clearTimeout(timeout);
+      if (disposed) return;
 
       if (methodsResult.status === "fulfilled") {
         const value = methodsResult.value;
@@ -97,7 +100,11 @@ function useAuthReadiness() {
       setLoading(false);
     });
 
-    return () => controller.abort();
+    return () => {
+      disposed = true;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
   }, [revision]);
 
   return {
@@ -248,52 +255,157 @@ function PasswordLogin({ onForgot }: { onForgot?: () => void }) {
   );
 }
 
-function EmailOtpLogin() {
-  const [email, setEmail] = useState("");
+function normalizeEmailCode(value: string) {
+  return value
+    .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/\D/g, "")
+    .slice(0, 6);
+}
+
+// The server enforces the limit. A wall-clock deadline keeps the countdown
+// accurate when a phone pauses the page while the user checks their inbox.
+function useEmailCode(email: string) {
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [cooldown, setCooldown] = useState<{ address: string; until: number } | null>(null);
+  const [remaining, setRemaining] = useState(0);
   const inFlight = useRef(false);
+  const address = email.trim().toLowerCase();
+  const wait = cooldown?.address === address ? remaining : 0;
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (inFlight.current) return;
-
-    const parsed = sent
-      ? otpVerifySchema.safeParse({ email, code })
-      : otpStartSchema.safeParse({ email });
-
-    if (!parsed.success) {
-      setErrors(zodFieldErrors(parsed));
-      return;
+  useEffect(() => {
+    if (!cooldown) return;
+    const { until } = cooldown;
+    function tick() {
+      const seconds = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      setRemaining(seconds);
+      if (!seconds) setCooldown(null);
     }
+    const timer = window.setInterval(tick, 1000);
+    window.addEventListener("focus", tick);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", tick);
+    };
+  }, [cooldown]);
 
+  function edit() {
+    if (inFlight.current) return;
+    setSent(false);
+    setCode("");
     setErrors({});
     setFormError(null);
-    setPending(true);
-    inFlight.current = true;
+  }
 
+  async function submitCode(url: string, payload: unknown, step: "request" | "verify" | "reset") {
+    if (inFlight.current || (step === "request" && wait > 0)) return;
+    inFlight.current = true;
+    setPending(true);
+    setErrors({});
+    setFormError(null);
     try {
-      const url = sent ? "/api/auth/verify-otp" : "/api/auth/request-otp";
-      const { response, body } = await postJson(url, parsed.data);
-      if (response.ok && body?.success) {
-        if (sent) finishLogin(body.redirectTo);
-        else setSent(true);
-        return;
+      const { response, body } = await postJson(url, payload);
+      const ok = response.ok && (step === "reset" ? body?.ok === true : body?.success === true);
+      if (step === "request" && (ok || response.status === 429)) {
+        setCooldown({ address, until: Date.now() + 60_000 });
+        setRemaining(60);
       }
-      setFormError(publicAuthError(body?.error, response.status));
+      if (ok) {
+        if (step === "request") {
+          setCode("");
+          setSent(true);
+        } else {
+          finishLogin(body.redirectTo);
+        }
+      } else if (body?.error === "TRIAL_TERMS_REQUIRED") {
+        setFormError("حدّث الصفحة وراجع شروط التجربة الحالية قبل المتابعة.");
+      } else if (body?.error === "EMAIL_OTP_UNAVAILABLE") {
+        setFormError("الإرسال بالبريد غير متاح حاليًا. استخدم إحدى طرق الدخول الأخرى.");
+      } else if (step === "request" && response.status === 503) {
+        setFormError("تعذّر طلب الرمز الآن. تحقق من عنوان البريد وحاول لاحقًا.");
+      } else if (step !== "request" && response.status === 401) {
+        setFormError("تحقق من آخر رمز وصلك أو اطلب رمزًا جديدًا بعد انتهاء المهلة.");
+      } else {
+        setFormError(publicAuthError(body?.error, response.status));
+      }
     } catch {
-      setFormError("تعذّر الاتصال. حاول مجددًا.");
+      setFormError("تعذّر الاتصال. تحقق من الشبكة ثم أعد المحاولة.");
     } finally {
       inFlight.current = false;
       setPending(false);
     }
   }
 
+  return { code, setCode, sent, errors, setErrors, formError, pending, wait, edit, submitCode };
+}
+
+function EmailCodeEntry({ id, flow, onResend, onEdit, canResend = true }: {
+  id: "otp" | "signup" | "reset";
+  flow: ReturnType<typeof useEmailCode>;
+  onResend: () => void;
+  onEdit?: () => void;
+  canResend?: boolean;
+}) {
+  const { code, setCode, errors, pending, wait } = flow;
+  const fieldId = id + "-code";
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate aria-busy={pending}>
+    <div className="space-y-2">
+      <p role="status" className="text-sm leading-6 text-muted-foreground">
+        {id === "signup" ? "تحقّق من بريدك لإكمال التسجيل." : "إذا كان حسابك مؤهلًا، تحقّق من بريدك."}
+        {" "}استخدم آخر رمز خلال خمس دقائق. راجع الرسائل غير المرغوب فيها أيضًا.
+      </p>
+      <label htmlFor={fieldId} className="block text-sm font-medium">
+        {id === "reset" ? "رمز الاستعادة" : "رمز التحقق"}
+      </label>
+      <input
+        id={fieldId}
+        dir="ltr"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        value={code}
+        onChange={event => setCode(normalizeEmailCode(event.target.value))}
+        disabled={pending}
+        aria-invalid={Boolean(errors.code)}
+        aria-describedby={fieldId + "-error"}
+        className={inputClass + " text-center text-lg tracking-widest tabular-nums"}
+      />
+      <FieldError id={fieldId + "-error"} value={errors.code} />
+      <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
+        <button type="button" className="min-h-11 font-semibold text-primary disabled:opacity-60"
+          disabled={pending || !canResend || wait > 0} onClick={onResend}>
+          {wait > 0 ? `إعادة الإرسال بعد ${wait} ث` : "إعادة إرسال الرمز"}
+        </button>
+        <button type="button" className="min-h-11 text-muted-foreground underline disabled:opacity-60"
+          disabled={pending} onClick={() => { flow.edit(); onEdit?.(); }}>
+          تعديل البريد
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function EmailOtpLogin() {
+  const [email, setEmail] = useState("");
+  const flow = useEmailCode(email);
+  const { code, sent, errors, setErrors, formError, pending, wait } = flow;
+
+  function submit(verify: boolean) {
+    const parsed = verify
+      ? otpVerifySchema.safeParse({ email, code })
+      : otpStartSchema.safeParse({ email });
+    if (!parsed.success) return setErrors(zodFieldErrors(parsed));
+    return flow.submitCode(
+      verify ? "/api/auth/verify-otp" : "/api/auth/request-otp",
+      parsed.data, verify ? "verify" : "request",
+    );
+  }
+
+  return (
+    <form onSubmit={event => { event.preventDefault(); void submit(sent); }} className="space-y-4" noValidate aria-busy={pending}>
       <div>
         <label htmlFor="otp-email" className="mb-1.5 block text-sm font-medium">البريد الإلكتروني</label>
         <input
@@ -311,28 +423,12 @@ function EmailOtpLogin() {
         <FieldError id="otp-email-error" value={errors.email} />
       </div>
 
-      {sent && (
-        <div>
-          <label htmlFor="otp-code" className="mb-1.5 block text-sm font-medium">رمز التحقق</label>
-          <input
-            id="otp-code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            value={code}
-            onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-            disabled={pending}
-            aria-invalid={Boolean(errors.code)}
-            aria-describedby="otp-code-error"
-            className={inputClass}
-          />
-          <FieldError id="otp-code-error" value={errors.code} />
-        </div>
-      )}
+      {sent && <EmailCodeEntry id="otp" flow={flow} onResend={() => void submit(false)} />}
 
       <FormError value={formError} />
-      <button type="submit" disabled={pending} className={secondaryButton}>
+      <button type="submit" disabled={pending || (!sent && wait > 0)} className={secondaryButton}>
         {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-        {sent ? "تحقق وادخل" : "إرسال رمز الدخول"}
+        {sent ? "تحقق وادخل" : wait > 0 ? `أعد المحاولة بعد ${wait} ث` : "إرسال رمز الدخول"}
       </button>
     </form>
   );
@@ -356,12 +452,8 @@ function Signup({
   const [googlePending, setGooglePending] = useState(false);
   const [ownerName, setOwnerName] = useState("");
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [sent, setSent] = useState(false);
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const inFlight = useRef(false);
+  const flow = useEmailCode(email);
+  const { code, sent, errors, setErrors, formError, pending, wait } = flow;
 
   function validateBusinessName() {
     const parsed = signupStartSchema.shape.businessName.safeParse(businessName);
@@ -385,48 +477,19 @@ function Signup({
     window.location.assign(`${url.pathname}${url.search}`);
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (inFlight.current || !emailReady || googlePending || !termsAccepted) return;
-
-    const parsed = sent
+  function submit(verify: boolean) {
+    if (!emailReady || googlePending || !termsAccepted) return;
+    const parsed = verify
       ? signupVerifySchema.safeParse({ businessName, ownerName, email, code })
       : signupStartSchema.safeParse({ businessName, ownerName, email });
+    if (!parsed.success) return setErrors(zodFieldErrors(parsed));
 
-    if (!parsed.success) {
-      setErrors(zodFieldErrors(parsed));
-      return;
-    }
-
-    setErrors({});
-    setFormError(null);
-    setPending(true);
-    inFlight.current = true;
-
-    try {
-      const url = sent
-        ? "/api/auth/subscription/verify"
-        : "/api/auth/subscription/start";
-      const payload = sent
-        ? parsed.data
-        : { email: parsed.data.email };
-      const { response, body } = await postJson(url, {
-        ...payload,
-        termsAccepted: true,
-        termsVersion: TRIAL_TERMS_VERSION,
-      });
-      if (response.ok && body?.success) {
-        if (sent) finishLogin(body.redirectTo);
-        else setSent(true);
-        return;
-      }
-      setFormError(publicAuthError(body?.error, response.status));
-    } catch {
-      setFormError("تعذّر الاتصال. حاول مجددًا.");
-    } finally {
-      inFlight.current = false;
-      setPending(false);
-    }
+    const payload = verify ? parsed.data : { email: parsed.data.email };
+    return flow.submitCode(
+      verify ? "/api/auth/subscription/verify" : "/api/auth/subscription/start",
+      { ...payload, termsAccepted: true, termsVersion: TRIAL_TERMS_VERSION },
+      verify ? "verify" : "request",
+    );
   }
 
   const anyReady = emailReady || googleReady || microsoftReady;
@@ -513,7 +576,7 @@ function Signup({
             </div>
           )}
 
-          <form onSubmit={submit} className="space-y-4" noValidate aria-busy={pending}>
+          <form onSubmit={event => { event.preventDefault(); void submit(sent); }} className="space-y-4" noValidate aria-busy={pending}>
             <div>
               <label htmlFor="signup-owner" className="mb-1.5 block text-sm font-medium">اسم المسؤول</label>
               <input
@@ -553,27 +616,14 @@ function Signup({
             </div>
 
             {sent && (
-              <div>
-                <label htmlFor="signup-code" className="mb-1.5 block text-sm font-medium">رمز التحقق</label>
-                <input
-                  id="signup-code"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  value={code}
-                  onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                  disabled={pending}
-                  aria-invalid={Boolean(errors.code)}
-                  aria-describedby="signup-code-error"
-                  className={inputClass}
-                />
-                <FieldError id="signup-code-error" value={errors.code} />
-              </div>
+              <EmailCodeEntry id="signup" flow={flow} canResend={termsAccepted && !googlePending}
+                onResend={() => void submit(false)} />
             )}
 
             <FormError value={formError} />
-            <button type="submit" disabled={pending || googlePending || !termsAccepted} className={primaryButton}>
+            <button type="submit" disabled={pending || googlePending || !termsAccepted || (!sent && wait > 0)} className={primaryButton}>
               {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-              {sent ? "تحقق وأنشئ الحساب" : "إرسال رمز التحقق"}
+              {sent ? "تحقق وأنشئ الحساب" : wait > 0 ? `أعد المحاولة بعد ${wait} ث` : "إرسال رمز التحقق"}
             </button>
           </form>
         </>
@@ -584,73 +634,28 @@ function Signup({
 
 function ForgotPassword({ onBack }: { onBack: () => void }) {
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [sent, setSent] = useState(false);
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const inFlight = useRef(false);
+  const flow = useEmailCode(email);
+  const { code, sent, errors, setErrors, formError, pending, wait } = flow;
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (inFlight.current) return;
-
-    const parsed = sent
-      ? resetVerifySchema.safeParse({ email, code, newPassword, confirmPassword })
-      : resetStartSchema.safeParse({ email });
-
-    if (!parsed.success) {
-      setErrors(zodFieldErrors(parsed));
-      return;
+  function submit(verify: boolean) {
+    if (!verify) {
+      const started = resetStartSchema.safeParse({ email });
+      if (!started.success) return setErrors(zodFieldErrors(started));
+      return flow.submitCode("/api/auth/forgot-password", started.data, "request");
     }
-
-    setErrors({});
-    setFormError(null);
-    setPending(true);
-    inFlight.current = true;
-
-    try {
-      if (sent) {
-        const verified = resetVerifySchema.safeParse({ email, code, newPassword, confirmPassword });
-        if (!verified.success) {
-          setErrors(zodFieldErrors(verified));
-          return;
-        }
-        const { response, body } = await postJson("/api/auth/reset-password", {
-          email: verified.data.email,
-          code: verified.data.code,
-          newPassword: verified.data.newPassword,
-        });
-        if (response.ok && body?.ok) {
-          finishLogin(body.redirectTo);
-          return;
-        }
-        setFormError(publicAuthError(body?.error, response.status));
-      } else {
-        const started = resetStartSchema.safeParse({ email });
-        if (!started.success) {
-          setErrors(zodFieldErrors(started));
-          return;
-        }
-        const { response, body } = await postJson("/api/auth/forgot-password", started.data);
-        if (response.ok && body?.success) {
-          setSent(true);
-          return;
-        }
-        setFormError(publicAuthError(body?.error, response.status));
-      }
-    } catch {
-      setFormError("تعذّر الاتصال. حاول مجددًا.");
-    } finally {
-      inFlight.current = false;
-      setPending(false);
-    }
+    const verified = resetVerifySchema.safeParse({ email, code, newPassword, confirmPassword });
+    if (!verified.success) return setErrors(zodFieldErrors(verified));
+    return flow.submitCode("/api/auth/reset-password", {
+      email: verified.data.email,
+      code: verified.data.code,
+      newPassword: verified.data.newPassword,
+    }, "reset");
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate aria-busy={pending}>
+    <form onSubmit={event => { event.preventDefault(); void submit(sent); }} className="space-y-4" noValidate aria-busy={pending}>
       <div>
         <label htmlFor="reset-email" className="mb-1.5 block text-sm font-medium">البريد الإلكتروني</label>
         <input
@@ -670,21 +675,8 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
 
       {sent && (
         <>
-          <div>
-            <label htmlFor="reset-code" className="mb-1.5 block text-sm font-medium">رمز الاستعادة</label>
-            <input
-              id="reset-code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              value={code}
-              onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-              disabled={pending}
-              aria-invalid={Boolean(errors.code)}
-              aria-describedby="reset-code-error"
-              className={inputClass}
-            />
-            <FieldError id="reset-code-error" value={errors.code} />
-          </div>
+          <EmailCodeEntry id="reset" flow={flow} onResend={() => void submit(false)}
+            onEdit={() => { setNewPassword(""); setConfirmPassword(""); }} />
 
           <div>
             <label htmlFor="reset-password" className="mb-1.5 block text-sm font-medium">كلمة المرور الجديدة</label>
@@ -723,8 +715,8 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
       )}
 
       <FormError value={formError} />
-      <button type="submit" disabled={pending} className={primaryButton}>
-        {sent ? "حفظ كلمة المرور" : "إرسال رمز الاستعادة"}
+      <button type="submit" disabled={pending || (!sent && wait > 0)} className={primaryButton}>
+        {sent ? "حفظ كلمة المرور" : wait > 0 ? `أعد المحاولة بعد ${wait} ث` : "إرسال رمز الاستعادة"}
       </button>
       <button type="button" onClick={onBack} disabled={pending} className="w-full text-center text-xs text-muted-foreground hover:text-primary">
         العودة إلى تسجيل الدخول
@@ -757,14 +749,17 @@ export default function LoginPage() {
   const phoneReady = readiness.methods?.phoneOtp?.configured === true;
   const googleReady = !nativeShell && readiness.providers?.google?.configured === true;
   const googleIdentity = readiness.providers?.google?.mode === "identity";
-  const microsoftReady =
-    !nativeShell &&
-    microsoft.data?.enabled === true &&
-    typeof microsoft.data?.url === "string";
+  const microsoftConfigured =
+    microsoft.data?.enabled === true && microsoft.data?.url === "/api/auth/oauth/microsoft";
+  const microsoftReady = !nativeShell && microsoftConfigured;
 
   const anyLoginReady =
     passwordAvailable || emailOtpReady || phoneReady || googleReady || microsoftReady;
   const busy = readiness.loading || microsoft.isLoading;
+  function retryReadiness() {
+    readiness.retry();
+    void microsoft.refetch();
+  }
 
   useEffect(() => {
     setLoginMethod(null);
@@ -856,6 +851,14 @@ export default function LoginPage() {
           </div>
         ) : (
           <div className="mt-7">
+            {mode !== "forgot" && microsoftReady && microsoft.data?.accountMode === "organization" && (
+              <p className="mb-4 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">
+                دخول Microsoft متاح لحسابات العمل في الدليل المؤسسي المعتمد فقط.
+              </p>
+            )}
+            {mode !== "forgot" && microsoftReady && microsoft.data?.accountMode === "personal" && (
+              <p className="mb-4 text-sm text-muted-foreground">دخول Microsoft متاح للحسابات الشخصية فقط.</p>
+            )}
             {mode === "signup" && (
               <Signup
                 emailReady={emailOtpReady}
@@ -871,7 +874,8 @@ export default function LoginPage() {
                 <ForgotPassword onBack={() => selectMode("login")} />
               ) : (
                 <div className="space-y-4">
-                  <p role="status" className="text-sm text-muted-foreground">الاستعادة غير متاحة مؤقتًا. حاول لاحقًا.</p>
+                  <p role="status" className="text-sm text-muted-foreground">رمز الاستعادة غير متاح حاليًا. عد إلى تسجيل الدخول لاختيار طريقة أخرى.</p>
+                  <button type="button" onClick={retryReadiness} className={secondaryButton}>إعادة التحقق من توفر البريد</button>
                   <button type="button" onClick={() => selectMode("login")} className={secondaryButton}>
                     العودة إلى تسجيل الدخول
                   </button>
@@ -923,10 +927,7 @@ export default function LoginPage() {
                         </p>
                         <button
                           type="button"
-                          onClick={() => {
-                            readiness.retry();
-                            void microsoft.refetch();
-                          }}
+                          onClick={retryReadiness}
                           className={secondaryButton}
                         >
                           إعادة المحاولة
@@ -953,6 +954,26 @@ export default function LoginPage() {
                   </div>
                 )}
               </div>
+            )}
+          </div>
+        )}
+
+        {!busy && !emailOtpReady && mode !== "forgot" && !loginMethod && !phoneSelected && (
+          <div className="mt-4 space-y-2 text-center text-sm leading-6 text-muted-foreground">
+            {(mode === "signup" ? googleReady || microsoftReady : anyLoginReady) && (
+              <p>رمز البريد غير متاح حاليًا. اختر إحدى الطرق المتاحة أعلاه.</p>
+            )}
+            {mode === "signup" && !googleReady && !microsoftReady && (
+              <button type="button" onClick={retryReadiness} className={secondaryButton}>
+                إعادة التحقق من طرق التسجيل
+              </button>
+            )}
+            {nativeShell && (readiness.providers?.google?.configured || microsoftConfigured) && (
+              <a className="block font-semibold text-primary underline" href={mode === "signup"
+                ? "https://hrb.it.com/login?mode=signup" : "https://hrb.it.com/login"}
+                target="_blank" rel="noopener noreferrer">
+                فتح مَدار في متصفح الجهاز لعرض طرق إضافية
+              </a>
             )}
           </div>
         )}

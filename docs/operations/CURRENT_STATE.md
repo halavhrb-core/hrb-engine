@@ -1,3 +1,18 @@
+# 2026-12-23 — Madar email and registration checks
+
+Production was aligned with 5036fd861 at the start of this work. The candidate
+keeps the Business build separate. An absent mail sender disables requests before
+account lookup. API delivery uses RESEND_API_KEY and a plain RESEND_FROM address.
+A complete SMTP configuration takes precedence. A resend.dev address is for a
+Google-authenticated owner test only. No secret or live email delivery is assumed.
+Test from the owner's health view and match the receipt in the inbox before
+reporting delivery. Subscriber verification still requires a separate test.
+
+Local tests passed for delivery rejection, concurrency, reuse prevention, trial
+consent and access restrictions. The local commercial registration check only
+matches the active tenant. It makes no Wathq request. No ZATCA enrollment,
+billing or customer data changes are included.
+
 # 2026-12-23 — Madar authenticated trial link
 
 The 71016f819 release passed public checks in 1619 ms with matching SHA and 100% traffic.

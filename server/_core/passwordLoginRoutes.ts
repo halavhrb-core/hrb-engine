@@ -13,7 +13,7 @@ import {
 } from "./passwordCredential";
 import { phoneReady } from "../auth/phoneLogin";
 import { verifyOtp, isSmtpConfigured } from "../auth/otp";
-import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "../auth/platformOwner";
+import { isMadarOwnerAccount, isPlatformOwnerIdentity, postLoginPathForIdentity } from "../auth/platformOwner";
 import * as db from "../db";
 
 const ATTEMPTS_PER_IP = 20;
@@ -66,6 +66,7 @@ function activationReturnPath(req: Request): string | null {
 export function registerPasswordLoginRoutes(app: Express) {
   app.get("/api/auth/methods", async (_req: Request, res: Response) => {
     const database = await db.getDb();
+    res.set("Cache-Control", "no-store");
     let passwordUsable = false;
     if (database) {
       try {
@@ -110,6 +111,10 @@ export function registerPasswordLoginRoutes(app: Express) {
         res.status(401).json({ error: "INVALID_CREDENTIALS" });
         return;
       case "ok": {
+        if (isMadarOwnerAccount(outcome.userId)) {
+          res.status(401).json({ error: "INVALID_CREDENTIALS" });
+          return;
+        }
         const sessionToken = await sdk.createSessionToken(outcome.openId, {
           name: email,
           primaryLogin: !outcome.mustChangePassword,
@@ -179,6 +184,10 @@ export function registerPasswordLoginRoutes(app: Express) {
     }
 
     const user = result.rows[0] as { id: number; openid: string; role: string };
+    if (isMadarOwnerAccount(user.id)) {
+      res.status(401).json({ error: "RESET_NOT_ALLOWED" });
+      return;
+    }
     await setPassword(user.id, newPassword);
 
     const sessionToken = await sdk.createSessionToken(user.openid, {

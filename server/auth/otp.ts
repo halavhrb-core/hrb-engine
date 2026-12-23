@@ -1,3 +1,4 @@
+import { canIssueMail, deliverMail } from "./mailDelivery";
 import crypto from "crypto";
 import { recordAuditEvent } from "./auditRecorder";
 import { and, desc, eq, gt, sql } from "drizzle-orm";
@@ -43,6 +44,7 @@ export async function requestOtp(
   purpose: "login" | "password_reset" | "email_verify",
   ipAddress?: string
 ): Promise<{ success: boolean; message: string; code?: string }> {
+  if (!canIssueMail(email)) return { success: false, message: "إرسال رموز البريد غير مهيأ حاليًا" };
   const db = await getDb();
   if (!db) return { success: false, message: "Database unavailable" };
 
@@ -58,46 +60,43 @@ export async function requestOtp(
     return { success: false, message: "تم تجاوز الحد المسموح. يرجى المحاولة لاحقاً" };
   }
 
-  // All persisted OTP times use the same PostgreSQL clock, across app hosts
-  // and database sessions with different time zones.
-  const recentOtp = await db
-    .select()
-    .from(otpCodes)
-    .where(
-      and(
-        eq(otpCodes.email, email),
-        gt(otpCodes.createdAt, sql`statement_timestamp() - ${RATE_LIMIT_WINDOW_SECONDS} * interval '1 second'`)
-      )
-    )
-    .limit(1);
-
-  if (recentOtp.length > 0) {
-    return { success: false, message: "يرجى الانتظار 60 ثانية قبل إعادة الإرسال" };
-  }
-
-  // Invalidate previous unused OTPs for this email
-  await db
-    .update(otpCodes)
-    .set({ used: true, usedAt: sql`clock_timestamp()` })
-    .where(and(eq(otpCodes.email, email), eq(otpCodes.used, false)));
-
   const code = generateOtp();
   const codeHash = hmacCode(code);
-
-  await db.insert(otpCodes).values({
-    email,
-    codeHash,
-    purpose,
-    createdAt: sql`statement_timestamp()`,
-    expiresAt: sql`statement_timestamp() + ${OTP_EXPIRY_MINUTES} * interval '1 minute'`,
-    ipAddress: ipAddress || null,
-    attempts: 0,
-    maxAttempts: MAX_ATTEMPTS,
-    used: false,
+  // Serialize reservations across replicas. Contact the provider only after
+  // commit so a slow network call never holds a connection or a lock.
+  const reservation = await db.transaction(async tx => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${"madar:otp:" + email}, 0))`);
+    const [recent] = await tx.select({ id: otpCodes.id }).from(otpCodes)
+      .where(and(
+        eq(otpCodes.email, email),
+        gt(otpCodes.createdAt, sql`statement_timestamp() - ${RATE_LIMIT_WINDOW_SECONDS} * interval '1 second'`),
+      )).limit(1);
+    if (recent) return null;
+    await tx.update(otpCodes).set({ used: true, usedAt: sql`clock_timestamp()` })
+      .where(and(eq(otpCodes.email, email), eq(otpCodes.used, false)));
+    // A crash or delivery failure leaves the pending code unusable.
+    const [pending] = await tx.insert(otpCodes).values({
+      email, codeHash, purpose, ipAddress: ipAddress || null,
+      used: true, usedAt: sql`clock_timestamp()`, attempts: 0, maxAttempts: MAX_ATTEMPTS,
+      createdAt: sql`statement_timestamp()`,
+      expiresAt: sql`statement_timestamp() + ${OTP_EXPIRY_MINUTES} * interval '1 minute'`,
+    }).returning({ id: otpCodes.id });
+    return pending;
   });
+  if (!reservation) return { success: false, message: "يرجى الانتظار 60 ثانية قبل إعادة الإرسال" };
 
-  // Delivery is mandatory. Never print the code, including in development.
-  const sent = await sendOtpEmail(email, code);
+  const accepted = await sendOtpEmail(email, code);
+  let sent = false;
+  if (accepted) {
+    // A delayed provider response cannot re-enable a replaced reservation.
+    const [activated] = await db.update(otpCodes).set({ used: false, usedAt: null })
+      .where(and(
+        eq(otpCodes.id, reservation.id),
+        eq(otpCodes.used, true),
+        gt(otpCodes.createdAt, sql`clock_timestamp() - ${RATE_LIMIT_WINDOW_SECONDS} * interval '1 second'`),
+      )).returning({ id: otpCodes.id });
+    sent = !!activated;
+  }
 
   // Audit log
   await recordAuditEvent({
@@ -109,11 +108,6 @@ export async function requestOtp(
   });
 
   if (!sent) {
-    // Fail closed: a code that was not delivered must never authorize a login.
-    await db.update(otpCodes).set({ used: true, usedAt: sql`clock_timestamp()` }).where(and(
-      eq(otpCodes.email, email), eq(otpCodes.purpose, purpose),
-      eq(otpCodes.codeHash, codeHash), eq(otpCodes.used, false),
-    ));
     return {
       success: false,
       message: "تعذر إرسال رمز التحقق. تحقق من إعدادات البريد ثم أعد المحاولة",
@@ -222,77 +216,16 @@ export async function verifyOtp(
   return { valid: outcome.valid, message: outcome.message };
 }
 
-const mailbox = /^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:"]+$/;
+export { emailConfigured as isSmtpConfigured } from "./mailDelivery";
 
-function smtpConfig(recipient?: string) {
-  const host = process.env.SMTP_HOST?.trim();
-  const portText = process.env.SMTP_PORT?.trim() || "587";
-  const port = Number(portText);
-  if (!host || /[\s/@\\?#]/.test(host) || !/^\d{1,5}$/.test(portText) ||
-      port < 1 || port > 65535) return null;
-
-  // Mailpit-style capture is restricted to development and loopback only.
-  const localCapture = !!recipient && process.env.NODE_ENV !== "production" &&
-    process.env.HRB_TEST_SMTP_CAPTURE === "true" &&
-    (host === "127.0.0.1" || host === "localhost") &&
-    recipient.toLowerCase() === process.env.HRB_TEST_EMAIL_RECIPIENT?.toLowerCase();
-  if (localCapture) return { host, port, from: "otp@example.invalid", auth: undefined };
-
-  const user = process.env.SMTP_USER?.trim();
-  const pass = process.env.SMTP_PASS;
-  if (!user || /[\r\n]/.test(user) || !pass?.trim()) return null;
-  // Some services use an API key name as the SMTP username. They need an
-  // explicit sender. Never invent an address on an unrelated domain.
-  const from = process.env.SMTP_FROM?.trim() || user;
-  const address = from.match(/^[^<>\r\n]*<([^<>]+)>$/)?.[1] ?? from;
-  if (!mailbox.test(address)) return null;
-  return { host, port, from, auth: { user, pass } };
-}
-
-export function isSmtpConfigured(): boolean {
-  return smtpConfig() !== null;
-}
-
-async function sendOtpEmail(email: string, code: string): Promise<boolean> {
-  const config = smtpConfig(email);
-  if (!config || !mailbox.test(email)) return false;
-  const secure = config.port === 465;
-
-  try {
-    // Dynamic import to avoid bundling issues
-    const { default: nodemailer } = await import("nodemailer");
-    const transporter = nodemailer.createTransport({
-      host: config.host,
-      port: config.port,
-      secure,
-      // Port 465 starts inside TLS. Other real relays must offer STARTTLS.
-      requireTLS: !!config.auth && !secure,
-      tls: { rejectUnauthorized: true, minVersion: "TLSv1.2" },
-      auth: config.auth,
-      connectionTimeout: 5000,
-      greetingTimeout: 5000,
-      socketTimeout: 10000,
-    });
-
-    const result = await transporter.sendMail({
-      from: config.from,
-      to: email,
-      subject: "HRB ENGINE — رمز التحقق",
-      text: `رمز التحقق الخاص بك هو ${code}. صالح لمدة ${OTP_EXPIRY_MINUTES} دقائق فقط.`,
-      html: `<div dir="rtl" style="font-family:sans-serif;max-width:400px;margin:0 auto;padding:20px;">
-        <div style="background:#0f172a;border-radius:12px;padding:30px;text-align:center;">
-          <h2 style="color:#f1f5f9;">HRB ENGINE</h2>
-          <p style="color:#94a3b8;font-size:14px;">رمز التحقق الخاص بك</p>
-          <div style="background:#1e293b;border-radius:8px;padding:20px;margin:20px 0;">
-            <span style="font-size:32px;font-weight:bold;color:#3b82f6;letter-spacing:8px;">${code}</span>
-          </div>
-          <p style="color:#94a3b8;font-size:12px;">صالح لمدة 5 دقائق فقط</p>
-        </div>
-      </div>`,
-    });
-    return result.accepted.length === 1;
-  } catch {
-    console.error("[OTP-ERROR] SMTP send failed; details redacted");
-    return false;
-  }
+async function sendOtpEmail(email: string, code: string) {
+  return deliverMail(email, {
+    subject: "مَدار الأعمال | رمز التحقق",
+    text: `رمز التحقق هو ${code}. صالح لمدة ${OTP_EXPIRY_MINUTES} دقائق. لا تشاركه مع أحد.`,
+    html: `<div dir="rtl" lang="ar" style="max-width:440px;font-family:Tahoma,Arial,sans-serif;padding:24px;color:#142d42">
+      <h2>مَدار الأعمال</h2><p>رمز التحقق الخاص بك</p>
+      <p dir="ltr" style="font-size:30px;letter-spacing:6px;font-weight:bold;text-align:center;padding:16px;background:#eef6fa">${code}</p>
+      <p>صالح لمدة ${OTP_EXPIRY_MINUTES} دقائق. لا تشاركه مع أحد.</p>
+      <p>إذا لم تطلب هذا الرمز، تجاهل الرسالة.</p></div>`,
+  }, "madar-otp/" + crypto.randomUUID());
 }

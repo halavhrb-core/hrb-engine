@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
+import { canIssueMail, MAIL_UNAVAILABLE } from "../auth/mailDelivery";
 import { requestOtp, verifyOtp } from "../auth/otp";
 import { getDb } from "../db";
 import { attachTenantMembership } from "./tenantMembership";
@@ -98,6 +99,8 @@ export function registerSubscriptionSignupRoutes(app: Express) {
       return;
     }
     if (!captureTrialAcceptance(req)) return void res.status(400).json(TRIAL_REQUIRED);
+    res.set("Cache-Control", "no-store");
+    if (!canIssueMail(email)) return void res.status(503).json(MAIL_UNAVAILABLE);
     try {
       const result = await requestOtp(email, "email_verify", req.ip);
       if (!result.success) {

@@ -267,6 +267,8 @@ function AppContent() {
     const authError = params.get("auth_error");
     const oauthCompleted = params.has("access_token") || params.get("auth") === "ok";
 
+    // LoginPage renders the callback message and clears it on a mode change.
+    if (authError && window.location.pathname === "/login") return;
     if (authError) {
       window.history.replaceState({}, "", "/");
       console.error("[OAuth Error]", authError);

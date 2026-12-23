@@ -282,6 +282,7 @@ export const msOAuthRouter = router({
       blockers: string[] = [],
     ) => ({
       url: null as string | null,
+      accountMode: null as "organization" | "personal" | "both" | null,
       enabled: false,
       reason,
       message,
@@ -332,6 +333,9 @@ export const msOAuthRouter = router({
 
     return {
       url: "/api/auth/oauth/microsoft" as string | null,
+      accountMode: provider.allow_personal_accounts
+        ? (provider.allow_org_accounts !== false ? "both" : "personal")
+        : "organization",
       enabled: true,
       reason: "ready",
       message: null as string | null,

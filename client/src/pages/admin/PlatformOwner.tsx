@@ -1,3 +1,4 @@
+import OwnerMailCheck from "./OwnerMailCheck";
 import OwnerDevelopmentServices from "@/components/OwnerDevelopmentServices";
 import { MapView } from "@/components/Map";
 import { useState } from "react";
@@ -204,7 +205,7 @@ export default function PlatformOwner() {
             <p className="mt-2 text-sm text-slate-600">{activeGoal.description}</p>
 
             {activeGoal.id === "development" && <OwnerDevelopmentServices />}
-            {activeGoal.id === "health" && <MapCheck />}
+            {activeGoal.id === "health" && <><OwnerMailCheck /><MapCheck /></>}
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {activeGoal.choices.slice(0, 5).map(choice => (
                 <Link

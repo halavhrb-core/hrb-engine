@@ -103,7 +103,9 @@ describe("verified account creation entry", () => {
   });
 
   it("fails closed when SMTP cannot deliver instead of exposing a development code", () => {
-    expect(otpService).toContain("const sent = await sendOtpEmail(email, code)");
+    expect(otpService).toContain("const accepted = await sendOtpEmail(email, code)");
+    expect(otpService).toContain("if (accepted)");
+    expect(otpService.indexOf("if (accepted)")).toBeLessThan(otpService.indexOf("used: false, usedAt: null"));
     expect(otpService).toContain("if (!sent)");
     expect(otpService).toContain("used: true");
     expect(otpService).not.toContain("console.log(code)");

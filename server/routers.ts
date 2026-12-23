@@ -1,3 +1,4 @@
+import { zatcaSandboxRouter } from "./routers/zatcaSandbox";
 import { siteLiveRouter } from "./routers/siteLive";
 import { platformContentRouter } from "./routers/platformContent";
 import { whatsappInboxRouter } from "./routers/whatsappInbox";
@@ -307,6 +308,7 @@ export const appRouter = router({
       }),
   }),
 
+  zatcaSandbox: zatcaSandboxRouter,
   invoices: router({
     list: admittedEnterpriseProcedure("accounting", "accounting")
       .input(

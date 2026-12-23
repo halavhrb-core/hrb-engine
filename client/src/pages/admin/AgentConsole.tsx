@@ -43,14 +43,6 @@ const AGENT_META: Record<string, { purpose: string; examples: string; icon: type
     examples: "مثال: ما حالة ربط Google أو Microsoft أو مزود AI؟",
     icon: Plug,
   },
-  "showcase-hosting": {
-    purpose: "إعداد مكتبة الخدمات الأربعين وصفحات العروض دون بيانات العملاء.",
-    examples: "اعرض أقسام الخدمات المكتبية المتاحة.", icon: Boxes,
-  },
-  "showcase-publishing": {
-    purpose: "المحتوى التسويقي والإعلانات من الكتالوج العام فقط.",
-    examples: "ما الخدمات المتاحة لإعداد إعلان عنها؟", icon: Send,
-  },
   "tenant-context": {
     purpose: "متابعة خدمات المنشأة ومقارنة البنود الموثقة بأسعار الجملة الموقّعة.",
     examples: "راجع فروق فواتير المنشأة.", icon: Users,
@@ -144,7 +136,10 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
   const auditMut = trpc.sourceAgent.runMissionAudit.useMutation();
   const selectedMission = missionsQ.data?.missions.find(mission => mission.id === selectedMissionId);
 
-  const agents = agentsQ.data?.agents ?? [];
+  // Keep the private agent registry intact. Only select cards for this console.
+  const agents = useMemo(() => (agentsQ.data?.agents ?? []).filter(agent =>
+    !/^(?:agriculture(?:-|$)|showcase-(?:hosting|publishing)$|office(?:-|$))/.test(agent.id)
+  ), [agentsQ.data?.agents]);
   const selectedAgent = useMemo(
     () => agents.find(agent => agent.id === selectedAgentId),
     [agents, selectedAgentId],

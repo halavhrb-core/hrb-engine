@@ -1,3 +1,4 @@
+import { businessSelection, isBusinessModule } from "./businessScope";
 import { useEffect, useMemo, useState } from "react";
 import { Building2, Check, Loader2, LockKeyhole, PackageCheck, Save } from "lucide-react";
 import type { ModuleCode, ModuleKind } from "@shared/enterprise-modules";
@@ -38,14 +39,14 @@ export default function ModuleManagement() {
 
   useEffect(() => {
     if (!tenantConfigQuery.data) return;
-    setSelected(new Set(tenantConfigQuery.data.enabledModules));
+    setSelected(new Set(tenantConfigQuery.data.enabledModules.filter(isBusinessModule)));
     setSaved(false);
   }, [tenantConfigQuery.data]);
 
   const config = tenantConfigQuery.data;
   const selectedTenant = tenantListQuery.data?.find(tenant => tenant.id === tenantId);
   const groups = useMemo(() => {
-    const catalog = config?.catalog ?? [];
+    const catalog = (config?.catalog ?? []).filter(module => isBusinessModule(module.id));
     return (["core", "sector", "service"] as const).map(kind => ({
       kind,
       modules: catalog.filter(module => module.kind === kind),
@@ -53,7 +54,7 @@ export default function ModuleManagement() {
   }, [config]);
 
   const toggle = (moduleCode: ModuleCode, kind: ModuleKind) => {
-    if (kind === "core") return;
+    if (kind === "core" || !isBusinessModule(moduleCode)) return;
     setSaved(false);
     setSelected(current => {
       const next = new Set(current);
@@ -64,13 +65,16 @@ export default function ModuleManagement() {
   };
 
   const save = async () => {
-    if (tenantId === null) return;
+    if (tenantId === null || !config || tenantId !== config.tenant.id) return;
     setSaved(false);
     const result = await updateMutation.mutateAsync({
       tenantId,
-      enabledModules: Array.from(selected),
+      enabledModules: businessSelection(
+        groups.flatMap(group => group.modules.map(module => module.id)),
+        Array.from(selected), config.enabledModules,
+      ),
     });
-    setSelected(new Set(result.enabledModules));
+    setSelected(new Set(result.enabledModules.filter(isBusinessModule)));
     await Promise.all([
       utils.modules.current.invalidate(),
       utils.modules.listTenants.invalidate(),

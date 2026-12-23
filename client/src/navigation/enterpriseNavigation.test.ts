@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CORE_MODULES, MODULE_CODES, type ModuleCode } from "@shared/enterprise-modules";
+import { serviceForProvider } from "@shared/integration-fabric";
+import { getIntegrationCatalogEntry } from "@shared/integration-catalog";
 import { ENTERPRISE_NAVIGATION, buildEnterpriseNavigation, findNavigationTitle } from "./enterpriseNavigation";
 
 function pathsFor(
@@ -40,7 +42,6 @@ describe("enterprise navigation", () => {
   it("offers one internal destination per Business capability within each tenant's grants", () => {
     const destinations = [
       ["dashboard", "/", "لوحة الوصول"],
-      ["agriculture", "/sectors/agriculture", "المزارع"],
       ["monitoring", "/monitoring/cameras", "المنشآت والكاميرات التجارية"],
       ["accounting", "/accounting", "مركز القيادة المالي"],
     ] as const;
@@ -65,6 +66,16 @@ describe("enterprise navigation", () => {
     expect(allPaths).not.toContain("/locations/farms");
   });
 
+  it("never brings Farms back through historical grants, role or activity metadata", () => {
+    for (const owner of [true, false]) {
+      const paths = pathsFor(MODULE_CODES, ["*"], "admin", owner, "FARM_AGRICULTURE");
+      expect(paths).not.toContain("/sectors/agriculture");
+      expect(paths).not.toContain("/locations/farms");
+      expect(paths).not.toContain("/agri");
+    }
+    expect(pathsFor(["agriculture"], ["agriculture"])).toEqual([]);
+  });
+
   it("uses enabled services as the customer presentation authority", () => {
     const enabled: ModuleCode[] = [...CORE_MODULES, "manufacturing", "retail", "monitoring"];
     const factoryClassified = pathsFor(enabled, ["*"], "admin", false, "FACTORY");
@@ -78,7 +89,6 @@ describe("enterprise navigation", () => {
 
   it("never advertises known non-operational destinations", () => {
     const paths = pathsFor(MODULE_CODES, ["*"], "admin", false);
-    expect(paths).not.toContain("/logistics/tracking");
     expect(paths).not.toContain("/insurance");
     expect(paths).not.toContain("/live");
   });
@@ -121,9 +131,27 @@ describe("enterprise navigation", () => {
     expect(pathsFor(enabled, [])).not.toContain("/logistics/shipments");
     expect(pathsFor(enabled, ["fleet"])).toContain("/logistics/shipments");
     expect(pathsFor(enabled, ["fleet"])).not.toContain("/logistics/tracking");
-    // Tracking is intentionally not advertised until it has a verified live
-    // provider and a result-producing implementation.
-    expect(pathsFor(enabled, ["fleet", "tracking"])).not.toContain("/logistics/tracking");
+    expect(pathsFor(enabled, ["tracking"])).not.toContain("/logistics/tracking");
+    expect(pathsFor(CORE_MODULES, ["fleet", "tracking"])).not.toContain("/logistics/tracking");
+    expect(pathsFor(enabled, ["fleet", "tracking"])).toContain("/logistics/tracking");
+    expect(pathsFor(enabled, ["*"], "admin", true)).not.toContain("/logistics/tracking");
+  });
+
+  it("keeps Salla and Zid with retail and the permission-gated connection center", () => {
+    const enabled: ModuleCode[] = ["retail", "integrations"];
+    const paths = pathsFor(enabled, ["retail", "integrations"]);
+    expect(paths).toContain("/integrations");
+    expect(paths).toContain("/retail");
+    expect(pathsFor(enabled, ["retail"])).not.toContain("/integrations");
+    expect(pathsFor(enabled, ["integrations"])).not.toContain("/retail");
+    for (const provider of ["salla", "zid"]) {
+      expect(serviceForProvider(provider)).toMatchObject({
+        module: "retail", permission: "retail", nativePath: "/retail",
+      });
+      expect(getIntegrationCatalogEntry(provider)).toMatchObject({
+        sector: "RETAIL", workspacePath: "/retail", requiresProviderContract: true,
+      });
+    }
   });
 
   it("uses independent optional service routes", () => {
@@ -131,7 +159,7 @@ describe("enterprise navigation", () => {
     const paths = pathsFor(enabled, ["*"], "admin");
 
     expect(paths).toContain("/sectors/manufacturing");
-    expect(paths).toContain("/sectors/agriculture");
+    expect(paths).not.toContain("/sectors/agriculture");
     expect(paths).toContain("/projects");
     expect(paths).toContain("/retail");
   });

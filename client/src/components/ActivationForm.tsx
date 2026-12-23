@@ -180,7 +180,7 @@ const formConfigs: Record<
       {
         key: "type",
         label: "النوع",
-        placeholder: "مستودع / مصنع / مزرعة / فرع / متجر",
+        placeholder: "مستودع / مصنع / فرع / متجر",
         type: "text",
       },
       { key: "city", label: "المدينة", placeholder: "الرياض", type: "text" },

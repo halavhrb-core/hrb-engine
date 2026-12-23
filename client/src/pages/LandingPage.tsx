@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, Boxes, Building2, Camera, ChevronDown, Factory, Link2, Loader2,
-  LogIn, ReceiptText, ShieldCheck, ShoppingCart, Truck, Workflow,
+  LogIn, ReceiptText, ShieldCheck, ShoppingCart, Warehouse, Workflow,
 } from "lucide-react";
 import InterfaceReader from "@/components/InterfaceReader";
 import { trpc } from "@/lib/trpc";
@@ -20,8 +20,8 @@ const workspaces = [
   ...HRB_PUBLIC_SERVICES.map(item => ({ ...item, icon: managementIcons[item.workspacePath] })),
   { title: "المصانع والتصنيع", description: "راجع المواد الخام ودفعات الإنتاج.", icon: Factory, workspacePath: "/sectors/manufacturing" },
   { title: "المنشآت والكاميرات التجارية", description: "تابع مواقع العمل والتنبيهات المتاحة.", icon: Camera, workspacePath: "/monitoring/cameras" },
-  { title: "الأسطول والتتبع", description: "نسّق رحلات المركبات ومهام التوصيل.", icon: Truck, workspacePath: "/logistics/tracking" },
-  { title: "الأتمتة والتكامل", description: "اربط خدماتك ونظّم المهام المتكررة.", icon: Workflow, workspacePath: "/automation-center" },
+  { title: "المستودعات", description: "راجع مواقع التخزين وبيانات كل مستودع.", icon: Warehouse, workspacePath: "/locations/warehouses" },
+  { title: "الأتمتة والتكامل", description: "راجع خيارات ربط متجرك وحالة الاتصال.", icon: Workflow, workspacePath: "/integrations" },
 ];
 
 // A decorative storefront, without fabricated account metrics or customer data.

@@ -1,7 +1,21 @@
 {
   "version": 1,
-  "updated_at": "2026-12-22T22:43:00+03:00",
+  "updated_at": "2026-12-23T10:45:37+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-MADAR-ONLY-20261223",
+      "idempotency_key": "hrb-madar-only-a9ea938",
+      "parent_task": "HRB-BUSINESS-UI-20261222",
+      "objective": "Isolate Madar routes, menus, build and promotion on hrb-engine only. Preserve subscription data.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "a9ea93831230a83d26312e6212c2eceecaa4c262",
+      "updated_at": "2026-12-23T10:45:37+03:00",
+      "local_tests": "19 passed in apps/business",
+      "target": "https://hrb.it.com",
+      "region": "me-central1",
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-BUSINESS-UI-20261222",
       "idempotency_key": "hrb-business-five-apps-a186dcc",

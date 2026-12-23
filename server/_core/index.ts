@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { startEvidenceWorker } from "../evidence/worker";
 import express from "express";
+import { businessBoundary, assertBusinessServer } from "./businessBoundary";
 import { createServer } from "http";
 import net from "net";
 import cookieParser from "cookie-parser";
@@ -46,12 +47,14 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 }
 
 async function startServer() {
+  if (process.env.NODE_ENV === "production") assertBusinessServer(process.env);
   const app = express();
   const server = createServer(app);
 
   // Establish one W3C-compatible trace/correlation context before every API,
   // webhook and UI route without reading or buffering the request body.
   app.use(hrbObservabilityMiddleware);
+  app.use(businessBoundary);
 
   // Partner/developer requests get their own 256 KB parser inside this router.
   // Mount it before the platform-wide 50 MB parser so oversized partner JSON is

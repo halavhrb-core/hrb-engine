@@ -1,3 +1,23 @@
+# 2026-12-23 — Madar commercial UI release (Doha)
+
+Current work is confined to HRB Business (hrb.it.com, hrb-engine).
+HRB Office is an independent product and is not part of this release.
+This supersedes the previous instruction to include farms in Business.
+Do not promote the mixed review branch as the Business release.
+
+The Business entry is pinned to VITE_HRB_APP_SCOPE=business. Business
+retains commercial accounting, inventory, POS, logistics, employee tools,
+manufacturing, cameras and integrations under the existing permissions.
+Reject retired product URLs before SPA login. Hide noncommercial
+capabilities without removing grants or copying them to new roles.
+The authentication and subscription backends are unchanged.
+
+Local release checks cover UI isolation, client permissions, stale URLs
+and automatic rollback. A build is not a production receipt. Before
+reporting a rollout, compare the live /api/version with the GitHub branch,
+check /ready, /api/health and the public entry, then re-run the browser
+journeys. Initial OAuth redirects do not establish a signed-in session.
+
 # 2026-12-22 — HRB Business Smart House platform structure
 
 Exactly five independent entry directories under apps. Each owns index.html,

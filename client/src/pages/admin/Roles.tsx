@@ -1,10 +1,11 @@
+import { businessSelection, isBusinessModule, roleScopeRules, stringArray } from "./businessScope";
 import { useMemo, useState } from "react";
 import { AlertCircle, Boxes, Copy, KeyRound, Loader2, PencilLine, Plus, RefreshCw, ShieldCheck, UserRound, XCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import type { ModuleCode } from "@shared/enterprise-modules";
 
 const AVAILABLE_MODULES = [
-  "dashboard", "fleet", "tracking", "locations", "manufacturing", "agriculture", "retail", "inventory", "purchasing",
+  "dashboard", "fleet", "tracking", "locations", "manufacturing", "retail", "inventory", "purchasing",
   "monitoring", "accounting", "projects", "hr", "documents", "crm", "warehouse", "analytics",
   "ai_services", "ai_services_prepare", "ai_services_execute", "ai_services_approve", "alerts",
   "integrations", "notifications", "reports", "settings", "admin",
@@ -39,10 +40,6 @@ type RoleTemplate = {
   disabled_at: string | null;
 };
 
-function stringArray(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
-}
-
 function errorText(error: unknown): string {
   return error && typeof error === "object" && "message" in error ? String((error as { message?: unknown }).message ?? "تعذر إكمال العملية") : "تعذر إكمال العملية";
 }
@@ -61,19 +58,17 @@ export default function Roles() {
   const [editing, setEditing] = useState<RoleTemplate | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const templates = useMemo(() => (templatesQuery.data ?? []) as RoleTemplate[], [templatesQuery.data]);
-  const activePermissions = modulesQuery.data?.access.permissions ?? [];
-  const enabledModules = modulesQuery.data?.enabledModules ?? [];
+  const allTemplates = (templatesQuery.data ?? []) as RoleTemplate[];
+  const activePermissions = (modulesQuery.data?.access.permissions ?? []).filter(key =>
+    key === "*" || (AVAILABLE_MODULES as readonly string[]).includes(key),
+  );
+  const enabledModules = useMemo(() => (modulesQuery.data?.enabledModules ?? []).filter(isBusinessModule), [modulesQuery.data]);
   const visiblePermissions = useMemo(() => {
     const enabled = new Set(enabledModules);
     return AVAILABLE_MODULES.filter((permission) => enabled.has((PERMISSION_MODULE[permission] ?? permission) as ModuleCode));
   }, [enabledModules]);
-  const permissionsForTemplate = (value: unknown) => {
-    const filtered = stringArray(value).filter((permission) =>
-      visiblePermissions.includes(permission as typeof AVAILABLE_MODULES[number]),
-    );
-    return filtered.length > 0 ? filtered : ["dashboard"];
-  };
+  const permissionsForTemplate = (value: unknown) => businessSelection(visiblePermissions, stringArray(value));
+  const templates = allTemplates.filter(template => permissionsForTemplate(template.permissions).length > 0);
 
   const refresh = async () => {
     await Promise.all([utils.businessOnboarding.listRoleTemplates.invalidate(), utils.modules.current.invalidate()]);
@@ -112,16 +107,24 @@ export default function Roles() {
       setNotice("رمز الدور يجب أن يبدأ بحرف إنجليزي صغير ويحتوي حروفاً وأرقاماً وشرطة سفلية فقط.");
       return;
     }
-    if (displayName.trim().length < 2 || selectedPermissions.length === 0) {
+    const chosen = businessSelection(visiblePermissions, selectedPermissions);
+    if (displayName.trim().length < 2 || chosen.length === 0) {
       setNotice("أدخل اسم الدور واختر صلاحية واحدة على الأقل.");
       return;
     }
     try {
       if (editing) {
-        await updateMutation.mutateAsync({ templateId: editing.template_id, displayName: displayName.trim(), permissions: selectedPermissions as typeof AVAILABLE_MODULES[number][], scopeRules: {} });
+        const original = allTemplates.find(template => template.template_id === editing.template_id);
+        if (!original || original.is_system_template) throw new Error("أعد تحميل القالب قبل حفظ التعديل.");
+        await updateMutation.mutateAsync({
+          templateId: original.template_id,
+          displayName: displayName.trim(),
+          permissions: businessSelection(visiblePermissions, chosen, stringArray(original.permissions)) as typeof AVAILABLE_MODULES[number][],
+          scopeRules: roleScopeRules(original.scope_rules),
+        });
         setNotice("تم تحديث القالب المخصص وسُجل الإجراء في تدقيق المؤسسة.");
       } else {
-        await createMutation.mutateAsync({ roleKey, displayName: displayName.trim(), permissions: selectedPermissions as typeof AVAILABLE_MODULES[number][], scopeRules: {} });
+        await createMutation.mutateAsync({ roleKey, displayName: displayName.trim(), permissions: chosen as typeof AVAILABLE_MODULES[number][], scopeRules: {} });
         setNotice("تم إنشاء القالب المخصص داخل مؤسستك.");
       }
       resetForm();
@@ -168,7 +171,7 @@ export default function Roles() {
         <button type="button" disabled={createMutation.isPending || updateMutation.isPending} onClick={() => void save()} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">{createMutation.isPending || updateMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}{editing ? "حفظ التعديل" : "إنشاء الدور"}</button>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-5 shadow-sm"><h2 className="font-bold text-foreground">القوالب المتاحة</h2>{templatesQuery.isLoading ? <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />تحميل القوالب</div> : templatesQuery.isError ? <div className="mt-4 flex items-center gap-2 text-sm text-red-700"><AlertCircle className="h-4 w-4" />{templatesQuery.error.message}</div> : templates.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">لا توجد قوالب بعد. جهّز القوالب القياسية أو أنشئ قالباً مخصصاً.</p> : <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{templates.map((template) => { const permissions = permissionsForTemplate(template.permissions); const disabled = !template.is_enabled || Boolean(template.disabled_at); return <article key={template.template_id} className={`rounded-xl border p-4 ${disabled ? "border-slate-200 bg-slate-50 opacity-70" : "border-border bg-background"}`}><div className="flex items-start justify-between gap-2"><div><h3 className="font-bold text-foreground">{template.display_name}</h3><p className="mt-1 font-mono text-xs text-muted-foreground">{template.role_key}</p></div><span className="rounded-full bg-muted px-2 py-1 text-xs">{template.is_system_template ? "قالب جاهز" : "مخصص"}</span></div><div className="mt-3 flex flex-wrap gap-1">{permissions.map((permission) => <span key={permission} className="rounded bg-primary/10 px-2 py-1 text-xs text-primary">{PERMISSION_LABELS[permission as keyof typeof PERMISSION_LABELS] ?? permission}</span>)}</div><div className="mt-4 flex flex-wrap gap-2">{!disabled ? <><button type="button" onClick={() => copyIntoForm(template)} className="inline-flex items-center gap-1 text-sm text-blue-700"><Copy className="h-4 w-4" />نسخ</button><button type="button" onClick={() => editTemplate(template)} className="inline-flex items-center gap-1 text-sm text-slate-700"><PencilLine className="h-4 w-4" />{template.is_system_template ? "تخصيص" : "تعديل"}</button><button type="button" disabled={disableMutation.isPending} onClick={() => void disable(template)} className="text-sm text-red-700">تعطيل</button></> : <span className="text-sm text-slate-500">معطّل — محفوظ للتدقيق</span>}</div></article>; })}</div>}</section>
+      <section className="rounded-2xl border border-border bg-card p-5 shadow-sm"><h2 className="font-bold text-foreground">القوالب المتاحة</h2>{templatesQuery.isLoading ? <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />تحميل القوالب</div> : templatesQuery.isError ? <div className="mt-4 flex items-center gap-2 text-sm text-red-700"><AlertCircle className="h-4 w-4" />{templatesQuery.error.message}</div> : templates.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">لا توجد قوالب بعد. جهّز القوالب القياسية أو أنشئ قالباً مخصصاً.</p> : <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{templates.map((template) => { const permissions = permissionsForTemplate(template.permissions); const disabled = !template.is_enabled || Boolean(template.disabled_at); const canDisable = permissions.length === stringArray(template.permissions).length; return <article key={template.template_id} className={`rounded-xl border p-4 ${disabled ? "border-slate-200 bg-slate-50 opacity-70" : "border-border bg-background"}`}><div className="flex items-start justify-between gap-2"><div><h3 className="font-bold text-foreground">{template.display_name}</h3><p className="mt-1 font-mono text-xs text-muted-foreground">{template.role_key}</p></div><span className="rounded-full bg-muted px-2 py-1 text-xs">{template.is_system_template ? "قالب جاهز" : "مخصص"}</span></div><div className="mt-3 flex flex-wrap gap-1">{permissions.map((permission) => <span key={permission} className="rounded bg-primary/10 px-2 py-1 text-xs text-primary">{PERMISSION_LABELS[permission as keyof typeof PERMISSION_LABELS] ?? permission}</span>)}</div><div className="mt-4 flex flex-wrap gap-2">{!disabled ? <><button type="button" onClick={() => copyIntoForm(template)} className="inline-flex items-center gap-1 text-sm text-blue-700"><Copy className="h-4 w-4" />نسخ</button><button type="button" onClick={() => editTemplate(template)} className="inline-flex items-center gap-1 text-sm text-slate-700"><PencilLine className="h-4 w-4" />{template.is_system_template ? "تخصيص" : "تعديل"}</button>{canDisable && <button type="button" disabled={disableMutation.isPending} onClick={() => void disable(template)} className="text-sm text-red-700">تعطيل</button>}</> : <span className="text-sm text-slate-500">معطّل — محفوظ للتدقيق</span>}</div></article>; })}</div>}</section>
     </main>
   );
 }

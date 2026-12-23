@@ -1,7 +1,21 @@
 {
   "version": 1,
-  "updated_at": "2026-12-23T10:45:37+03:00",
+  "updated_at": "2026-12-23T11:54:25+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-MADAR-GIS-20261223",
+      "idempotency_key": "hrb-madar-gis-63d9205",
+      "parent_task": "HRB-MADAR-ONLY-20261223",
+      "objective": "Enable Google Identity Services sign-in and explicit subscriber registration in Madar only. Retain code flow when configured.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "63d9205d2e91dcc37c8d97744283435b4dd465ee",
+      "updated_at": "2026-12-23T11:54:25+03:00",
+      "local_tests": "51 passed including 17 identity tests and 6 link tests. Local signing keys and isolated DB fixtures.",
+      "target": "https://hrb.it.com",
+      "region": "me-central1",
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-MADAR-ONLY-20261223",
       "idempotency_key": "hrb-madar-only-a9ea938",

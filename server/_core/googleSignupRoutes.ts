@@ -2,7 +2,8 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { Express, NextFunction, Request, Response } from "express";
 import { jwtVerify, SignJWT } from "jose";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
-import { googleOAuth } from "../auth/oauth-adapters";
+import { identityClientId } from "../auth/googleIdentity";
+import { googleOAuth, type OAuthUserInfo } from "../auth/oauth-adapters";
 import { getSessionCookieOptions } from "./cookies";
 import { ENV } from "./env";
 import { sdk } from "./sdk";
@@ -74,6 +75,29 @@ function clearTransactionCookie(res: Response) {
   });
 }
 
+export async function finishGoogleSignup(
+  req: Request, res: Response, identity: OAuthUserInfo, businessName: string | null,
+): Promise<string> {
+  if (!businessName) throw new Error("Missing business name");
+  const ownerName = normalizeSubscriberLabel(identity.name, 120) ?? "Google User";
+  const subscriber = await provisionVerifiedSubscriber({
+    email: identity.email,
+    ownerName,
+    businessName,
+    provider: "google",
+    providerId: identity.providerId,
+  });
+  const sessionToken = await sdk.createSessionToken(subscriber.openId, {
+    name: subscriber.name,
+    expiresInMs: ONE_YEAR_MS,
+  });
+  res.cookie(COOKIE_NAME, sessionToken, {
+    ...getSessionCookieOptions(req),
+    maxAge: ONE_YEAR_MS,
+  });
+  return subscriber.redirectTo;
+}
+
 /**
  * Explicit Google registration path.
  *
@@ -96,6 +120,11 @@ export function registerGoogleSignupRoutes(app: Express) {
 
   app.get("/api/auth/signup/oauth/google", async (req: Request, res: Response) => {
     try {
+      if (identityClientId() && !googleOAuth.isConfigured()) {
+        clearTransactionCookie(res);
+        res.set("Cache-Control", "no-store").redirect(302, "/login?mode=signup");
+        return;
+      }
       if (!googleOAuth.isConfigured()) {
         res.status(503).json({ error: "GOOGLE_OAUTH_NOT_READY" });
         return;
@@ -146,24 +175,7 @@ export function registerGoogleSignupRoutes(app: Express) {
         }
 
         const identity = await googleOAuth.handleCallback(code, transaction.codeVerifier);
-        const ownerName = normalizeSubscriberLabel(identity.name, 120) ?? "Google User";
-        const subscriber = await provisionVerifiedSubscriber({
-          email: identity.email,
-          ownerName,
-          businessName: transaction.businessName,
-          provider: "google",
-          providerId: identity.providerId,
-        });
-
-        const sessionToken = await sdk.createSessionToken(subscriber.openId, {
-          name: subscriber.name,
-          expiresInMs: ONE_YEAR_MS,
-        });
-        res.cookie(COOKIE_NAME, sessionToken, {
-          ...getSessionCookieOptions(req),
-          maxAge: ONE_YEAR_MS,
-        });
-        res.redirect(302, subscriber.redirectTo);
+        res.redirect(302, await finishGoogleSignup(req, res, identity, transaction.businessName));
       } catch (error) {
         if (error instanceof SubscriberProvisioningError) {
           if ((req.headers.accept ?? "").includes("application/json")) {

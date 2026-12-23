@@ -63,6 +63,7 @@ async function startServer() {
   registerWhatsAppWebhook(app);
   registerOwnerN8nChatProxyRoutes(app);
 
+  app.use("/api/auth/google", express.json({ limit: "16kb" }));
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   app.use(cookieParser());

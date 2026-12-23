@@ -7,6 +7,10 @@ export default defineConfig({
   test:{environment:"node",maxWorkers:1,include:[
     "client/src/pages/marketingRoutes.test.ts",
     "client/src/navigation/enterpriseNavigation.test.ts",
+    "server/auth/googleIdentity.test.ts",
+    "server/auth/googleLink.test.ts",
+    "server/signup-entry-flow.test.ts",
+    "server/loginPageEntry.test.ts",
     "server/smart-capture-platform-surface.contract.test.ts",
   ]},
 });

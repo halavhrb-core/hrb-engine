@@ -1,6 +1,7 @@
 import { trpc } from "@/lib/trpc";
 import { PhoneLogin } from "@/components/PhoneLogin";
 import InterfaceReader from "@/components/InterfaceReader";
+import GoogleIdentityButton from "./GoogleIdentityButton";
 import { isNativeShell } from "@/lib/nativeRuntime";
 import { resolveMarketingReturnTarget } from "@/lib/marketingEntry";
 import {
@@ -26,7 +27,7 @@ type MethodState = {
   phoneOtp?: { configured: boolean };
 };
 type OAuthProviderMap = {
-  google?: { configured: boolean };
+  google?: { configured: boolean; mode: "identity" | "oauth" };
   microsoft?: { configured: boolean };
 };
 
@@ -79,7 +80,10 @@ function useAuthReadiness() {
           setProviders({
             google:
               typeof value.google?.configured === "boolean"
-                ? { configured: value.google.configured }
+                ? {
+                    configured: value.google.configured,
+                    mode: value.google.mode === "identity" ? "identity" : "oauth",
+                  }
                 : undefined,
             microsoft:
               typeof value.microsoft?.configured === "boolean"
@@ -336,15 +340,18 @@ function EmailOtpLogin() {
 function Signup({
   emailReady,
   googleReady,
+  googleIdentity,
   microsoftReady,
   microsoftLoginUrl,
 }: {
   emailReady: boolean;
   googleReady: boolean;
+  googleIdentity: boolean;
   microsoftReady: boolean;
   microsoftLoginUrl: string | null;
 }) {
   const [businessName, setBusinessName] = useState("");
+  const [googlePending, setGooglePending] = useState(false);
   const [ownerName, setOwnerName] = useState("");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -376,7 +383,7 @@ function Signup({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (inFlight.current || !emailReady) return;
+    if (inFlight.current || !emailReady || googlePending) return;
 
     const parsed = sent
       ? signupVerifySchema.safeParse({ businessName, ownerName, email, code })
@@ -431,7 +438,7 @@ function Signup({
             setBusinessName(event.target.value);
             setErrors(current => ({ ...current, businessName: "" }));
           }}
-          disabled={pending || sent}
+          disabled={pending || sent || googlePending}
           aria-invalid={Boolean(errors.businessName)}
           aria-describedby="signup-business-error"
           className={inputClass}
@@ -441,13 +448,27 @@ function Signup({
 
       {(googleReady || microsoftReady) && (
         <div className="grid gap-2 sm:grid-cols-2">
-          {googleReady && (
+          {googleReady && googleIdentity && !pending && !sent && (
+            <div className="sm:col-span-2">
+              {signupStartSchema.shape.businessName.safeParse(businessName).success ? (
+                <GoogleIdentityButton
+                  intent="signup"
+                  businessName={businessName}
+                  onPending={setGooglePending}
+                  onSuccess={finishLogin}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">أدخل اسم المنشأة للتسجيل عبر Google.</p>
+              )}
+            </div>
+          )}
+          {googleReady && !googleIdentity && (
             <button type="button" onClick={() => startFederatedSignup("google")} disabled={pending || sent} className={secondaryButton}>
               إنشاء حساب عبر Google
             </button>
           )}
           {microsoftReady && microsoftLoginUrl && (
-            <button type="button" onClick={() => startFederatedSignup("microsoft")} disabled={pending || sent} className={secondaryButton}>
+            <button type="button" onClick={() => startFederatedSignup("microsoft")} disabled={pending || sent || googlePending} className={secondaryButton}>
               <ShieldCheck className="h-4 w-4 text-primary" />
               إنشاء حساب عبر Microsoft
             </button>
@@ -523,7 +544,7 @@ function Signup({
             )}
 
             <FormError value={formError} />
-            <button type="submit" disabled={pending} className={primaryButton}>
+            <button type="submit" disabled={pending || googlePending} className={primaryButton}>
               {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
               {sent ? "تحقق وأنشئ الحساب" : "إرسال رمز التحقق"}
             </button>
@@ -708,6 +729,7 @@ export default function LoginPage() {
   const emailOtpReady = readiness.methods?.emailOtp?.configured === true;
   const phoneReady = readiness.methods?.phoneOtp?.configured === true;
   const googleReady = !nativeShell && readiness.providers?.google?.configured === true;
+  const googleIdentity = readiness.providers?.google?.mode === "identity";
   const microsoftReady =
     !nativeShell &&
     microsoft.data?.enabled === true &&
@@ -811,6 +833,7 @@ export default function LoginPage() {
               <Signup
                 emailReady={emailOtpReady}
                 googleReady={googleReady}
+                googleIdentity={googleIdentity}
                 microsoftReady={microsoftReady}
                 microsoftLoginUrl={microsoft.data?.url ?? null}
               />
@@ -833,7 +856,10 @@ export default function LoginPage() {
               <div className="space-y-4">
                 {!loginMethod && !phoneSelected ? (
                   <div className="grid gap-3">
-                    {googleReady && (
+                    {googleReady && googleIdentity && (
+                      <GoogleIdentityButton intent="login" onSuccess={finishLogin} />
+                    )}
+                    {googleReady && !googleIdentity && (
                       <a href="/api/auth/oauth/google" className={secondaryButton}>
                         الدخول عبر حساب Google
                       </a>

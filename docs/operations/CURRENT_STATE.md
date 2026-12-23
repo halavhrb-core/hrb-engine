@@ -1,3 +1,18 @@
+# 2026-12-23 — Google sign-in for Madar (Doha)
+
+Scope is hrb-engine on hrb.it.com only. HRB_GOOGLE_IDENTITY_ENABLED=true
+selects Google's web identity button with the existing OAuth client ID.
+The server verifies Google's signature, audience, issuer, email and a short-lived
+browser-bound nonce. Successful verification consumes the challenge once in
+PostgreSQL. The existing code/PKCE flow still requires the configured secret.
+No new passwords, domains, grants to user accounts or client secrets.
+
+Login uses the existing account binding rules. Only an explicit signup with
+a business name may provision a subscriber through the existing boundary.
+Before promotion check the restricted build, SHA alignment and service health.
+Verify Google account selection on the public page. Only a returned, verified
+identity with an authenticated session proves a real user's sign-in.
+
 # 2026-12-23 — Madar commercial UI release (Doha)
 
 Current work is confined to HRB Business (hrb.it.com, hrb-engine).

@@ -18,7 +18,9 @@ import {
   revokeAllUserSessions,
   verifyAccessToken,
 } from "./sessions";
-import { googleOAuth, microsoftOAuth, appleOAuth } from "./oauth-adapters";
+import { identityClientId, registerGoogleIdentity } from "./googleIdentity";
+import { finishGoogleSignup } from "../_core/googleSignupRoutes";
+import { googleOAuth, microsoftOAuth, appleOAuth, type OAuthUserInfo } from "./oauth-adapters";
 import { checkRouteAccess, getUserPermissions } from "./rbac";
 import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "./platformOwner";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
@@ -409,6 +411,10 @@ authRouter.get("/oauth/:provider", (req: Request, res: Response) => {
   const codeVerifier = crypto.randomBytes(32).toString("base64url");
 
   const origin = provider === "google" ? googleLoginOrigin(req) : undefined;
+  if (provider === "google" && identityClientId() && !googleOAuth.isConfigured()) {
+    if (!origin) return res.status(403).json({ error: "ORIGIN_DENIED" });
+    return res.set("Cache-Control", "no-store").redirect(302, "/login?provider=google");
+  }
   if (provider === "google" && googleOAuth.isConfigured() && !origin)
     return res.status(403).json({ error: "ORIGIN_DENIED" });
   res.cookie("oauth_state", JSON.stringify({ state, codeVerifier, provider, origin }), {
@@ -498,108 +504,112 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
         return res.redirect("/?auth_error=unknown_provider");
     }
 
-    const db = await getDb();
-    if (!db) return res.redirect("/?auth_error=db_unavailable");
-
-    let userRows = await db
-      .select()
-      .from(users)
-      .where(
-        and(
-          eq(users.oauthProvider, provider),
-          eq(users.oauthProviderId, userInfo.providerId),
-        ),
-      )
-      .limit(provider === "google" ? 2 : 1);
-
-    if (provider === "google" && userRows.length > 1)
-      return res.redirect("/?auth_error=account_not_provisioned");
-    if (provider === "google" && userRows.length === 0) {
-      const email = normalizeEmail(userInfo.email);
-      if (!email || userInfo.googleAuthoritativeEmail !== true)
-        return res.redirect("/?auth_error=account_not_provisioned");
-      const address = sql`lower(trim(${users.email})) = ${email}`;
-      const matches = await db.select().from(users).where(address).limit(2);
-      const first = matches[0];
-      if (matches.length !== 1 || first.status !== "active" ||
-          first.oauthProvider !== null || first.oauthProviderId !== null)
-        return res.redirect("/?auth_error=account_not_provisioned");
-      // Compare and set so a concurrent provider link or suspension wins.
-      userRows = await db.update(users).set({
-        oauthProvider: "google", oauthProviderId: userInfo.providerId, lastSignedIn: new Date(),
-      }).where(and(
-        eq(users.id, first.id), eq(users.status, "active"), address,
-        isNull(users.oauthProvider), isNull(users.oauthProviderId),
-      )).returning();
-      if (userRows.length !== 1)
-        return res.redirect("/?auth_error=account_not_provisioned");
-    } else if (provider === "google") {
-      if (userRows[0].status !== "active")
-        return res.redirect("/?auth_error=account_disabled");
-      userRows = await db.update(users).set({ lastSignedIn: new Date() }).where(and(
-        eq(users.id, userRows[0].id), eq(users.status, "active"),
-        eq(users.oauthProvider, "google"), eq(users.oauthProviderId, userInfo.providerId),
-      )).returning();
-      if (userRows.length !== 1)
-        return res.redirect("/?auth_error=account_not_provisioned");
-    } else if (userRows.length === 0) {
-      userRows = await db
-        .select()
-        .from(users)
-        .where(eq(users.email, userInfo.email))
-        .limit(1);
-
-      if (userRows.length > 0) {
-        await db
-          .update(users)
-          .set({
-            oauthProvider: provider,
-            oauthProviderId: userInfo.providerId,
-            lastSignedIn: new Date(),
-          })
-          .where(eq(users.id, userRows[0].id));
-      } else {
-        return res.redirect("/?auth_error=account_not_provisioned");
-      }
-    } else {
-      await db
-        .update(users)
-        .set({ lastSignedIn: new Date() })
-        .where(eq(users.id, userRows[0].id));
-    }
-
-    const user = userRows[0];
-    if (user.status !== "active") {
-      return res.redirect("/?auth_error=account_disabled");
-    }
-
-    const session = await createSession(
-      user.id,
-      getIp(req),
-      req.headers["user-agent"],
-    );
-
-    await recordAuditEvent({
-      userId: user.id,
-      tenantId: user.tenantId,
-      action: `oauth_login_${provider}`,
-      entityType: "auth",
-      ipAddress: getIp(req),
-      auditStatus: "success",
-    });
-
-    setRefreshCookie(req, res, session.refreshToken);
-    await setCanonicalSessionCookie(req, res, user, true);
-    const postLoginPath = postLoginPathForIdentity({
-      id: user.id,
-      role: user.role,
-    });
-    return res.redirect(postLoginPath);
+    return res.redirect(await finishOAuthLogin(req, res, provider, userInfo));
   } catch {
     console.error("[OAuth] Callback failed; details redacted");
     return res.redirect("/?auth_error=oauth_failed");
   }
 });
+
+async function finishOAuthLogin(
+  req: Request, res: Response, provider: string, userInfo: OAuthUserInfo,
+): Promise<string> {
+  const db = await getDb();
+  if (!db) return "/?auth_error=db_unavailable";
+  let userRows = await db
+    .select()
+    .from(users)
+    .where(
+      and(
+        eq(users.oauthProvider, provider),
+        eq(users.oauthProviderId, userInfo.providerId),
+      ),
+    )
+    .limit(provider === "google" ? 2 : 1);
+  if (provider === "google" && userRows.length > 1)
+    return "/?auth_error=account_not_provisioned";
+  if (provider === "google" && userRows.length === 0) {
+    const email = normalizeEmail(userInfo.email);
+    if (!email || userInfo.googleAuthoritativeEmail !== true)
+      return "/?auth_error=account_not_provisioned";
+    const address = sql`lower(trim(${users.email})) = ${email}`;
+    const matches = await db.select().from(users).where(address).limit(2);
+    const first = matches[0];
+    if (matches.length !== 1 || first.status !== "active" ||
+        first.oauthProvider !== null || first.oauthProviderId !== null)
+      return "/?auth_error=account_not_provisioned";
+    // Compare and set so a concurrent provider link or suspension wins.
+    userRows = await db.update(users).set({
+      oauthProvider: "google", oauthProviderId: userInfo.providerId, lastSignedIn: new Date(),
+    }).where(and(
+      eq(users.id, first.id), eq(users.status, "active"), address,
+      isNull(users.oauthProvider), isNull(users.oauthProviderId),
+    )).returning();
+    if (userRows.length !== 1)
+      return "/?auth_error=account_not_provisioned";
+  } else if (provider === "google") {
+    if (userRows[0].status !== "active")
+      return "/?auth_error=account_disabled";
+    userRows = await db.update(users).set({ lastSignedIn: new Date() }).where(and(
+      eq(users.id, userRows[0].id), eq(users.status, "active"),
+      eq(users.oauthProvider, "google"), eq(users.oauthProviderId, userInfo.providerId),
+    )).returning();
+    if (userRows.length !== 1)
+      return "/?auth_error=account_not_provisioned";
+  } else if (userRows.length === 0) {
+    userRows = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, userInfo.email))
+      .limit(1);
+    if (userRows.length > 0) {
+      await db
+        .update(users)
+        .set({
+          oauthProvider: provider,
+          oauthProviderId: userInfo.providerId,
+          lastSignedIn: new Date(),
+        })
+        .where(eq(users.id, userRows[0].id));
+    } else {
+      return "/?auth_error=account_not_provisioned";
+    }
+  } else {
+    await db
+      .update(users)
+      .set({ lastSignedIn: new Date() })
+      .where(eq(users.id, userRows[0].id));
+  }
+  const user = userRows[0];
+  if (user.status !== "active") {
+    return "/?auth_error=account_disabled";
+  }
+  const session = await createSession(
+    user.id,
+    getIp(req),
+    req.headers["user-agent"],
+  );
+  await recordAuditEvent({
+    userId: user.id,
+    tenantId: user.tenantId,
+    action: `oauth_login_${provider}`,
+    entityType: "auth",
+    ipAddress: getIp(req),
+    auditStatus: "success",
+  });
+  setRefreshCookie(req, res, session.refreshToken);
+  await setCanonicalSessionCookie(req, res, user, true);
+  const postLoginPath = postLoginPathForIdentity({
+    id: user.id,
+    role: user.role,
+  });
+  return postLoginPath;
+}
+
+registerGoogleIdentity(authRouter,
+  (req, res, identity) => finishOAuthLogin(req, res, "google", identity),
+  finishGoogleSignup,
+);
 
 authRouter.post("/callback/apple", async (req: Request, res: Response) => {
   req.query = { code: req.body.code, state: req.body.state };
@@ -608,10 +618,14 @@ authRouter.post("/callback/apple", async (req: Request, res: Response) => {
 });
 
 authRouter.get("/providers", (_req: Request, res: Response) => {
+  const identity = !!identityClientId();
+  const googleReady = identity || googleOAuth.isConfigured();
+  res.set("Cache-Control", "no-store");
   return res.json({
     google: {
-      configured: googleOAuth.isConfigured(),
-      status: googleOAuth.isConfigured() ? "ready" : "configuration_required",
+      configured: googleReady,
+      mode: identity ? "identity" : googleReady ? "oauth" : null,
+      status: googleReady ? "ready" : "configuration_required",
     },
     microsoft: {
       configured: microsoftOAuth.isConfigured(),

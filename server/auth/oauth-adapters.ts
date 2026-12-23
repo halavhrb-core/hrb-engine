@@ -62,6 +62,8 @@ export class GoogleOAuth {
     return !!(this.config.clientId && this.config.clientSecret && this.config.redirectUri);
   }
 
+  get identityClientId(): string { return this.config.clientId; }
+
   get loginOrigin(): string {
     return this.config.redirectUri ? new URL(this.config.redirectUri).origin : "";
   }
@@ -114,13 +116,25 @@ export class GoogleOAuth {
     const tokens = await tokenRes.json() as { id_token?: string; access_token?: string };
     if (!tokens.id_token) throw new Error("Google ID token missing");
 
+    return this.verifyIdentity({ id_token: tokens.id_token });
+  }
+
+  async verifyIdentity(tokens: { id_token: string }, nonce?: string): Promise<OAuthUserInfo> {
+    if (!this.config.clientId) throw new Error("Missing Google audience");
     // A decoded JWT is not an authenticated identity. Verify Google's signature,
     // issuer and this HRB client audience before accepting sub/email.
     const { payload } = await jwtVerify(tokens.id_token, googleJwks, {
       algorithms: ["RS256"],
       audience: this.config.clientId,
       issuer: ["https://accounts.google.com", "accounts.google.com"],
+      requiredClaims: ["iat", "exp", "sub"],
+      ...(nonce !== undefined ? { maxTokenAge: 600, clockTolerance: 5 } : {}),
     });
+    if (nonce !== undefined && (!nonce || payload.nonce !== nonce ||
+        payload.aud !== this.config.clientId ||
+        (payload.azp !== undefined && payload.azp !== this.config.clientId))) {
+      throw new Error("Invalid Google transaction");
+    }
 
     if (
       typeof payload.sub !== "string" ||

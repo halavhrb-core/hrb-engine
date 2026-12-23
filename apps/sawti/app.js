@@ -11,7 +11,8 @@ function clock(seconds) {
 function lock(on) {
   busy = on;
   el("pick").disabled = el("preset").disabled = on;
-  el("mark").disabled = el("render").disabled = on || !original;
+  el("exportRaw").disabled = el("mark").disabled = el("render").disabled = on || !original;
+  for (const name of ["rewind","togglePlay","speed","stamp","transcript"]) el(name).disabled = on || !original;
   el("compare").disabled = on || !processedUrl;
 }
 function draw(buffer) {
@@ -47,7 +48,14 @@ async function openFile(file) {
       statusText("اختر مقطعًا لا يتجاوز عشر دقائق وبقناتين كحد أقصى.");
       return;
     }
+    if (el("transcript").value.trim() && !confirm("فتح المقطع يمسح التفريغ الحالي. هل تريد المتابعة؟")) {
+      statusText("احتُفظ بالمقطع والتفريغ الحاليين.");
+      return;
+    }
     player.pause();
+    el("transcript").value = "";
+    el("saveText").disabled = true;
+    el("speed").value = "1";
     if (sourceUrl) URL.revokeObjectURL(sourceUrl);
     if (processedUrl) URL.revokeObjectURL(processedUrl);
     original = data;
@@ -89,6 +97,16 @@ function wav(audio) {
   }
   return new Blob([bytes],{type:"audio/wav"});
 }
+// Export decoded PCM, never a filtered mix or a recording sent to a server.
+el("exportRaw").onclick = () => {
+  if (!original || busy) return;
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(wav(original));
+  link.href = url;
+  link.download = "Sawti-input.wav";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+};
 const descriptions = {
   voice:"يخفّف الترددات المنخفضة ويوازن جهارة الحديث.",
   rumble:"يمرّر الترددات فوق 120 هرتز لتخفيف الدويّ.",
@@ -177,11 +195,28 @@ el("marker").onsubmit = event => {
   el("label").value = "";
   showMarkers();
 };
-el("save").onclick = () => {
+function saveText(name, text) {
   const a = document.createElement("a");
-  const text = markers.map(m => clock(m.time) + "  " + m.label).join("\n");
   a.href = URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
-  a.download = "Sawti-index.txt";
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href),30000);
+}
+el("save").onclick = () => saveText("Sawti-index.txt",markers.map(m => clock(m.time) + "  " + m.label).join("\n"));
+const transcript = el("transcript");
+transcript.oninput = () => { el("saveText").disabled = !transcript.value.trim(); };
+el("saveText").onclick = () => saveText("Sawti-transcript.txt", transcript.value);
+el("stamp").onclick = () => {
+  const at = transcript.selectionStart;
+  transcript.setRangeText("[" + clock(player.currentTime) + "] ",at,at,"end");
+  transcript.oninput();
+  transcript.focus();
 };
+el("rewind").onclick = () => { player.currentTime = Math.max(0, player.currentTime - 5); };
+el("togglePlay").onclick = async () => {
+  if (!player.paused) return player.pause();
+  try { await player.play(); }
+  catch { statusText("تعذّر التشغيل. جرّب مشغّل التسجيل أعلاه."); }
+};
+el("speed").onchange = () => { player.playbackRate = Number(el("speed").value); };
+player.addEventListener("loadedmetadata", el("speed").onchange);

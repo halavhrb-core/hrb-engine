@@ -67,6 +67,8 @@ import { ownerRenterRouter } from "./routers/ownerRenter";
 import { ingestionCoreRouter } from "./routers/ingestionCore";
 import { ownerExecutionBridgeRouter } from "./routers/ownerExecutionBridge";
 import { subscriptionControlRouter } from "./routers/subscriptionControl";
+import { scopeSessionRouter } from "./routers/scopeSession";
+import { scopeIntegrationsRouter } from "./routers/scopeIntegrations";
 import { ownerSmartReadRouter } from "./routers/ownerSmartRead";
 import { decisionPulseRouter } from "./routers/decisionPulse";
 import { supportBridgeRouter } from "./routers/supportBridge";
@@ -197,6 +199,8 @@ export const appRouter = router({
   serviceDevelopment: serviceDevelopmentRouter,
   ownerExecution: ownerExecutionBridgeRouter,
   subscriptionControl: subscriptionControlRouter,
+  scopeSession: scopeSessionRouter,
+  scopeIntegrations: scopeIntegrationsRouter,
   ownerSmartRead: ownerSmartReadRouter,
   decisionPulse: decisionPulseRouter,
   supportBridge: supportBridgeRouter,

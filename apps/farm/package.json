@@ -1,0 +1,10 @@
+{
+  "name": "@hrb/farm",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node ../../scripts/run-scoped-build.mjs farm",
+    "test": "node --test app.test.js"
+  }
+}

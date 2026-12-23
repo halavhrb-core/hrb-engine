@@ -43,3 +43,21 @@ export async function attachTenantMembership<T extends User>(user: T): Promise<A
   if (!tenantId) return user;
   return Object.assign({}, user, { tenantId, tenantRole });
 }
+
+// Join the authenticated account and its unique current membership to an
+// entitlement (alias s) in the same snapshot that supplies the returned data.
+export function activeScopeMember(user: AuthenticatedTenantUser) {
+  return sql`
+    JOIN tenants t ON t.id = s.tenant_id AND t.is_active = TRUE
+    JOIN tenant_memberships m ON m.tenant_id = s.tenant_id
+      AND m.user_open_id = ${user.openId} AND m.status = 'active'
+      AND m.tenant_role = ${user.tenantRole}
+    JOIN users u ON u.openid = m.user_open_id AND u.id = ${user.id}
+      AND u.status = 'active' AND u.role = ${user.role}
+      AND (u.tenant_id = m.tenant_id OR u.tenant_id = 'default')
+      AND NOT EXISTS (
+        SELECT 1 FROM tenant_memberships other
+        WHERE other.user_open_id = m.user_open_id AND other.status = 'active' AND other.id <> m.id
+      )
+  `;
+}

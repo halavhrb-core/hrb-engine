@@ -51,6 +51,9 @@ type Transaction = {
 };
 
 type ProvisionedUserRow = {
+  oauth_provider: string | null;
+  oauth_provider_id: string | null;
+  email: string | null;
   id: number;
   openid: string;
   role: string;
@@ -188,52 +191,36 @@ export function isAllowedPlatformOwnerMicrosoftEmail(
   );
 }
 
-async function resolveProvisionedUser(
-  email: string | null,
+// Match exactly the identity stored at verified Microsoft signup. Email is
+// mutable and must never select, link or replace an HRB account. A second
+// binding (even an inactive one) is ambiguous and requires review.
+export async function resolveProvisionedUser(
+  identityKey: string,
+  email: string,
 ): Promise<ProvisionedUserRow | null> {
-  if (!email) return null;
+  if (!identityKey || !email) return null;
   const database = await db.getDb();
   if (!database) return null;
-
   const result = await database.execute(sql<ProvisionedUserRow>`
-    SELECT id, openid, role, tenant_id, status
+    SELECT id, openid, role, tenant_id, status, email, oauth_provider, oauth_provider_id
     FROM users
-    WHERE email IS NOT NULL
-      AND lower(email) = lower(${email})
-      AND status = 'active'
-    ORDER BY id ASC
-    LIMIT 10
+    WHERE oauth_provider = 'microsoft' AND oauth_provider_id = ${identityKey}
+    LIMIT 2
   `);
   const rows = result.rows as ProvisionedUserRow[];
-  if (rows.length === 0) return null;
+  if (rows.length !== 1) return null;
+  const row = rows[0];
+  if (row.status !== "active" || row.oauth_provider !== "microsoft" ||
+      row.oauth_provider_id !== identityKey || !row.openid?.trim()) return null;
 
-  // Platform ownership is an explicit server-controlled identity and therefore
-  // wins before any tenant or role heuristic. This prevents a tenant admin with
-  // the same email from being selected as the global HRB owner.
-  const platformOwners = rows.filter((row) =>
-    isPlatformOwnerIdentity({ id: Number(row.id), role: row.role }),
-  );
-  if (
-    platformOwners.length > 0 &&
-    !isAllowedPlatformOwnerMicrosoftEmail(email, ENV.ownerMicrosoftEmails)
-  ) {
-    return null;
-  }
-  if (platformOwners.length === 1) return platformOwners[0];
-  if (platformOwners.length > 1) return null;
-
-  if (ENV.defaultTenantId && ENV.defaultTenantId !== "default") {
-    const exactTenant = rows.filter(
-      (row) => row.tenant_id === ENV.defaultTenantId,
-    );
-    if (exactTenant.length === 1) return exactTenant[0];
-  }
-
-  if (rows.length === 1) return rows[0];
-  return null;
+  // Preserve the platform owner's additional allow-list and address check.
+  if (isPlatformOwnerIdentity({ id: Number(row.id), role: row.role }) &&
+      (row.email?.trim().toLowerCase() !== email.trim().toLowerCase() ||
+       !isAllowedPlatformOwnerMicrosoftEmail(email, ENV.ownerMicrosoftEmails))) return null;
+  return row;
 }
 
-function microsoftIdentityKey(microsoftTenant: string, objectId: string) {
+export function microsoftIdentityKey(microsoftTenant: string, objectId: string) {
   return createHash("sha256")
     .update(`${microsoftTenant.toLowerCase()}:${objectId}`)
     .digest("base64url");
@@ -433,23 +420,10 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
           return;
         }
 
-        const provisionedUser = await resolveProvisionedUser(email);
+        const provisionedUser = await resolveProvisionedUser(identityKey, email);
         if (!provisionedUser)
           throw new Error(
             "Microsoft account is not uniquely provisioned in HRB",
-          );
-
-        await db.upsertUser({
-          openId: provisionedUser.openid,
-          name: typeof payload.name === "string" ? payload.name : null,
-          email,
-          loginMethod: "microsoft",
-          lastSignedIn: new Date(),
-        });
-        const user = await db.getUserByOpenId(provisionedUser.openid);
-        if (!user)
-          throw new Error(
-            "Provisioned HRB user disappeared during Microsoft sign-in",
           );
 
         const sessionToken = await sdk.createSessionToken(
@@ -468,7 +442,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
           maxAge: ONE_YEAR_MS,
         });
 
-        const identity = { id: Number(user.id), role: user.role };
+        const identity = { id: Number(provisionedUser.id), role: provisionedUser.role };
         const platformOwner = isPlatformOwnerIdentity(identity);
         await recordAudit("microsoft_oauth_callback", "success", req, {
           microsoftTenant,
@@ -477,7 +451,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
               ? "personal"
               : "organization",
           platformOwner,
-          tenantId: user.tenantId,
+          tenantId: provisionedUser.tenant_id,
           identityKey,
         });
         res.redirect(302, postLoginPathForIdentity(identity));

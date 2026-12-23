@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Default: local Docker build. Only --submit-dammam calls Google Cloud.
 set -euo pipefail
+[[ "${VITE_HRB_APP_SCOPE-business}" == business ]] || {
+  echo "Business requires VITE_HRB_APP_SCOPE=business" >&2; exit 2;
+}
 cd "$(git rev-parse --show-toplevel)"
 branch=hrb-phase3-orchestration
 case "${1:-}" in
@@ -26,7 +29,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 git archive "$sha" -- \
   Dockerfile.hrb705 .dockerignore .npmrc pnpm-lock.yaml pnpm-workspace.yaml package.json \
-  patches vite.config.ts tsconfig.json tsconfig.node.json client server shared drizzle AGENTS.md \
+  patches apps/business/index.html apps/business/main.ts vite.config.ts tsconfig.json tsconfig.node.json client server shared drizzle AGENTS.md \
+  apps/business/scope.mjs scripts/run-scoped-build.mjs \
   config/source-governance.json config/source-bound-agents.json config/domains.yaml config/market-sources.json \
   docs/operations/OWNER_PLATFORM_STATE.md docs/operations/CURRENT_STATE.md \
   docs/operations/HRB_OPERATING_SOURCE.md docs/operations/TASK_LEDGER.json \
@@ -61,5 +65,6 @@ if [[ "$mode" == submit ]]; then
   gcloud builds submit "$tmp" --config="$tmp/cloudbuild.yaml" --project="$2" --region=me-central2 \
     --substitutions="_HRB_SHA=$sha" --default-buckets-behavior=regional-user-owned-bucket
 else
-  docker build --platform linux/amd64 --file "$tmp/Dockerfile.hrb705" --build-arg "HRB_COMMIT=$sha" --tag "hrb705:$sha" "$tmp"
+  docker build --platform linux/amd64 --file "$tmp/Dockerfile.hrb705" --build-arg "HRB_COMMIT=$sha" \
+    --build-arg "VITE_HRB_APP_SCOPE=business" --tag "hrb705:$sha" "$tmp"
 fi

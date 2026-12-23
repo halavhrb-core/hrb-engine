@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102f26">
+<title>حَصاد | HRB Farms</title>
+<link rel="stylesheet" href="./styles.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header id="appbar"><div>
+<div class="wordmark"><span class="monogram" aria-hidden="true">H</span><div><strong>حَصاد</strong><small dir="ltr">HRB Farms</small></div></div>
+<div class="lineup"><button id="load">فتح ملف</button><input hidden id="file" type="file" accept=".json,application/json"><button id="save" disabled>تنزيل السجل ↓</button></div>
+</div></header>
+<main class="shell">
+<p class="topstatus">سجل محلي مؤقت. نزّل نسخة قبل إغلاق الصفحة أو تحديثها، وافتحها لاحقًا للمتابعة. ملف التنزيل غير مشفّر.</p>
+<p id="fileMessage" role="status" class="feedback"></p>
+<section class="vhero">
+<svg class="contours" aria-hidden="true" viewBox="0 0 890 500"><g fill="none" stroke="#a4c29e" opacity=".25" stroke-width=".9">
+<path d="M-220 -28 C-120 178 135 144 94 300 S-65 457 58 570"/>
+<path d="M-210 -28 C-110 177 145 146 104 300 S-55 457 68 570"/>
+<path d="M-200 -28 C-100 176 155 148 114 300 S-45 457 78 570"/>
+<path d="M-190 -28 C-90 175 165 150 124 300 S-35 457 88 570"/>
+<path d="M-180 -28 C-80 174 175 152 134 300 S-25 457 98 570"/>
+<path d="M-170 -28 C-70 173 185 154 144 300 S-15 457 108 570"/>
+<path d="M-160 -28 C-60 172 195 156 154 300 S-5 457 118 570"/>
+<path d="M-150 -28 C-50 171 205 158 164 300 S5 457 128 570"/>
+<path d="M-140 -28 C-40 170 215 160 174 300 S15 457 138 570"/>
+<path d="M-130 -28 C-30 169 225 162 184 300 S25 457 148 570"/>
+<path d="M-120 -28 C-20 168 235 164 194 300 S35 457 158 570"/>
+<path d="M-110 -28 C-10 167 245 166 204 300 S45 457 168 570"/>
+<path d="M-100 -28 C0 166 255 168 214 300 S55 457 178 570"/>
+<path d="M-90 -28 C10 165 265 170 224 300 S65 457 188 570"/>
+<path d="M-80 -28 C20 164 275 172 234 300 S75 457 198 570"/>
+<path d="M-70 -28 C30 163 285 174 244 300 S85 457 208 570"/>
+<path d="M-60 -28 C40 162 295 176 254 300 S95 457 218 570"/>
+<path d="M-50 -28 C50 161 305 178 264 300 S105 457 228 570"/>
+<path d="M-40 -28 C60 160 315 180 274 300 S115 457 238 570"/>
+<path d="M-30 -28 C70 159 325 182 284 300 S125 457 248 570"/>
+<path d="M-20 -28 C80 158 335 184 294 300 S135 457 258 570"/>
+<path d="M-10 -28 C90 157 345 186 304 300 S145 457 268 570"/>
+<path d="M0 -28 C100 156 355 188 314 300 S155 457 278 570"/>
+<path d="M10 -28 C110 155 365 190 324 300 S165 457 288 570"/>
+<path d="M20 -28 C120 154 375 192 334 300 S175 457 298 570"/>
+<path d="M30 -28 C130 153 385 194 344 300 S185 457 308 570"/>
+<path d="M40 -28 C140 152 395 196 354 300 S195 457 318 570"/>
+<path d="M50 -28 C150 151 405 198 364 300 S205 457 328 570"/>
+<path d="M60 -28 C160 150 415 200 374 300 S215 457 338 570"/>
+<path d="M70 -28 C170 149 425 202 384 300 S225 457 348 570"/>
+<path d="M80 -28 C180 148 435 204 394 300 S235 457 358 570"/>
+<path d="M90 -28 C190 147 445 206 404 300 S245 457 368 570"/>
+<path d="M100 -28 C200 146 455 208 414 300 S255 457 378 570"/>
+<path d="M110 -28 C210 145 465 210 424 300 S265 457 388 570"/>
+<path d="M120 -28 C220 144 475 212 434 300 S275 457 398 570"/>
+<path d="M130 -28 C230 143 485 214 444 300 S285 457 408 570"/>
+<path d="M140 -28 C240 142 495 216 454 300 S295 457 418 570"/>
+<path d="M150 -28 C250 141 505 218 464 300 S305 457 428 570"/>
+<path d="M160 -28 C260 140 515 220 474 300 S315 457 438 570"/>
+<path d="M170 -28 C270 139 525 222 484 300 S325 457 448 570"/>
+<path d="M180 -28 C280 138 535 224 494 300 S335 457 458 570"/>
+<path d="M190 -28 C290 137 545 226 504 300 S345 457 468 570"/>
+<path d="M200 -28 C300 136 555 228 514 300 S355 457 478 570"/>
+<path d="M210 -28 C310 135 565 230 524 300 S365 457 488 570"/>
+<path d="M220 -28 C320 134 575 232 534 300 S375 457 498 570"/>
+<path d="M230 -28 C330 133 585 234 544 300 S385 457 508 570"/>
+<path d="M240 -28 C340 132 595 236 554 300 S395 457 518 570"/>
+<path d="M250 -28 C350 131 605 238 564 300 S405 457 528 570"/>
+<path d="M260 -28 C360 130 615 240 574 300 S415 457 538 570"/>
+<path d="M270 -28 C370 129 625 242 584 300 S425 457 548 570"/>
+<path d="M280 -28 C380 128 635 244 594 300 S435 457 558 570"/>
+<path d="M290 -28 C390 127 645 246 604 300 S445 457 568 570"/>
+<path d="M300 -28 C400 126 655 248 614 300 S455 457 578 570"/>
+<path d="M310 -28 C410 125 665 250 624 300 S465 457 588 570"/>
+<path d="M320 -28 C420 124 675 252 634 300 S475 457 598 570"/>
+<path d="M330 -28 C430 123 685 254 644 300 S485 457 608 570"/>
+<path d="M340 -28 C440 122 695 256 654 300 S495 457 618 570"/>
+<path d="M350 -28 C450 121 705 258 664 300 S505 457 628 570"/></g></svg>
+<div class="eyeline">متابعة المزارع والإنتاج الزراعي</div>
+<h1 id="summary">ابدأ موسمك الزراعي</h1>
+<div class="metrics">
+<div><span>الحقول</span><b id="fields">٠</b></div>
+<div><span>نقاط القياس</span><b id="pointCount">٠</b></div>
+<div><span>قراءات اليوم</span><b id="countToday">٠</b></div>
+<div><span>تحتاج مراجعة</span><b id="flags">٠</b></div>
+</div>
+</section>
+<nav class="farmnav" aria-label="خدمات المزرعة">
+<button data-view="cycles" aria-pressed="true">الحقول والمواسم</button>
+<button data-view="readings" aria-pressed="false">الري والمراقبة</button>
+<button data-view="harvests" aria-pressed="false">الحصاد</button>
+<button data-view="supplies" aria-pressed="false">مخزن المزرعة</button>
+<button data-view="costs" aria-pressed="false">حسابات الموسم</button>
+<button data-view="labor" aria-pressed="false">عمالة الحقل</button>
+<button data-view="cameras" aria-pressed="false">كاميرات المزرعة</button>
+</nav>
+<div class="layout">
+<section class="panel">
+<h2 id="heading">إضافة موسم زراعي</h2>
+<p class="info" id="hint" hidden></p>
+<label id="cycleChoice" hidden>المزرعة والحقل والموسم<select id="selected" required></select></label>
+<form id="cycles" autocomplete="off">
+<div class="grid2">
+<label>اسم المزرعة<input name="farm" required maxlength="80" list="farms"></label><datalist id="farms"></datalist>
+<label>اسم الحقل أو رمزه<input name="field" required maxlength="80"></label>
+<label>رمز الموسم<input name="code" required maxlength="70"></label>
+<label>المحصول<input name="crop" required maxlength="80"></label>
+<label>طريقة الري<select id="water" name="irrigation" required></select></label>
+<label>نوع الزراعة<select id="grow" name="cultivation" required></select></label>
+<label class="date">تاريخ الزراعة<input type="date" name="planted" required></label>
+<label class="date">الحصاد المتوقع<input type="date" name="expected" required></label>
+</div><div class="formfoot"><button class="solid">إضافة الموسم</button></div>
+</form>
+<form id="readings" hidden autocomplete="off">
+<div class="grid2"><label class="full">رمز النقطة<input name="id" id="point"  required maxlength="70"></label>
+<label class="full">وقت القراءة في الرياض<input name="time" id="time" type="datetime-local" required></label>
+<label>الرطوبة ٪<input name="soil" inputmode="decimal" required></label>
+<label>المضخة<select name="pump" required><option value="">اختر الحالة</option><option value="on">تعمل</option><option value="off">متوقفة</option></select></label>
+<label>أدنى رطوبة ٪<input name="low" inputmode="decimal" required></label><label>أعلى رطوبة ٪<input name="high" inputmode="decimal" required></label>
+<label>الماء المتاح باللتر<input name="tank" inputmode="decimal" required></label>
+<label>سعة الخزان باللتر<input name="capacity" inputmode="decimal" required></label>
+<label class="full">التدفق باللتر في الدقيقة<input name="flow" inputmode="decimal" required></label>
+</div>
+<div class="formfoot"><button class="solid">تسجيل القراءة وفحصها</button></div>
+</form>
+<form id="harvests" hidden autocomplete="off">
+<div class="grid2">
+<label class="full">تاريخ الحصاد<input type="date" name="day" id="day" required></label>
+<label>رمز الدفعة<input name="batch" required maxlength="70"></label>
+<label>الوزن بالكيلوغرام<input name="kg" required inputmode="decimal"></label>
+</div><div class="formfoot"><button class="solid">تسجيل دفعة الحصاد</button></div>
+</form>
+<form id="supplies" hidden autocomplete="off">
+<div class="grid2">
+<label>التاريخ<input type="date" name="day" required></label>
+<label>مستلزمات الزراعة<input name="name" maxlength="80" required></label>
+<label>الكمية المتبقية<input name="qty" inputmode="decimal" required></label>
+<label>الوحدة<select name="unit" required><option>كجم</option><option>لتر</option><option>وحدة</option></select></label>
+</div><div class="formfoot"><button class="solid">تسجيل الجرد</button></div>
+</form>
+<form id="costs" hidden autocomplete="off">
+<p id="balance" class="info" role="status"></p>
+<div class="grid2">
+<label>التاريخ<input type="date" name="day" required></label>
+<label>البيان<input name="name" maxlength="80" required></label>
+<label>الحركة<select name="type" required><option>مصروف</option><option>إيراد</option></select></label>
+<label>المبلغ بالريال<input name="amount" inputmode="decimal" required></label>
+</div><div class="formfoot"><button class="solid">إضافة الحركة</button></div>
+</form>
+<form id="labor" hidden autocomplete="off">
+<div class="grid2">
+<label>التاريخ<input type="date" name="day" required></label>
+<label>المهمة<input name="name" maxlength="80" required></label>
+<label>عدد العمال<input name="workers" inputmode="numeric" required></label>
+<label>ساعات العمل للفرد<input name="hours" inputmode="decimal" required></label>
+</div><div class="formfoot"><button class="solid">تسجيل العمل</button></div>
+</form>
+<form id="cameras" hidden autocomplete="off">
+<div class="grid2">
+<label>التاريخ<input type="date" name="day" required></label>
+<label>رمز الكاميرا أو موقعها<input name="name" maxlength="80" required></label>
+<label class="full">حالة الصورة<select name="status" required><option value="">اختر الحالة</option><option>واضحة</option><option>تحتاج صيانة</option><option>لا توجد إشارة</option></select></label>
+</div><div class="formfoot"><button class="solid">تسجيل الفحص</button></div>
+</form>
+<p id="message" role="status" class="feedback"></p>
+</section>
+<section class="panel">
+<h2 id="history">سجل المواسم</h2>
+<div class="actions"><input type="search" id="search" placeholder="ابحث بالمزرعة أو الحقل أو المحصول" aria-label="بحث في السجل"></div>
+<div id="entries"></div>
+</section>
+</div>
+<footer>إحدى منصات HRB Business Smart House</footer>
+</main>
+</body>
+</html>

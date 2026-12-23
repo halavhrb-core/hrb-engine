@@ -28,6 +28,7 @@ steps:
       - build
       - --platform=linux/amd64
       - --file=Dockerfile.hrb705
+      - --build-arg=VITE_HRB_APP_SCOPE=business
       - --build-arg=HRB_COMMIT=${_HRB_SHA}
       - --tag=me-central2-docker.pkg.dev/$PROJECT_ID/hrb/hrb-engine:${_HRB_SHA}-$BUILD_ID
       - .

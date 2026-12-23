@@ -11,7 +11,6 @@ import {
   Settings2,
   ShieldCheck,
   Sparkles,
-  Sprout,
   TriangleAlert,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -61,13 +60,6 @@ export default function SubscriberDashboard() {
       path: "/monitoring/cameras",
       icon: Camera,
       className: "bg-indigo-700",
-    },
-    {
-      title: "المزارع",
-      description: "متابعة الحقول والمحاصيل ودورات الإنتاج.",
-      path: "/sectors/agriculture",
-      icon: Sprout,
-      className: "bg-emerald-700",
     },
     {
       title: "مركز القيادة المالي",

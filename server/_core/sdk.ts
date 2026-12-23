@@ -275,7 +275,7 @@ class SDKServer {
     } as GetUserInfoWithJwtResponse;
   }
 
-  async authenticateRequest(req: Request): Promise<AuthenticatedUser> {
+  async authenticateRequest(req: Request, readOnly = false): Promise<AuthenticatedUser> {
     // 1. Prefer the session cookie (regular OAuth login).
     const cookies = this.parseCookies(req.headers.cookie);
     let sessionToken = cookies.get(COOKIE_NAME);
@@ -297,6 +297,7 @@ class SDKServer {
     }
 
     if (session.openId.startsWith(CRON_OPEN_ID_PREFIX)) {
+      if (readOnly) throw ForbiddenError("Interactive session required");
       const userInfo = await this.getUserInfoWithJwt(sessionToken ?? "");
       const taskUid = userInfo.taskUid ?? null;
       if (!taskUid) {
@@ -308,6 +309,12 @@ class SDKServer {
     const sessionUserId = session.openId;
     const signedInAt = new Date();
     let user = await db.getUserByOpenId(sessionUserId);
+
+    // A background session check must not provision a user or advance lastSignedIn.
+    if (readOnly) {
+      if (!user || user.status !== "active") throw ForbiddenError("Inactive account");
+      return user;
+    }
 
     // If user not in DB, sync from OAuth server automatically
     if (!user) {
@@ -327,8 +334,8 @@ class SDKServer {
       }
     }
 
-    if (!user) {
-      throw ForbiddenError("User not found");
+    if (!user || user.status !== "active") {
+      throw ForbiddenError("Active user not found");
     }
 
     await db.upsertUser({

@@ -55,7 +55,8 @@ describe("smart capture platform surface and tenant service isolation", () => {
   it("scopes smart-capture site types to the tenant activity template", () => {
     expect(capture).toContain("TARGET_TYPES_BY_TEMPLATE");
     expect(capture).toContain('FACTORY: ["factory", "warehouse", "facility"]');
-    expect(capture).toContain('FARM_AGRICULTURE: ["farm", "warehouse", "facility"]');
+    expect(capture).toContain('FARM_AGRICULTURE: ["warehouse", "facility"]');
+    expect(capture).not.toMatch(/value(?:: |=)"(?:home|farm|field)"/);
     expect(capture).toContain("allowedTargetOptions.map");
   });
 

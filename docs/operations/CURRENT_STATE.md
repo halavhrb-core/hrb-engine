@@ -1,3 +1,118 @@
+# 2026-12-23 — Owner routing and customer service checks
+
+The private n8n customer chat agent is published with an existing Gemini
+connection after the previous gateway reported exhausted credits. Web search
+and episodic memory on that gateway are off. Six synthetic preview checks
+on the published configuration covered retail, irrigation, manufacturing,
+office work, an invoice and a refusal to show another business's document.
+The website has no verified end-to-end chat session. The connector denied
+direct access to the three specialist agents. No customer records were used.
+
+Live checks matched a9ea938. A geocoding request resolved Riyadh and a
+Gemini chat completion answered a calculation correctly with the same
+credential versions referenced by the engine. Google sign-in still returned
+503. Neither the Google client secret nor SMTP password had an enabled
+version. Specialist login and the engine's session procedure returned 404.
+Keep the existing sites available until the engine and provider checks pass.
+
+The owner router now normalizes Arabic diacritics, recognizes compound intents
+and searches approved local sources for selected equivalent identifiers.
+The regional data gate, owner permissions and tenant-only denials are unchanged.
+In a local set of 31 questions the intended agent matched 31 instead of 29,
+and 20 instead of 14 returned verified excerpts. Eleven questions still
+lacked matching evidence. These are file reads, not model completions.
+Doha build a92774db-d501-4e62-a135-8c9b1cd26946 reproduced those counts
+in a network-isolated copy of the running image with the two router versions.
+
+# 2026-12-23 — Scoped session checks and six data directions under review
+
+The independent frontends in PR 101 now check the provider entry point before
+a specialist rollout. The engine reads permitted counts from a single snapshot
+and rechecks the caller and active membership with the data. Business can
+supply Office with a user's ready campaign count and Ledger with an unpaid
+shipment invoice count. No automatic opt-in, record transfer or dispatch.
+See [release checks](../../deploy/platforms/README.md) for required flags.
+
+Local browser tests used test-only sessions with the real HTTP routers and
+temporary PostgreSQL fixtures. Revoking an individual grant removed only that
+metric. No live sign-in has been verified. Check campaign producers before
+expecting campaign counts. Production and the canonical branch are still at
+a9ea938. The candidate has not received live traffic. Google returned 503 and
+neither GOOGLE_CLIENT_SECRET nor SMTP_PASS had an enabled version.
+
+# 2026-12-23 — Shared sign-in and source-bound integrations under review
+
+PR 101 keeps six builds and one identity authority. The candidate derives
+membership, subscription and integration reads from hrb-engine and PostgreSQL.
+The single sign-on flow requires an authenticated account. Access cannot
+fall back to a stale profile tenant or use a provider email to replace a
+Microsoft binding. The [release procedure](../../deploy/platforms/README.md)
+checks the API before each dependent frontend.
+
+Live check on 23 December in Riyadh: the canonical branch and production
+both reported a9ea938. Each public host responded. The engine still returned
+404 for scopeSession.current and 503 at Google OAuth. No password login or
+email OTP was available. Microsoft redirected but no end-to-end user session
+was verified. A forced promotion would risk locking out existing users.
+No production traffic, provider identity or tenant data was changed here.
+Recheck live readiness after the outstanding provider and CI issues are resolved.
+
+# 2026-12-23 — APP_SCOPE and the shared engine in PR 101
+
+Six independent build targets now check VITE_HRB_APP_SCOPE. Existing engine
+routers, Smart Edge contracts, membership and subscription checks remain
+central. The shared grant query covers every ordered pair. Four count-only
+projections are implemented between Farm and Ledger and between House and
+Sawti. No grant, tenant record, provider or credential was changed by this
+source update. See [scope and verification](../../deploy/platforms/README.md).
+
+Local checks passed for the five specialist releases, both viewport sizes,
+scope rejection, Business navigation and the scoped tRPC procedure. PostgreSQL
+checks used temporary synthetic rows. These results do not verify the live
+engine, a customer login or external services. Keep the previous production
+evidence separate from this candidate until each revision is verified.
+
+# 2026-12-23 — Six public hosts verified in Doha
+
+The DNS and certificate checks passed for all five subdomains. Smart House
+now serves house.hrb.it.com via hrb-smart-house. Farm is a separate Cloud Run
+service. See [the deployment record](../../deploy/platforms/six-platforms-20261223.md).
+Business is serving the original a9ea938 release with pinned server Maps and
+Gemini versions. Google OAuth and SMTP have no enabled secret versions.
+The Business UI changes remain on PR 101. Production SHA alignment was retained.
+
+# 2026-12-23 — Six independent platforms, superseding the five-platform plan
+
+Business, Office, Ledger, Smart House, Sawti and Farms each have a separate
+apps directory, build entry, deployment command, hostname and service.
+Farms owns farm.hrb.it.com and uses the original Farm contract and v6
+interface. The Business candidate removes farm UI, routes and selectors.
+Historical permissions and database records remain intact. The account
+and tenant checks for commercial operations remain in force.
+
+See deploy/platforms/README.md for each deployment and its limits.
+The five standalone tools do not implement account sign-in. Local data
+in Farms must be exported before closing the page. A validated Business
+revision with secret references is independent from a successful provider
+sign-in or an end-to-end chat. Gemini access still requires opt-in and
+tenant approval. Do not enable or rotate credentials based on this note.
+The previous entries below record earlier releases only.
+
+# 2026-12-22 — Independent Cloud Run releases for the five HRB platforms
+
+Business uses hrb-engine, hrb.it.com and the canonical Business SHA. This review
+does not move its traffic. Office, Ledger, Smart House and Sawti have separate
+build contexts and identities in halavhrb / me-central1. See deploy/platforms.
+Office exposes the pinned Office directory to prepare local drafts. Ledger
+exports local entries. House uses Smart Edge source kinds for offline checks.
+Sawti keeps recordings local and its downloadable launcher verifies isolate.py.
+No live device, case submission, private record or financial integration is implied.
+Verified on 22 December at 23:11 Riyadh time. All five public hosts returned
+HTTPS 200. All four new frontends matched b39a3c5f and Business matched its
+independently checked canonical a9ea9383. DNS change 7 is done. See
+deploy/platforms/rollout-20261222.md. PR 101 remains a draft. GitHub Actions
+did not start the checks. No protected branch merge was performed.
+
 # 2026-12-22 — HRB Business Smart House platform structure
 
 Exactly five independent entry directories under apps. Each owns index.html,

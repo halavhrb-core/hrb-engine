@@ -4,7 +4,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { removeLegacyProfile, sessionIdentity, watchBusinessSession } from "./lib/businessSession";
+import { authenticatedDestination, clearLoginIntent, loginIntent } from "./lib/specialistLogin";
 import Layout from "./components/Layout";
 import LoginPage from "./pages/LoginPage";
 import LandingPage from "./pages/LandingPage";
@@ -48,7 +51,6 @@ const Expenses = lazy(() => import("./pages/logistics/Expenses"));
 
 const LocationsDashboard = lazy(() => import("./pages/locations/LocationsDashboard"));
 const Factories = lazy(() => import("./pages/locations/Factories"));
-const Farms = lazy(() => import("./pages/locations/Farms"));
 const Warehouses = lazy(() => import("./pages/locations/Warehouses"));
 const Branches = lazy(() => import("./pages/locations/Branches"));
 
@@ -236,8 +238,27 @@ function AppContent() {
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const isLoggedIn = Boolean(sessionQuery.data);
+  const cache = useQueryClient();
+  const identity = sessionIdentity(sessionQuery.data);
+  const isLoggedIn = identity !== null;
   const sessionResolved = !sessionQuery.isLoading;
+  const [returnApp] = useState(() => loginIntent(window));
+  const destination = sessionQuery.isFetchedAfterMount && sessionQuery.isSuccess && !sessionQuery.isFetching
+    ? authenticatedDestination(returnApp, sessionQuery.data)
+    : null;
+
+  // Consume the tab intent even if the callback failed or the cookie was blocked.
+  useEffect(() => { clearLoginIntent(window); removeLegacyProfile(); }, []);
+  useEffect(() => {
+    if (!identity || returnApp) return;
+    return watchBusinessSession(identity, () => sessionQuery.refetch(), path => {
+      cache.clear();
+      window.location.replace(path);
+    });
+  }, [identity, returnApp, cache, sessionQuery.refetch]);
+  useEffect(() => {
+    if (destination) window.location.replace(destination);
+  }, [destination]);
 
   useEffect(() => {
     const routeNativeUrl = (url?: string) => {
@@ -351,6 +372,9 @@ function AppContent() {
   if (!sessionResolved) {
     return <Loading />;
   }
+
+  if (returnApp && (destination || sessionQuery.isFetching)) return <Loading />;
+  if (returnApp && publicPath === "/login") return <LoginPage />;
 
   if (!isLoggedIn && publicPath === "/login") {
     return <LoginPage />;
@@ -466,12 +490,8 @@ function AppContent() {
           <Route element={<RouteGuard moduleCode="manufacturing" />}>
             <Route path="sectors/manufacturing" element={<Factories />} />
           </Route>
-          <Route element={<RouteGuard moduleCode="agriculture" />}>
-            <Route path="sectors/agriculture" element={<Farms />} />
-          </Route>
 
           <Route path="locations/factories" element={<Navigate to="/sectors/manufacturing" replace />} />
-          <Route path="locations/farms" element={<Navigate to="/sectors/agriculture" replace />} />
           <Route path="locations/stores" element={<Navigate to="/retail" replace />} />
 
           <Route element={<RouteGuard moduleCode="inventory" />}>

@@ -19,7 +19,7 @@
 <div class="fields"><label>تاريخ القيد<input id="date" type="date" required></label>
 <label>البيان<input id="memo" required maxlength="160" placeholder="اكتب الغرض من القيد"></label></div>
 <div class="lines-head"><h2>أطراف القيد</h2><span>بالريال السعودي</span></div>
-<div class="row titles" aria-hidden="true"><span>اسم الحساب</span><span>مدين</span><span>دائن</span></div>
+<div class="row titles" aria-hidden="true"><span>اسم الحساب</span><span>نوع الحساب</span><span>مدين</span><span>دائن</span></div>
 <div id="lines"></div>
 <button class="add" id="add" type="button">＋ إضافة سطر</button>
 </section>
@@ -40,10 +40,23 @@
 <div id="entries"></div>
 <p id="notice" role="status"></p>
 </section>
+<section class="journal paper" aria-labelledby="book">
+<div class="lines-head">
+<h2 id="book">دفتر الأستاذ</h2>
+<select id="view" aria-label="عرض الحركات">
+<option value="all">كل الحسابات</option>
+<option value="receivable">ذمم مدينة</option>
+<option value="payable">ذمم دائنة</option>
+<option value="cash">الصندوق</option>
+</select>
+</div>
+<div id="accounts" aria-live="polite"></div>
+</section>
 </main>
 <footer>إحدى منصات HRB Business Smart House</footer>
 <template id="line"><div class="row line">
 <label><span>اسم الحساب</span><input required maxlength="90" placeholder="اسم الحساب"></label>
+<label><span>نوع الحساب</span><select><option value="general">عام</option><option value="receivable">ذمم مدينة</option><option value="payable">ذمم دائنة</option><option value="cash">الصندوق</option></select></label>
 <label><span>مدين</span><input dir="ltr" inputmode="decimal" maxlength="20" placeholder="0.00"></label>
 <label><span>دائن</span><input dir="ltr" inputmode="decimal" maxlength="20" placeholder="0.00"></label>
 <button type="button" class="remove" aria-label="حذف السطر">×</button>

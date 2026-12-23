@@ -1,3 +1,4 @@
+import { attachTenantMembership } from "./tenantMembership";
 import { AXIOS_TIMEOUT_MS, COOKIE_NAME, ONE_YEAR_MS, decodeOAuthState } from "@shared/const";
 import { ForbiddenError } from "@shared/_core/errors";
 import axios, { type AxiosInstance } from "axios";
@@ -331,12 +332,13 @@ class SDKServer {
       throw ForbiddenError("User not found");
     }
 
+    const scoped = await attachTenantMembership(user);
     await db.upsertUser({
       openId: user.openId,
       lastSignedIn: signedInAt,
     });
 
-    return user;
+    return scoped;
   }
 }
 

@@ -47,9 +47,11 @@ export async function createContext(
   opts: HrbExpressContextOptions
 ): Promise<TrpcContext> {
   let user: AuthenticatedTenantUser | null = null;
+  let checkedBySdk = false;
 
   try {
     user = (await sdk.authenticateRequest(opts.req)) as AuthenticatedTenantUser;
+    checkedBySdk = true;
   } catch {
     user = null;
   }
@@ -68,14 +70,12 @@ export async function createContext(
     }
   }
 
-  // Tenant scope is derived server-side from an active membership row, never
-  // from a token payload, so a caller cannot widen their own scope.
-  if (user) {
+  // The SDK validates cookie sessions. Check signed access tokens here too.
+  if (user && !checkedBySdk) {
     try {
       user = await attachTenantMembership(user);
     } catch {
-      // A membership lookup failure must not upgrade the request to an unscoped
-      // identity; downstream tenant resolution stays fail-closed.
+      user = null;
     }
   }
 

@@ -1,7 +1,21 @@
 {
   "version": 1,
-  "updated_at": "2026-12-23T11:54:25+03:00",
+  "updated_at": "2026-12-23T12:40:00+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-MADAR-TENANT-AUTH-20261223",
+      "idempotency_key": "hrb-madar-tenant-auth-03f4435",
+      "parent_task": "HRB-MADAR-GIS-20261223",
+      "objective": "Check active account and tenant membership on authenticated requests. Match Microsoft organization accounts by verified identity only. Separate Madar platform and subscriber access.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "03f443595fd0f73d4079fc7f791cde2df1ebcbe4",
+      "updated_at": "2026-12-23T12:40:00+03:00",
+      "local_tests": "77 unit and 30 isolated route checks passed (13 subscriber, 2 platform, 11 Microsoft and 4 email). Local identity signing keys, disposable PostgreSQL, loopback SMTP.",
+      "target": "https://hrb.it.com",
+      "region": "me-central1",
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-MADAR-GIS-20261223",
       "idempotency_key": "hrb-madar-gis-63d9205",

@@ -1,3 +1,4 @@
+import { microsoftLoginConfigured } from "./microsoftOAuth";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
@@ -76,7 +77,7 @@ export function registerPasswordLoginRoutes(app: Express) {
     }
     res.json({
       password: passwordUsable,
-      microsoft: true,
+      microsoft: await microsoftLoginConfigured(),
       emailOtp: { configured: isSmtpConfigured() },
       phoneOtp: { configured: await phoneReady() },
     });

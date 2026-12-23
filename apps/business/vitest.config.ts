@@ -7,6 +7,11 @@ export default defineConfig({
   test:{environment:"node",maxWorkers:1,include:[
     "client/src/pages/marketingRoutes.test.ts",
     "client/src/navigation/enterpriseNavigation.test.ts",
+    "server/_core/activeMembership.test.ts",
+    "server/_core/microsoftIdentityBinding.test.ts",
+    "server/_core/microsoftPlatformOwnerEmail.test.ts",
+    "server/_core/microsoftOAuthPolicy.test.ts",
+    "server/routers/msOAuthReadiness.test.ts",
     "server/auth/googleIdentity.test.ts",
     "server/auth/googleLink.test.ts",
     "server/signup-entry-flow.test.ts",

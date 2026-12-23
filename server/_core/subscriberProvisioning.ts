@@ -120,7 +120,7 @@ export async function provisionVerifiedSubscriber(
     const existingEmail = await tx.execute(sql`
       SELECT id
       FROM users
-      WHERE email IS NOT NULL AND lower(email) = lower(${email})
+      WHERE email IS NOT NULL AND lower(trim(email)) = lower(${email})
       LIMIT 2
     `);
     if (existingEmail.rows.length > 0) {
@@ -132,6 +132,10 @@ export async function provisionVerifiedSubscriber(
     }
 
     if (input.provider !== "email_otp" && providerId) {
+      // Changing a contact address must not permit two concurrent signups of one subject.
+      await tx.execute(sql`
+        SELECT pg_advisory_xact_lock(hashtext('hrb_verified_provider'), hashtext(${input.provider + ":" + providerId}))
+      `);
       const existingProvider = await tx.execute(sql`
         SELECT id
         FROM users

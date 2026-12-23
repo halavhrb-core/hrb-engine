@@ -20,7 +20,8 @@ import {
 } from "./sessions";
 import { identityClientId, registerGoogleIdentity } from "./googleIdentity";
 import { finishGoogleSignup } from "../_core/googleSignupRoutes";
-import { googleOAuth, microsoftOAuth, appleOAuth, type OAuthUserInfo } from "./oauth-adapters";
+import { microsoftLoginConfigured } from "../_core/microsoftOAuth";
+import { googleOAuth, appleOAuth, type OAuthUserInfo } from "./oauth-adapters";
 import { checkRouteAccess, getUserPermissions } from "./rbac";
 import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "./platformOwner";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
@@ -437,15 +438,8 @@ authRouter.get("/oauth/:provider", (req: Request, res: Response) => {
       authUrl = googleOAuth.getAuthUrl(state, codeVerifier);
       break;
     case "microsoft":
-      if (!microsoftOAuth.isConfigured())
-        return res
-          .status(503)
-          .json({
-            error:
-              "Microsoft OAuth not configured. Set MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET.",
-          });
-      authUrl = microsoftOAuth.getAuthUrl(state, codeVerifier);
-      break;
+      // The signed Microsoft transaction is handled by registerMicrosoftOAuthRoutes.
+      return res.status(404).end();
     case "apple":
       if (!appleOAuth.isConfigured())
         return res
@@ -492,11 +486,7 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
         );
         break;
       case "microsoft":
-        userInfo = await microsoftOAuth.handleCallback(
-          code as string,
-          codeVerifier,
-        );
-        break;
+        return res.redirect("/login?auth_error=invalid_state");
       case "apple":
         userInfo = await appleOAuth.handleCallback(code as string);
         break;
@@ -525,8 +515,8 @@ async function finishOAuthLogin(
         eq(users.oauthProviderId, userInfo.providerId),
       ),
     )
-    .limit(provider === "google" ? 2 : 1);
-  if (provider === "google" && userRows.length > 1)
+    .limit(2);
+  if (userRows.length > 1)
     return "/?auth_error=account_not_provisioned";
   if (provider === "google" && userRows.length === 0) {
     const email = normalizeEmail(userInfo.email);
@@ -535,7 +525,7 @@ async function finishOAuthLogin(
     const address = sql`lower(trim(${users.email})) = ${email}`;
     const matches = await db.select().from(users).where(address).limit(2);
     const first = matches[0];
-    if (matches.length !== 1 || first.status !== "active" ||
+    if (matches.length !== 1 || first.status !== "active" || isPlatformOwnerIdentity(first) ||
         first.oauthProvider !== null || first.oauthProviderId !== null)
       return "/?auth_error=account_not_provisioned";
     // Compare and set so a concurrent provider link or suspension wins.
@@ -556,29 +546,11 @@ async function finishOAuthLogin(
     )).returning();
     if (userRows.length !== 1)
       return "/?auth_error=account_not_provisioned";
-  } else if (userRows.length === 0) {
-    userRows = await db
-      .select()
-      .from(users)
-      .where(eq(users.email, userInfo.email))
-      .limit(1);
-    if (userRows.length > 0) {
-      await db
-        .update(users)
-        .set({
-          oauthProvider: provider,
-          oauthProviderId: userInfo.providerId,
-          lastSignedIn: new Date(),
-        })
-        .where(eq(users.id, userRows[0].id));
-    } else {
-      return "/?auth_error=account_not_provisioned";
-    }
   } else {
-    await db
-      .update(users)
-      .set({ lastSignedIn: new Date() })
-      .where(eq(users.id, userRows[0].id));
+    // A different provider may never claim an existing account by email.
+    if (!userRows.length || userRows[0].status !== "active" || isPlatformOwnerIdentity(userRows[0]))
+      return "/?auth_error=account_not_provisioned";
+    await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, userRows[0].id));
   }
   const user = userRows[0];
   if (user.status !== "active") {
@@ -617,7 +589,8 @@ authRouter.post("/callback/apple", async (req: Request, res: Response) => {
   return (authRouter as any).handle(req, res);
 });
 
-authRouter.get("/providers", (_req: Request, res: Response) => {
+authRouter.get("/providers", async (_req: Request, res: Response) => {
+  const microsoftReady = await microsoftLoginConfigured();
   const identity = !!identityClientId();
   const googleReady = identity || googleOAuth.isConfigured();
   res.set("Cache-Control", "no-store");
@@ -628,8 +601,8 @@ authRouter.get("/providers", (_req: Request, res: Response) => {
       status: googleReady ? "ready" : "configuration_required",
     },
     microsoft: {
-      configured: microsoftOAuth.isConfigured(),
-      status: microsoftOAuth.isConfigured()
+      configured: microsoftReady,
+      status: microsoftReady
         ? "ready"
         : "configuration_required",
     },

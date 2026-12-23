@@ -1,3 +1,16 @@
+# 2026-12-23 — Madar account separation (Doha)
+
+Business only. The server rechecks active users, unique active membership and
+active tenants at request time. Platform accounts stay outside tenant scope.
+Microsoft sign-in requires a provisioned organization identity. Email matches
+never link an unrelated identity to an existing account. The dedicated callback
+and the public provider registry share the Microsoft configuration check.
+
+Isolated tests passed for two subscriber organizations, platform access,
+account suspension, membership revocation, email codes and Microsoft identity.
+Live subscriber sign-in, Microsoft user consent and outbound SMTP delivery
+still require independent evidence. No changes to subscriber records.
+
 # 2026-12-23 — Google sign-in for Madar (Doha)
 
 Scope is hrb-engine on hrb.it.com only. HRB_GOOGLE_IDENTITY_ENABLED=true

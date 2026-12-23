@@ -1,3 +1,19 @@
+# 2026-12-23 — Scoped session checks and six data directions under review
+
+The independent frontends in PR 101 now check the provider entry point before
+a specialist rollout. The engine reads permitted counts from a single snapshot
+and rechecks the caller and active membership with the data. Business can
+supply Office with a user's ready campaign count and Ledger with an unpaid
+shipment invoice count. No automatic opt-in, record transfer or dispatch.
+See [release checks](../../deploy/platforms/README.md) for required flags.
+
+Local browser tests used test-only sessions with the real HTTP routers and
+temporary PostgreSQL fixtures. Revoking an individual grant removed only that
+metric. No live sign-in has been verified. Check campaign producers before
+expecting campaign counts. Production and the canonical branch are still at
+a9ea938. The candidate has not received live traffic. Google returned 503 and
+neither GOOGLE_CLIENT_SECRET nor SMTP_PASS had an enabled version.
+
 # 2026-12-23 — Shared sign-in and source-bound integrations under review
 
 PR 101 keeps six builds and one identity authority. The candidate derives

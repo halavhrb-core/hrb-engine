@@ -44,14 +44,32 @@ and both per-tenant grants in the same database snapshot. Counts are optional,
 cleared when hidden, expired after one minute and never written to a draft.
 
 The shared integrationGrant helper accepts all 30 ordered pairs. Only a
-reviewed, server-defined query can expose a result. The initial four are
+reviewed, server-defined query can expose a result. Six directions are implemented. All other pairs remain unavailable.
 
 | Source | Recipient | Data allowed |
 | --- | --- | --- |
+| business | office | Count of the current user’s own ready email and marketing drafts |
+| business | ledger | Count of sent or overdue unpaid invoices for invoiced or closed shipments |
 | farm | ledger | Count of active fields in this tenant |
 | ledger | farm | Count of approved posted entries referencing farm:<field ID> in this tenant |
 | house | sawti | Count of the signed-in user's consented and purpose-tagged recordings |
 | sawti | house | Count of matching completed transcripts with the required consents |
+
+For Office, verify migration 0060 and an authorized source of prepared
+campaigns first. The query accepts only PREPARE + READY records for the user
+and tenant, with the external-effect approval policy and no pending approval.
+It does not enable an action producer, dispatch, spend or render draft content.
+The modules are office_services and ai_services. Required permissions include
+crm, ai_services and ai_services_prepare. For shipment invoices, require
+accounting and logistics with accounting and fleet permissions. Invoices must
+have no paid timestamp and reference a shipment in the same tenant. No names,
+amounts, attachments, invoice numbers or record IDs leave the engine.
+
+The two Ledger directions have independent permissions and grants. The
+engine combines eligible projections with UNION ALL, each with its own
+export/import grant, membership and verified-organization check in the same
+statement. The browser accepts only unique keys compiled for its scope.
+No results means no visible indicator, never an inferred count of zero.
 
 Review catalog.sql before registering missing service definitions. It makes
 no tenant grants. The subscription authority must separately enable both
@@ -104,6 +122,9 @@ Also run the scopeSession, scopeIntegrations, microsoftBinding, specialistLogin
 and businessSession Vitest tests. Before directing traffic to any specialist
 release, verify the engine first. Each independent release probes the exact
 credential-free 401 response and logout preflight without signing a user out.
+The independent provider-check.mjs also requires the scoped central login page
+and at least one configured local method or a validated initial OAuth redirect.
+It follows no redirects, sends no OTP and cannot prove a successful sign-in.
 Confirm a real login, return path and permitted data read on a designated account
 before declaring the release ready. Do not turn on a tenant grant to pass a test.
 

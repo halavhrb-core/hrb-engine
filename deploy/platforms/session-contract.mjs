@@ -26,7 +26,7 @@ export async function checkSessionContract(scope, signal, send = fetch) {
   }
   await Promise.all([
     read(sessionPath),
-    ...(scope === 'office' ? [] : [read(summaryPath)]),
+    read(summaryPath),
     read(logoutPath, 'OPTIONS', {
       'Access-Control-Request-Method': 'POST',
       'Access-Control-Request-Headers': 'x-hrb-logout'

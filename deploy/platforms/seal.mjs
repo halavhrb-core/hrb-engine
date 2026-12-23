@@ -6,10 +6,14 @@ import { originOf, selectScope, sessionPath, logoutPath, summaryPath } from '../
 
 // Build-time configuration only. Never ship the directory of peer tools.
 const projections = {
-  farm: ['postedEntries', 'قيود الحقول المعتمدة'],
-  ledger: ['activeFields', 'الحقول النشطة المرتبطة بالدفتر'],
-  house: ['completedTranscriptions', 'المقاطع المنزلية المكتمل تفريغها'],
-  sawti: ['homeAudioSources', 'التسجيلات المتاحة للتفريغ']
+  office: { readyCampaigns: 'مسودات حملاتي الجاهزة للمراجعة' },
+  farm: { postedEntries: 'قيود الحقول المعتمدة' },
+  ledger: {
+    activeFields: 'الحقول النشطة المرتبطة بالدفتر',
+    openShipmentInvoices: 'فواتير الشحن غير المسددة'
+  },
+  house: { completedTranscriptions: 'المقاطع المنزلية المكتمل تفريغها' },
+  sawti: { homeAudioSources: 'التسجيلات المتاحة للتفريغ' }
 }
 
 export function requireScope(expected) {
@@ -28,18 +32,24 @@ function checkPage(scope, origin, offline) {
   document.body.hidden = false
 }
 
-function metricPanel(session, key, label, endpoint) {
+export function metricPanel(session, labels, endpoint) {
   if (typeof document === 'undefined') return
   const button = document.querySelector('#scope-read')
   const result = document.querySelector('#scope-result')
   let pending, expiry
   function clear() {
     pending?.abort()
+    pending = undefined
     clearTimeout(expiry)
     result.textContent = ''
     button.disabled = false
   }
   window.addEventListener('pagehide', clear)
+  // Clear immediately while any session challenge obscures the app.
+  const visibility = new MutationObserver(() => {
+    if (document.documentElement.classList.contains('hrb-locked')) clear()
+  })
+  visibility.observe(document.documentElement, {attributes: true, attributeFilter: ['class']})
   document.addEventListener('visibilitychange', () => { if (document.hidden) clear() })
   button.addEventListener('click', async () => {
     clear()
@@ -47,20 +57,46 @@ function metricPanel(session, key, label, endpoint) {
     button.disabled = true
     result.textContent = 'جارٍ التحقق…'
     const timeout = setTimeout(() => call.abort(), 10000)
-    const unavailable = 'لا توجد مؤشرات متاحة لهذه الجلسة. يتطلب العرض تسجيل الدخول وصلاحية الاشتراك.'
+    const unavailable = 'تعذّرت قراءة المؤشرات الآن. أعد المحاولة.'
+    const empty = 'لا توجد مؤشرات متاحة لحسابك ضمن صلاحيات الاشتراك الحالية.'
     try {
       const reply = await fetch(endpoint, {
         credentials: 'include', cache: 'no-store', redirect: 'error', signal: call.signal
       })
+      if (pending !== call || document.hidden || call.signal.aborted) return
+      if (reply.status === 401) {
+        session.expire()
+        return
+      }
+      if (reply.status === 403 || reply.status === 412) {
+        result.textContent = empty
+        return
+      }
       if (!reply.ok) throw new Error()
       const data = (await reply.json())?.result?.data?.json
+      if (pending !== call || document.hidden || call.signal.aborted) return
       const rows = data?.metrics
-      if (!Array.isArray(rows) || rows.length !== 1 || rows[0]?.key !== key ||
-          !Number.isSafeInteger(rows[0].count) || rows[0].count <= 0) throw new Error()
-      if (pending === call && !call.signal.aborted && session.accepts(data.binding)) {
-        result.textContent = label + ' — ' + rows[0].count.toLocaleString('ar-SA')
-        expiry = setTimeout(clear, 60000)
+      if (!Array.isArray(rows) || rows.length > Object.keys(labels).length) throw new Error()
+      if (!rows.length) {
+        result.textContent = empty
+        return
       }
+      const counts = new Map()
+      for (const row of rows) {
+        if (typeof row?.key !== 'string' || !Object.hasOwn(labels, row.key) || counts.has(row.key) ||
+            !Number.isSafeInteger(row.count) || row.count <= 0) throw new Error()
+        counts.set(row.key, row.count)
+      }
+      if (!session.accepts(data.binding)) return
+      const items = []
+      for (const [key, label] of Object.entries(labels)) {
+        if (!counts.has(key)) continue
+        const line = document.createElement('span')
+        line.textContent = label + ' — ' + counts.get(key).toLocaleString('ar-SA')
+        items.push(line)
+      }
+      result.replaceChildren(...items)
+      expiry = setTimeout(clear, 60000)
     } catch {
       if (pending === call && !document.hidden) result.textContent = unavailable
     } finally {
@@ -93,16 +129,17 @@ export async function seal(dir, scope, offline = false) {
   script += app + '\n'
   if (!offline && projections[scope]) {
     assert.equal(page.split('</main>').length, 2)
-    const [key, label] = projections[scope]
+    const labels = projections[scope]
     const anchor = scope === 'farm' ? '<footer>' : '</main>'
     assert.equal(page.split(anchor).length, 2)
     page = page.replace(anchor,
-      '<section class="scope-metric"><button type="button" id="scope-read">تحديث مؤشرات الاشتراك' +
-      '</button><output id="scope-result" aria-live="polite"></output></section>\n' + anchor)
+      '<section class="scope-metric" aria-label="مؤشرات المنشأة">' +
+      '<button type="button" id="scope-read" aria-controls="scope-result">تحديث مؤشرات المنشأة' +
+      '</button><output id="scope-result" aria-live="polite" aria-atomic="true"></output></section>\n' + anchor)
     const style = join(dir, 'styles.css')
     await writeFile(style, await readFile(style, 'utf8') +
-      '\n.scope-metric{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin-block:1rem}.scope-metric button{font:inherit;cursor:pointer}.scope-metric output{overflow-wrap:anywhere}\n')
-    const args = [key, label, originOf('business') + summaryPath]
+      '\n.scope-metric{box-sizing:border-box;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.8rem 1.25rem;align-items:center;margin:1rem auto;max-width:100%;padding:.95rem 1rem;border-radius:1rem;background:color-mix(in srgb,currentColor 5%,transparent)}.scope-metric button{cursor:pointer;min-height:44px;font:inherit;border-radius:.7rem;padding:.6rem .95rem}.scope-metric output{display:grid;gap:.4rem;overflow-wrap:anywhere}.scope-metric output:empty{display:none}.scope-metric output span{font-weight:600;line-height:1.65}\n')
+    const args = [labels, originOf('business') + summaryPath]
     script += ';(' + metricPanel.toString() + ')(hrbSession,...' + JSON.stringify(args) + ');\n'
   }
   if (!offline) {

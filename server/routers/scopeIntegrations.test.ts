@@ -27,7 +27,7 @@ vi.mock("../_core/legalDataAdmission", () => ({
 vi.mock("../auth/enterpriseAccess", () => ({ assertEnterpriseAccess: access }));
 
 const tenantId = "farm-owner";
-const user = { tenantId, id: 27, openId: "owner-27", role: "user" };
+const user = { tenantId, id: 27, openId: "owner-27", role: "user", status: "active", tenantRole: "member" };
 const modules = ["integrations", "agriculture", "accounting", "monitoring"];
 const allowed = { tenantId, enabledModules: modules, permissions: modules };
 
@@ -49,7 +49,7 @@ describe("scopeIntegrations.summary", () => {
     vi.resetAllMocks();
     access.mockResolvedValue(allowed);
     authorized.mockResolvedValue(true);
-    execute.mockResolvedValue({ rows: [{ n: 3, private: "never expose raw columns" }] });
+    execute.mockResolvedValue({ rows: [{ metric_key: "activeFields", n: 3, private: "never expose raw columns" }] });
   });
 
   it.each([
@@ -58,6 +58,7 @@ describe("scopeIntegrations.summary", () => {
     ["house", "sawti", "completedTranscriptions"],
     ["sawti", "house", "homeAudioSources"],
   ] as const)("authorizes only the requested direction into %s", async (target, source, key) => {
+    execute.mockResolvedValueOnce({ rows: [{ metric_key: key, n: 3, private: "never expose raw columns" }] });
     expect(await caller(target + ".hrb.it.com").summary()).toEqual({ binding: "b".repeat(64), metrics: [{ key, count: 3 }] });
     expect(admit).toHaveBeenCalledWith(tenantId);
     expect(access).toHaveBeenCalledWith(user, "integrations", "integrations");
@@ -72,7 +73,7 @@ describe("scopeIntegrations.summary", () => {
     expect(text).toContain("outbound.tenant_id = s.tenant_id");
     expect(text).toContain("inbound.tenant_id = s.tenant_id");
     expect(text.match(/status = 'ENABLED'/g)).toHaveLength(2);
-    expect(text).toContain("tm.status = 'active'");
+    expect(text).toContain("m.status = 'active'");
     expect(text).toContain("s.suspended_at IS NULL");
     expect(text).toContain("s.trial_end > NOW()");
     expect(text).not.toMatch(/\b(INSERT|UPDATE|DELETE|SELECT \*)\b/i);
@@ -99,6 +100,77 @@ describe("scopeIntegrations.summary", () => {
         expect(text).toContain("v.status = 'completed'");
       } else expect(text).toContain("v.status = 'uploaded'");
     }
+  });
+
+  const expanded = {
+    ...allowed,
+    enabledModules: [...modules, "office_services", "ai_services", "logistics"],
+    permissions: [...modules, "crm", "ai_services", "ai_services_prepare", "fleet"],
+  };
+
+  it("limits office marketing to the requesting user's ready preparation records", async () => {
+    access.mockResolvedValueOnce(expanded);
+    execute.mockResolvedValueOnce({ rows: [
+      { metric_key: "readyCampaigns", n: 2, result_snapshot: "private" },
+      { metric_key: "openShipmentInvoices", n: 3 },
+    ] });
+    expect(await caller("office.hrb.it.com").summary()).toEqual({
+      binding: "b".repeat(64), metrics: [{ key: "readyCampaigns", count: 2 }],
+    });
+    const { text, params } = statement();
+    expect(params).toContain("integration.business.office.export");
+    expect(params).toContain("integration.business.office.import");
+    expect(params).toContain(user.id);
+    expect(text).toContain("x.tenant_id = s.tenant_id AND x.requested_by =");
+    expect(text).toContain("x.action_mode = 'PREPARE' AND x.status = 'READY'");
+    expect(text).toContain("x.service_id IN ('marketing-campaign', 'email-campaign')");
+    expect(text).toContain("x.approval_required = FALSE");
+    expect(text).not.toMatch(/snapshot|invoices|journal_entries|farm_fields/);
+  });
+
+  it.each(["crm", "ai_services", "ai_services_prepare"])("denies office without %s", async missing => {
+    access.mockResolvedValueOnce({ ...expanded, permissions: expanded.permissions.filter(p => p !== missing) });
+    expect(await caller("office.hrb.it.com").summary()).toEqual({ metrics: [] });
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("unions only authorized directions in one snapshot with stable ordering", async () => {
+    access.mockResolvedValueOnce(expanded);
+    execute.mockResolvedValueOnce({ rows: [
+      { metric_key: "openShipmentInvoices", n: 8, amount: "never returned" },
+      { metric_key: "activeFields", n: 3 }, { metric_key: "unknown", n: 100 },
+    ] });
+    expect(await caller("ledger.hrb.it.com").summary()).toEqual({
+      binding: "b".repeat(64), metrics: [{ key: "activeFields", count: 3 }, { key: "openShipmentInvoices", count: 8 }],
+    });
+    expect(execute).toHaveBeenCalledTimes(1);
+    const { text, params } = statement();
+    expect(text).toContain("UNION ALL");
+    expect(text).toContain("sh.tenant_id = i.tenant_id AND sh.id = i.shipmentid");
+    expect(text).toContain("i.status IN ('sent', 'overdue')");
+    expect(text).toContain("i.paidat IS NULL AND sh.status IN ('invoiced', 'closed')");
+    expect(text).not.toMatch(/invoicenumber|amount|customerid/);
+    expect(params.filter(x => String(x).startsWith("integration."))).toEqual([
+      "integration.farm.ledger.export", "integration.farm.ledger.import",
+      "integration.business.ledger.export", "integration.business.ledger.import",
+    ]);
+  });
+
+  it("keeps collections independent of agriculture without interpreting module names as permissions", async () => {
+    access.mockResolvedValueOnce({ ...expanded, permissions: ["accounting", "fleet", "integrations"] });
+    execute.mockResolvedValueOnce({ rows: [{ metric_key: "openShipmentInvoices", n: 4 }] });
+    expect((await caller("ledger.hrb.it.com").summary()).metrics).toEqual([{ key: "openShipmentInvoices", count: 4 }]);
+    expect(statement().text).not.toContain("farm_fields");
+    access.mockResolvedValueOnce({ ...expanded, permissions: ["accounting", "logistics", "integrations"] });
+    expect(await caller("ledger.hrb.it.com").summary()).toEqual({ metrics: [] });
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+
+  it("never maps duplicate rows or unknown keys into a count", async () => {
+    execute.mockResolvedValueOnce({ rows: [
+      { metric_key: "activeFields", n: 1 }, { metric_key: "activeFields", n: 3 },
+    ] });
+    expect(await caller("ledger.hrb.it.com").summary()).toEqual({ metrics: [] });
   });
 
   it.each(["office.hrb.it.com", "hrb.it.com", "farm.hrb.it.com.invalid"])(
@@ -173,9 +245,10 @@ describe("scopeIntegrations.summary", () => {
 
   it("never substitutes a false zero or reuses a previous grant", async () => {
     const client = caller("house.hrb.it.com");
+    execute.mockResolvedValueOnce({ rows: [{ metric_key: "completedTranscriptions", n: 1 }] });
     expect((await client.summary()).metrics).toHaveLength(1);
     for (const rows of [[], [{ n: 0 }], [{ n: -1 }], [{ n: "9" }]]) {
-      execute.mockResolvedValueOnce({ rows });
+      execute.mockResolvedValueOnce({ rows: rows.map(row => ({ ...row, metric_key: "completedTranscriptions" })) });
       expect(await client.summary()).toEqual({ metrics: [] });
     }
   });
@@ -191,7 +264,10 @@ describe("ordered integration grants", () => {
     expect(pairs).toHaveLength(30);
     const query = integrationGrant(source, target, actor);
     const { params, sql } = new PgDialect().sqlToQuery(query);
-    expect(params).toEqual([user.openId, `integration.${source}.${target}.export`,
+    expect(sql).toContain("other.user_open_id = m.user_open_id");
+    expect(sql).toContain("reg.verification_status = 'VERIFIED'");
+    expect(sql).toContain("u.status = 'active'");
+    expect(params).toEqual([user.openId, user.tenantRole, user.id, user.role, `integration.${source}.${target}.export`,
       `integration.${source}.${target}.import`, tenantId]);
     expect(sql.match(/status = 'ENABLED'/g)).toHaveLength(2);
     expect(sql).toContain("s.suspended_at IS NULL");
@@ -207,5 +283,7 @@ describe("ordered integration grants", () => {
     }
     expect(() => integrationGrant("business", "office", { ...actor, tenantId: "default" })).toThrow();
     expect(() => integrationGrant("business", "office", { ...actor, openId: "" })).toThrow();
+    expect(() => integrationGrant("business", "office", { ...actor, tenantRole: null })).toThrow();
+    expect(() => integrationGrant("business", "office", { ...actor, id: 0 })).toThrow();
   });
 });

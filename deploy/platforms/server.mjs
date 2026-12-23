@@ -51,8 +51,7 @@ export function createServer({
     body: Buffer.from(JSON.stringify({ ok: true, platform, sha, scope: 'frontend' }))
   })
 
-  const connect = "'self' https://hrb.it.com/api/trpc/scopeSession.current https://hrb.it.com/api/auth/logout" +
-    (platform === 'office' ? '' : ' https://hrb.it.com/api/trpc/scopeIntegrations.summary')
+  const connect = "'self' https://hrb.it.com/api/trpc/scopeSession.current https://hrb.it.com/api/auth/logout https://hrb.it.com/api/trpc/scopeIntegrations.summary"
   return httpServer((req, res) => {
     res.setHeader('X-HRB-App-Scope', appScope)
     res.setHeader('Cache-Control', 'no-store')

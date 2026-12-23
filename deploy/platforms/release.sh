@@ -54,6 +54,7 @@ if [[ "$platform" == business ]]; then
 fi
 # A static login gate without its engine would lock out existing users.
 node deploy/platforms/session-contract.mjs "$platform"
+node deploy/platforms/provider-check.mjs "$platform"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 app=$platform

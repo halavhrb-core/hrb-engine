@@ -27,7 +27,7 @@ test('session probe uses CORS without credentials or revoking a session', async 
   for (const key of ['farm','ledger','house','sawti','office']) {
     const seen = []
     await checkSessionContract(key, undefined, probe(seen))
-    assert.equal(seen.length, key === 'office' ? 2 : 3)
+    assert.equal(seen.length, 3)
     assert.deepEqual(seen.at(-1), ['OPTIONS','/api/auth/logout'])
   }
 })

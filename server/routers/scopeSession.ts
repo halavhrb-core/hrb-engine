@@ -8,7 +8,7 @@ import { specialistScope } from "../_core/appScope";
 import { ENV } from "../_core/env";
 import { assertLegalDataAdmission } from "../_core/legalDataAdmission";
 import { resolveTenantId } from "../_core/tenant";
-import type { AuthenticatedTenantUser } from "../_core/tenantMembership";
+import { activeScopeMember, type AuthenticatedTenantUser } from "../_core/tenantMembership";
 import { router, tenantProcedure } from "../_core/trpc";
 import { requireDb } from "./_helpers";
 
@@ -64,13 +64,7 @@ export async function hasScopeAccess(
   const db = await requireDb();
   const { rows } = await db.execute(sql`
     SELECT 1 AS granted FROM tenant_subscriptions s
-    JOIN tenants t ON t.id = s.tenant_id AND t.is_active = TRUE
-    JOIN tenant_memberships m ON m.tenant_id = s.tenant_id
-      AND m.user_open_id = ${user.openId} AND m.status = 'active'
-      AND m.tenant_role = ${user.tenantRole}
-    JOIN users u ON u.openid = m.user_open_id AND u.id = ${user.id}
-      AND u.status = 'active' AND u.role = ${user.role}
-      AND (u.tenant_id = m.tenant_id OR u.tenant_id = 'default')
+    ${activeScopeMember(user)}
     WHERE s.tenant_id = ${tenantId} AND s.suspended_at IS NULL
       AND (s.status = 'ACTIVE' OR (s.status = 'TRIAL' AND s.trial_end > NOW()
         AND (s.trial_start IS NULL OR s.trial_start <= NOW())))

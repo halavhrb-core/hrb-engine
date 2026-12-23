@@ -41,6 +41,7 @@ test('Doha only and release identity checks remain in force', () => {
 
 test('specialist deployment checks engine compatibility before posting a build', () => {
   const probe = script.indexOf('node deploy/platforms/session-contract.mjs "$platform"')
-  assert.ok(probe > 0 && probe < script.indexOf('gcloud builds submit'))
+  const login = script.indexOf('node deploy/platforms/provider-check.mjs "$platform"')
+  assert.ok(probe > script.indexOf('exit 0\nfi') && probe < login && login < script.indexOf('gcloud builds submit'))
   assert.match(script, /deploy\/platforms\/session.mjs shared\/app-scopes.mjs/)
 })

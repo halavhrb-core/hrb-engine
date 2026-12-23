@@ -44,7 +44,7 @@ for (const platform of Object.keys(titles)) test(platform + ' serves only its ow
   assert.equal(home.status, 200)
   assert.equal(home.body, index(platform))
   assert.equal(home.headers['x-hrb-app-scope'], platform)
-  assert.equal(home.headers['content-security-policy'].includes('/api/trpc/scopeIntegrations.summary'), platform !== 'office')
+  assert.equal(home.headers['content-security-policy'].includes('/api/trpc/scopeIntegrations.summary'), true)
   for (const host of ['other.example', 'hrb.it.com', 'fake.run.app', ...Object.keys(titles).filter(p => p !== platform).map(p => p + '.hrb.it.com')]) {
     assert.equal((await get('/?scope=' + platform, {host})).status, 421)
   }

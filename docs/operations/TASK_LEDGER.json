@@ -1,7 +1,23 @@
 {
   "version": 1,
-  "updated_at": "2026-12-23T06:05:46+03:00",
+  "updated_at": "2026-12-23T06:30:50+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-VERIFIED-PROJECTIONS-20261223",
+      "idempotency_key": "hrb-verified-projections-a2d99306",
+      "parent_task": "HRB-SHARED-SESSION-20261223",
+      "objective": "Improve isolated sign-in and verify six read-only subscription directions on the shared engine.",
+      "assigned_executor": "Codex",
+      "status": "REVIEW_PENDING_LIVE_LOGIN_UNVERIFIED",
+      "base_sha": "a2d99306c5fcdccb5efd26156c9387db171f86cb",
+      "updated_at": "2026-12-23T06:30:50+03:00",
+      "verified_business_sha": "a9ea93831230a83d26312e6212c2eceecaa4c262",
+      "production_changed": false,
+      "real_data_writes": 0,
+      "checks": "56 platform, 126 session and integration (including temporary HTTP and SQL cases), 31 Microsoft and sign-in, 17 Google and logout, 45 client. 35 intercepted browser journeys. 2 additional local browser scenarios with Express, tRPC and temporary PostgreSQL fixtures.",
+      "next_action": "Recheck Google and SMTP secret versions, verify authorized sign-in, catalog, flags and the campaign source. Validate the engine release before routing dependent frontends.",
+      "evidence": "deploy/platforms/README.md"
+    },
     {
       "task_id": "HRB-SHARED-SESSION-20261223",
       "idempotency_key": "hrb-session-source-c032ab1f",

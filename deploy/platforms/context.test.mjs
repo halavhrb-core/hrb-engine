@@ -25,7 +25,12 @@ for (const platform of ['office','ledger','house','sawti','farm']) {
     const script = readFileSync(join(folder,'dist/app.js'), 'utf8')
     assert.ok(page.includes('<meta name="hrb-app-scope" content="' + platform + '">'))
     assert.ok(script.startsWith('// HRB_APP_SCOPE:' + platform + '\n'))
-    assert.equal(script.includes('/api/trpc/scopeIntegrations.summary'), platform !== 'office')
+    assert.ok(script.includes('/api/trpc/scopeIntegrations.summary'))
+    const allowed = { farm:['postedEntries'], ledger:['activeFields','openShipmentInvoices'],
+      office:['readyCampaigns'], house:['completedTranscriptions'], sawti:['homeAudioSources'] }
+    for (const key of Object.values(allowed).flat()) {
+      assert.equal(script.includes('"' + key + '"'), allowed[platform].includes(key))
+    }
     for (const other of ['office','ledger','house','sawti','farm'].filter(p => p !== platform)) {
       assert.equal((page + script).includes('https://' + other + '.hrb.it.com'), false)
     }

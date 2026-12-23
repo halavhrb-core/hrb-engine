@@ -40,13 +40,19 @@ export function createServer({
       !assets.get('/app.js').body.toString().startsWith('// HRB_APP_SCOPE:' + platform + '\n')) {
     throw new Error('VITE_HRB_APP_SCOPE does not match built assets')
   }
+  if (!index.body.includes('id="hrb-gate"') || !index.body.includes('<template id="hrb-product">') ||
+      !assets.get('/app.js').body.includes('https://hrb.it.com/api/trpc/scopeSession.current') ||
+      !assets.get('/app.js').body.includes('https://hrb.it.com/login?app=' + platform + '"')) {
+    throw new Error('Missing scoped single sign-on')
+  }
   assets.set('/', index)
   assets.set('/healthz', {
     type: 'application/json',
     body: Buffer.from(JSON.stringify({ ok: true, platform, sha, scope: 'frontend' }))
   })
 
-  const connect = platform === 'office' ? "'self'" : "'self' https://hrb.it.com/api/trpc/scopeIntegrations.summary"
+  const connect = "'self' https://hrb.it.com/api/trpc/scopeSession.current https://hrb.it.com/api/auth/logout" +
+    (platform === 'office' ? '' : ' https://hrb.it.com/api/trpc/scopeIntegrations.summary')
   return httpServer((req, res) => {
     res.setHeader('X-HRB-App-Scope', appScope)
     res.setHeader('Cache-Control', 'no-store')
@@ -58,6 +64,10 @@ export function createServer({
     const host = req.headers.host?.toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '')
     if (host !== platform + '.hrb.it.com' && req.url !== '/healthz') {
       return res.writeHead(421).end()
+    }
+    // The public shortcut never accepts a user-supplied return URL.
+    if (req.url === '/login') {
+      return res.writeHead(302, { Location: 'https://hrb.it.com/login?app=' + platform }).end()
     }
     const asset = assets.get(req.url.split('?', 1)[0])
     if (!asset) return res.writeHead(404).end()

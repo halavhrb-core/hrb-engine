@@ -6,6 +6,7 @@ import { specialistScope } from "../_core/appScope";
 import { CONSENT_POLICY_VERSION } from "../_core/legalDataAdmission";
 import type { AuthenticatedTenantUser } from "../_core/tenantMembership";
 import { admittedEnterpriseProcedure, router } from "../_core/trpc";
+import { hasScopeAccess, scopeBinding } from "./scopeSession";
 import { requireDb } from "./_helpers";
 
 // A new pair requires its own purpose-limited projection. No wildcard, implicit
@@ -87,12 +88,13 @@ export const scopeIntegrationsRouter = router({
         isModuleEnabled(access.enabledModules, module) && access.permissions.includes(module)
       )) return { metrics: [] };
 
+      if (!await hasScopeAccess(target, ctx.user, ctx.tenantId)) return { metrics: [] };
       const db = await requireDb();
       const { rows } = await db.execute(summaryQuery(target, ctx.user));
       const count = rows[0]?.n;
       if (typeof count !== "number" || !Number.isSafeInteger(count) || count <= 0) {
         return { metrics: [] };
       }
-      return { metrics: [{ key: bridge.key, count }] };
+      return { binding: scopeBinding(target, ctx.user, ctx.tenantId), metrics: [{ key: bridge.key, count }] };
     }),
 });

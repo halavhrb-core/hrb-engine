@@ -1,6 +1,7 @@
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
-import { TRPCClientError } from "@trpc/client";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { endBusinessSession, removeLegacyProfile } from "@/lib/businessSession";
 import { useCallback, useEffect, useMemo } from "react";
 
 type UseAuthOptions = {
@@ -21,37 +22,21 @@ export function useAuth(options?: UseAuthOptions) {
     refetchOnWindowFocus: false,
   });
 
-  const logoutMutation = trpc.auth.logout.useMutation({
-    onSuccess: () => {
+  const cache = useQueryClient();
+  const logoutMutation = useMutation({
+    mutationFn: endBusinessSession,
+    retry: false,
+    async onSuccess() {
+      await utils.auth.me.cancel();
       utils.auth.me.setData(undefined, null);
+      removeLegacyProfile();
+      cache.clear();
     },
   });
 
-  const logout = useCallback(async () => {
-    try {
-      await logoutMutation.mutateAsync();
-    } catch (error: unknown) {
-      if (
-        error instanceof TRPCClientError &&
-        error.data?.code === "UNAUTHORIZED"
-      ) {
-        return;
-      }
-      throw error;
-    } finally {
-      // Clear the Preview auto-login token mirrored into sessionStorage, so
-      // header-based sessions (Safari ITP / WebView) are logged out too. The
-      // backend cookie is cleared by the logout mutation.
-      utils.auth.me.setData(undefined, null);
-      await utils.auth.me.invalidate();
-    }
-  }, [logoutMutation, utils]);
+  const logout = useCallback(() => logoutMutation.mutateAsync(), [logoutMutation.mutateAsync]);
 
   const state = useMemo(() => {
-    localStorage.setItem(
-      "manus-runtime-user-info",
-      JSON.stringify(meQuery.data)
-    );
     return {
       user: meQuery.data ?? null,
       loading: meQuery.isLoading || logoutMutation.isPending,

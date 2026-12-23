@@ -68,6 +68,45 @@ server/routers/scopeIntegrations.test.ts with the locked dependencies.
 Check the Business engine first. Verify each app's scope marker and host after
 promotion and use a consented test tenant before reporting a live integration.
 
+## Single sign-on for the six browser apps
+
+Only hrb-engine issues and verifies the existing host-only session. The five
+specialist hosts expose /login as a redirect to https://hrb.it.com/login?app=
+with their own fixed key. The callback resumes a five-minute, tab-local intent
+only on the known authentication landing paths. No arbitrary return URL or
+identity claim is accepted. A successful provider redirect alone cannot open
+the app. Microsoft requires its previously provisioned identity. A matching
+email is insufficient. Unlinked Apple identities cannot replace a provider.
+Use the verified Google flow or a separately authorized provisioning procedure
+for account linking. Never silently transfer another user's membership.
+
+The browser sends a credentialed GET to /api/trpc/scopeSession.current at the
+engine. The engine derives the user, tenant and role from its own session and
+one active membership. Suspensions, ambiguous memberships and mismatches fail
+closed. The selected app must be enabled and permitted for this account.
+Sawti uses the existing legal admission and voice flag. Session probes do
+not create accounts or refresh the last sign-in time. An opaque comparison
+value is kept in memory for this user, tenant and app. It cannot grant access.
+The integration read checks scope permissions again and derives its result
+from the existing PostgreSQL records. Local drafts are never an integration
+source. The standalone offline Sawti operator build remains local.
+
+The specialist UI is held in a template until the server validates the session.
+The app rechecks on return to the tab and every minute while in use. An account
+change discards the previous workspace. Logout uses /api/auth/logout on the
+engine and clears the browser's canonical, legacy and refresh cookies. It ends
+the current browser session. It does not sign out every device or provider.
+
+Test the new builds separately using their build commands, then run
+node deploy/platforms/session.browser.mjs with the project Playwright Chromium.
+This test intercepts network traffic and cannot attest to a live sign-in.
+Also run the scopeSession, scopeIntegrations, microsoftBinding, specialistLogin
+and businessSession Vitest tests. Before directing traffic to any specialist
+release, verify the engine first. Each independent release probes the exact
+credential-free 401 response and logout preflight without signing a user out.
+Confirm a real login, return path and permitted data read on a designated account
+before declaring the release ready. Do not turn on a tenant grant to pass a test.
+
 ## Business
 
 Install the locked pnpm dependencies first. build:business runs the Vite entry.
@@ -88,8 +127,9 @@ the release. The build creates a fresh upload directory with a new Dockerfile,
 a static HTTP server, a Cloud Build config and that product's allowlisted files.
 Small allowlisted files travel inline in the build request. The builder never
 needs access to the source bucket. The image is built in me-central1, pushed to the existing hrb repository and
-selected by digest. No engine variables, secrets, database or user session are
-required. The service identity is <service>-web@halavhrb.iam.gserviceaccount.com
+selected by digest. Each static service holds no engine credentials or database
+connection. The browser requires an authorized session on the central host.
+The service identity is <service>-web@halavhrb.iam.gserviceaccount.com
 without project roles. Ingress uses the existing external managed load balancer.
 A first deployment starts behind that ingress. Later updates probe /healthz
 and restore the previous revision on failure. Check the reported sha against

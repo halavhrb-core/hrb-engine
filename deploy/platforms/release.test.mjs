@@ -38,3 +38,9 @@ test('Doha only and release identity checks remain in force', () => {
   assert.match(business, /apps\/business\/index.html apps\/business\/main.ts/)
   assert.doesNotMatch(business, /apps\/(office|ledger|smart-house|sawti|farm)\//)
 })
+
+test('specialist deployment checks engine compatibility before posting a build', () => {
+  const probe = script.indexOf('node deploy/platforms/session-contract.mjs "$platform"')
+  assert.ok(probe > 0 && probe < script.indexOf('gcloud builds submit'))
+  assert.match(script, /deploy\/platforms\/session.mjs shared\/app-scopes.mjs/)
+})

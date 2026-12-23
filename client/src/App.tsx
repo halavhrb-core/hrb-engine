@@ -4,7 +4,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { removeLegacyProfile, sessionIdentity, watchBusinessSession } from "./lib/businessSession";
+import { authenticatedDestination, clearLoginIntent, loginIntent } from "./lib/specialistLogin";
 import Layout from "./components/Layout";
 import LoginPage from "./pages/LoginPage";
 import LandingPage from "./pages/LandingPage";
@@ -235,8 +238,27 @@ function AppContent() {
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const isLoggedIn = Boolean(sessionQuery.data);
+  const cache = useQueryClient();
+  const identity = sessionIdentity(sessionQuery.data);
+  const isLoggedIn = identity !== null;
   const sessionResolved = !sessionQuery.isLoading;
+  const [returnApp] = useState(() => loginIntent(window));
+  const destination = sessionQuery.isFetchedAfterMount && sessionQuery.isSuccess && !sessionQuery.isFetching
+    ? authenticatedDestination(returnApp, sessionQuery.data)
+    : null;
+
+  // Consume the tab intent even if the callback failed or the cookie was blocked.
+  useEffect(() => { clearLoginIntent(window); removeLegacyProfile(); }, []);
+  useEffect(() => {
+    if (!identity || returnApp) return;
+    return watchBusinessSession(identity, () => sessionQuery.refetch(), path => {
+      cache.clear();
+      window.location.replace(path);
+    });
+  }, [identity, returnApp, cache, sessionQuery.refetch]);
+  useEffect(() => {
+    if (destination) window.location.replace(destination);
+  }, [destination]);
 
   useEffect(() => {
     const routeNativeUrl = (url?: string) => {
@@ -350,6 +372,9 @@ function AppContent() {
   if (!sessionResolved) {
     return <Loading />;
   }
+
+  if (returnApp && (destination || sessionQuery.isFetching)) return <Loading />;
+  if (returnApp && publicPath === "/login") return <LoginPage />;
 
   if (!isLoggedIn && publicPath === "/login") {
     return <LoginPage />;

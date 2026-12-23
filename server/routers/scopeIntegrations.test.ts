@@ -10,12 +10,14 @@ import type { TrpcContext } from "../_core/context";
 import { router } from "../_core/trpc";
 import { scopeIntegrationsRouter } from "./scopeIntegrations";
 
-const { execute, admit, access } = vi.hoisted(() => ({
+const { execute, admit, access, authorized } = vi.hoisted(() => ({
   execute: vi.fn<(sql: SQL) => Promise<{ rows: object[] }>>(),
   admit: vi.fn(),
   access: vi.fn(),
+  authorized: vi.fn(),
 }));
 
+vi.mock("./scopeSession", () => ({ hasScopeAccess: authorized, scopeBinding: () => "b".repeat(64) }));
 vi.mock("../db", () => ({ getDb: async () => ({ execute }) }));
 vi.mock("../_core/legalDataAdmission", () => ({
   assertLegalDataAdmission: admit,
@@ -46,6 +48,7 @@ describe("scopeIntegrations.summary", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     access.mockResolvedValue(allowed);
+    authorized.mockResolvedValue(true);
     execute.mockResolvedValue({ rows: [{ n: 3, private: "never expose raw columns" }] });
   });
 
@@ -55,7 +58,7 @@ describe("scopeIntegrations.summary", () => {
     ["house", "sawti", "completedTranscriptions"],
     ["sawti", "house", "homeAudioSources"],
   ] as const)("authorizes only the requested direction into %s", async (target, source, key) => {
-    expect(await caller(target + ".hrb.it.com").summary()).toEqual({ metrics: [{ key, count: 3 }] });
+    expect(await caller(target + ".hrb.it.com").summary()).toEqual({ binding: "b".repeat(64), metrics: [{ key, count: 3 }] });
     expect(admit).toHaveBeenCalledWith(tenantId);
     expect(access).toHaveBeenCalledWith(user, "integrations", "integrations");
     expect(execute).toHaveBeenCalledTimes(1);
@@ -157,8 +160,15 @@ describe("scopeIntegrations.summary", () => {
     });
     expect(response.status).toBe(200);
     expect((await response.json()).result.data.json).toEqual({
-      metrics: [{ key: "activeFields", count: 3 }],
+      binding: "b".repeat(64), metrics: [{ key: "activeFields", count: 3 }],
     });
+  });
+
+  it("rejects a stale UI after the current app entitlement is revoked", async () => {
+    authorized.mockResolvedValueOnce(false);
+    expect(await caller("farm.hrb.it.com").summary()).toEqual({ metrics: [] });
+    expect(authorized).toHaveBeenCalledWith("farm", user, tenantId);
+    expect(execute).not.toHaveBeenCalled();
   });
 
   it("never substitutes a false zero or reuses a previous grant", async () => {

@@ -289,6 +289,7 @@ authRouter.post("/logout", async (req: Request, res: Response) => {
   } finally {
     clearRefreshCookie(req, res);
     clearCanonicalSessionCookie(req, res);
+    res.clearCookie("hrb_session", getSessionCookieOptions(req));
   }
   return res.json({ success: true });
 });
@@ -405,6 +406,8 @@ function googleLoginOrigin(req: Request) {
 
 authRouter.get("/oauth/:provider", (req: Request, res: Response) => {
   const { provider } = req.params;
+  // Only the dedicated Microsoft OIDC router may start or finish this flow.
+  if (provider === "microsoft") return res.sendStatus(404);
   const state = crypto.randomBytes(32).toString("hex");
   const codeVerifier = crypto.randomBytes(32).toString("base64url");
 
@@ -430,16 +433,6 @@ authRouter.get("/oauth/:provider", (req: Request, res: Response) => {
           });
       authUrl = googleOAuth.getAuthUrl(state, codeVerifier);
       break;
-    case "microsoft":
-      if (!microsoftOAuth.isConfigured())
-        return res
-          .status(503)
-          .json({
-            error:
-              "Microsoft OAuth not configured. Set MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET.",
-          });
-      authUrl = microsoftOAuth.getAuthUrl(state, codeVerifier);
-      break;
     case "apple":
       if (!appleOAuth.isConfigured())
         return res
@@ -460,6 +453,7 @@ authRouter.get("/oauth/:provider", (req: Request, res: Response) => {
 authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
   try {
     const { provider } = req.params;
+    if (provider === "microsoft") return res.sendStatus(404);
     const { code, state, error: oauthError } = req.query;
 
     if (oauthError) {
@@ -485,12 +479,6 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
           codeVerifier,
         );
         break;
-      case "microsoft":
-        userInfo = await microsoftOAuth.handleCallback(
-          code as string,
-          codeVerifier,
-        );
-        break;
       case "apple":
         userInfo = await appleOAuth.handleCallback(code as string);
         break;
@@ -510,9 +498,9 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
           eq(users.oauthProviderId, userInfo.providerId),
         ),
       )
-      .limit(provider === "google" ? 2 : 1);
+      .limit(2);
 
-    if (provider === "google" && userRows.length > 1)
+    if (userRows.length > 1)
       return res.redirect("/?auth_error=account_not_provisioned");
     if (provider === "google" && userRows.length === 0) {
       const email = normalizeEmail(userInfo.email);
@@ -542,30 +530,17 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
       )).returning();
       if (userRows.length !== 1)
         return res.redirect("/?auth_error=account_not_provisioned");
-    } else if (userRows.length === 0) {
-      userRows = await db
-        .select()
-        .from(users)
-        .where(eq(users.email, userInfo.email))
-        .limit(1);
-
-      if (userRows.length > 0) {
-        await db
-          .update(users)
-          .set({
-            oauthProvider: provider,
-            oauthProviderId: userInfo.providerId,
-            lastSignedIn: new Date(),
-          })
-          .where(eq(users.id, userRows[0].id));
-      } else {
-        return res.redirect("/?auth_error=account_not_provisioned");
-      }
     } else {
-      await db
-        .update(users)
-        .set({ lastSignedIn: new Date() })
-        .where(eq(users.id, userRows[0].id));
+      // Other providers require a unique prior binding. Never overwrite a
+      // Microsoft or Google identity just because two email strings match.
+      if (userRows.length !== 1 || !userInfo.providerId)
+        return res.redirect("/?auth_error=account_not_provisioned");
+      userRows = await db.update(users).set({ lastSignedIn: new Date() }).where(and(
+        eq(users.id, userRows[0].id), eq(users.status, "active"),
+        eq(users.oauthProvider, provider), eq(users.oauthProviderId, userInfo.providerId),
+      )).returning();
+      if (userRows.length !== 1)
+        return res.redirect("/?auth_error=account_disabled");
     }
 
     const user = userRows[0];

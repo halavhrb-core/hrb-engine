@@ -16,3 +16,5 @@ export function selectScope(expected, env = process.env, required = false) {
   return expected
 }
 export const summaryPath = '/api/trpc/scopeIntegrations.summary'
+export const sessionPath = '/api/trpc/scopeSession.current'
+export const logoutPath = '/api/auth/logout'

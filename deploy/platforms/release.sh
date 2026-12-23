@@ -52,11 +52,13 @@ if [[ "$platform" == business ]]; then
   fi
   exit 0
 fi
+# A static login gate without its engine would lock out existing users.
+node deploy/platforms/session-contract.mjs "$platform"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 app=$platform
 if [[ "$app" == house ]]; then app=smart-house; fi
-inputs=("apps/$app" deploy/platforms/context.mjs deploy/platforms/seal.mjs shared/app-scopes.mjs deploy/platforms/Dockerfile deploy/platforms/server.mjs)
+inputs=("apps/$app" deploy/platforms/context.mjs deploy/platforms/seal.mjs deploy/platforms/session.mjs shared/app-scopes.mjs deploy/platforms/Dockerfile deploy/platforms/server.mjs)
 if [[ "$app" == farm ]]; then inputs+=(platforms/farm/platform.json); fi
 if [[ "$app" == smart-house ]]; then inputs+=(server/smartEdge/contracts.ts); fi
 # Discard untracked files and any uncommitted changes. Never upload a repository tree.

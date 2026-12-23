@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { apps, originOf, selectScope, summaryPath, type AppScope } from "../../shared/app-scopes.mjs";
+import { apps, originOf, selectScope, summaryPath, sessionPath, logoutPath, type AppScope } from "../../shared/app-scopes.mjs";
 
 type Specialist = Exclude<AppScope, "business">;
 const specialists = (Object.keys(apps) as AppScope[]).filter(
@@ -30,7 +30,16 @@ export const appScopeBoundary: RequestHandler = (req, res, next) => {
     return;
   }
   const origin = req.headers.origin ?? "";
-  if (!origins.has(origin) && !req.originalUrl.startsWith(summaryPath)) {
+  const logout = req.originalUrl.split("?", 1)[0].replace(/\/+$/, "").toLowerCase() === logoutPath;
+  if (logout && !origins.has(origin) && origin && origin !== originOf("business") &&
+      origin !== "capacitor://localhost" &&
+      !(host === "localhost" && /^https?:\/\/localhost(:\d+)?$/.test(origin)) &&
+      !(host === "127.0.0.1" && /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(origin))) {
+    res.status(403).end();
+    return;
+  }
+  if (!origins.has(origin) && !req.originalUrl.startsWith(summaryPath) &&
+      !req.originalUrl.startsWith(sessionPath)) {
     // The Business SPA fallback must not turn retired product URLs into UI pages.
     if (/^\/(?:agri|farm|farms|office|ledger|smart-house|house|sawti|sectors\/agriculture|locations\/farms|apps\/(?:farm|office|ledger|smart-house|sawti))(?:[/?]|$)/i.test(req.originalUrl)) {
       res.status(404).end();
@@ -41,14 +50,28 @@ export const appScopeBoundary: RequestHandler = (req, res, next) => {
 
   res.vary("Origin");
   res.setHeader("Cache-Control", "private, no-store");
-  if (req.method !== "GET" || req.originalUrl !== summaryPath || !specialistScope(req)
-    || req.headers.authorization !== undefined || req.headers["transfer-encoding"] !== undefined
-    || Number(req.headers["content-length"] ?? 0) !== 0
-    || Object.keys(req.headers).some(name => name.startsWith("x-hrb-") || name.startsWith("oai-"))) {
+  const isLogout = req.originalUrl === logoutPath;
+  const preflight = isLogout && req.method === "OPTIONS" &&
+    req.headers["access-control-request-method"] === "POST" &&
+    req.headers["access-control-request-headers"]?.trim().toLowerCase() === "x-hrb-logout";
+  const exit = isLogout && req.method === "POST" && req.headers["x-hrb-logout"] === "1";
+  const read = req.method === "GET" &&
+    (req.originalUrl === sessionPath || req.originalUrl === summaryPath);
+  const forbidden = Object.keys(req.headers).some(name =>
+    name.startsWith("oai-") || (name.startsWith("x-hrb-") && !(exit && name === "x-hrb-logout")));
+  if ((!read && !preflight && !exit) || !specialistScope(req) || forbidden ||
+      req.headers.authorization !== undefined || req.headers["transfer-encoding"] !== undefined ||
+      Number(req.headers["content-length"] ?? 0) !== 0) {
     res.status(403).end();
     return;
   }
   res.setHeader("Access-Control-Allow-Origin", origin);
   res.setHeader("Access-Control-Allow-Credentials", "true");
+  if (preflight) {
+    res.setHeader("Access-Control-Allow-Methods", "POST");
+    res.setHeader("Access-Control-Allow-Headers", "X-HRB-Logout");
+    res.status(204).end();
+    return;
+  }
   next();
 };

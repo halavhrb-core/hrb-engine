@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { apps, originOf, selectScope, summaryPath } from '../../shared/app-scopes.mjs'
+import { apps, originOf, selectScope, summaryPath, sessionPath, logoutPath } from '../../shared/app-scopes.mjs'
 import { appScopeBoundary, assertEngineScope } from '../../server/_core/appScope.ts'
 
 const scopes = ['business','farm','house','ledger','office','sawti']
@@ -88,3 +88,36 @@ test('the engine refuses mismatched runtime scope and retired SPA URLs', () => {
     assert.equal(invoke(undefined, path).next, 1)
   }
 })
+
+for (const scope of scopes.slice(1)) {
+  test(scope + ' may check its own session and end it without a tenant selector', () => {
+    const origin = originOf(scope)
+    const grant = invoke(origin, sessionPath)
+    assert.equal(grant.next, 1)
+    assert.equal(grant.headers['Access-Control-Allow-Origin'], origin)
+    assert.equal(grant.headers['Cache-Control'], 'private, no-store')
+    assert.equal(grant.headers['Access-Control-Allow-Credentials'], 'true')
+    const preflight = {
+      'access-control-request-method': 'POST',
+      'access-control-request-headers': 'x-hrb-logout'
+    }
+    assert.equal(invoke(origin, logoutPath, preflight, 'OPTIONS').status, 204)
+    assert.equal(invoke(origin, logoutPath, {'x-hrb-logout':'1'}, 'POST').next, 1)
+    for (const request of [
+      invoke(origin, sessionPath + '?input=1'), invoke(origin, sessionPath + ',auth.me'),
+      invoke(origin, sessionPath, {authorization:'Bearer bad'}),
+      invoke(origin, sessionPath, {'x-hrb-tenant':'other'}),
+      invoke(origin, sessionPath, {}, 'POST'), invoke(origin, logoutPath),
+      invoke(origin, logoutPath, {}, 'POST'),
+      invoke(origin, logoutPath, {'x-hrb-logout':'1','content-length':'1'}, 'POST'),
+      invoke(origin, logoutPath, {...preflight,'access-control-request-headers':'x-hrb-logout,x-hrb-role'}, 'OPTIONS'),
+      invoke('https://unrelated.example', logoutPath, {'x-hrb-logout':'1'}, 'POST'),
+      invoke('https://unrelated.example', sessionPath), invoke(undefined, sessionPath)
+    ]) {
+      assert.equal(request.next, 0)
+      assert.equal(request.status, 403)
+      assert.equal(request.headers['Access-Control-Allow-Origin'], undefined)
+    }
+    assert.equal(invoke(originOf('business'), logoutPath, {}, 'POST').next, 1)
+  })
+}

@@ -16,7 +16,7 @@ test("release includes only home checks supported by the real Smart Edge contrac
   for (const file of ["package.json", "index.html", "app.js", "styles.css", "build.mjs"]) {
     copyFileSync(new URL(file, import.meta.url), join(cwd, file));
   }
-  for (const file of ["deploy/platforms/seal.mjs","shared/app-scopes.mjs"]) {
+  for (const file of ["deploy/platforms/seal.mjs","deploy/platforms/session.mjs","shared/app-scopes.mjs"]) {
     mkdirSync(dirname(join(root,file)), { recursive:true });
     copyFileSync(new URL("../../" + file, import.meta.url),join(root,file));
   }
@@ -34,8 +34,10 @@ test("release includes only home checks supported by the real Smart Edge contrac
     const sealed = readFileSync(script, "utf8");
     assert.ok(sealed.startsWith("// HRB_APP_SCOPE:house\n"));
     assert.doesNotMatch(sealed, /POSTGRESQL|GROCERY|createEdgeCredential/);
-    assert.equal(sealed.match(/fetch\(/g)?.length, 1);
+    assert.equal(sealed.match(/fetch\(/g)?.length, 3);
     assert.ok(sealed.includes("https://hrb.it.com/api/trpc/scopeIntegrations.summary"));
+    assert.ok(sealed.includes("https://hrb.it.com/api/trpc/scopeSession.current"));
+    assert.ok(sealed.includes("https://hrb.it.com/api/auth/logout"));
     // The host guard requires a browser. Verify the exact app in the sealed artifact,
     // then test its data contract independently of the injected browser code.
     const moduleText = readFileSync(join(cwd,"app.js"), "utf8")

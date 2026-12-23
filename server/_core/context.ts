@@ -1,5 +1,7 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
 import { users, type User } from "../../drizzle/schema";
+import { specialistScope } from "./appScope";
+import { COOKIE_NAME } from "../../shared/const";
 import { sdk } from "./sdk";
 import { verifyAccessToken } from "../auth/sessions";
 import { getDb } from "../db";
@@ -48,31 +50,41 @@ export async function createContext(
 ): Promise<TrpcContext> {
   let user: AuthenticatedTenantUser | null = null;
 
+  const scoped = specialistScope(opts.req) !== null;
   try {
-    user = (await sdk.authenticateRequest(opts.req)) as AuthenticatedTenantUser;
+    user = (await sdk.authenticateRequest(opts.req, scoped)) as AuthenticatedTenantUser;
   } catch {
     user = null;
   }
 
-  if (!user) {
+  if (!user && !scoped && !opts.req.cookies?.[COOKIE_NAME]) {
     const authHeader = opts.req.headers.authorization;
     if (authHeader?.startsWith("Bearer ")) {
       user = (await resolveSignedToken(authHeader.slice(7).trim())) as AuthenticatedTenantUser | null;
     }
   }
 
-  if (!user) {
+  if (!user && !opts.req.cookies?.[COOKIE_NAME]) {
     const cookieToken = opts.req.cookies?.["hrb_session"];
     if (typeof cookieToken === "string" && cookieToken.length > 0) {
       user = (await resolveSignedToken(cookieToken.trim())) as AuthenticatedTenantUser | null;
     }
   }
 
+  if (user?.status && user.status !== "active") user = null;
+
   // Tenant scope is derived server-side from an active membership row, never
   // from a token payload, so a caller cannot widen their own scope.
   if (user) {
+    // A profile column is not proof of membership. A failed, empty or ambiguous
+    // lookup must not resurrect that tenant or a role from a previous session.
+    const stored = user.tenantId?.trim();
+    user = { ...user, tenantId: "", tenantRole: null };
     try {
-      user = await attachTenantMembership(user);
+      const member = await attachTenantMembership(user);
+      if (member.tenantRole && (!stored || stored === "default" || stored === member.tenantId)) {
+        user = member;
+      }
     } catch {
       // A membership lookup failure must not upgrade the request to an unscoped
       // identity; downstream tenant resolution stays fail-closed.

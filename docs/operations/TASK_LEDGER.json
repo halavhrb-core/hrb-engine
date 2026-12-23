@@ -1,7 +1,22 @@
 {
   "version": 1,
-  "updated_at": "2026-12-23T00:37:03+03:00",
+  "updated_at": "2026-12-23T06:05:46+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-SHARED-SESSION-20261223",
+      "idempotency_key": "hrb-session-source-c032ab1f",
+      "objective": "Authenticate six independent browser apps with one engine session. Bind integration reads to active membership in one data source.",
+      "assigned_executor": "Codex",
+      "status": "REVIEW_PENDING_LIVE_LOGIN_UNVERIFIED",
+      "base_sha": "c032ab1f8fcbe2768812a25dfc7d12e310e16a61",
+      "updated_at": "2026-12-23T06:05:46+03:00",
+      "verified_business_sha": "a9ea93831230a83d26312e6212c2eceecaa4c262",
+      "production_changed": false,
+      "real_data_writes": 0,
+      "checks": "51 platform tests, 82 session and integration checks, 45 client checks, 31 authentication checks. Includes 34 temporary PostgreSQL cases. 30 Chromium scenarios with simulated responses.",
+      "next_action": "Verify CI, available sign-in providers and a bound account. Verify the API on the engine before moving any of the other five frontend services.",
+      "evidence": "deploy/platforms/README.md"
+    },
     {
       "task_id": "HRB-APP-SCOPE-20261223",
       "idempotency_key": "hrb-app-scope-87c4b071",

@@ -1,3 +1,20 @@
+# 2026-12-23 — Shared sign-in and source-bound integrations under review
+
+PR 101 keeps six builds and one identity authority. The candidate derives
+membership, subscription and integration reads from hrb-engine and PostgreSQL.
+The single sign-on flow requires an authenticated account. Access cannot
+fall back to a stale profile tenant or use a provider email to replace a
+Microsoft binding. The [release procedure](../../deploy/platforms/README.md)
+checks the API before each dependent frontend.
+
+Live check on 23 December in Riyadh: the canonical branch and production
+both reported a9ea938. Each public host responded. The engine still returned
+404 for scopeSession.current and 503 at Google OAuth. No password login or
+email OTP was available. Microsoft redirected but no end-to-end user session
+was verified. A forced promotion would risk locking out existing users.
+No production traffic, provider identity or tenant data was changed here.
+Recheck live readiness after the outstanding provider and CI issues are resolved.
+
 # 2026-12-23 — APP_SCOPE and the shared engine in PR 101
 
 Six independent build targets now check VITE_HRB_APP_SCOPE. Existing engine

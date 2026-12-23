@@ -2,6 +2,7 @@ import { trpc } from "@/lib/trpc";
 import { PhoneLogin } from "@/components/PhoneLogin";
 import InterfaceReader from "@/components/InterfaceReader";
 import { isNativeShell } from "@/lib/nativeRuntime";
+import { loginScope, rememberLoginIntent, sessionCheckPath } from "@/lib/specialistLogin";
 import { resolveMarketingReturnTarget } from "@/lib/marketingEntry";
 import {
   passwordLoginSchema,
@@ -133,7 +134,12 @@ async function postJson(url: string, payload: unknown) {
   return { response, body };
 }
 
-function finishLogin(redirectTo: unknown) {
+function finishLogin(redirectTo: unknown, mustChangePassword = false) {
+  const checkPath = !mustChangePassword && sessionCheckPath(window.location, redirectTo);
+  if (checkPath) {
+    window.location.replace(checkPath);
+    return;
+  }
   const requested = new URLSearchParams(window.location.search).get("next");
   window.location.assign(
     resolveMarketingReturnTarget(redirectTo, requested, window.location.origin),
@@ -173,7 +179,7 @@ function PasswordLogin({ onForgot }: { onForgot?: () => void }) {
     try {
       const { response, body } = await postJson("/api/auth/login", parsed.data);
       if (response.ok && body?.ok) {
-        finishLogin(body.redirectTo);
+        finishLogin(body.redirectTo, body.mustChangePassword === true);
         return;
       }
       setFormError(publicAuthError(body?.error, response.status));
@@ -688,6 +694,7 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
 export default function LoginPage() {
   const nativeShell = isNativeShell();
   const readiness = useAuthReadiness();
+  const unifiedLogin = loginScope(window.location);
   const microsoft = trpc.msOAuth.getLoginUrl.useQuery(undefined, {
     retry: false,
     refetchOnWindowFocus: false,
@@ -757,14 +764,16 @@ export default function LoginPage() {
               ? "إنشاء حساب مَدار الأعمال"
               : mode === "forgot"
                 ? "استعادة كلمة المرور"
-                : "تسجيل الدخول إلى مَدار الأعمال"}
+                : unifiedLogin ? "تسجيل الدخول الموحّد" : "تسجيل الدخول إلى مَدار الأعمال"}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {mode === "signup"
               ? "أنشئ حسابًا لإدارة منشأتك."
               : mode === "forgot"
                 ? "تحقق من بريدك ثم عيّن كلمة مرور جديدة."
-                : "اختر طريقة الدخول المتاحة لحسابك."}
+                : unifiedLogin
+                  ? "استخدم حساب HRB للعودة إلى منصتك. تبقى صلاحياتك حسب اشتراك المنشأة."
+                  : "اختر طريقة الدخول المتاحة لحسابك."}
           </p>
         </div>
 
@@ -834,12 +843,12 @@ export default function LoginPage() {
                 {!loginMethod && !phoneSelected ? (
                   <div className="grid gap-3">
                     {googleReady && (
-                      <a href="/api/auth/oauth/google" className={secondaryButton}>
+                      <a href="/api/auth/oauth/google" onClick={() => rememberLoginIntent(window)} className={secondaryButton}>
                         الدخول عبر حساب Google
                       </a>
                     )}
                     {microsoftReady && microsoft.data?.url && (
-                      <a href={microsoft.data.url} className={secondaryButton}>
+                      <a href={microsoft.data.url} onClick={() => rememberLoginIntent(window)} className={secondaryButton}>
                         <ShieldCheck className="h-4 w-4 text-primary" />
                         الدخول عبر حساب Microsoft
                       </a>

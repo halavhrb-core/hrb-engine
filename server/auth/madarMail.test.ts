@@ -164,3 +164,61 @@ describe("Madar mail and tenant boundaries", () => {
     expect(message.text).toContain(receipt);
   });
 });
+
+describe("Madar platform AI gateway", () => {
+  it("rejects unverified sessions, other applications, tenants and cron actors", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "synthetic");
+    for (const actor of [null, { ...owner, role: "user" }, { ...owner, tenantId: "client" },
+      { ...owner, status: "disabled" }, { ...owner, id: 17 }, { ...owner, isCron: true }]) {
+      stub.actor.mockResolvedValue(actor);
+      expect((await call("owner/ai")).status).toBe(403);
+      expect((await call("owner/ai/test", {})).status).toBe(403);
+    }
+    stub.actor.mockResolvedValue(owner);
+    vi.stubEnv("HRB_APP_SCOPE", "office");
+    expect((await call("owner/ai/test", {})).status).toBe(403);
+    expect(stub.send).not.toHaveBeenCalled();
+  });
+
+  it("requires a server credential and accepts no prompts or foreign origins", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "");
+    expect((await (await call("owner/ai")).json()).configured).toBe(false);
+    expect((await call("owner/ai/test", {})).status).toBe(503);
+    vi.stubEnv("GEMINI_API_KEY", "synthetic");
+    expect((await call("owner/ai/test", {}, "https://other.invalid")).status).toBe(403);
+    expect((await call("owner/ai/test", { prompt: "input" })).status).toBe(400);
+    expect((await call("owner/ai/test?url=test", {})).status).toBe(400);
+    expect(stub.send).not.toHaveBeenCalled();
+  });
+
+  it.each([[403, "AUTH_FAILED"], [429, "RATE_LIMITED"], [500, "UNAVAILABLE"],
+    [404, "MODEL_UNAVAILABLE"], [200, "MODEL_UNAVAILABLE"]] as const)("fails closed on %s", async (status, code) => {
+    vi.stubEnv("GEMINI_API_KEY", "synthetic");
+    const id = 1000 + status;
+    vi.stubEnv("PLATFORM_OWNER_USER_IDS", String(id));
+    stub.actor.mockResolvedValue({ ...owner, id });
+    stub.send.mockResolvedValueOnce(Response.json({ name: "untrusted", details: "private" }, { status }));
+    const result = await (await call("owner/ai/test", {})).json();
+    expect(result).toMatchObject({ verified: false, code });
+    expect(JSON.stringify(result)).not.toContain("private");
+  });
+
+  it("reads one fixed model with no data, hides secrets and rate limits the actor", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "synthetic");
+    const status = await call("owner/ai");
+    expect(status.headers.get("cache-control")).toBe("no-store");
+    expect(await status.json()).toEqual({ configured: true, model: "gemini-3.1-flash-lite", metadataOnly: true });
+    expect(stub.send).not.toHaveBeenCalled();
+    stub.send.mockResolvedValueOnce(Response.json({ name: "models/gemini-3.1-flash-lite",
+      supportedGenerationMethods: ["generateContent"], extra: "private" }));
+    const result = await (await call("owner/ai/test", {})).json();
+    expect(result).toMatchObject({ verified: true, code: "VERIFIED", receipt: expect.any(String) });
+    expect(JSON.stringify(result)).not.toMatch(/synthetic|private/);
+    expect(stub.send).toHaveBeenCalledWith("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite",
+      expect.objectContaining({ method: "GET", redirect: "error" }));
+    expect(stub.send.mock.calls[0][1].body).toBeUndefined();
+    expect(stub.audit).toHaveBeenCalledWith(expect.objectContaining({ tenantId: "platform", correlationId: result.receipt }));
+    expect((await call("owner/ai/test", {})).status).toBe(429);
+    expect(stub.send).toHaveBeenCalledTimes(1);
+  });
+});

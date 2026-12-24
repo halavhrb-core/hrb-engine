@@ -1,13 +1,31 @@
 {
   "version": 1,
-  "updated_at": "2026-12-24T04:34:14+03:00",
+  "updated_at": "2026-12-24T10:43:07+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-MADAR-OWNER-GATEWAYS-20261224",
+      "idempotency_key": "madar-owner-gateways-c3c62d0",
+      "objective": "Show the platform-owned Gemini gateway and local n8n chat configuration to the authenticated platform owner. Keep organization credentials and membership separate.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "c3c62d094e089ebf44f5057d1ab1689bc760aba0",
+      "updated_at": "2026-12-24T10:43:07+03:00",
+      "region": "me-central1",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com/settings/ai-providers",
+      "data_migration": false,
+      "tests": "Owner access, scope, input, redaction, cooldown, audit and upstream verification. Recheck production after promotion using the signed-in owner and the fixed Gemini model.",
+      "limits": "Metadata only. No prompts, generation, new keys, tenant writes or external chat activation."
+    },
     {
       "task_id": "HRB-MADAR-INDIVIDUAL-20261224",
       "idempotency_key": "madar-individual-52f6a97b",
       "objective": "Verified individual enrollment without an organization, separate trial consent, personal Microsoft access and owner-only WhatsApp readiness.",
       "assigned_executor": "Codex",
-      "status": "RELEASE_CANDIDATE",
+      "status": "DEPLOYED_VERIFIED",
+      "release_sha": "c3c62d094e089ebf44f5057d1ab1689bc760aba0",
+      "cloud_build": "bef96f76-bd00-427b-8bab-430caa230a07",
+      "public_readiness": "n8n 35100 verified release, PostgreSQL health, Microsoft and map readiness. Personal sign-in and email delivery still unverified.",
       "base_sha": "52f6a97b1b9b89eb71e237d9dfe8c7361733b91a",
       "updated_at": "2026-12-24T04:34:14+03:00",
       "region": "me-central1",

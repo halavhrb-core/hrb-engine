@@ -1,3 +1,23 @@
+# 2026-12-24 — Madar platform owner gateways
+
+Business release c3c62d094e089ebf44f5057d1ab1689bc760aba0 was serving
+100% in Doha at the time of the change. Cloud Build bef96f76-bd00-427b-8bab-430caa230a07
+passed. n8n run 35100 verified the public SHA and PostgreSQL. Verified the
+30-day individual plan without an organization, Microsoft common redirect,
+Google challenge, Riyadh map and 28 catalog entries. No customer session
+was created. The registry contained no enabled connections. Email OTP,
+phone OTP and WhatsApp delivery were not configured.
+
+In platform scope, the tenant provider form was calling a tenant-only
+resolver. The owner dashboard now reads the server credential through an
+owner-only, fixed Gemini model metadata check. The existing chat status
+is shown separately. The organization editor retains its original guard.
+Do not change tenant admission or enable billable processing to run this check.
+
+Release candidate for hrb-engine in me-central1. Verify the live commit,
+anonymous rejection, owner connection check and audit after promotion.
+Office remained on b39a3c5 with its independent public directory.
+
 # 2026-12-24 — Madar individual accounts
 
 Business only. The direct URL is /login?mode=signup&accountType=individual.

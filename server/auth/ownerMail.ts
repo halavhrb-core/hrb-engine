@@ -1,17 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type { Request, Router } from "express";
-import { sdk } from "../_core/sdk";
+import type { Router } from "express";
+import { businessOwner as owner } from "./businessOwner";
 import { recordAuditEvent } from "./auditRecorder";
-import { isPlatformOwnerIdentity } from "./platformOwner";
 import { deliverMail, emailReadiness } from "./mailDelivery";
-
-async function owner(req: Request) {
-  if (process.env.HRB_APP_SCOPE !== "business") return null;
-  const principal = await sdk.authenticateRequest(req).catch(() => null);
-  if (!principal || principal.isCron || principal.status !== "active" ||
-      principal.tenantId !== "platform" || !isPlatformOwnerIdentity(principal)) return null;
-  return principal;
-}
 
 // A local inventory only. Never return credentials, identifiers or destinations.
 // Meta test settings cannot activate subscriber sign-in.

@@ -1,3 +1,4 @@
+import { registerOwnerAiGateway } from "./ownerAiGateway";
 import { registerOwnerMail } from "./ownerMail";
 /**
  * Auth API Router — Express routes for OAuth callbacks and direct auth endpoints.
@@ -33,6 +34,7 @@ import { sdk } from "../_core/sdk";
 
 export const authRouter = Router();
 registerOwnerMail(authRouter);
+registerOwnerAiGateway(authRouter);
 
 function getIp(req: Request): string {
   return req.ip || req.socket.remoteAddress || "";

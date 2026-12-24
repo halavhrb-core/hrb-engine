@@ -1,3 +1,4 @@
+import { INDIVIDUAL_TERMS_VERSION } from "@shared/individualAccount";
 import { TRIAL_TERMS_VERSION } from "@shared/trialTerms";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
@@ -31,6 +32,21 @@ suite("verified new subscriber durable acceptance", () => {
       JOIN business_activation_journeys j ON j.tenant_id=u.tenant_id WHERE u.id=$1`, [account.userId])).rows[0];
     expect(row).toMatchObject({ tenant_id: account.tenantId, tenant_role: "owner", subscription_status: "TRIAL", auto_renew: false, admission_status: "LOCKED", activation_status: "TRIAL_ACTIVE", audit_count: 1 });
     expect(Number(row.trial_days)).toBe(30);
+  });
+
+  it("keeps independent professionals isolated from other tenants and legal admissions", async () => {
+    const account = await provisionVerifiedSubscriber({
+      email: prefix + "-person@example.invalid", ownerName: "هند", businessName: "ignored",
+      provider: "microsoft", providerId: prefix, trialAcceptance: { accepted: true,
+        version: INDIVIDUAL_TERMS_VERSION, acceptedAt: new Date().toISOString(),
+        accountType: "individual", profession: "supervisor" },
+    });
+    const rows = (await pool.query(`SELECT t.name, t.settings->'profile' AS profile, m.tenant_id, a.status
+      FROM tenant_memberships m JOIN tenants t ON t.id=m.tenant_id
+      JOIN legal_data_admissions a ON a.tenant_id=t.id WHERE m.user_open_id=$1`, [account.openId])).rows;
+    expect(rows).toEqual([{ name: "مساحة شخصية · مشرف", profile: { accountType: "individual", profession: "supervisor" },
+      tenant_id: account.tenantId, status: "LOCKED" }]);
+    expect(account.tenantId).not.toBe("platform");
   });
 
   it("creates only one institution when the same verified email arrives concurrently", async () => {

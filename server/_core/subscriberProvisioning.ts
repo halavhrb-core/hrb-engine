@@ -1,5 +1,6 @@
 import { TRIAL_TERMS_AR } from "@shared/trialTerms";
-import { isTrialAcceptance, TRIAL_REQUIRED, type TrialAcceptance } from "./trialAcceptance";
+import { INDIVIDUAL_TERMS_AR } from "@shared/individualAccount";
+import { personalWorkspace, isTrialAcceptance, TRIAL_REQUIRED, type TrialAcceptance } from "./trialAcceptance";
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { MODULE_CODES } from "@shared/enterprise-modules";
@@ -74,7 +75,9 @@ export async function provisionVerifiedSubscriber(
   }
   const email = normalizeVerifiedEmail(input.email);
   const ownerName = normalizeSubscriberLabel(input.ownerName, 120);
-  const businessName = normalizeSubscriberLabel(input.businessName, 256);
+  const profile = receipt.accountType === "individual"
+    ? { accountType: receipt.accountType, profession: receipt.profession } : undefined;
+  const businessName = profile ? personalWorkspace(profile.profession) : normalizeSubscriberLabel(input.businessName, 256);
   const providerId = typeof input.providerId === "string" && input.providerId.trim()
     ? input.providerId.trim()
     : null;
@@ -106,6 +109,7 @@ export async function provisionVerifiedSubscriber(
   const tenantId = `t_${randomUUID().replace(/-/g, "")}`;
   const openId = `sub_${randomUUID().replace(/-/g, "")}`;
   const moduleSettings = JSON.stringify({
+    profile,
     enterprise: {
       enabledModules: [...MODULE_CODES],
       package: "FULL_PLATFORM_TRIAL",
@@ -204,11 +208,12 @@ export async function provisionVerifiedSubscriber(
         (${tenantId}, 'VERIFIED_SUBSCRIPTION_CREATED', ${userId}, ${randomUUID()}, 'TENANT', ${tenantId},
          ${JSON.stringify({
            provider: input.provider,
+           profile,
            trialAcceptance: {
              accepted: true,
              version: receipt.version,
              acceptedAt: receipt.acceptedAt,
-             text: TRIAL_TERMS_AR,
+             text: profile ? INDIVIDUAL_TERMS_AR : TRIAL_TERMS_AR,
            },
            planCode: "FULL_PLATFORM_TRIAL",
            trialDays: SUBSCRIBER_TRIAL_DAYS,

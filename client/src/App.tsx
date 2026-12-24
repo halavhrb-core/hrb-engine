@@ -7,6 +7,7 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-route
 import { lazy, Suspense, useEffect } from "react";
 import Layout from "./components/Layout";
 import LoginPage from "./pages/LoginPage";
+import { INDIVIDUAL_TERMS_AR } from "@shared/individualAccount";
 import { TRIAL_TERMS_AR } from "@shared/trialTerms";
 import LandingPage from "./pages/LandingPage";
 import RouteGuard from "./components/RouteGuard";
@@ -269,6 +270,10 @@ function AppContent() {
 
     // LoginPage renders the callback message and clears it on a mode change.
     if (authError && window.location.pathname === "/login") return;
+    if (authError === "account_not_provisioned") {
+      navigate("/login?auth_error=account_not_provisioned", { replace: true });
+      return;
+    }
     if (authError) {
       window.history.replaceState({}, "", "/");
       console.error("[OAuth Error]", authError);
@@ -283,7 +288,7 @@ function AppContent() {
       window.history.replaceState({}, "", "/");
       void sessionQuery.refetch();
     }
-  }, [sessionQuery]);
+  }, [sessionQuery, navigate]);
 
   /*
     REMOVED: the forced redirect that hid the platform from its owner.
@@ -368,7 +373,9 @@ function AppContent() {
         <section className="mx-auto max-w-xl space-y-5 rounded-2xl border border-border bg-card p-6 shadow-sm">
           <p className="text-sm font-semibold text-primary">مَدار الأعمال</p>
           <h1 className="text-2xl font-bold">شروط تجربة مَدار الأعمال</h1>
-          <p className="leading-8">{TRIAL_TERMS_AR}</p>
+          {new URLSearchParams(window.location.search).get("accountType") === "individual"
+            ? <p className="leading-8">{INDIVIDUAL_TERMS_AR}</p>
+            : <p className="leading-8">{TRIAL_TERMS_AR}</p>}
           <p className="rounded-xl bg-muted p-4 text-sm leading-7">
             أنت مسجّل الدخول حاليًا. هذه معاينة فقط، ولا يترتب عليها قبول الشروط أو إنشاء حساب جديد.
           </p>

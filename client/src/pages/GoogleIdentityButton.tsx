@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { individualProfile, publicAuthError } from "@/lib/authEntry";
+import type { Profession } from "@shared/individualAccount";
 import { TRIAL_TERMS_VERSION } from "@shared/trialTerms";
 
 type GoogleId = {
@@ -56,8 +58,10 @@ async function postGoogle(path: "challenge" | "credential", payload: object, sig
 
 function message(code: unknown) {
   switch (code) {
-    case "account_not_provisioned": return "حساب Google غير مرتبط بمنشأة في مَدار. اختر «حساب جديد» للتسجيل.";
-    case "account_disabled": return "هذا الحساب موقوف. تواصل مع مسؤول المنشأة.";
+    case "account_not_provisioned":
+    case "individual_terms_required": return publicAuthError(code);
+    case "account_disabled": return "هذا الحساب موقوف. تواصل مع الدعم.";
+    case "profession_required": return "اختر مهنتك ثم أعد المحاولة.";
     case "account_already_exists": return "لديك حساب بالفعل. اختر «تسجيل دخول» للمتابعة.";
     case "business_name_required": return "تحقق من اسم المنشأة ثم أعد المحاولة.";
     case "invalid_google_credential": return "تعذّر التحقق من جلسة Google. ابدأ المحاولة من جديد.";
@@ -68,12 +72,13 @@ function message(code: unknown) {
 type Props = {
   intent: "login" | "signup";
   businessName?: string;
+  profession?: Profession;
   termsAccepted?: boolean;
   onPending?: (pending: boolean) => void;
   onSuccess: (redirectTo: string) => void;
 };
 
-export default function GoogleIdentityButton({ intent, businessName, termsAccepted, onPending, onSuccess }: Props) {
+export default function GoogleIdentityButton({ intent, businessName, profession, termsAccepted, onPending, onSuccess }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const currentName = useRef(businessName);
   const [attempt, setAttempt] = useState(0);
@@ -86,6 +91,11 @@ export default function GoogleIdentityButton({ intent, businessName, termsAccept
 
   useEffect(() => {
     if (intent === "signup" && !termsAccepted) return;
+    const profile = profession === undefined ? null : individualProfile(profession);
+    if (intent === "signup" && profession !== undefined && !profile) {
+      setError(message("profession_required"));
+      return;
+    }
     const target = mount.current!;
     const controller = new AbortController();
     const { signal } = controller;
@@ -115,9 +125,11 @@ export default function GoogleIdentityButton({ intent, businessName, termsAccept
         const { ok, body } = await postGoogle("credential", {
           intent, credential,
           ...(intent === "signup" ? {
-            businessName: currentName.current?.trim(),
+            ...(profile ?? {
+              businessName: currentName.current?.trim(),
+              termsVersion: TRIAL_TERMS_VERSION,
+            }),
             termsAccepted: true,
-            termsVersion: TRIAL_TERMS_VERSION,
           } : {}),
         }, signal);
         if (signal.aborted) return;
@@ -176,7 +188,7 @@ export default function GoogleIdentityButton({ intent, businessName, termsAccept
       window.clearTimeout(timer);
       target.replaceChildren();
     };
-  }, [attempt, intent, termsAccepted, onPending, onSuccess]);
+  }, [attempt, intent, profession, termsAccepted, onPending, onSuccess]);
 
   return (
     <div className="grid min-h-11 justify-items-center gap-1 text-center text-sm">

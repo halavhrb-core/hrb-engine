@@ -1,5 +1,6 @@
+import { INDIVIDUAL_TERMS_AR, INDIVIDUAL_TERMS_VERSION, PROFESSIONS } from "@shared/individualAccount";
 import { TRIAL_TERMS_AR, TRIAL_TERMS_VERSION } from "@shared/trialTerms";
-import { captureTrialAcceptance, TRIAL_REQUIRED } from "./trialAcceptance";
+import { signupWorkspaceName, captureTrialAcceptance, TRIAL_REQUIRED } from "./trialAcceptance";
 import { randomUUID } from "node:crypto";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
@@ -79,6 +80,10 @@ export function registerSubscriptionSignupRoutes(app: Express) {
       planCode: "FULL_PLATFORM_TRIAL",
       termsText: TRIAL_TERMS_AR,
       termsVersion: TRIAL_TERMS_VERSION,
+      individual: {
+        termsText: INDIVIDUAL_TERMS_AR, termsVersion: INDIVIDUAL_TERMS_VERSION,
+        professions: PROFESSIONS, businessRequired: false,
+      },
       explicitAcceptanceRequired: true,
       trialDays: SUBSCRIBER_TRIAL_DAYS,
       mandatoryForNewAccounts: true,
@@ -129,7 +134,7 @@ export function registerSubscriptionSignupRoutes(app: Express) {
     const email = normalizeVerifiedEmail(req.body?.email);
     const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
     const ownerName = normalizeSubscriberLabel(req.body?.ownerName, 120);
-    const businessName = normalizeSubscriberLabel(req.body?.businessName, 256);
+    const businessName = normalizeSubscriberLabel(signupWorkspaceName(req.body), 256);
     if (!email || !/^\d{6}$/.test(code) || !ownerName || !businessName) {
       res.status(400).json({ error: "INVALID_SUBSCRIPTION_VERIFICATION" });
       return;

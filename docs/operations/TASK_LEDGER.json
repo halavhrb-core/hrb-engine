@@ -1,7 +1,21 @@
 {
   "version": 1,
-  "updated_at": "2026-12-24T00:32:55+03:00",
+  "updated_at": "2026-12-24T04:34:14+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-MADAR-INDIVIDUAL-20261224",
+      "idempotency_key": "madar-individual-52f6a97b",
+      "objective": "Verified individual enrollment without an organization, separate trial consent, personal Microsoft access and owner-only WhatsApp readiness.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "52f6a97b1b9b89eb71e237d9dfe8c7361733b91a",
+      "updated_at": "2026-12-24T04:34:14+03:00",
+      "region": "me-central1",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com/login?mode=signup&accountType=individual",
+      "tests": "Business Vitest 181/181 plus 20 release checks, including session membership, consent, Google identity, email code gates, profile fields, Microsoft policy, owner-only readiness. Interactive consumer sessions and mail delivery unverified.",
+      "data_migration": false
+    },
     {
       "task_id": "HRB-OFFICE-GUEST-SEARCH-20261224",
       "idempotency_key": "office-guest-fragment-b39a3c5f",

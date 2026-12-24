@@ -3,6 +3,7 @@ import { PhoneLogin } from "@/components/PhoneLogin";
 import InterfaceReader from "@/components/InterfaceReader";
 import GoogleIdentityButton from "./GoogleIdentityButton";
 import { TRIAL_TERMS_VERSION, TRIAL_TERMS_AR } from "@shared/trialTerms";
+import { PROFESSIONS, INDIVIDUAL_TERMS_AR } from "@shared/individualAccount";
 import { isNativeShell } from "@/lib/nativeRuntime";
 import { resolveMarketingReturnTarget } from "@/lib/marketingEntry";
 import {
@@ -11,16 +12,20 @@ import {
   otpVerifySchema,
   signupStartSchema,
   signupVerifySchema,
+  individualProfile,
+  individualSignupStartSchema,
+  individualSignupVerifySchema,
   resetStartSchema,
   resetVerifySchema,
   zodFieldErrors,
   publicAuthError,
   type FieldErrors,
 } from "@/lib/authEntry";
-import { Building2, KeyRound, Loader2, LogIn, Mail, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
+import { Building2, KeyRound, Loader2, LogIn, Mail, MessageCircle, ShieldCheck, Smartphone, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 type EntryMode = "login" | "signup" | "forgot";
+type AccountType = "business" | "individual";
 type MethodState = {
   password: boolean;
   microsoft: boolean;
@@ -435,18 +440,25 @@ function EmailOtpLogin() {
 }
 
 function Signup({
+  accountType,
+  onAccountTypeChange,
   emailReady,
   googleReady,
   googleIdentity,
   microsoftReady,
   microsoftLoginUrl,
 }: {
+  accountType: AccountType;
+  onAccountTypeChange: (type: AccountType) => void;
   emailReady: boolean;
   googleReady: boolean;
   googleIdentity: boolean;
   microsoftReady: boolean;
   microsoftLoginUrl: string | null;
 }) {
+  const individual = accountType === "individual";
+  const [profession, setProfession] = useState("");
+  const profile = individual ? individualProfile(profession) : null;
   const [businessName, setBusinessName] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [googlePending, setGooglePending] = useState(false);
@@ -454,6 +466,8 @@ function Signup({
   const [email, setEmail] = useState("");
   const flow = useEmailCode(email);
   const { code, sent, errors, setErrors, formError, pending, wait } = flow;
+  const signupReady = termsAccepted && (!individual || !!profile);
+  const locked = pending || sent || googlePending;
 
   function validateBusinessName() {
     const parsed = signupStartSchema.shape.businessName.safeParse(businessName);
@@ -465,29 +479,36 @@ function Signup({
   }
 
   function startFederatedSignup(provider: "google" | "microsoft") {
-    if (!termsAccepted || !validateBusinessName()) return;
+    if (locked || !signupReady || (!individual && !validateBusinessName())) return;
     const base = provider === "google" ? "/api/auth/signup/oauth/google" : microsoftLoginUrl;
     if (!base) return;
     const url = new URL(base, window.location.origin);
     if (url.origin !== window.location.origin) return;
     url.searchParams.set("intent", "signup");
-    url.searchParams.set("businessName", businessName.trim());
+    if (profile) {
+      url.searchParams.set("accountType", profile.accountType);
+      url.searchParams.set("profession", profile.profession);
+    } else {
+      url.searchParams.set("businessName", businessName.trim());
+    }
     url.searchParams.set("termsAccepted", "true");
-    url.searchParams.set("termsVersion", TRIAL_TERMS_VERSION);
+    url.searchParams.set("termsVersion", profile?.termsVersion ?? TRIAL_TERMS_VERSION);
     window.location.assign(`${url.pathname}${url.search}`);
   }
 
   function submit(verify: boolean) {
-    if (!emailReady || googlePending || !termsAccepted) return;
-    const parsed = verify
-      ? signupVerifySchema.safeParse({ businessName, ownerName, email, code })
-      : signupStartSchema.safeParse({ businessName, ownerName, email });
+    if (!emailReady || googlePending || !signupReady) return;
+    const parsed = individual
+      ? (verify ? individualSignupVerifySchema : individualSignupStartSchema).safeParse({ ownerName, email, code })
+      : (verify ? signupVerifySchema : signupStartSchema).safeParse({ businessName, ownerName, email, code });
     if (!parsed.success) return setErrors(zodFieldErrors(parsed));
 
-    const payload = verify ? parsed.data : { email: parsed.data.email };
+    const payload = profile
+      ? { ...parsed.data, ...profile, termsAccepted: true }
+      : { ...(verify ? parsed.data : { email: parsed.data.email }), termsAccepted: true, termsVersion: TRIAL_TERMS_VERSION };
     return flow.submitCode(
       verify ? "/api/auth/subscription/verify" : "/api/auth/subscription/start",
-      { ...payload, termsAccepted: true, termsVersion: TRIAL_TERMS_VERSION },
+      payload,
       verify ? "verify" : "request",
     );
   }
@@ -499,28 +520,58 @@ function Signup({
 
   return (
     <div className="space-y-5">
-      <div>
-        <label htmlFor="signup-business" className="mb-1.5 block text-sm font-medium">اسم المنشأة</label>
-        <input
-          id="signup-business"
-          autoComplete="organization"
-          value={businessName}
-          onChange={event => {
-            setBusinessName(event.target.value);
-            setErrors(current => ({ ...current, businessName: "" }));
-          }}
-          disabled={pending || sent || googlePending}
-          aria-invalid={Boolean(errors.businessName)}
-          aria-describedby="signup-business-error"
-          className={inputClass}
-        />
-        <FieldError id="signup-business-error" value={errors.businessName} />
-      </div>
+      <fieldset disabled={locked}>
+        <legend className="mb-1.5 text-sm font-medium">نوع الحساب</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {(["individual", "business"] as const).map(type => (
+            <label key={type} className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold ${type === accountType ? "border-primary bg-primary/5 text-primary" : ""} ${locked ? "opacity-60" : "cursor-pointer"}`}>
+              <input type="radio" name="accountType" value={type} className="h-4 w-4 accent-primary"
+                checked={type === accountType} onChange={() => onAccountTypeChange(type)} />
+              {type === "individual" ? "حساب فردي" : "حساب منشأة"}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      {individual ? (
+        <div>
+          <label htmlFor="signup-profession" className="mb-1.5 block text-sm font-medium">المهنة</label>
+          <select id="signup-profession" required value={profession} disabled={locked}
+            onChange={event => setProfession(event.target.value)} className={inputClass}
+            aria-describedby="signup-profession-info">
+            <option value="" disabled>اختر مهنتك</option>
+            {Object.entries(PROFESSIONS).map(([slug, label]) => <option key={slug} value={slug}>{label}</option>)}
+          </select>
+          <p id="signup-profession-info" className="mt-1.5 text-xs leading-5 text-muted-foreground">
+            اختيار المهنة للتعريف بك فقط ولا يمنحك صلاحيات على أي منشأة.
+          </p>
+        </div>
+      ) : (
+        <div>
+          <label htmlFor="signup-business" className="mb-1.5 block text-sm font-medium">اسم المنشأة</label>
+          <input
+            id="signup-business"
+            autoComplete="organization"
+            value={businessName}
+            onChange={event => {
+              setBusinessName(event.target.value);
+              setErrors(current => ({ ...current, businessName: "" }));
+            }}
+            disabled={locked}
+            aria-invalid={Boolean(errors.businessName)}
+            aria-describedby="signup-business-error"
+            className={inputClass}
+          />
+          <FieldError id="signup-business-error" value={errors.businessName} />
+        </div>
+      )}
 
       <div className="space-y-3 rounded-xl border border-border p-3 text-sm">
         <details>
-          <summary className="cursor-pointer font-semibold text-primary">شروط تجربة مَدار الأعمال</summary>
-          <p className="mt-2 whitespace-pre-line leading-7">{TRIAL_TERMS_AR}</p>
+          <summary className="cursor-pointer font-semibold text-primary">
+            {individual ? "شروط الحساب الفردي" : "شروط تجربة مَدار الأعمال"}
+          </summary>
+          <p className="mt-2 whitespace-pre-line leading-7">{individual ? INDIVIDUAL_TERMS_AR : TRIAL_TERMS_AR}</p>
         </details>
         <label className="flex cursor-pointer items-start gap-2">
           <input
@@ -531,7 +582,7 @@ function Signup({
             disabled={pending || googlePending}
             className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
           />
-          <span>أوافق على شروط التجربة لإنشاء حساب المنشأة.</span>
+          <span>{individual ? "أوافق على شروط الحساب الفردي." : "أوافق على شروط التجربة لإنشاء حساب المنشأة."}</span>
         </label>
       </div>
 
@@ -539,26 +590,28 @@ function Signup({
         <div className="grid gap-2 sm:grid-cols-2">
           {googleReady && googleIdentity && !pending && !sent && (
             <div className="sm:col-span-2">
-              {termsAccepted && signupStartSchema.shape.businessName.safeParse(businessName).success ? (
+              {signupReady && (individual || signupStartSchema.shape.businessName.safeParse(businessName).success) ? (
                 <GoogleIdentityButton
                   intent="signup"
-                  businessName={businessName}
+                  {...(profile ? { profession: profile.profession } : { businessName })}
                   termsAccepted={termsAccepted}
                   onPending={setGooglePending}
                   onSuccess={finishLogin}
                 />
               ) : (
-                <p className="text-sm text-muted-foreground">للتسجيل عبر Google، أدخل اسم المنشأة ووافق على شروط التجربة.</p>
+                <p className="text-sm text-muted-foreground">{individual
+                  ? "للتسجيل عبر Google، اختر مهنتك ووافق على شروط الحساب الفردي."
+                  : "للتسجيل عبر Google، أدخل اسم المنشأة ووافق على شروط التجربة."}</p>
               )}
             </div>
           )}
           {googleReady && !googleIdentity && (
-            <button type="button" onClick={() => startFederatedSignup("google")} disabled={pending || sent || !termsAccepted} className={secondaryButton}>
+            <button type="button" onClick={() => startFederatedSignup("google")} disabled={locked || !signupReady} className={secondaryButton}>
               إنشاء حساب عبر Google
             </button>
           )}
           {microsoftReady && microsoftLoginUrl && (
-            <button type="button" onClick={() => startFederatedSignup("microsoft")} disabled={pending || sent || googlePending || !termsAccepted} className={secondaryButton}>
+            <button type="button" onClick={() => startFederatedSignup("microsoft")} disabled={locked || !signupReady} className={secondaryButton}>
               <ShieldCheck className="h-4 w-4 text-primary" />
               إنشاء حساب عبر Microsoft
             </button>
@@ -578,7 +631,7 @@ function Signup({
 
           <form onSubmit={event => { event.preventDefault(); void submit(sent); }} className="space-y-4" noValidate aria-busy={pending}>
             <div>
-              <label htmlFor="signup-owner" className="mb-1.5 block text-sm font-medium">اسم المسؤول</label>
+              <label htmlFor="signup-owner" className="mb-1.5 block text-sm font-medium">{individual ? "اسمك" : "اسم المسؤول"}</label>
               <input
                 id="signup-owner"
                 autoComplete="name"
@@ -587,7 +640,7 @@ function Signup({
                   setOwnerName(event.target.value);
                   setErrors(current => ({ ...current, ownerName: "" }));
                 }}
-                disabled={pending || sent}
+                disabled={locked}
                 aria-invalid={Boolean(errors.ownerName)}
                 aria-describedby="signup-owner-error"
                 className={inputClass}
@@ -607,7 +660,7 @@ function Signup({
                   setEmail(event.target.value);
                   setErrors(current => ({ ...current, email: "" }));
                 }}
-                disabled={pending || sent}
+                disabled={locked}
                 aria-invalid={Boolean(errors.email)}
                 aria-describedby="signup-email-error"
                 className={inputClass}
@@ -616,19 +669,29 @@ function Signup({
             </div>
 
             {sent && (
-              <EmailCodeEntry id="signup" flow={flow} canResend={termsAccepted && !googlePending}
+              <EmailCodeEntry id="signup" flow={flow} canResend={signupReady && !googlePending}
                 onResend={() => void submit(false)} />
             )}
 
             <FormError value={formError} />
-            <button type="submit" disabled={pending || googlePending || !termsAccepted || (!sent && wait > 0)} className={primaryButton}>
+            <button type="submit" disabled={pending || googlePending || !signupReady || (!sent && wait > 0)} className={primaryButton}>
               {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
               {sent ? "تحقق وأنشئ الحساب" : wait > 0 ? `أعد المحاولة بعد ${wait} ث` : "إرسال رمز التحقق"}
             </button>
           </form>
         </>
       )}
+      {individual && <WhatsAppLater />}
     </div>
+  );
+}
+
+function WhatsAppLater() {
+  return (
+    <button type="button" disabled className={secondaryButton}>
+      <MessageCircle className="h-4 w-4" />
+      واتساب (يتوفر لاحقًا)
+    </button>
   );
 }
 
@@ -737,6 +800,9 @@ export default function LoginPage() {
     const requested = new URLSearchParams(window.location.search).get("mode");
     return requested === "signup" ? "signup" : requested === "forgot" ? "forgot" : "login";
   });
+  const [accountType, setAccountType] = useState<AccountType>(() =>
+    new URLSearchParams(window.location.search).get("accountType") === "individual" ? "individual" : "business",
+  );
   const [loginMethod, setLoginMethod] = useState<"password" | "otp" | null>(null);
   const [phoneSelected, setPhoneSelected] = useState(false);
 
@@ -750,7 +816,9 @@ export default function LoginPage() {
   const googleReady = !nativeShell && readiness.providers?.google?.configured === true;
   const googleIdentity = readiness.providers?.google?.mode === "identity";
   const microsoftConfigured =
-    microsoft.data?.enabled === true && microsoft.data?.url === "/api/auth/oauth/microsoft";
+    microsoft.data?.enabled === true &&
+    typeof microsoft.data?.url === "string" &&
+    microsoft.data?.url === "/api/auth/oauth/microsoft";
   const microsoftReady = !nativeShell && microsoftConfigured;
 
   const anyLoginReady =
@@ -766,8 +834,9 @@ export default function LoginPage() {
     setPhoneSelected(false);
   }, [mode]);
 
-  const selectMode = (next: EntryMode) => {
+  const selectMode = (next: EntryMode, type = accountType) => {
     setMode(next);
+    setAccountType(type);
     setLoginMethod(null);
     setPhoneSelected(false);
     const url = new URL(window.location.href);
@@ -775,6 +844,8 @@ export default function LoginPage() {
     url.searchParams.delete("error");
     if (next === "login") url.searchParams.delete("mode");
     else url.searchParams.set("mode", next);
+    if (next === "signup" && type === "individual") url.searchParams.set("accountType", "individual");
+    else url.searchParams.delete("accountType");
     window.history.replaceState(null, "", `${url.pathname}${url.search}`);
   };
 
@@ -785,13 +856,15 @@ export default function LoginPage() {
           <div className="mb-4 grid grid-cols-[1fr_auto_1fr] items-center">
             <div className="col-start-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
               {mode === "signup" ? (
-                <Building2 className="h-7 w-7 text-primary" />
+                accountType === "individual"
+                  ? <UserPlus className="h-7 w-7 text-primary" />
+                  : <Building2 className="h-7 w-7 text-primary" />
               ) : (
                 <LogIn className="h-7 w-7 text-primary" />
               )}
             </div>
             <InterfaceReader
-              key={`${mode}-${loginMethod}-${phoneSelected}`}
+              key={`${mode}-${accountType}-${loginMethod}-${phoneSelected}`}
               compact
               className="min-h-11 min-w-11 justify-self-end"
             />
@@ -805,7 +878,9 @@ export default function LoginPage() {
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {mode === "signup"
-              ? "أنشئ حسابًا لإدارة منشأتك."
+              ? accountType === "individual"
+                ? "أنشئ مساحتك الشخصية دون الحاجة إلى منشأة أو سجل تجاري."
+                : "اختر حسابًا فرديًا أو أنشئ حسابًا لإدارة منشأتك."
               : mode === "forgot"
                 ? "تحقق من بريدك ثم عيّن كلمة مرور جديدة."
                 : "اختر طريقة الدخول المتاحة لحسابك."}
@@ -831,6 +906,19 @@ export default function LoginPage() {
               حساب جديد
             </button>
           </nav>
+        )}
+
+        {mode === "login" && (
+          <a href="/login?mode=signup&accountType=individual"
+            onClick={event => {
+              if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              selectMode("signup", "individual");
+            }}
+            className="mt-3 flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-primary hover:underline">
+            <UserPlus className="h-4 w-4" />
+            إنشاء حساب فردي بدون منشأة
+          </a>
         )}
 
         {callbackError && (
@@ -861,6 +949,9 @@ export default function LoginPage() {
             )}
             {mode === "signup" && (
               <Signup
+                key={accountType}
+                accountType={accountType}
+                onAccountTypeChange={type => selectMode("signup", type)}
                 emailReady={emailOtpReady}
                 googleReady={googleReady}
                 googleIdentity={googleIdentity}
@@ -919,6 +1010,7 @@ export default function LoginPage() {
                         الدخول برقم الجوال
                       </button>
                     )}
+                    <WhatsAppLater />
 
                     {!anyLoginReady && (
                       <div className="space-y-3">
@@ -970,7 +1062,10 @@ export default function LoginPage() {
             )}
             {nativeShell && (readiness.providers?.google?.configured || microsoftConfigured) && (
               <a className="block font-semibold text-primary underline" href={mode === "signup"
-                ? "https://hrb.it.com/login?mode=signup" : "https://hrb.it.com/login"}
+                ? accountType === "individual"
+                  ? "https://hrb.it.com/login?mode=signup&accountType=individual"
+                  : "https://hrb.it.com/login?mode=signup"
+                : "https://hrb.it.com/login"}
                 target="_blank" rel="noopener noreferrer">
                 فتح مَدار في متصفح الجهاز لعرض طرق إضافية
               </a>

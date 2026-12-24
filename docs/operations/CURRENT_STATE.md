@@ -1,3 +1,23 @@
+# 2026-12-24 — Madar individual accounts
+
+Business only. The direct URL is /login?mode=signup&accountType=individual.
+A professional label is descriptive. The signup receipt carries the validated
+label and consent for the 30-day trial. A verified identity gets its own private
+workspace. No membership of an existing organization, legal data admission,
+platform role or automatic charge is granted. Existing business signup and
+login remain separate. No schema changes.
+
+Microsoft accepted the configured app credentials. The owner setting now
+allows personal and work accounts. Verify a full consumer sign-in separately.
+Google Identity is configured, external Gmail completion is unverified.
+Email stays gated pending an active SMTP or Resend sender. The owner can
+inspect WhatsApp readiness without reading any secrets. WhatsApp login and
+sending remain disabled. The Business Vitest suite passed 181 tests.
+Session revalidation loads the user openId before checking active membership.
+All 20 packaging and scope checks passed.
+Promote only the verified Business build in me-central1. Check the release
+SHA and public signup on hrb.it.com. Keep Office independent.
+
 # 2026-12-24 — Office guest directory search
 
 This Office-only change synchronizes the already deployed 132-service catalog

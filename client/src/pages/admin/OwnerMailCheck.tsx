@@ -1,6 +1,43 @@
 import { useEffect, useState } from "react";
 
-type Mail = { provider: "resend" | "smtp" | null; configured: boolean; trialOnly: boolean; canTest: boolean };
+const whatsappChecks = [
+  ["sender", "اعتماد الإرسال ومعرّف الرقم وإصدار واجهة Meta"],
+  ["webhook", "إعدادات استقبال الإشعارات من Meta"],
+  ["template", "اسم قالب رمز التحقق"],
+  ["recipients", "رقم مسموح له باستقبال رسائل الاختبار"],
+  ["testMode", "وضع الاختبار"],
+] as const;
+
+type WhatsAppCheck = Record<(typeof whatsappChecks)[number][0] | "enabled", boolean>;
+type Mail = {
+  provider: "resend" | "smtp" | null;
+  configured: boolean;
+  trialOnly: boolean;
+  canTest: boolean;
+  whatsapp?: WhatsAppCheck;
+};
+
+function WhatsAppReadiness({ value }: { value: WhatsAppCheck }) {
+  return (
+    <section className="space-y-3 border-t border-slate-200 pt-4 text-sm leading-6">
+      <h3 className="text-base font-bold">تسجيل الدخول عبر واتساب</h3>
+      <p className="text-slate-700">
+        الدخول عبر واتساب متوقف. بعد الاشتراك، أضف إعدادات واتساب للأعمال إلى الخادم ثم اختبر وصول الرمز إلى رقم مسموح به قبل تفعيل الخدمة.
+      </p>
+      <ul className="divide-y divide-slate-100">
+        {whatsappChecks.map(([key, label]) => (
+          <li key={key} className="flex items-center justify-between gap-3 py-2">
+            <span>{label}</span>
+            <span className={value[key] === true ? "shrink-0 text-emerald-800" : "shrink-0 text-amber-800"}>
+              {value[key] === true ? "مُعدّ" : "غير مكتمل"}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-slate-600">يفحص التحديث إعدادات الخادم فقط. لا يتصل بشركة Meta ولا يرسل رسائل.</p>
+    </section>
+  );
+}
 
 export default function OwnerMailCheck() {
   const [state, setState] = useState<Mail | null>(null);
@@ -59,9 +96,10 @@ export default function OwnerMailCheck() {
           {busy ? "جارٍ الاختبار…" : "إرسال رسالة اختبار إلى بريدي"}
         </button>}
         <button type="button" disabled={busy} onClick={() => setAttempt(n => n + 1)}
-          className="rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-800">تحديث حالة البريد</button>
+          className="rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-800">تحديث حالة البريد وواتساب</button>
       </div>
       {result && <p role="status" className="break-words text-sm leading-6">{result}</p>}
+      {state?.whatsapp?.enabled === false && <WhatsAppReadiness value={state.whatsapp} />}
     </section>
   );
 }

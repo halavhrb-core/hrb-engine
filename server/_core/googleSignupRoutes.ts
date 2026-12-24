@@ -1,4 +1,4 @@
-import { captureTrialAcceptance, isTrialAcceptance, TRIAL_REQUIRED, type TrialAcceptance } from "./trialAcceptance";
+import { signupWorkspaceName, captureTrialAcceptance, isTrialAcceptance, TRIAL_REQUIRED, type TrialAcceptance } from "./trialAcceptance";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { Express, NextFunction, Request, Response } from "express";
 import { jwtVerify, SignJWT } from "jose";
@@ -128,14 +128,15 @@ export function registerGoogleSignupRoutes(app: Express) {
     try {
       if (identityClientId() && !googleOAuth.isConfigured()) {
         clearTransactionCookie(res);
-        res.set("Cache-Control", "no-store").redirect(302, "/login?mode=signup");
+        res.set("Cache-Control", "no-store").redirect(302, req.query.accountType === "individual"
+          ? "/login?mode=signup&accountType=individual" : "/login?mode=signup");
         return;
       }
       if (!googleOAuth.isConfigured()) {
         res.status(503).json({ error: "GOOGLE_OAUTH_NOT_READY" });
         return;
       }
-      const businessName = normalizeSubscriberLabel(req.query.businessName, 256);
+      const businessName = normalizeSubscriberLabel(signupWorkspaceName(req.query), 256);
       if (!businessName) {
         res.status(400).json({ error: "BUSINESS_NAME_REQUIRED" });
         return;
@@ -168,6 +169,7 @@ export function registerGoogleSignupRoutes(app: Express) {
         return;
       }
       clearTransactionCookie(res);
+      let profile = "";
 
       try {
         if (typeof req.query.error === "string") {
@@ -182,6 +184,7 @@ export function registerGoogleSignupRoutes(app: Express) {
           throw new Error("Google OAuth state mismatch");
         }
 
+        if (transaction.trialAcceptance.accountType === "individual") profile = "&accountType=individual";
         const identity = await googleOAuth.handleCallback(code, transaction.codeVerifier);
         res.redirect(302, await finishGoogleSignup(req, res, identity, transaction.businessName, transaction.trialAcceptance));
       } catch (error) {
@@ -198,13 +201,13 @@ export function registerGoogleSignupRoutes(app: Express) {
             : "google_signup_failed";
           res.redirect(
             302,
-            `/login?mode=${code === "account_already_exists" ? "login" : "signup"}&auth_error=${code}`,
+            `/login?mode=${code === "account_already_exists" ? "login" : "signup" + profile}&auth_error=${code}`,
           );
           return;
         }
 
         console.error("[Google Signup] Callback failed; details redacted");
-        res.redirect(302, "/login?mode=signup&auth_error=google_signup_failed");
+        res.redirect(302, `/login?mode=signup${profile}&auth_error=google_signup_failed`);
       }
     },
   );

@@ -1,3 +1,4 @@
+import { INDIVIDUAL_TERMS_VERSION } from "@shared/individualAccount";
 import { TRIAL_TERMS_VERSION } from "@shared/trialTerms";
 import { once } from "node:events";
 import type { Server } from "node:http";
@@ -152,6 +153,20 @@ describe("Madar Google Identity Services", () => {
     });
     expect(res.headers.get("set-cookie")).toContain("app_session_id=unit-session");
     expect(stub.select).not.toHaveBeenCalled();
+  });
+  it("uses the verified Google subject to open a personal workspace without an organization", async () => {
+    const { nonce, cookie, intent } = await challenge("signup");
+    const res = await post("credential", {
+      intent, credential: await sign(nonce), accountType: "individual", profession: "supervisor",
+      termsAccepted: true, termsVersion: INDIVIDUAL_TERMS_VERSION, role: "admin", tenantId: "platform",
+    }, cookie);
+    expect(res.status).toBe(200);
+    expect(stub.provision).toHaveBeenCalledExactlyOnceWith({
+      provider: "google", providerId: user.oauthProviderId, email: user.email,
+      ownerName: "Owner", businessName: "مساحة شخصية · مشرف",
+      trialAcceptance: { accepted: true, accountType: "individual", profession: "supervisor",
+        version: INDIVIDUAL_TERMS_VERSION, acceptedAt: expect.any(String) },
+    });
   });
   it("does not create an account with verified Google identity alone", async () => {
     const { nonce, cookie, intent } = await challenge("signup");

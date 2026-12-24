@@ -1,4 +1,4 @@
-import { captureTrialAcceptance, isTrialAcceptance, TRIAL_REQUIRED, type TrialAcceptance } from "./trialAcceptance";
+import { signupWorkspaceName, captureTrialAcceptance, isTrialAcceptance, TRIAL_REQUIRED, type TrialAcceptance } from "./trialAcceptance";
 import { attachTenantMembership } from "./tenantMembership";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { parse as parseCookieHeader } from "cookie";
@@ -264,7 +264,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
 
       const intent = req.query.intent === "signup" ? "signup" : "login";
       const businessName = intent === "signup"
-        ? normalizeSubscriberLabel(req.query.businessName, 256)
+        ? normalizeSubscriberLabel(signupWorkspaceName(req.query), 256)
         : null;
       if (intent === "signup" && !businessName) {
         return void res.status(400).json({ error: "BUSINESS_NAME_REQUIRED" });
@@ -322,6 +322,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
         sameSite: "lax",
         path: "/",
       });
+      let profile = "";
       try {
         if (typeof req.query.error === "string")
           throw new Error(`Microsoft returned ${req.query.error}`);
@@ -408,6 +409,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
 
         if (transaction.intent === "signup") {
           if (!isTrialAcceptance(transaction.trialAcceptance)) throw new Error(TRIAL_REQUIRED.error);
+          if (transaction.trialAcceptance.accountType === "individual") profile = "&accountType=individual";
           const ownerName = normalizeSubscriberLabel(
             typeof payload.name === "string" ? payload.name : email.split("@")[0],
             120,
@@ -504,7 +506,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
           const code = error.code === "ACCOUNT_ALREADY_EXISTS"
             ? "account_already_exists"
             : "microsoft_signup_failed";
-          res.redirect(302, `/login?mode=${code === "account_already_exists" ? "login" : "signup"}&auth_error=${code}`);
+          res.redirect(302, `/login?mode=${code === "account_already_exists" ? "login" : "signup" + profile}&auth_error=${code}`);
           return;
         }
 
@@ -518,7 +520,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
           res.status(401).json({ error: "MICROSOFT_OAUTH_CALLBACK_FAILED" });
           return;
         }
-        res.redirect(302, "/login?error=microsoft_callback_failed");
+        res.redirect(302, profile ? `/login?mode=signup${profile}&auth_error=microsoft_signup_failed` : "/login?error=microsoft_callback_failed");
       }
     },
   );

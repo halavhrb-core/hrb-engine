@@ -1,4 +1,4 @@
-import { captureTrialAcceptance, TRIAL_REQUIRED, type TrialAcceptance } from "../_core/trialAcceptance";
+import { signupWorkspaceName, captureTrialAcceptance, TRIAL_REQUIRED, type TrialAcceptance } from "../_core/trialAcceptance";
 import { createHmac, randomBytes } from "node:crypto";
 import type { Request, Response, Router } from "express";
 import { sql } from "drizzle-orm";
@@ -89,7 +89,7 @@ export function registerGoogleIdentity(router: Router, login: Finish, signup: Fi
     const raw = req.cookies?.[name];
     res.clearCookie(name, options);
     const invalid = () => res.status(401).json({ error: "invalid_google_credential" });
-    const business = intent === "signup" ? normalizeSubscriberLabel(req.body.businessName, 256) : null;
+    const business = intent === "signup" ? normalizeSubscriberLabel(signupWorkspaceName(req.body), 256) : null;
     if (intent === "signup" && !business) return res.status(400).json({ error: "business_name_required" });
     const credential = req.body.credential;
     if (typeof raw !== "string" || !/^\d{13}\.[\w-]{43}$/.test(raw) ||

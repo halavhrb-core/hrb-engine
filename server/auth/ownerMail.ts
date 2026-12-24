@@ -13,6 +13,23 @@ async function owner(req: Request) {
   return principal;
 }
 
+// A local inventory only. Never return credentials, identifiers or destinations.
+// Meta test settings cannot activate subscriber sign-in.
+function whatsappReadiness() {
+  const env = process.env;
+  return {
+    enabled: false,
+    testMode: env.WHATSAPP_MODE === "test",
+    sender: !!env.WHATSAPP_API_TOKEN?.trim() &&
+      /^\d+$/.test(env.WHATSAPP_PHONE_ID ?? "") &&
+      /^v\d+\.\d+$/.test(env.WHATSAPP_GRAPH_VERSION ?? ""),
+    webhook: !!env.WHATSAPP_VERIFY_TOKEN?.trim() && !!env.WHATSAPP_APP_SECRET?.trim(),
+    template: /^[a-z0-9_]{1,128}$/.test(env.WHATSAPP_OTP_TEMPLATE ?? ""),
+    recipients: (env.WHATSAPP_TEST_RECIPIENTS ?? "").split(",")
+      .some(number => /^\d{8,15}$/.test(number.trim())),
+  };
+}
+
 // This endpoint never accepts an address or credentials. The browser can
 // request one fixed test message to the signed-in owner's Google mailbox.
 export function registerOwnerMail(router: Router) {
@@ -22,7 +39,11 @@ export function registerOwnerMail(router: Router) {
     const actor = await owner(req);
     if (!actor) return void res.status(403).json({ error: "OWNER_ONLY" });
     const ready = emailReadiness();
-    res.json({ ...ready, canTest: !!ready.provider && actor.oauthProvider === "google" && !!actor.email });
+    res.json({
+      ...ready,
+      canTest: !!ready.provider && actor.oauthProvider === "google" && !!actor.email,
+      whatsapp: whatsappReadiness(),
+    });
   });
 
   router.post("/owner/mail/test", async (req, res) => {

@@ -5,6 +5,7 @@ export default defineConfig({
   root,
   resolve:{alias:{"@":path.join(root,"client/src"),"@shared":path.join(root,"shared")}},
   test:{environment:"node",maxWorkers:1,include:[
+    "client/src/lib/individualSignup.test.ts",
     "client/src/pages/marketingRoutes.test.ts",
     "client/src/navigation/enterpriseNavigation.test.ts",
     "server/_core/activeMembership.test.ts",
@@ -14,6 +15,7 @@ export default defineConfig({
     "server/routers/msOAuthReadiness.test.ts",
     "server/routers/modules.navigation.test.ts",
     "server/_core/trialAcceptance.test.ts",
+    "server/auth/subscriberSession.test.ts",
     "server/auth/googleIdentity.test.ts",
     "server/auth/googleLink.test.ts",
     "server/auth/otp-login-readiness.test.ts",

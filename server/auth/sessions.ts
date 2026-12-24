@@ -115,12 +115,8 @@ export async function verifyAccessToken(token: string): Promise<AccessTokenClaim
     if (activeSessions.length !== 1) return null;
 
     const userRows = await db
-      .select({
-        id: users.id,
-        role: users.role,
-        tenantId: users.tenantId,
-        status: users.status,
-      })
+      // Membership resolution requires the current openId, just as at session creation.
+      .select()
       .from(users)
       .where(eq(users.id, claims.userId))
       .limit(1);

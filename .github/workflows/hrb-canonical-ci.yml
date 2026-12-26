@@ -25,8 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
       - name: Test the workflow startup validator
@@ -41,8 +41,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
       - name: Reject customer branding as platform identity
@@ -52,8 +52,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
       - name: Test PostgreSQL contract detector
@@ -62,7 +62,7 @@ jobs:
         run: node scripts/verify-postgresql-contract.mjs
       - name: Upload contract evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: postgresql-contract-${{ github.run_number }}
           path: artifacts/postgresql-contract.json
@@ -88,12 +88,12 @@ jobs:
     env:
       DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
-          cache: pnpm
+      - name: Enable the package manager pinned in package.json
+        run: corepack enable pnpm && pnpm --version
       - run: pnpm install --frozen-lockfile
       - name: HRB platform identity gate
         run: node scripts/normalize-hrb-branding.mjs --check
@@ -224,12 +224,12 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
-          cache: pnpm
+      - name: Enable the package manager pinned in package.json
+        run: corepack enable pnpm && pnpm --version
       - name: Test the inventory generator
         run: node --test scripts/collect-asset-inventory.test.mjs
       - name: Generate repository asset inventory and SPDX SBOM
@@ -243,7 +243,7 @@ jobs:
           pnpm audit --prod --audit-level=high --json | tee artifacts/pnpm-audit.json
       - name: Upload task 3 evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: hrb-asset-inventory-${{ github.run_number }}
           path: |

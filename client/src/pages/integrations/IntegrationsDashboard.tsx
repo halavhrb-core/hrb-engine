@@ -255,6 +255,10 @@ export default function IntegrationsDashboard({
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
         aria-label={catalogOnly ? "خدمات إدارة المنصة" : "ربط قدرات المؤسسة"}
       >
+        <a href="https://console.cloud.google.com/apis/credentials?project=halavhrb" target="_blank" rel="noopener noreferrer" className="rounded-xl border bg-white p-4">
+          <strong>إعداد Google والتفويض</strong>
+          <p className="mt-2 text-sm text-slate-600">فتح إعدادات OAuth وواجهات Google للمشروع. لا يُعد فتحها اتصالاً ناجحاً.</p>
+        </a>
         {integrationShortcuts(catalogOnly).map((shortcut) => (
           <Link
             key={shortcut.path}
@@ -403,7 +407,7 @@ export default function IntegrationsDashboard({
                     className="inline-flex items-center gap-2 rounded-xl bg-[#0052FF] px-4 py-2.5 text-sm font-bold text-white"
                   >
                     <ExternalLink className="h-4 w-4" />
-                    فتح {adapter.nameAr}
+                    فتح موقع {adapter.nameAr} (ليس تفويضًا)
                   </a>
                 )}
                 <button
@@ -431,7 +435,7 @@ export default function IntegrationsDashboard({
                     : serviceUrl
                       ? "إعداد الربط مع HRB"
                       : catalogOnly
-                        ? "عرض خطوات الربط"
+                        ? "فتح إعداد الربط"
                         : actionLabel}
                 </button>
               </div>

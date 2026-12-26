@@ -285,7 +285,7 @@ export const smartCaptureRouter = router({
       SELECT id
       FROM ai_providers
       WHERE tenant_id = ${ctx.tenantId}
-        AND provider_type = 'openai'
+        AND provider_type IN ('openai', 'gemini')
         AND is_active = true
         AND api_key_encrypted IS NOT NULL
       ORDER BY is_default DESC, id ASC
@@ -337,7 +337,7 @@ export const smartCaptureRouter = router({
         (
           SELECT COUNT(DISTINCT tenant_id)::int
           FROM ai_providers
-          WHERE provider_type = 'openai'
+          WHERE provider_type IN ('openai', 'gemini')
             AND is_active = true
             AND api_key_encrypted IS NOT NULL
         ) AS tenants_with_vision_provider,

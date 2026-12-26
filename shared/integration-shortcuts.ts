@@ -17,8 +17,8 @@ export function integrationShortcuts(
       },
       {
         path: "/settings/ai-providers",
-        title: "إعداد الذكاء الاصطناعي",
-        description: "إعداد خدمات الذكاء ومراجعة اتصالها.",
+        title: "إعداد Google Gemini والذكاء الاصطناعي",
+        description: "اختبار Gemini وبقية مزودي الذكاء وإدارة إعداداتهم.",
       },
       {
         path: "/admin/tenants",

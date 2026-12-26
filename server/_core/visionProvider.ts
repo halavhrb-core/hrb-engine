@@ -3,6 +3,7 @@ import { getDb } from "../db";
 import { decryptSecret } from "./secretCrypto";
 import { generateCorrelationId } from "./errorHandler";
 import { calculateAiCost } from "./aiPricing";
+import { geminiVisionRequest, readGeminiVisionResponse } from "./visionGemini";
 
 export interface HrbVisionImage {
   label: string;
@@ -12,6 +13,7 @@ export interface HrbVisionImage {
 
 interface ProviderRow {
   id: number;
+  provider_type: "openai" | "gemini";
   api_key_encrypted: string | null;
   api_endpoint: string | null;
   model_name: string | null;
@@ -65,6 +67,7 @@ function extractOutputText(data: Record<string, any>): string {
 }
 
 interface ResolvedVisionProvider {
+  kind: "openai" | "gemini";
   providerId: number | null;
   key: string;
   endpoint: string;
@@ -81,6 +84,7 @@ async function resolveProviders(tenantId: string): Promise<ResolvedVisionProvide
     const result = await db.execute(sql`
       SELECT
         id,
+        provider_type,
         api_key_encrypted,
         api_endpoint,
         model_name,
@@ -92,7 +96,7 @@ async function resolveProviders(tenantId: string): Promise<ResolvedVisionProvide
         output_cost_per_1m_tokens_sar
       FROM ai_providers
       WHERE tenant_id = ${tenantId}
-        AND provider_type = 'openai'
+        AND provider_type IN ('openai', 'gemini')
         AND is_active = true
         AND api_key_encrypted IS NOT NULL
       ORDER BY is_default DESC, id ASC
@@ -101,19 +105,20 @@ async function resolveProviders(tenantId: string): Promise<ResolvedVisionProvide
 
     for (const raw of result.rows) {
       const row = raw as unknown as ProviderRow;
-      if (!row?.api_key_encrypted) continue;
+      if (!row?.api_key_encrypted || !["openai", "gemini"].includes(row.provider_type)) continue;
       try {
         const key = decryptSecret(row.api_key_encrypted).trim();
-        if (!key || seenKeys.has(key)) continue;
-        seenKeys.add(key);
+        const credentialIdentity = `${row.provider_type}:${key}`;
+        if (!key || seenKeys.has(credentialIdentity)) continue;
+        seenKeys.add(credentialIdentity);
         providers.push({
+          kind: row.provider_type,
           providerId: Number(row.id),
           key,
-          endpoint: responsesEndpoint(row.api_endpoint),
-          model:
-            process.env.HRB_OPENAI_VISION_MODEL?.trim() ||
-            row.model_name?.trim() ||
-            "gpt-4o",
+          endpoint: row.provider_type === "openai" ? responsesEndpoint(row.api_endpoint) : "",
+          model: row.provider_type === "gemini"
+            ? row.model_name?.trim() || "gemini-3.1-flash-lite"
+            : process.env.HRB_OPENAI_VISION_MODEL?.trim() || row.model_name?.trim() || "gpt-4o",
           pricing: row,
         });
       } catch {
@@ -124,8 +129,9 @@ async function resolveProviders(tenantId: string): Promise<ResolvedVisionProvide
 
   if (process.env.HRB_AI_LEGACY_ENV_FALLBACK === "true") {
     const key = process.env.OPENAI_API_KEY?.trim();
-    if (key && !seenKeys.has(key)) {
+    if (key && !seenKeys.has(`openai:${key}`)) {
       providers.push({
+        kind: "openai",
         providerId: null,
         key,
         endpoint: "https://api.openai.com/v1/responses",
@@ -145,6 +151,7 @@ async function recordVisionUsage(input: {
   tenantId: string;
   userId: string;
   providerId: number | null;
+  kind: "openai" | "gemini";
   model: string;
   correlationId: string;
   inputTokens: number;
@@ -200,7 +207,7 @@ async function recordVisionUsage(input: {
       VALUES (
         ${input.tenantId},
         ${input.providerId},
-        'openai-vision',
+        ${input.kind + '-vision'},
         ${input.model},
         ${input.inputTokens},
         ${input.outputTokens},
@@ -272,19 +279,12 @@ export async function hrbVisionAnalysis(input: {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 120_000);
       try {
-        const response = await fetch(provider.endpoint, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${provider.key}`,
-          },
-          body: JSON.stringify({
-            model: provider.model,
-            store: false,
-            input: [{ role: "user", content }],
-            max_output_tokens: 3000,
-          }),
-          signal: controller.signal,
+        const request = provider.kind === "gemini"
+          ? geminiVisionRequest(provider.model, provider.key, input.prompt, input.images)
+          : { endpoint: provider.endpoint, headers: { "Content-Type": "application/json", Authorization: `Bearer ${provider.key}` }, body: JSON.stringify({ model: provider.model, store: false, input: [{ role: "user", content }], max_output_tokens: 3000 }) };
+        const response = await fetch(request.endpoint, {
+          method: "POST", headers: request.headers, body: request.body,
+          redirect: "error", signal: controller.signal,
         });
 
         if (!response.ok) {
@@ -309,17 +309,19 @@ export async function hrbVisionAnalysis(input: {
         }
 
         const data = (await response.json()) as Record<string, any>;
-        const text = extractOutputText(data);
         const usage = data.usage && typeof data.usage === "object" ? data.usage : {};
-        const inputTokens = Number(usage.input_tokens ?? 0);
-        const outputTokens = Number(usage.output_tokens ?? 0);
-        const totalTokens = Number(usage.total_tokens ?? 0) || inputTokens + outputTokens;
+        const result = provider.kind === "gemini" ? readGeminiVisionResponse(data) : {
+          text: extractOutputText(data), inputTokens: Number(usage.input_tokens ?? 0), outputTokens: Number(usage.output_tokens ?? 0),
+          totalTokens: Number(usage.total_tokens ?? 0) || Number(usage.input_tokens ?? 0) + Number(usage.output_tokens ?? 0),
+        };
+        const { text, inputTokens, outputTokens, totalTokens } = result;
         const latencyMs = Date.now() - startedAt;
 
         await recordVisionUsage({
           tenantId: input.tenantId,
           userId: input.userId,
           providerId: provider.providerId,
+          kind: provider.kind,
           model: provider.model,
           correlationId,
           inputTokens,

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { inspectPlatform, taskProgress } from "./platformObserver";
+import { inspectPlatform, taskProgress, readObserverOverview } from "./platformObserver";
 const created: string[] = [];
 afterEach(() => { for (const dir of created.splice(0)) fs.rmSync(dir, { recursive: true, force: true }); });
 describe("platform observer", () => {
@@ -48,5 +48,21 @@ describe("platform observer signal precision", () => {
     fs.writeFileSync(path.join(root, "server/provider.ts"), 'export const provider = { testConnection: procedure.mutation(async () => { const message = "لم يُنفذ طلب خارجي"; return { success: false, status: "DEGRADED", message }; }), usage: true };');
     const report = inspectPlatform("all", root);
     expect(report.misleading_success_files).toEqual([]);
+  });
+});
+
+describe("platform ledger compatibility", () => {
+  it("retains legacy identifier and title without inventing evidence", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "hrb-observer-")); created.push(root);
+    fs.mkdirSync(path.join(root, "docs/operations"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs/operations/TASK_LEDGER.json"), JSON.stringify({ tasks: [
+      { id: "legacy-1", title: "Legacy task", status: "COMPLETED" },
+      { task_id: "current-1", objective: "Current task", status: "VERIFYING", progress_percent: 70, evidence_links: [] }
+    ] }));
+    const result = readObserverOverview(root);
+    expect(result.tasks).toMatchObject([
+      { task_id: "legacy-1", objective: "Legacy task", status: "COMPLETED", evidence_links: [] },
+      { task_id: "current-1", objective: "Current task", status: "VERIFYING", progress_percent: 70, evidence_links: [] },
+    ]);
   });
 });

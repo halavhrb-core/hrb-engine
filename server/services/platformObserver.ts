@@ -115,7 +115,7 @@ export function inspectPlatform(scope: ObserverScope, repositoryRoot = process.c
 export function readObserverOverview(repositoryRoot = process.cwd()) {
   const ledger = JSON.parse(fs.readFileSync(path.join(repositoryRoot, "docs/operations/TASK_LEDGER.json"), "utf8"));
   const tasks = (Array.isArray(ledger.tasks) ? ledger.tasks : []).map((task: Record<string, unknown>) => ({
-    task_id: task.task_id, objective: task.objective, assigned_executor: task.assigned_executor,
+    task_id: task.task_id ?? task.id, objective: task.objective ?? task.title, assigned_executor: task.assigned_executor,
     status: task.status, progress_percent: taskProgress(task),
     blockers: Array.isArray(task.blockers) ? task.blockers : [], evidence_links: Array.isArray(task.evidence_links) ? task.evidence_links : [],
   }));

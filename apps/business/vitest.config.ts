@@ -14,6 +14,8 @@ export default defineConfig({
     "server/_core/microsoftOAuthPolicy.test.ts",
     "server/routers/msOAuthReadiness.test.ts",
     "server/routers/modules.navigation.test.ts",
+    "server/routers/platformObserver.test.ts",
+    "server/services/platformObserver.test.ts",
     "server/_core/trialAcceptance.test.ts",
     "server/auth/subscriberSession.test.ts",
     "server/auth/googleIdentity.test.ts",

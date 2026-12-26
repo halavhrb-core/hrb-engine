@@ -2,7 +2,7 @@ import { getFabricServices, selectFabricPath } from "../integrations/integration
 import { pathSelectionSchema } from "../../shared/integration-fabric";
 import { TRPCError } from "@trpc/server";
 import { encryptSecret, decryptSecret } from "../_core/secretCrypto";
-import { credentialSchema, setupSchema, templateSchema, TEMPLATE_STEPS, type CustomerTemplate } from "../../shared/connection-setup";
+import { CREDENTIAL_IDS, credentialSchema, setupSchema, templateSchema, TEMPLATE_STEPS, type CustomerTemplate } from "../../shared/connection-setup";
 import { probeCustomerCredential } from "../integrations/customerCredentialProbe";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -180,7 +180,7 @@ export const integrationsRouter = router({
     }),
 
   verifyConnection: admittedEnterpriseProcedure("integrations","integrations")
-    .input(z.object({integrationId:z.enum(["telegram","salla","zid","whatsapp"])}).strict())
+    .input(z.object({integrationId:z.enum(CREDENTIAL_IDS)}).strict())
     .mutation(async({ctx,input})=>{
       requireIntegrationManager(ctx.user);
       const tenantId=resolveTenantId(ctx.user);

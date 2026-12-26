@@ -1,7 +1,45 @@
 import { describe, expect, it } from "vitest";
 import { socialProbeTarget, socialProofMatches } from "./socialCredentialProbe";
-import { credentialSchema, type ConnectionCredentials } from "../../shared/connection-setup";
+import {
+  beginConnectionSchema, credentialSchema, getSetupSchema, setupSchema,
+  type ConnectionCredentials,
+} from "../../shared/connection-setup";
+import { pathSelectionSchema } from "../../shared/integration-fabric";
+import { getIntegrationCatalogEntry } from "../../shared/integration-catalog";
 import { probeCustomerCredential } from "./customerCredentialProbe";
+
+describe("X connection setup", () => {
+  const selection = {
+    serviceId: "communications", path: "LINK_EXISTING", providerIntegrationId: "x",
+    expectedRevision: 0, idempotencyKey: "3fef45d0-f48e-41b3-9881-c8d168995095",
+  };
+  it("accepts the catalog ID for communications, handoff, lookup and saving", () => {
+    const integrationId = getIntegrationCatalogEntry("x")?.id;
+    expect(integrationId).toBe("x");
+    expect(pathSelectionSchema.parse(selection).providerIntegrationId).toBe(integrationId);
+    expect(beginConnectionSchema.parse({ integrationId: " x " }).integrationId).toBe(integrationId);
+    expect(getSetupSchema.parse({ integrationId }).integrationId).toBe(integrationId);
+    expect(setupSchema.parse({ integrationId, sourceAlias: "X account" }).integrationId).toBe(integrationId);
+  });
+  it("keeps provider selection restricted to the correct service", () => {
+    expect(pathSelectionSchema.safeParse({ ...selection, serviceId: "accounting" }).success).toBe(false);
+    expect(pathSelectionSchema.safeParse({ ...selection, path: "HRB_NATIVE" }).success).toBe(false);
+  });
+  it("retains length bounds, strict lookup and source alias validation", () => {
+    for (const integrationId of ["", "X", "q", "a".repeat(65)]) {
+      expect(beginConnectionSchema.safeParse({ integrationId }).success).toBe(false);
+      expect(getSetupSchema.safeParse({ integrationId }).success).toBe(false);
+      expect(setupSchema.safeParse({ integrationId, sourceAlias: "Account" }).success).toBe(false);
+    }
+    for (const integrationId of ["ab", "a".repeat(64)]) {
+      expect(beginConnectionSchema.safeParse({ integrationId }).success).toBe(true);
+      expect(getSetupSchema.safeParse({ integrationId }).success).toBe(true);
+      expect(setupSchema.safeParse({ integrationId, sourceAlias: "Account" }).success).toBe(true);
+    }
+    expect(getSetupSchema.safeParse({ integrationId: "x", extra: true }).success).toBe(false);
+    expect(setupSchema.safeParse({ integrationId: "x", sourceAlias: "a" }).success).toBe(false);
+  });
+});
 
 const cases = [
   ["facebook", {id:"account01"}, "graph.facebook.com"],

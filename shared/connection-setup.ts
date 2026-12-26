@@ -13,9 +13,16 @@ export const CONNECTION_METADATA_PATHS = [
   "integrations.saveTemplate",
 ] as const;
 
+// X's provider ID is the only single-character ID in the catalog.
+export const connectionIdSchema = z.union([z.literal("x"), z.string().min(2).max(64)]);
+export const beginConnectionSchema = z.object({
+  integrationId: z.string().trim().pipe(connectionIdSchema),
+});
+export const getSetupSchema = z.object({ integrationId: connectionIdSchema }).strict();
+
 export const setupSchema = z
   .object({
-    integrationId: z.string().min(2).max(64),
+    integrationId: connectionIdSchema,
     sourceAlias: z
       .string()
       .trim()

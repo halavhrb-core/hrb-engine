@@ -15,6 +15,7 @@ export default defineConfig({
     "server/routers/msOAuthReadiness.test.ts",
     "server/routers/modules.navigation.test.ts",
     "server/routers/platformObserver.test.ts",
+    "server/integrations/socialCredentialProbe.test.ts",
     "server/services/platformObserver.test.ts",
     "server/_core/trialAcceptance.test.ts",
     "server/auth/subscriberSession.test.ts",

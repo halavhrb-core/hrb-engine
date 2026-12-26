@@ -2,7 +2,7 @@ import { getFabricServices, selectFabricPath } from "../integrations/integration
 import { pathSelectionSchema } from "../../shared/integration-fabric";
 import { TRPCError } from "@trpc/server";
 import { encryptSecret, decryptSecret } from "../_core/secretCrypto";
-import { CREDENTIAL_IDS, credentialSchema, setupSchema, templateSchema, TEMPLATE_STEPS, type CustomerTemplate } from "../../shared/connection-setup";
+import { CREDENTIAL_IDS, beginConnectionSchema, credentialSchema, getSetupSchema, setupSchema, templateSchema, TEMPLATE_STEPS, type CustomerTemplate } from "../../shared/connection-setup";
 import { probeCustomerCredential } from "../integrations/customerCredentialProbe";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -99,7 +99,7 @@ export const integrationsRouter = router({
    * Starts a tracked provider hand-off for this tenant. It never accepts a secret
    * or marks a provider ACTIVE: the return journey must pass a real health check.
    */
-  beginConnection: enterpriseProcedure("integrations", "integrations").input(z.object({ integrationId: z.string().trim().min(2).max(64) })).mutation(async ({ ctx, input }) => {
+  beginConnection: enterpriseProcedure("integrations", "integrations").input(beginConnectionSchema).mutation(async ({ ctx, input }) => {
     requireIntegrationManager(ctx.user);
     rejectCameraSetupSave(input.integrationId);
     const entry = getIntegrationCatalogEntry(input.integrationId);
@@ -130,7 +130,7 @@ export const integrationsRouter = router({
 
 
   getSetup: enterpriseProcedure("integrations", "integrations")
-    .input(z.object({integrationId:z.string().min(2).max(64)}).strict())
+    .input(getSetupSchema)
     .query(async({ctx,input}) => {
       const tenantId = resolveTenantId(ctx.user);
       const rows = await q<{setup:unknown;status:string;last_checked_at:string|null;last_check_result:string|null}>(sql`SELECT config->'setup' AS setup,status,last_checked_at,last_check_result FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${input.integrationId} ORDER BY id DESC LIMIT 1`);

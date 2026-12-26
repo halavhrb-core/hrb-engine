@@ -37,15 +37,18 @@ export const setupSchema = z
   })
   .strict();
 
+export const SOCIAL_CREDENTIAL_IDS = ["facebook", "instagram", "tiktok", "snapchat", "linkedin", "youtube", "x"] as const;
+export const CREDENTIAL_IDS = ["telegram", "salla", "zid", "whatsapp", ...SOCIAL_CREDENTIAL_IDS] as const;
+
 export const credentialSchema = z
   .object({
-    integrationId: z.enum(["telegram", "salla", "zid", "whatsapp"]),
+    integrationId: z.enum(CREDENTIAL_IDS),
     accessToken: z
       .string()
       .trim()
       .min(16)
       .max(2048)
-      .regex(/^[A-Za-z0-9_.:-]+$/),
+      .regex(/^[A-Za-z0-9_.:~+\/=-]+$/),
     authorizationToken: z
       .string()
       .trim()
@@ -53,6 +56,7 @@ export const credentialSchema = z
       .max(2048)
       .regex(/^[A-Za-z0-9_.:-]+$/)
       .optional(),
+    providerAccountId: z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/).optional(),
     phoneNumberId: z
       .string()
       .regex(/^\d{5,30}$/)
@@ -64,6 +68,10 @@ export const credentialSchema = z
   })
   .strict()
   .superRefine((v, ctx) => {
+    if (SOCIAL_CREDENTIAL_IDS.some(id => id === v.integrationId) && !v.providerAccountId)
+      ctx.addIssue({code: "custom", path: ["providerAccountId"], message: "أدخل معرف الحساب أو القناة المطلوب التحقق منه"});
+    if (["facebook", "instagram"].includes(v.integrationId) && !v.graphVersion)
+      ctx.addIssue({code: "custom", path: ["graphVersion"], message: "أدخل إصدار Meta المعتمد في حسابك"});
     if (v.integrationId === "whatsapp" && (!v.phoneNumberId || !v.graphVersion))
       ctx.addIssue({
         code: "custom",

@@ -53,6 +53,11 @@ type MapsConfig = {
 const GOOGLE_MAPS_BASE_URL = "https://maps.googleapis.com";
 
 function getMapsConfig(): MapsConfig {
+  // Keep sourceAgent and /ready's server gate effective even when an operator
+  // has provisioned the credential ahead of activating the service.
+  if (process.env.HRB_GOOGLE_MAPS_SERVER_ENABLED !== "true") {
+    throw new Error("MAPS_SERVER_DISABLED");
+  }
   const apiKey = (process.env.GOOGLE_MAPS_SERVER_API_KEY ?? "").trim();
 
   if (!apiKey) {
@@ -66,6 +71,9 @@ function getMapsConfig(): MapsConfig {
     );
   }
 
+  if (apiKey === process.env.VITE_GOOGLE_MAPS_BROWSER_KEY?.trim()) {
+    throw new Error("MAPS_SERVER_KEY_MUST_BE_SEPARATE");
+  }
   return { baseUrl: GOOGLE_MAPS_BASE_URL, apiKey };
 }
 
@@ -95,10 +103,10 @@ export async function makeRequest<T = unknown>(
 
   // Direct to Google, under HRB's own key. The previous form inserted
   // `/v1/maps/proxy` — an intermediary hop that is now gone.
-  const url = new URL(`${baseUrl}${endpoint}`);
-
-  // Add API key as query parameter (standard Google Maps API authentication)
-  url.searchParams.append("key", apiKey);
+  const url = new URL(endpoint, baseUrl);
+  if (url.origin !== baseUrl || url.username || url.password) {
+    throw new Error("MAPS_INVALID_ENDPOINT");
+  }
 
   // Add other query parameters
   Object.entries(params).forEach(([key, value]) => {
@@ -106,9 +114,11 @@ export async function makeRequest<T = unknown>(
       url.searchParams.append(key, String(value));
     }
   });
+  url.searchParams.set("key", apiKey);
 
   const response = await fetch(url.toString(), {
     method: options.method || "GET",
+    redirect: "error",
     headers: {
       "Content-Type": "application/json",
     },
@@ -116,10 +126,7 @@ export async function makeRequest<T = unknown>(
   });
 
   if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-      `Google Maps API request failed (${response.status} ${response.statusText}): ${errorText}`
-    );
+    throw new Error(`Google Maps API request failed (${response.status})`);
   }
 
   const payload: unknown = await response.json();
@@ -131,11 +138,9 @@ export async function makeRequest<T = unknown>(
     // transport-level success as an integration success would make readiness
     // probes and callers lie. ZERO_RESULTS is a valid empty result, not a fault.
     if (apiStatus && apiStatus !== "OK" && apiStatus !== "ZERO_RESULTS") {
-      const detail =
-        typeof record.error_message === "string" && record.error_message.trim()
-          ? `: ${record.error_message.trim().slice(0, 500)}`
-          : "";
-      throw new Error(`Google Maps API returned ${apiStatus}${detail}`);
+      // Provider messages may echo the full URL, credential or coordinates.
+      const status = /^[A-Z_]{1,60}$/.test(apiStatus) ? apiStatus : "UNKNOWN_ERROR";
+      throw new Error(`Google Maps API returned ${status}`);
     }
   }
 

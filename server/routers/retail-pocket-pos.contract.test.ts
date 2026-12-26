@@ -53,12 +53,36 @@ describe("HRB Pocket POS continuity contract", () => {
     expect(visualControl).toContain('z.enum(["MOBILE_CAMERA","KEYBOARD_WEDGE_SCANNER","MANUAL"])');
   });
 
-  it("queues only failed sales locally and replays them with the original idempotency reference", () => {
+  it("keeps rapid repeat barcode scans distinct and camera view stable", () => {
+    expect(pos).toContain("const activeScan = scanQueue[0]");
+    expect(pos).toContain("id: ++nextScanId.current");
+    expect(pos).toContain("enqueuePOSScan(current, attempt)");
+    expect(pos).toContain("completePOSScan(current, activeScan.id)");
+    expect(pos).toContain("scanQueue.length > 0");
+    expect(pos).toContain("تجاوز هذا الرمز");
+    expect(scanner).toContain('if (source === "MOBILE_CAMERA")');
+    expect(scanner).toContain('code !== visibleCode');
+    expect(scanner).toContain("suppressRepeatedCameraFrame");
+  });
+
+  it("locks checkout and scanner input until posting or queue synchronization settles", () => {
+    expect(pos).toContain("if (posting.current || scanQueue.length > 0) return");
+    expect(pos).toContain("if (posting.current) return");
+    expect(pos).toContain("<fieldset disabled={isPosting}");
+    expect(pos).toContain("const completeSale = () => withPostingLock(");
+    expect(pos).toContain("const syncPendingSales = () => withPostingLock(");
+    expect(pos).toMatch(/finally\s*\{\s*posting.current = false;\s*setIsPosting\(false\)/);
+  });
+
+  it("keeps rejected sales in the cart and replays unconfirmed sales with the original reference", () => {
     expect(pos).toContain("emergencySaleQueueKey");
     expect(pos).toContain("enqueueEmergencySale");
     expect(pos).toContain("syncPendingSales");
     expect(pos).toContain("مزامنة العمليات المؤقتة");
-    expect(pos).toContain("لم يخصم HRB المخزون بعد");
+    expect(pos).toContain("لم يصل تأكيد البيع");
+    expect(pos).not.toContain("لم يخصم HRB المخزون بعد");
+    expect(pos).toMatch(/code === "CONFLICT"[\s\S]*?return;[\s\S]*?if \(error\?\.data\?\.code\)[\s\S]*?return;[\s\S]*?queueCurrentSale\(completedSaleRef, occurredAt\)/);
+    expect(pos).toContain("occurredAt: queued.occurredAt");
     expect(pos).toContain("saleRef: queued.saleRef");
     expect(pos).toContain("tenantId && userId > 0 && branchId && cashDrawerRef");
   });

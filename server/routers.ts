@@ -56,6 +56,7 @@ import {
   refreshPipelineRouter,
 } from "./routers/sourceStore";
 import { sourceAgentRouter } from "./routers/sourceAgent";
+import { agentGovernanceRouter } from "./routers/agentGovernance";
 import { logisticsAccountingRouter } from "./routers/logisticsAccounting";
 import { storagePresignRouter } from "./routers/storagePresign";
 import { chatRouter } from "./routers/chat";
@@ -768,6 +769,7 @@ export const appRouter = router({
   logisticsAccounting: logisticsAccountingRouter,
   refreshPipeline: refreshPipelineRouter,
   sourceAgent: sourceAgentRouter,
+  agentGovernance: agentGovernanceRouter,
   storagePresign: storagePresignRouter,
   chat: chatRouter,
   apiKeys: apiKeysRouter,

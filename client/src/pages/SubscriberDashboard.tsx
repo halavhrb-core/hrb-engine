@@ -1,6 +1,6 @@
 import {
   ArrowLeft,
-  Bot,
+  Calculator,
   Camera,
   CheckCircle2,
   ClipboardCheck,
@@ -37,16 +37,36 @@ export default function SubscriberDashboard() {
   const primaryGuidance = advisor.data?.guidance?.[0] ?? null;
 
   const config = modules.data;
-  const allowedPaths = new Set(config ? buildEnterpriseNavigation({ enabledModules: config.enabledModules, permissions: config.access.permissions, role: config.access.role, isPlatformOwner: config.access.isPlatformOwner, activityTemplate: config.activityTemplate }).flatMap(group => group.items.map(item => item.path)) : []);
+  const allowedPaths = new Set(config && !config.access.isPlatformOwner ? buildEnterpriseNavigation({
+    enabledModules: config.enabledModules,
+    permissions: config.access.permissions,
+    role: config.access.role,
+    isPlatformOwner: config.access.isPlatformOwner,
+    activityTemplate: config.activityTemplate,
+  }).flatMap(group => group.items.map(item => item.path)) : []);
+  if (config && !config.access.isPlatformOwner) {
+    allowedPaths.add("/privacy");
+    if (config.access.role === "admin" && config.enabledModules.includes("settings")) {
+      for (const path of ["/activation", "/onboarding", "/setup/template"]) allowedPaths.add(path);
+    }
+  }
+
+  const advisorAction = { path: "/advisor", title: "افتح مستشار المؤسسة" } as const;
   const actions = [
     {title:"مواقع المؤسسة",description:"إضافة الموقع ثم المسح والأجهزة والمخزون.",path:"/locations/branches",icon:Factory,className:"bg-blue-700"},
-    {title:"الأجهزة والكاميرات",description:"سجل أجهزة كل موقع وحالة التحقق من الاتصال.",path:"/monitoring/cameras",icon:Camera,className:"bg-indigo-700"},
     {
-      title: "مستشار المؤسسة",
-      description: "توجيه عملي خاص بمؤسستك ومتابعة تلقائية لما ينقصك الآن.",
-      path: "/advisor",
-      icon: Bot,
-      className: "bg-indigo-600",
+      title: "المنشآت والكاميرات التجارية",
+      description: "أجهزة كل موقع وحالة اتصال الكاميرات.",
+      path: "/monitoring/cameras",
+      icon: Camera,
+      className: "bg-indigo-700",
+    },
+    {
+      title: "مركز القيادة المالي",
+      description: "مراجعة الحسابات والفواتير والتقارير المالية.",
+      path: "/accounting",
+      icon: Calculator,
+      className: "bg-sky-700",
     },
     {
       title: "تصوير الموقع الذكي",
@@ -71,7 +91,7 @@ export default function SubscriberDashboard() {
       description: advisor.data?.admission.allowed
         ? "بوابة البيانات مفتوحة؛ راجع تقدم الإعداد والمصادر."
         : "أكمل التحقق والخصوصية والعزل قبل إدخال البيانات الحقيقية.",
-      path: advisor.data?.admission.allowed ? "/activation" : "/advisor",
+      path: "/activation",
       icon: ClipboardCheck,
       className: advisor.data?.admission.allowed
         ? "bg-blue-600"
@@ -96,6 +116,11 @@ export default function SubscriberDashboard() {
       className: "bg-blue-700",
     },
   ] as const;
+  const suggestedPath = primaryGuidance?.actionPath;
+  const showSuggestion = Boolean(suggestedPath && primaryGuidance?.actionLabel && allowedPaths.has(suggestedPath));
+  const visibleActions = actions.filter(action =>
+    allowedPaths.has(action.path) && !(showSuggestion && action.path === suggestedPath),
+  );
 
   return (
     <main className="min-h-screen bg-slate-50 p-4 md:p-8" dir="rtl">
@@ -120,10 +145,11 @@ export default function SubscriberDashboard() {
               <InstallAppButton />
               <button
                 type="button"
-                onClick={() => navigate("/advisor")}
+                disabled={!allowedPaths.has(advisorAction.path)}
+                onClick={() => navigate(advisorAction.path)}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-black text-slate-950"
               >
-                افتح مستشار المؤسسة
+                {advisorAction.title}
                 <ArrowLeft className="h-4 w-4" />
               </button>
             </div>
@@ -156,10 +182,10 @@ export default function SubscriberDashboard() {
                   {primaryGuidance.detail}
                 </p>
               </div>
-              {primaryGuidance.actionPath && primaryGuidance.actionLabel ? (
+              {showSuggestion && suggestedPath && suggestedPath !== advisorAction.path ? (
                 <button
                   type="button"
-                  onClick={() => navigate(primaryGuidance.actionPath!)}
+                  onClick={() => navigate(suggestedPath)}
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-bold text-white"
                 >
                   {primaryGuidance.actionLabel}
@@ -246,7 +272,7 @@ export default function SubscriberDashboard() {
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {actions.filter(action => allowedPaths.has(action.path) || (["/activation", "/privacy", "/setup/template", "/tasks", "/advisor"].includes(action.path) && config?.access.role === "admin")).map(action => {
+            {visibleActions.map(action => {
               const Icon = action.icon;
               return (
                 <button

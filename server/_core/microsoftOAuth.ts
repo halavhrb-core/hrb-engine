@@ -1,3 +1,5 @@
+import { signupWorkspaceName, captureTrialAcceptance, isTrialAcceptance, TRIAL_REQUIRED, type TrialAcceptance } from "./trialAcceptance";
+import { attachTenantMembership } from "./tenantMembership";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { parse as parseCookieHeader } from "cookie";
 import type { Express, Request, Response } from "express";
@@ -48,6 +50,7 @@ type Transaction = {
   allowOrgAccounts: boolean;
   intent: "login" | "signup";
   businessName: string | null;
+  trialAcceptance?: TrialAcceptance;
 };
 
 type ProvisionedUserRow = {
@@ -56,6 +59,8 @@ type ProvisionedUserRow = {
   role: string;
   tenant_id: string;
   status: string;
+  oauth_provider: string | null;
+  oauth_provider_id: string | null;
 };
 
 const transactionCookieName = () =>
@@ -188,49 +193,51 @@ export function isAllowedPlatformOwnerMicrosoftEmail(
   );
 }
 
-async function resolveProvisionedUser(
-  email: string | null,
-): Promise<ProvisionedUserRow | null> {
-  if (!email) return null;
+export async function microsoftLoginConfigured(): Promise<boolean> {
+  try {
+    const config = await getProvider();
+    return !!config?.isEnabled && ENV.cookieSecret.length >= 32 &&
+      validateMicrosoftProviderConfig(config, ENV.publicAppUrl, Boolean(ENV.microsoftClientSecret)).length === 0;
+  } catch {
+    return false;
+  }
+}
+
+// An address is contact metadata. Only the same immutable Microsoft identity
+// recorded at verified signup can authenticate the user. No implicit linking.
+export function selectMicrosoftIdentity(
+  rows: ProvisionedUserRow[], identityKey: string, email: string,
+  ownerIds = process.env.PLATFORM_OWNER_USER_IDS,
+  ownerEmails: readonly string[] = ENV.ownerMicrosoftEmails,
+): ProvisionedUserRow | null {
+  if (!identityKey || rows.length !== 1) return null;
+  const user = rows[0];
+  if (user.status !== "active" || user.oauth_provider !== "microsoft" ||
+      user.oauth_provider_id !== identityKey) return null;
+  const owner = isPlatformOwnerIdentity({ id: Number(user.id), role: user.role }, ownerIds);
+  if (owner && (!ownerEmails.length || !isAllowedPlatformOwnerMicrosoftEmail(email, ownerEmails))) return null;
+  return user;
+}
+
+async function resolveProvisionedUser(identityKey: string, email: string) {
   const database = await db.getDb();
   if (!database) return null;
-
   const result = await database.execute(sql<ProvisionedUserRow>`
-    SELECT id, openid, role, tenant_id, status
+    SELECT id, openid, role, tenant_id, status, oauth_provider, oauth_provider_id
     FROM users
-    WHERE email IS NOT NULL
-      AND lower(email) = lower(${email})
-      AND status = 'active'
-    ORDER BY id ASC
-    LIMIT 10
+    WHERE oauth_provider = 'microsoft' AND oauth_provider_id = ${identityKey}
+    LIMIT 2
   `);
-  const rows = result.rows as ProvisionedUserRow[];
-  if (rows.length === 0) return null;
-
-  // Platform ownership is an explicit server-controlled identity and therefore
-  // wins before any tenant or role heuristic. This prevents a tenant admin with
-  // the same email from being selected as the global HRB owner.
-  const platformOwners = rows.filter((row) =>
-    isPlatformOwnerIdentity({ id: Number(row.id), role: row.role }),
-  );
-  if (
-    platformOwners.length > 0 &&
-    !isAllowedPlatformOwnerMicrosoftEmail(email, ENV.ownerMicrosoftEmails)
-  ) {
-    return null;
-  }
-  if (platformOwners.length === 1) return platformOwners[0];
-  if (platformOwners.length > 1) return null;
-
-  if (ENV.defaultTenantId && ENV.defaultTenantId !== "default") {
-    const exactTenant = rows.filter(
-      (row) => row.tenant_id === ENV.defaultTenantId,
-    );
-    if (exactTenant.length === 1) return exactTenant[0];
-  }
-
-  if (rows.length === 1) return rows[0];
-  return null;
+  const row = selectMicrosoftIdentity(result.rows as ProvisionedUserRow[], identityKey, email);
+  if (!row) return null;
+  const confirmed = await database.execute(sql<ProvisionedUserRow>`
+    UPDATE users SET lastsignedin = now()
+    WHERE id = ${row.id} AND openid = ${row.openid} AND status = 'active'
+      AND oauth_provider = 'microsoft' AND oauth_provider_id = ${identityKey}
+      AND role = ${row.role} AND tenant_id = ${row.tenant_id}
+    RETURNING id, openid, role, tenant_id, status, oauth_provider, oauth_provider_id
+  `);
+  return selectMicrosoftIdentity(confirmed.rows as ProvisionedUserRow[], identityKey, email);
 }
 
 function microsoftIdentityKey(microsoftTenant: string, objectId: string) {
@@ -257,12 +264,14 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
 
       const intent = req.query.intent === "signup" ? "signup" : "login";
       const businessName = intent === "signup"
-        ? normalizeSubscriberLabel(req.query.businessName, 256)
+        ? normalizeSubscriberLabel(signupWorkspaceName(req.query), 256)
         : null;
       if (intent === "signup" && !businessName) {
         return void res.status(400).json({ error: "BUSINESS_NAME_REQUIRED" });
       }
 
+      const trialAcceptance = intent === "signup" ? captureTrialAcceptance(req, true) : undefined;
+      if (intent === "signup" && !trialAcceptance) return void res.status(400).json(TRIAL_REQUIRED);
       const state = randomBytes(32).toString("base64url");
       const nonce = randomBytes(32).toString("base64url");
       const codeVerifier = randomBytes(64).toString("base64url");
@@ -280,6 +289,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
         allowOrgAccounts: config.allowOrgAccounts ?? true,
         intent,
         businessName,
+        trialAcceptance,
       });
       res.cookie(transactionCookieName(), token, {
         httpOnly: true,
@@ -312,6 +322,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
         sameSite: "lax",
         path: "/",
       });
+      let profile = "";
       try {
         if (typeof req.query.error === "string")
           throw new Error(`Microsoft returned ${req.query.error}`);
@@ -397,6 +408,8 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
         const identityKey = microsoftIdentityKey(microsoftTenant, objectId);
 
         if (transaction.intent === "signup") {
+          if (!isTrialAcceptance(transaction.trialAcceptance)) throw new Error(TRIAL_REQUIRED.error);
+          if (transaction.trialAcceptance.accountType === "individual") profile = "&accountType=individual";
           const ownerName = normalizeSubscriberLabel(
             typeof payload.name === "string" ? payload.name : email.split("@")[0],
             120,
@@ -409,10 +422,12 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
             ownerName,
             businessName,
             provider: "microsoft",
+            trialAcceptance: transaction.trialAcceptance,
             providerId: identityKey,
           });
           const sessionToken = await sdk.createSessionToken(subscriber.openId, {
             name: subscriber.name,
+            primaryLogin: true,
             expiresInMs: ONE_YEAR_MS,
           });
           res.cookie(COOKIE_NAME, sessionToken, {
@@ -432,24 +447,17 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
           return;
         }
 
-        const provisionedUser = await resolveProvisionedUser(email);
+        const provisionedUser = await resolveProvisionedUser(identityKey, email);
         if (!provisionedUser)
           throw new Error(
             "Microsoft account is not uniquely provisioned in HRB",
           );
 
-        await db.upsertUser({
-          openId: provisionedUser.openid,
-          name: typeof payload.name === "string" ? payload.name : null,
-          email,
-          loginMethod: "microsoft",
-          lastSignedIn: new Date(),
-        });
         const user = await db.getUserByOpenId(provisionedUser.openid);
-        if (!user)
-          throw new Error(
-            "Provisioned HRB user disappeared during Microsoft sign-in",
-          );
+        if (!user || user.id !== Number(provisionedUser.id) || user.status !== "active" ||
+            user.oauthProvider !== "microsoft" || user.oauthProviderId !== identityKey)
+          throw new Error("Microsoft link unavailable");
+        await attachTenantMembership(user);
 
         const sessionToken = await sdk.createSessionToken(
           provisionedUser.openid,
@@ -458,6 +466,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
               typeof payload.name === "string"
                 ? payload.name
                 : "Microsoft user",
+            primaryLogin: true,
             expiresInMs: ONE_YEAR_MS,
           },
         );
@@ -497,7 +506,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
           const code = error.code === "ACCOUNT_ALREADY_EXISTS"
             ? "account_already_exists"
             : "microsoft_signup_failed";
-          res.redirect(302, `/login?mode=${code === "account_already_exists" ? "login" : "signup"}&auth_error=${code}`);
+          res.redirect(302, `/login?mode=${code === "account_already_exists" ? "login" : "signup" + profile}&auth_error=${code}`);
           return;
         }
 
@@ -511,7 +520,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
           res.status(401).json({ error: "MICROSOFT_OAUTH_CALLBACK_FAILED" });
           return;
         }
-        res.redirect(302, "/login?error=microsoft_callback_failed");
+        res.redirect(302, profile ? `/login?mode=signup${profile}&auth_error=microsoft_signup_failed` : "/login?error=microsoft_callback_failed");
       }
     },
   );

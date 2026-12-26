@@ -1,3 +1,6 @@
+import { TRIAL_TERMS_AR } from "@shared/trialTerms";
+import { INDIVIDUAL_TERMS_AR } from "@shared/individualAccount";
+import { personalWorkspace, isTrialAcceptance, TRIAL_REQUIRED, type TrialAcceptance } from "./trialAcceptance";
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { MODULE_CODES } from "@shared/enterprise-modules";
@@ -13,6 +16,7 @@ export type ProvisionVerifiedSubscriberInput = {
   ownerName: string;
   businessName: string;
   provider: SubscriberIdentityProvider;
+  trialAcceptance: TrialAcceptance;
   providerId?: string | null;
 };
 
@@ -65,9 +69,15 @@ export function normalizeSubscriberLabel(value: unknown, max: number): string | 
 export async function provisionVerifiedSubscriber(
   input: ProvisionVerifiedSubscriberInput,
 ): Promise<ProvisionedSubscriber> {
+  const receipt = input.trialAcceptance;
+  if (!isTrialAcceptance(receipt)) {
+    throw new SubscriberProvisioningError(TRIAL_REQUIRED.error, 400, TRIAL_REQUIRED.message);
+  }
   const email = normalizeVerifiedEmail(input.email);
   const ownerName = normalizeSubscriberLabel(input.ownerName, 120);
-  const businessName = normalizeSubscriberLabel(input.businessName, 256);
+  const profile = receipt.accountType === "individual"
+    ? { accountType: receipt.accountType, profession: receipt.profession } : undefined;
+  const businessName = profile ? personalWorkspace(profile.profession) : normalizeSubscriberLabel(input.businessName, 256);
   const providerId = typeof input.providerId === "string" && input.providerId.trim()
     ? input.providerId.trim()
     : null;
@@ -99,6 +109,7 @@ export async function provisionVerifiedSubscriber(
   const tenantId = `t_${randomUUID().replace(/-/g, "")}`;
   const openId = `sub_${randomUUID().replace(/-/g, "")}`;
   const moduleSettings = JSON.stringify({
+    profile,
     enterprise: {
       enabledModules: [...MODULE_CODES],
       package: "FULL_PLATFORM_TRIAL",
@@ -120,7 +131,7 @@ export async function provisionVerifiedSubscriber(
     const existingEmail = await tx.execute(sql`
       SELECT id
       FROM users
-      WHERE email IS NOT NULL AND lower(email) = lower(${email})
+      WHERE email IS NOT NULL AND lower(trim(email)) = lower(${email})
       LIMIT 2
     `);
     if (existingEmail.rows.length > 0) {
@@ -132,6 +143,10 @@ export async function provisionVerifiedSubscriber(
     }
 
     if (input.provider !== "email_otp" && providerId) {
+      // Changing a contact address must not permit two concurrent signups of one subject.
+      await tx.execute(sql`
+        SELECT pg_advisory_xact_lock(hashtext('hrb_verified_provider'), hashtext(${input.provider + ":" + providerId}))
+      `);
       const existingProvider = await tx.execute(sql`
         SELECT id
         FROM users
@@ -193,6 +208,13 @@ export async function provisionVerifiedSubscriber(
         (${tenantId}, 'VERIFIED_SUBSCRIPTION_CREATED', ${userId}, ${randomUUID()}, 'TENANT', ${tenantId},
          ${JSON.stringify({
            provider: input.provider,
+           profile,
+           trialAcceptance: {
+             accepted: true,
+             version: receipt.version,
+             acceptedAt: receipt.acceptedAt,
+             text: profile ? INDIVIDUAL_TERMS_AR : TRIAL_TERMS_AR,
+           },
            planCode: "FULL_PLATFORM_TRIAL",
            trialDays: SUBSCRIBER_TRIAL_DAYS,
            autoRenew: false,

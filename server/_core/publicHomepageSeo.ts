@@ -92,12 +92,11 @@ function homepageFallback(): string {
   // with the matching interactive landing page after boot, not a crawler-only copy.
   return [
     '<div data-hrb-public-first-response="true" dir="rtl" lang="ar" style="font-family:system-ui,sans-serif;margin:auto;max-width:1080px;padding:24px;line-height:1.9;color:#172b4d">',
-    '<header><a href="/" style="font-weight:800">HRB</a> — منصة لإدارة الأعمال <a href="/login">تسجيل الدخول</a></header>',
+    '<header><a href="/" style="font-weight:800">مَدار الأعمال | HRB Business</a> <a href="/login">تسجيل الدخول</a></header>',
     "<main>",
     "<section><h1>" + escapeHtml(HRB_PUBLIC_HOME.heading) + "</h1>",
-    "<p>نخفّف عبء الإدارة. ونضاعف قيمة العمل.</p>",
     "<p>" + escapeHtml(HRB_PUBLIC_HOME.introduction) + "</p>",
-    '<p><a href="/login?mode=signup">ابدأ مع HRB</a></p></section>',
+    '<p><a href="/login?mode=signup">إنشاء حساب</a></p></section>',
     "<section><h2>خدمات إدارة الأعمال في HRB</h2>" + services + "</section>",
     "<section><h2>أسئلة شائعة عن HRB</h2>" + faqs + "</section>",
     "</main></div>",

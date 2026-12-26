@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
 import type { User } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
@@ -25,9 +25,10 @@ describeDb("TENANT_CONTEXT_AGENT — verified membership isolation", () => {
   let tenantB = "";
   let sourceA = "";
   let sourceB = "";
-  const previousOwnerIds = process.env.PLATFORM_OWNER_USER_IDS;
 
   beforeAll(async () => {
+    vi.stubEnv("HRB_RUNTIME_ZONE", "sovereign");
+    vi.stubEnv("GOOGLE_CLOUD_REGION", "me-central2");
     db = await getDb();
     if (!db) throw new Error("test database unavailable");
     const suffix = `${Date.now()}${Math.floor(Math.random() * 10000)}`;
@@ -40,7 +41,11 @@ describeDb("TENANT_CONTEXT_AGENT — verified membership isolation", () => {
     const userB = await db.execute(sql`INSERT INTO users (openid, name, email, loginmethod, role, tenant_id, status) VALUES (${`ctx-b-${suffix}`}, 'Tenant Admin B', ${`ctx-b-${suffix}@example.invalid`}, 'integration-test', 'admin', ${tenantB}, 'active') RETURNING id`);
     platformOwner = admin(Number((userA.rows[0] as { id: number }).id), tenantA, `ctx-a-${suffix}`);
     tenantAdminB = admin(Number((userB.rows[0] as { id: number }).id), tenantB, `ctx-b-${suffix}`);
-    process.env.PLATFORM_OWNER_USER_IDS = String(platformOwner.id);
+    vi.stubEnv("PLATFORM_OWNER_USER_IDS", String(platformOwner.id));
+    await db.execute(sql`
+      INSERT INTO tenant_memberships (user_open_id, tenant_id, status)
+      VALUES (${platformOwner.openId}, ${tenantA}, 'active'), (${tenantAdminB.openId}, ${tenantB}, 'active')
+    `);
 
     for (const [sourceId, tenantId, userId] of [[sourceA, tenantA, platformOwner.id], [sourceB, tenantB, tenantAdminB.id]] as const) {
       await db.execute(sql`
@@ -55,13 +60,14 @@ describeDb("TENANT_CONTEXT_AGENT — verified membership isolation", () => {
   });
 
   afterAll(async () => {
+    vi.unstubAllEnvs();
     if (db && platformOwner && tenantAdminB) {
+      await db.execute(sql`DELETE FROM tenant_memberships WHERE user_open_id IN (${platformOwner.openId}, ${tenantAdminB.openId})`);
       await db.execute(sql`DELETE FROM source_versions WHERE source_id IN (${sourceA}, ${sourceB})`);
       await db.execute(sql`DELETE FROM source_registry WHERE source_id IN (${sourceA}, ${sourceB})`);
       await db.execute(sql`DELETE FROM users WHERE id IN (${platformOwner.id}, ${tenantAdminB.id})`);
       await db.execute(sql`DELETE FROM tenants WHERE id IN (${tenantA}, ${tenantB})`);
     }
-    if (previousOwnerIds === undefined) delete process.env.PLATFORM_OWNER_USER_IDS; else process.env.PLATFORM_OWNER_USER_IDS = previousOwnerIds;
   });
 
   it("returns only the global platform owner's active tenant source and denies a tenant admin", async () => {
@@ -75,5 +81,26 @@ describeDb("TENANT_CONTEXT_AGENT — verified membership isolation", () => {
     await expect(
       appRouter.createCaller(context(tenantAdminB!)).sourceAgent.ask({ agentId: "tenant-context", question: "ما وضع منشأتي ونواقصها المثبتة؟" }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("rejects a mismatched tenant scope even for the platform owner", async () => {
+    const caller = appRouter.createCaller(context({ ...platformOwner!, tenantId: tenantB })).sourceAgent;
+    const response = await caller.ask({ agentId: "tenant-context", question: "ما وضع منشأتي؟" });
+    expect(response.pg_evidence).toEqual([]);
+    expect(response.tenant_scope).toBe("FILE_SOURCES_ONLY");
+    expect(await caller.agentHealth({ agentId: "tenant-context" })).toMatchObject({ pg_verified: 0 });
+  });
+
+  it("stops serving evidence immediately on membership revocation", async () => {
+    const caller = appRouter.createCaller(context(platformOwner!)).sourceAgent;
+    await db!.execute(sql`UPDATE tenant_memberships SET status = 'revoked' WHERE user_open_id = ${platformOwner!.openId}`);
+    try {
+      const response = await caller.ask({ agentId: "tenant-context", question: "ما وضع منشأتي؟" });
+      expect(response.pg_evidence).toEqual([]);
+      expect(response.status).toBe("REFUSED_NO_VERIFIED_SOURCE");
+      expect(await caller.agentHealth({ agentId: "tenant-context" })).toMatchObject({ pg_verified: 0 });
+    } finally {
+      await db!.execute(sql`UPDATE tenant_memberships SET status = 'active' WHERE user_open_id = ${platformOwner!.openId}`);
+    }
   });
 });

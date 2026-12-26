@@ -1,3 +1,5 @@
+import { INDIVIDUAL_TERMS_VERSION } from "@shared/individualAccount";
+import { TRIAL_TERMS_VERSION } from "@shared/trialTerms";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -18,7 +20,7 @@ suite("verified new subscriber durable acceptance", () => {
   afterAll(async () => { await pool.end(); });
 
   it("creates an isolated owner, membership, thirty-day trial and onboarding audit without admitting real data", async () => {
-    const account = await provisionVerifiedSubscriber({ email: `${prefix}@example.invalid`, ownerName: "Synthetic Owner", businessName: prefix, provider: "email_otp" });
+    const account = await provisionVerifiedSubscriber({ email: `${prefix}@example.invalid`, ownerName: "Synthetic Owner", businessName: prefix, provider: "email_otp", trialAcceptance: { accepted: true, version: TRIAL_TERMS_VERSION, acceptedAt: new Date().toISOString() } });
     expect(account).toMatchObject({ role: "admin", redirectTo: "/subscriber", trialDays: 30, autoRenew: false, paymentMethodCollected: false });
     const row = (await pool.query(`SELECT u.tenant_id,m.tenant_role,s.status AS subscription_status,s.auto_renew,
       extract(epoch FROM (s.trial_end-s.trial_start))/86400 AS trial_days,
@@ -32,9 +34,24 @@ suite("verified new subscriber durable acceptance", () => {
     expect(Number(row.trial_days)).toBe(30);
   });
 
+  it("keeps independent professionals isolated from other tenants and legal admissions", async () => {
+    const account = await provisionVerifiedSubscriber({
+      email: prefix + "-person@example.invalid", ownerName: "هند", businessName: "ignored",
+      provider: "microsoft", providerId: prefix, trialAcceptance: { accepted: true,
+        version: INDIVIDUAL_TERMS_VERSION, acceptedAt: new Date().toISOString(),
+        accountType: "individual", profession: "supervisor" },
+    });
+    const rows = (await pool.query(`SELECT t.name, t.settings->'profile' AS profile, m.tenant_id, a.status
+      FROM tenant_memberships m JOIN tenants t ON t.id=m.tenant_id
+      JOIN legal_data_admissions a ON a.tenant_id=t.id WHERE m.user_open_id=$1`, [account.openId])).rows;
+    expect(rows).toEqual([{ name: "مساحة شخصية · مشرف", profile: { accountType: "individual", profession: "supervisor" },
+      tenant_id: account.tenantId, status: "LOCKED" }]);
+    expect(account.tenantId).not.toBe("platform");
+  });
+
   it("creates only one institution when the same verified email arrives concurrently", async () => {
     const email = `${prefix}-race@example.invalid`;
-    const input = { email, ownerName: "Synthetic Owner", businessName: `${prefix}-race`, provider: "email_otp" as const };
+    const input = { email, ownerName: "Synthetic Owner", businessName: `${prefix}-race`, provider: "email_otp" as const, trialAcceptance: { accepted: true, version: TRIAL_TERMS_VERSION, acceptedAt: new Date().toISOString() } as const };
     const outcomes = await Promise.allSettled(Array.from({ length: 4 }, () => provisionVerifiedSubscriber(input)));
     expect(outcomes.filter(outcome => outcome.status === "fulfilled")).toHaveLength(1);
     for (const outcome of outcomes) if (outcome.status === "rejected") {

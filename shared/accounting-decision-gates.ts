@@ -45,6 +45,12 @@ export const ACCOUNTING_DECISION_GATES: ReadonlyArray<{
   },
 ] as const;
 
-export function isStrongAccountingDecision(status: string | null | undefined, approvedBy?: string | null): boolean {
-  return status === 'posted' && Boolean(approvedBy);
+export function isStrongAccountingDecision(
+  status: string | null | undefined,
+  approvedBy?: string | null,
+  createdBy?: string | null,
+): boolean {
+  if (status !== 'posted' || !approvedBy) return false;
+  if (createdBy && createdBy === approvedBy) return false;
+  return true;
 }

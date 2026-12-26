@@ -3,6 +3,7 @@ import { and, eq, gt } from "drizzle-orm";
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 import { auditTrail, sessions, users } from "../../drizzle/schema";
 import { getDb } from "../db";
+import { attachTenantMembership } from "../_core/tenantMembership";
 import { isPlatformOwnerIdentity } from "./platformOwner";
 
 const ACCESS_TOKEN_EXPIRY = "30m";
@@ -114,18 +115,15 @@ export async function verifyAccessToken(token: string): Promise<AccessTokenClaim
     if (activeSessions.length !== 1) return null;
 
     const userRows = await db
-      .select({
-        id: users.id,
-        role: users.role,
-        tenantId: users.tenantId,
-        status: users.status,
-      })
+      // Membership resolution requires the current openId, just as at session creation.
+      .select()
       .from(users)
       .where(eq(users.id, claims.userId))
       .limit(1);
     const user = userRows[0];
     if (!user || user.status !== "active" || user.role !== claims.role) return null;
 
+    await attachTenantMembership(user);
     const currentScope = sessionScopeForUser(user);
     if (currentScope !== claims.tenantId) return null;
 
@@ -148,6 +146,7 @@ export async function createSession(
     throw new Error("Active user not found");
   }
   const user = userRows[0];
+  await attachTenantMembership(user);
   const sessionScope = sessionScopeForUser(user);
 
   const refreshToken = crypto.randomBytes(64).toString("hex");

@@ -6,6 +6,18 @@ import { listPrivateSourceBoundAgents } from "./sourceBoundAgents";
 export type AgentMission = { id: string; title: string; agentId: string; scope: string; task: string; acceptance: string; preferredEngineSlot: string; sourcePaths: string[] };
 export const AGENT_MISSIONS: readonly AgentMission[] = [
   {
+    id: "marketing-websites", title: "وكيل الاستضافة وبناء المواقع التسويقية", agentId: "showcase-hosting",
+    scope: "كتالوج الخدمات المكتبية وصفحات العروض العامة", task: "تهيئة أربعين خدمة دون مدخلات شخصية أو مرفقات",
+    acceptance: "تطابق معرّفات الكتالوج مع الصفحات والتحقق من منع المرفقات", preferredEngineSlot: "showcase",
+    sourcePaths: ["shared/office-services.mjs"]
+  },
+  {
+    id: "social-media", title: "وكيل النشر والسوشل ميديا والإعلانات", agentId: "showcase-publishing",
+    scope: "عروض عامة معتمدة", task: "تجهيز محتوى العرض دون سجلات العملاء",
+    acceptance: "الاقتصار على مادة عامة مصرح بها", preferredEngineSlot: "showcase",
+    sourcePaths: ["shared/office-services.mjs"]
+  },
+  {
     "id": "homepage",
     "title": "وكيل الصفحة الرئيسية",
     "agentId": "homepage",
@@ -14,8 +26,6 @@ export const AGENT_MISSIONS: readonly AgentMission[] = [
     "acceptance": "كل خدمة تصل إلى نتيجة محفوظة؛ كل مؤشر له تعريف ومصدر وتفصيل.",
     "preferredEngineSlot": "gemini-flash-1",
     "sourcePaths": [
-      "client/src/pages/Dashboard.tsx",
-      "client/src/pages/admin/AdminDashboard.tsx",
       "client/src/index.css"
     ]
   },

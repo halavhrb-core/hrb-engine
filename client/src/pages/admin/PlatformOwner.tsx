@@ -1,4 +1,6 @@
+import OwnerMailCheck from "./OwnerMailCheck";
 import OwnerDevelopmentServices from "@/components/OwnerDevelopmentServices";
+import { MapView } from "@/components/Map";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -98,6 +100,21 @@ const OWNER_GOALS: readonly OwnerGoal[] = [
   { id: "development", title: "الخدمات قيد التطوير", description: "الخدمات المحجوبة ومراحل اكتمالها؛ التنبؤ والصيانة والرواتب والتوليد.", icon: Layers, choices: [] },
 ];
 
+function MapCheck() {
+  const [show, setShow] = useState(false);
+  return (
+    <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4">
+      <h3 className="font-bold text-slate-900">خرائط Google</h3>
+      <p className="my-2 text-sm text-slate-600">اعرض خريطة الرياض للتحقق من تحميلها. لا نطلب موقعك ولا نستخدم بيانات المنشآت.</p>
+      <button type="button" aria-expanded={show} onClick={() => setShow(!show)}
+        className="rounded-lg border border-blue-200 px-4 py-2 text-sm font-bold text-blue-800 hover:bg-blue-50">
+        {show ? "إخفاء الخريطة" : "عرض خريطة الرياض"}
+      </button>
+      {show && <MapView className="mt-4 h-80" />}
+    </section>
+  );
+}
+
 export default function PlatformOwner() {
   const [selectedGoal, setSelectedGoal] = useState<string | null>(null);
 
@@ -188,6 +205,7 @@ export default function PlatformOwner() {
             <p className="mt-2 text-sm text-slate-600">{activeGoal.description}</p>
 
             {activeGoal.id === "development" && <OwnerDevelopmentServices />}
+            {activeGoal.id === "health" && <><OwnerMailCheck /><MapCheck /></>}
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {activeGoal.choices.slice(0, 5).map(choice => (
                 <Link

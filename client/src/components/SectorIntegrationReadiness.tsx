@@ -6,7 +6,6 @@ const labels: Record<string, string> = {
   GROCERY: 'البقالات والسوبرماركت',
   LOGISTICS: 'اللوجستيات',
   MANUFACTURING: 'التصنيع والتوزيع',
-  AGRICULTURE: 'المزارع والحصاد',
 };
 
 const stateStyle: Record<string, string> = {
@@ -42,7 +41,7 @@ export default function SectorIntegrationReadiness() {
         {readiness.isLoading ? <p className="text-sm text-slate-500">جارٍ قراءة حالة الربط من البيانات الفعلية…</p> : null}
         {readiness.isError ? <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{readiness.error.message}</p> : null}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {(readiness.data?.sectors ?? []).map((sector) => (
+          {(readiness.data?.sectors ?? []).filter(sector => Object.hasOwn(labels, sector.sectorCode)).map((sector) => (
             <article key={sector.sectorCode} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <div className="flex items-start justify-between gap-3">
                 <div><h3 className="font-semibold text-slate-900">{labels[sector.sectorCode] ?? sector.sectorCode}</h3><p className="mt-1 text-xs text-slate-500">{sector.contractEntities.join(' · ')}</p></div>

@@ -18,6 +18,7 @@ import {
   type NavigationGroup,
 } from "../navigation/enterpriseNavigation";
 import WorkspaceSwitcher from "./WorkspaceSwitcher";
+import InterfaceReader from "./InterfaceReader";
 import VoiceCommand from "./VoiceCommand";
 import LanguageSwitcher from "./LanguageSwitcher";
 
@@ -250,25 +251,31 @@ function OperationalWorkspaceShell() {
             setMobileExpandedGroup(active?.id ?? "governance");
             setDrawerOpen(true);
           }}
-          className="p-2 -mr-2 rounded-xl lg:hidden active:bg-white/10"
+          className="grid size-11 shrink-0 -mr-2 place-items-center rounded-xl lg:hidden active:bg-white/10"
           aria-label="فتح القائمة"
         >
           <Menu className="w-5 h-5 text-white" />
         </button>
-        <h1 className="text-sm font-bold mr-3 lg:mr-0 text-white">{currentTitle}</h1>
-        <div className="mr-auto flex items-center gap-1">
+        <h1 id="workspace-title" className="min-w-0 truncate pl-2 text-sm font-bold text-white" title={currentTitle}>{currentTitle}</h1>
+        <div className="mr-auto flex shrink-0 items-center gap-1">
           <NavLink
             to={homePath}
-            className="p-2 rounded-xl active:bg-white/10"
+            className="hidden size-11 place-items-center rounded-xl active:bg-white/10 sm:grid"
             aria-label="الرئيسية"
             title="الرئيسية"
           >
             <Home className="w-5 h-5 text-white/70" />
           </NavLink>
+          <InterfaceReader
+            compact
+            className="min-h-11 min-w-11 border-white/20 bg-white/10 text-white hover:bg-white/20 focus-visible:ring-white focus-visible:ring-offset-slate-950"
+          />
           <VoiceCommand />
-          <LanguageSwitcher />
+          <div className="[&>div>button]:min-h-11 [&>div>button]:min-w-11 [&>div>button]:justify-center [&>div>button>span]:hidden sm:[&>div>button>span]:inline">
+            <LanguageSwitcher />
+          </div>
           {!isPlatformOwner && (
-            <NavLink to="/alerts" className="relative p-2 rounded-xl active:bg-white/10" aria-label="التنبيهات">
+            <NavLink to="/alerts" className="relative grid size-11 place-items-center rounded-xl active:bg-white/10" aria-label="التنبيهات">
               <Bell className="w-5 h-5 text-white/70" />
             </NavLink>
           )}
@@ -276,14 +283,14 @@ function OperationalWorkspaceShell() {
             type="button"
             onClick={() => void handleLogout()}
             disabled={isLoggingOut}
-            className="p-2 rounded-xl active:bg-white/10 disabled:opacity-50"
+            className="hidden size-11 place-items-center rounded-xl active:bg-white/10 disabled:opacity-50 sm:grid"
             aria-label="تسجيل الخروج"
             title="تسجيل الخروج"
           >
             <LogOut className="w-5 h-5 text-white/70" />
           </button>
           <div
-            className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[10px] font-bold bg-[#0052FF]"
+            className="hidden w-8 h-8 rounded-full sm:flex items-center justify-center text-white text-[10px] font-bold bg-[#0052FF]"
             title={accountLabel}
             aria-label={accountLabel}
           >
@@ -300,7 +307,7 @@ function OperationalWorkspaceShell() {
                 <Building2 className="w-5 h-5 text-white" />
               </div>
               <div>
-                <p className="text-sm font-bold text-white">منصة HRB</p>
+                <p className="text-sm font-bold text-white">مَدار الأعمال</p>
                 <p className="text-[10px] text-white/50">
                   {isPlatformOwner ? "نطاق التحكم العالمي للمنصة" : "منصة إدارة الأعمال متعددة القطاعات"}
                 </p>
@@ -358,7 +365,7 @@ function OperationalWorkspaceShell() {
           </div>
         </aside>
 
-        <main className="app-content flex-1 hide-scrollbar">
+        <main className="app-content flex-1 hide-scrollbar" aria-labelledby="workspace-title">
           <Outlet />
         </main>
       </div>
@@ -392,7 +399,7 @@ function OperationalWorkspaceShell() {
                   <Building2 className="w-4 h-4 text-white" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold" style={{ color: "var(--color-text)" }}>منصة HRB</p>
+                  <p className="text-sm font-bold" style={{ color: "var(--color-text)" }}>مَدار الأعمال</p>
                   <p className="text-[10px]" style={{ color: "var(--color-text-secondary)" }}>
                     {isPlatformOwner
                       ? accountLabel

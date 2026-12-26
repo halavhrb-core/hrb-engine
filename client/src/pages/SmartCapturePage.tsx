@@ -24,9 +24,7 @@ type TargetType =
   | "warehouse"
   | "store"
   | "office"
-  | "farm"
   | "site"
-  | "home"
   | "construction"
   | "facility"
   | "other";
@@ -36,8 +34,6 @@ const targetOptions: Array<{ value: TargetType; label: string }> = [
   { value: "warehouse", label: "مستودع" },
   { value: "store", label: "متجر / محل" },
   { value: "office", label: "مكتب" },
-  { value: "farm", label: "مزرعة" },
-  { value: "home", label: "منزل / فيلا" },
   { value: "construction", label: "موقع بناء / مشروع مقاولات" },
   { value: "facility", label: "منشأة تجارية / تشغيلية" },
   { value: "site", label: "موقع عام" },
@@ -53,7 +49,8 @@ const TARGET_TYPES_BY_TEMPLATE: Record<string, readonly TargetType[]> = {
   LOGISTICS: ["warehouse", "site", "facility"],
   GENERAL_TRADING: ["warehouse", "store", "facility"],
   SERVICES_OFFICE: ["office", "facility"],
-  FARM_AGRICULTURE: ["farm", "warehouse", "facility"],
+  // Legacy tenants retain commercial sites only.
+  FARM_AGRICULTURE: ["warehouse", "facility"],
   MULTI_BRANCH_COMPANY: ["office", "warehouse", "store", "facility"],
 };
 
@@ -954,7 +951,6 @@ export default function SmartCapturePage() {
                   <option value="shop">محل</option>
                   <option value="yard">حوش / ساحة</option>
                   <option value="office">مكتب</option>
-                  <option value="field">حقل / مزرعة</option>
                   <option value="construction">منطقة إنشاء</option>
                   <option value="utility">خدمات</option>
                   <option value="other">أخرى</option>

@@ -46,3 +46,10 @@ export function postLoginPathForIdentity(
   if (isPlatformOwnerIdentity(identity, configuredIds)) return "/admin/platform";
   return identity.role === "admin" ? "/admin" : "/dashboard";
 }
+
+// In Madar a customer mailbox or password must not mint a platform session.
+// This remains independent of whether the Google provider is currently online.
+export function isMadarOwnerAccount(id: number): boolean {
+  return process.env.HRB_APP_SCOPE === "business" &&
+    parsePlatformOwnerUserIds(process.env.PLATFORM_OWNER_USER_IDS).has(id);
+}

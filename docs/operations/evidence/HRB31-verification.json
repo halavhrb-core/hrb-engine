@@ -1,0 +1,458 @@
+{
+  "system": "HRB705",
+  "ticket": "HRB31-ZONES-20261218",
+  "base": "4b07e943e5fdb5e31def5df702f3eb3b378f77ff",
+  "status": "SOURCE_TESTED_MONITOR_ACTIVE_GATEWAY_AUTH_REQUIRED",
+  "productionDeployment": false,
+  "scope": "ملخص موثّق للتعديلات والاختبارات. نتائج البيانات الاختبارية مفصولة عن الرصد الفعلي.",
+  "registry": {
+    "counts": {
+      "sovereign": 22,
+      "control": 6,
+      "showcase": 3
+    },
+    "agents": [
+      {
+        "id": "platform-maintenance",
+        "zone": "control"
+      },
+      {
+        "id": "accounting",
+        "zone": "sovereign"
+      },
+      {
+        "id": "saudi-compliance",
+        "zone": "sovereign"
+      },
+      {
+        "id": "logistics",
+        "zone": "sovereign"
+      },
+      {
+        "id": "logistics-dispatch",
+        "zone": "sovereign"
+      },
+      {
+        "id": "fleet-readiness",
+        "zone": "sovereign"
+      },
+      {
+        "id": "spare-parts",
+        "zone": "sovereign"
+      },
+      {
+        "id": "spare-parts-stock-integrity",
+        "zone": "sovereign"
+      },
+      {
+        "id": "spare-parts-procurement",
+        "zone": "sovereign"
+      },
+      {
+        "id": "grocery-freshness",
+        "zone": "sovereign"
+      },
+      {
+        "id": "manufacturing",
+        "zone": "sovereign"
+      },
+      {
+        "id": "manufacturing-batch-integrity",
+        "zone": "sovereign"
+      },
+      {
+        "id": "manufacturing-distribution",
+        "zone": "sovereign"
+      },
+      {
+        "id": "agriculture",
+        "zone": "sovereign"
+      },
+      {
+        "id": "agriculture-cycle-readiness",
+        "zone": "sovereign"
+      },
+      {
+        "id": "agriculture-irrigation-readiness",
+        "zone": "sovereign"
+      },
+      {
+        "id": "integrations",
+        "zone": "control"
+      },
+      {
+        "id": "market-research",
+        "zone": "control"
+      },
+      {
+        "id": "customer-onboarding",
+        "zone": "sovereign"
+      },
+      {
+        "id": "tenant-context",
+        "zone": "sovereign"
+      },
+      {
+        "id": "homepage",
+        "zone": "showcase"
+      },
+      {
+        "id": "cameras",
+        "zone": "sovereign"
+      },
+      {
+        "id": "smart-capture",
+        "zone": "sovereign"
+      },
+      {
+        "id": "inventory",
+        "zone": "sovereign"
+      },
+      {
+        "id": "preventive-maintenance",
+        "zone": "sovereign"
+      },
+      {
+        "id": "hr",
+        "zone": "sovereign"
+      },
+      {
+        "id": "ai-automation",
+        "zone": "control"
+      },
+      {
+        "id": "quality-review",
+        "zone": "control"
+      },
+      {
+        "id": "coordinator",
+        "zone": "control"
+      },
+      {
+        "id": "showcase-hosting",
+        "zone": "showcase"
+      },
+      {
+        "id": "showcase-publishing",
+        "zone": "showcase"
+      }
+    ]
+  },
+  "local": {
+    "build": "PASS",
+    "typecheck": "PASS",
+    "packaged": {
+      "sources": 35,
+      "agents": 31,
+      "missingTags": [],
+      "tenantOnly": [
+        "tenant-context"
+      ],
+      "receiptSha256": "47896af3608e9745d2cc74198194c129b7b92151e7f64e506a6f1a93164577f9"
+    },
+    "sources": {
+      "registry": 31,
+      "answered": [
+        "platform-maintenance",
+        "accounting",
+        "saudi-compliance",
+        "logistics",
+        "logistics-dispatch",
+        "fleet-readiness",
+        "spare-parts",
+        "spare-parts-stock-integrity",
+        "spare-parts-procurement",
+        "grocery-freshness",
+        "manufacturing",
+        "manufacturing-batch-integrity",
+        "manufacturing-distribution",
+        "agriculture",
+        "agriculture-cycle-readiness",
+        "agriculture-irrigation-readiness",
+        "integrations",
+        "market-research",
+        "customer-onboarding",
+        "homepage",
+        "cameras",
+        "smart-capture",
+        "inventory",
+        "preventive-maintenance",
+        "hr",
+        "ai-automation",
+        "quality-review",
+        "coordinator",
+        "showcase-hosting",
+        "showcase-publishing"
+      ],
+      "skipped": [
+        "tenant-context"
+      ],
+      "deniedCredentialRequests": 31
+    },
+    "testCounts": {
+      "governanceAndPrice": 67,
+      "nodeBuildAndQuotes": 12,
+      "chromiumMockedHTTP": 2,
+      "isolatedPostgresPGlite": 9,
+      "failed": 0
+    },
+    "dbScope": "PGlite in-memory, disposable tenant fixtures. Router and DB adapters scoped to tests, external audit side effects mocked. No production DB involved.",
+    "queue": {
+      "identicalRequests": 24,
+      "queued": 1,
+      "duplicates": 23
+    },
+    "comparison": {
+      "synthetic": true,
+      "supplierPurchaseSAR": "10.30",
+      "signedReferenceSAR": "10.20",
+      "deltaSAR": "+0.10",
+      "otherTenantExcluded": true,
+      "scope": "Up to 200 recent matched goods receipt lines on authorized audit. No price imputation for customer invoices without product lines."
+    },
+    "showcase": {
+      "officeServices": 40,
+      "staticPreviewOnly": true,
+      "collectionEnabled": false,
+      "dammamHandoffEnabled": false
+    }
+  },
+  "live": {
+    "n8n": {
+      "workflow": "LpzXTWTafbauEPI5",
+      "version": "2ab03888-a1e6-4219-aa75-1ea44d29b388",
+      "active": true,
+      "trigger": "activated",
+      "cron": "15 6 * * *",
+      "timezone": "Asia/Riyadh",
+      "transport": "HTTPS",
+      "execution": {
+        "id": "35011",
+        "status": "success",
+        "mode": "trigger",
+        "started": "2026-12-18T19:52:18.231Z",
+        "finished": "2026-12-18T19:52:42.638Z"
+      },
+      "result": {
+        "agent": "market-research",
+        "zone": "control",
+        "checkedAt": "2026-12-18T19:52:42.593Z",
+        "checked": 9,
+        "total": 14,
+        "invoiceEligible": false,
+        "reviewOnly": true,
+        "report": [
+          {
+            "id": "royal-orders",
+            "sector": "office",
+            "source": "https://www.uqn.gov.sa/rssFeed/20",
+            "kind": "official",
+            "invoiceEligible": false,
+            "regulatoryMatches": 3,
+            "contentReviewRequired": true,
+            "royalMatches": 1,
+            "officialProfileLinks": [],
+            "status": "UNCHANGED",
+            "sha256": "a206ee34b63c234ad2f4c29270b1f945d5bf6ff085e2df079c2e5f820d0e41ae",
+            "idempotency_key": "6dbd079f253f8443e1959ea34fa649090dd071d029bd91d67a14345c0f6054a4"
+          },
+          {
+            "id": "gazette",
+            "sector": "office",
+            "source": "https://www.uqn.gov.sa/",
+            "kind": "official",
+            "invoiceEligible": false,
+            "regulatoryMatches": 7,
+            "contentReviewRequired": true,
+            "royalMatches": 1,
+            "officialProfileLinks": [],
+            "status": "UNCHANGED",
+            "sha256": "63a77fabd7eba47266e92ff0f3ad4483dd5437c192ee3b6a63b3671db5b87322",
+            "idempotency_key": "9d30da46b752d9f888a45c93359b1dcfa6b8d9764022480a2a132f7e9271d3ab"
+          },
+          {
+            "id": "laws",
+            "sector": "office",
+            "source": "https://laws.boe.gov.sa/BoeLaws/Laws/LawUpdated/1",
+            "kind": "official",
+            "invoiceEligible": false,
+            "status": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "id": "spa",
+            "sector": "office",
+            "source": "https://www.spa.gov.sa/ar",
+            "kind": "official",
+            "invoiceEligible": false,
+            "regulatoryMatches": 0,
+            "contentReviewRequired": true,
+            "royalMatches": 0,
+            "officialProfileLinks": [],
+            "status": "NO_PUBLIC_ITEMS"
+          },
+          {
+            "id": "commerce",
+            "sector": "office",
+            "source": "https://mc.gov.sa/ar/mediacenter/News/pages/default.aspx",
+            "kind": "official",
+            "invoiceEligible": false,
+            "status": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "id": "zakat",
+            "sector": "accounting",
+            "source": "https://zatca.gov.sa/ar/MediaCenter/News/Pages/default.aspx",
+            "kind": "official",
+            "invoiceEligible": false,
+            "regulatoryMatches": 1,
+            "contentReviewRequired": true,
+            "royalMatches": 0,
+            "officialProfileLinks": [
+              "zatca_sa"
+            ],
+            "status": "UNCHANGED",
+            "sha256": "709f73e2e6ea7348d76d6123d9b0c14fadb1b12881f3e31c67d306d1cc2ec6c1",
+            "idempotency_key": "4742089eefad124dd32379e4756e86d07c2b8e5e76dc6a1164e544ee5ad81b61"
+          },
+          {
+            "id": "grocery-wholesale",
+            "sector": "grocery",
+            "source": "https://sary.com/",
+            "kind": "supplier",
+            "invoiceEligible": false,
+            "status": "UNCHANGED",
+            "sha256": "75f20b884a81d2f7e7f51af465e70b1013748f4db6555a47869c2d3a0cbb50d1",
+            "idempotency_key": "13bfc56ada6ea1929544b8fbf27fd357b177d8c01a202dcf5d9fd2f5fb411935"
+          },
+          {
+            "id": "parts",
+            "sector": "spare-parts",
+            "source": "https://parts.toyota.com.sa/en/c/c4/",
+            "kind": "supplier",
+            "invoiceEligible": false,
+            "priceClass": "PUBLIC_RETAIL_VAT_INCLUDED",
+            "observations": 12,
+            "changedPrices": 0,
+            "status": "UNCHANGED",
+            "sha256": "40a2173e988bbed2f640679a45e113e21b6675b14723cc32d0915a75c43f640d",
+            "idempotency_key": "9e22beb223e9936aff67caca4d579a89f0e89742ba1f550fdfaaf51d3fb2669f"
+          },
+          {
+            "id": "agriculture",
+            "sector": "agriculture",
+            "source": "https://www.mewa.gov.sa/",
+            "kind": "official",
+            "invoiceEligible": false,
+            "regulatoryMatches": 2,
+            "contentReviewRequired": true,
+            "royalMatches": 0,
+            "officialProfileLinks": [
+              "wac_mewa",
+              "MEWA_KSA"
+            ],
+            "status": "BASELINE",
+            "sha256": "5f4602bfe624909cc7c12fb953e117621c734c96950ed3fee866da7b32536404",
+            "idempotency_key": "eb2c5b470223a56dca90aeeee5b6ea4b13edae07c7b463bea23ec372546b6f53"
+          },
+          {
+            "id": "industry",
+            "sector": "manufacturing",
+            "source": "https://www.mim.gov.sa/ar",
+            "kind": "official",
+            "invoiceEligible": false,
+            "status": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "id": "statistics",
+            "sector": "inventory",
+            "source": "https://www.stats.gov.sa/en/w/wpi-1",
+            "kind": "official",
+            "invoiceEligible": false,
+            "regulatoryMatches": 0,
+            "contentReviewRequired": true,
+            "royalMatches": 0,
+            "officialProfileLinks": [
+              "Stats_Saudi"
+            ],
+            "status": "UNCHANGED",
+            "sha256": "043b9fb25df811327f656bd72ee76e2f4ec7503f144e92da5104405ca877f882",
+            "idempotency_key": "416578a221f3bb5dff781649e3e8da0594b346cc6c13302c37512e0a4cf1dcaf"
+          },
+          {
+            "id": "saudi-wpi",
+            "sector": "inventory",
+            "source": "https://api.worldbank.org/v2/country/SAU/indicator/FP.WPI.TOTL?format=json&per_page=5",
+            "kind": "index",
+            "invoiceEligible": false,
+            "publicIndex": {
+              "year": "2025",
+              "unit": "2010=100",
+              "value": 171.808105971978
+            },
+            "status": "UNCHANGED",
+            "sha256": "d1980d8897092d5127588aa24eee2b3f102bbc8d1be9f2a9f2c7bae9c6147dcb",
+            "idempotency_key": "f2a8f59b33caa8ffa3bcc0336e0957ce2b04d4c8f5d846cb0c40147ac747c040"
+          },
+          {
+            "id": "trade-accounts",
+            "sector": "office",
+            "source": "https://mc.gov.sa/ar/Communityparticipation/Pages/Social-Media.aspx",
+            "kind": "official",
+            "invoiceEligible": false,
+            "status": "SOURCE_UNAVAILABLE"
+          },
+          {
+            "id": "standards",
+            "sector": "manufacturing",
+            "source": "https://www.saso.gov.sa/index.html",
+            "kind": "official",
+            "invoiceEligible": false,
+            "regulatoryMatches": 2,
+            "contentReviewRequired": true,
+            "royalMatches": 0,
+            "officialProfileLinks": [
+              "SASOGOV"
+            ],
+            "status": "BASELINE",
+            "sha256": "da8e315a77d288feee0c31dac223c67c9f6d84f1f6e399b77ffeb48e052d7435",
+            "idempotency_key": "795430810fe236677de967b7bf2758dd6f1b259662c8dd4142b25415eb0b8c44"
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "agent": "showcase-hosting",
+      "role": "office-library",
+      "provider": "cpanel",
+      "checkedAt": "2026-12-18T19:38:06.134Z",
+      "checks": [
+        {
+          "method": "initialize",
+          "http": 401
+        }
+      ],
+      "status": "AUTH_REQUIRED",
+      "challenge": "Bearer",
+      "toolCalls": 0,
+      "target": "https://business150.web-hosting.com/mcp",
+      "authSent": false,
+      "sovereignSecretsSent": false,
+      "verifiedTools": false
+    },
+    "productionEndpoint": {
+      "url": "https://hrb.it.com/api/version",
+      "checkedAt": "2026-12-18T19:29:50.159477Z",
+      "result": "TLS_HOSTNAME_MISMATCH"
+    },
+    "cloudBrowser": {
+      "activated": false,
+      "gatewayError": "Your Gateway credits have been depleted. Please top up to continue."
+    }
+  },
+  "limits": [
+    "لم يُثبت الفصل الشبكي الفعلي أو نشر الحاويات في الدمام.",
+    "لا توجد تغذية جملة موقعة مفعلة، وأسعار التجزئة والمؤشر الإحصائي لا يدخلان مقارنة الفواتير.",
+    "روابط الحسابات الحكومية للإحالة فقط. لم يُفعّل نسخ عروض حراج أو رصد المنشورات الاجتماعية.",
+    "لم تُفعّل أدوات cPanel أو OneMCP أو RapidChat أو Deskuz أو FormLayer."
+  ]
+}

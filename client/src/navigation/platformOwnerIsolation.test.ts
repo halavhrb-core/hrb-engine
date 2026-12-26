@@ -140,7 +140,8 @@ describe("platform owner isolation", () => {
     expect(layoutSource).toContain('["/", "/dashboard", "/admin"].includes(location.pathname)');
     expect(layoutSource).toContain("<Navigate to=\"/admin/platform\" replace />");
     expect(layoutSource).not.toContain("HRB ENGINE");
-    expect(layoutSource).toContain("منصة HRB");
+    expect(layoutSource).toContain("مَدار الأعمال");
+    expect(layoutSource).toContain("findNavigationTitle(navGroups, location.pathname)");
   });
 
   it("keeps owner screens functional and hides internal assistant/provider naming", () => {

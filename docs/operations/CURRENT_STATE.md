@@ -1,6 +1,219 @@
 # 2026-12-17 — subscriptions vault candidate
 
-Owner route `/subscriptions-vault` reads subscription items, sync receipts, and spend approvals from PostgreSQL. Snapshot reads are cached and capped at 150ms. Live refresh is read-only and aborts at 4500ms. Spend execution requires a quoted row, a single-use 5-minute JWS, and an amount inside the stored ceiling. No payment connector is called. Migration `drizzle/0073_subscriptions_vault.sql` is additive and was not applied to production.
+Owner route `/subscriptions-vault` reads subscription items, sync receipts, and spend approvals from PostgreSQL. Snapshot reads are cached and capped at 150ms. Live refresh is read-only and aborts at 4500ms. Spend execution requires a quoted row, a single-use 5-minute JWS, and an amount inside the stored ceiling. No payment connector is called. Migration `drizzle/0075_subscriptions_vault.sql` is additive and was not applied to production.
+
+# 2026-12-24 — Madar platform owner gateways
+
+Business release c3c62d094e089ebf44f5057d1ab1689bc760aba0 was serving
+100% in Doha at the time of the change. Cloud Build bef96f76-bd00-427b-8bab-430caa230a07
+passed. n8n run 35100 verified the public SHA and PostgreSQL. Verified the
+30-day individual plan without an organization, Microsoft common redirect,
+Google challenge, Riyadh map and 28 catalog entries. No customer session
+was created. The registry contained no enabled connections. Email OTP,
+phone OTP and WhatsApp delivery were not configured.
+
+In platform scope, the tenant provider form was calling a tenant-only
+resolver. The owner dashboard now reads the server credential through an
+owner-only, fixed Gemini model metadata check. The existing chat status
+is shown separately. The organization editor retains its original guard.
+Do not change tenant admission or enable billable processing to run this check.
+
+Release candidate for hrb-engine in me-central1. Verify the live commit,
+anonymous rejection, owner connection check and audit after promotion.
+Office remained on b39a3c5 with its independent public directory.
+
+# 2026-12-24 — Madar individual accounts
+
+Business only. The direct URL is /login?mode=signup&accountType=individual.
+A professional label is descriptive. The signup receipt carries the validated
+label and consent for the 30-day trial. A verified identity gets its own private
+workspace. No membership of an existing organization, legal data admission,
+platform role or automatic charge is granted. Existing business signup and
+login remain separate. No schema changes.
+
+Microsoft accepted the configured app credentials. The owner setting now
+allows personal and work accounts. Verify a full consumer sign-in separately.
+Google Identity is configured, external Gmail completion is unverified.
+Email stays gated pending an active SMTP or Resend sender. The owner can
+inspect WhatsApp readiness without reading any secrets. WhatsApp login and
+sending remain disabled. The Business Vitest suite passed 181 tests.
+Session revalidation loads the user openId before checking active membership.
+All 20 packaging and scope checks passed.
+Promote only the verified Business build in me-central1. Check the release
+SHA and public signup on hrb.it.com. Keep Office independent.
+
+# 2026-12-24 — Office guest directory search
+
+This Office-only change synchronizes the already deployed 132-service catalog
+and draft book from b39a3c5fa75ab5ff1cbc46e6dd3351a1be26c008 before adding
+a first-name display fragment. The fragment grants no identity or privileges.
+Guest searches use only the public catalog. No name is built into the page,
+no search or view metrics are stored, and no account is created.
+The ordinary page and the #work bookmark retain their original behavior.
+
+Release candidate for hrb-office in me-central1 only. The isolated packaging
+and verification inputs remain pinned to deploy/platforms at the Office SHA
+above. Local checks passed all 23 tests in that suite with the updated Office
+directory. WebKit checks exercised narrow and wide guest entry, search,
+ordinary mode, and return to guest. Verify the served SHA and asset digests
+separately after promotion. No change to the Business service.
+
+# 2026-12-23 — Madar email and registration checks
+
+Production was aligned with 5036fd861 at the start of this work. The candidate
+keeps the Business build separate. An absent mail sender disables requests before
+account lookup. API delivery uses RESEND_API_KEY and a plain RESEND_FROM address.
+A complete SMTP configuration takes precedence. A resend.dev address is for a
+Google-authenticated owner test only. No secret or live email delivery is assumed.
+Test from the owner's health view and match the receipt in the inbox before
+reporting delivery. Subscriber verification still requires a separate test.
+
+Local tests passed for delivery rejection, concurrency, reuse prevention, trial
+consent and access restrictions. The local commercial registration check only
+matches the active tenant. It makes no Wathq request. No ZATCA enrollment,
+billing or customer data changes are included.
+
+# 2026-12-23 — Madar authenticated trial link
+
+The 71016f819 release passed public checks in 1619 ms with matching SHA and 100% traffic.
+The owner session remained isolated. Riyadh rendered ten map tiles and Microsoft
+accepted the application credential. Interactive customer Microsoft login remains
+unverified. Public requests with missing or invalid consent were rejected four
+times. An owner opening the signup link saw a missing page. This follow-up
+shows the same trial terms in read-only mode for authenticated visitors.
+
+# 2026-12-23 — Madar trial consent and owner diagnostics
+
+Candidate on 9b1ae0c16ee5c20ec0435b72063e288f04a0175e for hrb-engine in me-central1 only.
+New subscriptions must accept the current 30-day trial terms. The server records
+the text, version and timestamp in the same transaction as the verified account
+and membership. Login and platform roles are unchanged. Real data admission
+remains separate. No paid subscription, provider onboarding or new secrets.
+
+The local PostgreSQL suites passed 31 cases including separate customer receipts.
+The owner can load a public Riyadh map on demand from platform health. Microsoft
+configuration and successful interactive sign-in are distinct. Confirm the
+candidate, public release identity and browser behavior before reporting live.
+
+# 2026-12-23 — Madar owner and subscriber navigation
+
+The first account isolation build passed service checks, then the owner
+navigation query failed on a browser refresh. Traffic returned to the previous
+revision. This follow-up checks the two authenticated navigation queries
+independently from tenant data. The owner must have platform scope. Customer
+records still require a valid membership, a tenant, and existing policy gates.
+
+The mounted router tests cover platform navigation, rejected customer reads,
+non-owner administrators, wrong scope and suspended accounts. The isolated
+PostgreSQL test also opens both distinct customer shells and the owner shell.
+
+# 2026-12-23 — Madar account separation (Doha)
+
+Business only. The server rechecks active users, unique active membership and
+active tenants at request time. Platform accounts stay outside tenant scope.
+Microsoft sign-in requires a provisioned organization identity. Email matches
+never link an unrelated identity to an existing account. The dedicated callback
+and the public provider registry share the Microsoft configuration check.
+
+Isolated tests passed for two subscriber organizations, platform access,
+account suspension, membership revocation, email codes and Microsoft identity.
+Live subscriber sign-in, Microsoft user consent and outbound SMTP delivery
+still require independent evidence. No changes to subscriber records.
+
+# 2026-12-23 — Google sign-in for Madar (Doha)
+
+Scope is hrb-engine on hrb.it.com only. HRB_GOOGLE_IDENTITY_ENABLED=true
+selects Google's web identity button with the existing OAuth client ID.
+The server verifies Google's signature, audience, issuer, email and a short-lived
+browser-bound nonce. Successful verification consumes the challenge once in
+PostgreSQL. The existing code/PKCE flow still requires the configured secret.
+No new passwords, domains, grants to user accounts or client secrets.
+
+Login uses the existing account binding rules. Only an explicit signup with
+a business name may provision a subscriber through the existing boundary.
+Before promotion check the restricted build, SHA alignment and service health.
+Verify Google account selection on the public page. Only a returned, verified
+identity with an authenticated session proves a real user's sign-in.
+
+# 2026-12-23 — Madar commercial UI release (Doha)
+
+Current work is confined to HRB Business (hrb.it.com, hrb-engine).
+HRB Office is an independent product and is not part of this release.
+This supersedes the previous instruction to include farms in Business.
+Do not promote the mixed review branch as the Business release.
+
+The Business entry is pinned to VITE_HRB_APP_SCOPE=business. Business
+retains commercial accounting, inventory, POS, logistics, employee tools,
+manufacturing, cameras and integrations under the existing permissions.
+Reject retired product URLs before SPA login. Hide noncommercial
+capabilities without removing grants or copying them to new roles.
+The authentication and subscription backends are unchanged.
+
+Local release checks cover UI isolation, client permissions, stale URLs
+and automatic rollback. A build is not a production receipt. Before
+reporting a rollout, compare the live /api/version with the GitHub branch,
+check /ready, /api/health and the public entry, then re-run the browser
+journeys. Initial OAuth redirects do not establish a signed-in session.
+
+# 2026-12-22 — HRB Business Smart House platform structure
+
+Exactly five independent entry directories under apps. Each owns index.html,
+package.json, identity and its build. No public directory of destinations or
+links between products. Business alone uses HRB705 in Doha and the existing
+tenant API. The private dashboard, farms, commercial cameras and financial
+command center remain internal, subject to the existing grants. No separate
+farm product is published. Do not include other app sources in a Business build.
+Interface speech is opt-in. The separate local tools have no live external
+integration or deployment implied by this changeset. Verify the resulting
+revision, browser journeys, database and canonical SHA before claiming release.
+
+# 2026-12-22 — Browser maps and verified login methods
+
+This changeset targets the existing Doha service and hrb.it.com.
+Use the domain-restricted Maps JavaScript credential at frontend build time.
+A basic map can display confirmed positions without an advanced marker map ID.
+Server-side geocoding remains gated separately.
+
+Google first-link requires an authoritative verified address, a single active,
+unbound user and a callback matching the original provider and origin. Email
+OTP readiness requires a relay with credentials and a sender. Phone login
+requires 0074, an approved sender, Taqnyat credentials and an explicit switch.
+Only recently authenticated regular accounts may bind a verified number.
+No contact records are imported. Provider tests use mocks. Check actual delivery
+and a fresh sign-in before declaring a method operational.
+
+The prior production revision hrb-engine-ms-dc51bd is the rollback target.
+A build or a successful provider redirect alone does not confirm a deployment.
+Verify /ready, /api/health, the build and commit, and the public page.
+
+# 2026-12-21 — grocery checkout review candidate
+
+Based on `82d0845f3756dff3e025afc72595809631717304`. This review includes
+the barcode queue from #80 with a stock limit message. It takes only T07 and
+T08 from #97 (tenant command validation and the accounting decision helper).
+The December 15 entry below and its ledger item are preserved as historical
+evidence for [the source branch](https://github.com/halavhrb-core/hrb-engine/blob/d87b86bd2569ec9756d92c862345f7682867610b/TASKS.md).
+No other workstreams or merges from #97, #48 or #76 are included.
+
+See the [Dammam build and test procedure](dammam-cloud-run.md) and the
+pull request for local test results. PostgreSQL migration 0073 converts
+OTP timestamps and expires outstanding legacy codes once. Schedule it in the
+original database time zone before switching versions. Keep customer admission
+closed until a separate operational review. The printed sale receipt is
+operational only. The local rehearsal does not establish live mail delivery,
+cloud connectivity, fiscal clearance or a deployed SHA.
+
+# 2026-12-18 — HRB31 agent boundaries and sector monitoring
+
+The [checkpoint](checkpoints/2026-12-18-hrb31-zones.md) records 22 sovereign, 6 control and 3 showcase assignments, 35 packaged sources and 90 local checks. Only the n8n HTTPS monitor was activated. Hosting authorization and Dammam rollout remain open.
+
+# 2026-12-18 — HRB705 source packaging
+
+Node packaging verifies 33 governed sources outside dist/public and 29 registered agents. Source tests pass on a staged runtime. Docker execution, the database restore and Cloud Run rollout remain unverified. See [build instructions](HRB705_CONTAINER.md).
+
+# 2026-12-15 — ten code tasks, tests only
+
+Ten gaps already in the source are closed on `cursor/ten-code-tasks-e09c`: asset writes use the CSV normalizer, an unchanged asset update does not write, CSV headers accept أل التعريف and a quoted comma, Arabic-Indic digits fold into the asset number, office search folds `ة/ه` and `ى/ي`, `image/jpg` is accepted for a `.jpg` file, command text rejects a synthetic Bearer header and a private-key block, a posted ledger decision is not strong when the author approves their own entry, merchant topic routing recognizes الأصول, and captioning is an internal slot that cannot claim a silent external provider. Acceptance is the focused Vitest output in `TASKS.md` plus 120 passed tests across the seven touched files at 05:29 Asia/Riyadh. No production deploy, no secret, and no payment path was changed.
 
 # 2026-12-14 — operational assets register
 

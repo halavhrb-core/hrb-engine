@@ -568,6 +568,8 @@ export const sparePartMovements = pgTable('spare_part_movements', {
   partId: integer('part_id').notNull(),
   movementType: varchar('movement_type', { length: 30 }).notNull(), // purchase, sale, return_purchase, return_sale, damage, adjustment, transfer
   quantity: integer('quantity').notNull(),
+  quantityBefore: integer('quantity_before').notNull(),
+  quantityAfter: integer('quantity_after').notNull(),
   unitCost: numeric('unit_cost', { precision: 12, scale: 2 }),
   unitPrice: numeric('unit_price', { precision: 12, scale: 2 }),
   referenceNumber: varchar('reference_number', { length: 50 }),
@@ -1838,7 +1840,7 @@ export type InsurancePolicy = typeof insurancePolicies.$inferSelect;
 export type InsertInsurancePolicy = typeof insurancePolicies.$inferInsert;
 
 // ════════════════════════════════════════════════════════════════════════════
-// otp_codes — migration 0015
+// otp_codes — migrations 0015 and 0073
 //
 // server/auth/otp.ts is wired (auth/router.ts imports requestOtp and verifyOtp)
 // and holds to a standard the suite enforces by name: HMAC-SHA-256 keyed on
@@ -1857,14 +1859,14 @@ id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "otp_codes_id_seq",
 email: varchar({ length: 320 }).notNull(),
 codeHash: varchar("code_hash", { length: 64 }).notNull(),
 purpose: varchar({ length: 64 }).notNull(),
-expiresAt: timestamp("expires_at", { mode: 'date' }).notNull(),
+expiresAt: timestamp("expires_at", { mode: 'date', withTimezone: true }).notNull(),
 used: boolean().default(false).notNull(),
-usedAt: timestamp("used_at", { mode: 'date' }),
+usedAt: timestamp("used_at", { mode: 'date', withTimezone: true }),
 attempts: integer().default(0).notNull(),
 maxAttempts: integer("max_attempts").default(5).notNull(),
 ipAddress: varchar("ip_address", { length: 64 }),
 tenantId: varchar("tenant_id", { length: 64 }),
-createdAt: timestamp("created_at", { mode: 'date' }).defaultNow().notNull(),
+createdAt: timestamp("created_at", { mode: 'date', withTimezone: true }).defaultNow().notNull(),
 });
 
 // ════════════════════════════════════════════════════════════════════════════

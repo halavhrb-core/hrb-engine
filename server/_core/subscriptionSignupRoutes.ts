@@ -1,7 +1,11 @@
+import { INDIVIDUAL_TERMS_AR, INDIVIDUAL_TERMS_VERSION, PROFESSIONS } from "@shared/individualAccount";
+import { TRIAL_TERMS_AR, TRIAL_TERMS_VERSION } from "@shared/trialTerms";
+import { signupWorkspaceName, captureTrialAcceptance, TRIAL_REQUIRED } from "./trialAcceptance";
 import { randomUUID } from "node:crypto";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
+import { canIssueMail, MAIL_UNAVAILABLE } from "../auth/mailDelivery";
 import { requestOtp, verifyOtp } from "../auth/otp";
 import { getDb } from "../db";
 import { attachTenantMembership } from "./tenantMembership";
@@ -74,6 +78,13 @@ export function registerSubscriptionSignupRoutes(app: Express) {
   app.get("/api/subscription/policy", (_req, res) => {
     res.json({
       planCode: "FULL_PLATFORM_TRIAL",
+      termsText: TRIAL_TERMS_AR,
+      termsVersion: TRIAL_TERMS_VERSION,
+      individual: {
+        termsText: INDIVIDUAL_TERMS_AR, termsVersion: INDIVIDUAL_TERMS_VERSION,
+        professions: PROFESSIONS, businessRequired: false,
+      },
+      explicitAcceptanceRequired: true,
       trialDays: SUBSCRIBER_TRIAL_DAYS,
       mandatoryForNewAccounts: true,
       priceDuringTrial: 0,
@@ -92,6 +103,9 @@ export function registerSubscriptionSignupRoutes(app: Express) {
       res.status(400).json({ error: "VALID_EMAIL_REQUIRED" });
       return;
     }
+    if (!captureTrialAcceptance(req)) return void res.status(400).json(TRIAL_REQUIRED);
+    res.set("Cache-Control", "no-store");
+    if (!canIssueMail(email)) return void res.status(503).json(MAIL_UNAVAILABLE);
     try {
       const result = await requestOtp(email, "email_verify", req.ip);
       if (!result.success) {
@@ -120,12 +134,14 @@ export function registerSubscriptionSignupRoutes(app: Express) {
     const email = normalizeVerifiedEmail(req.body?.email);
     const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
     const ownerName = normalizeSubscriberLabel(req.body?.ownerName, 120);
-    const businessName = normalizeSubscriberLabel(req.body?.businessName, 256);
+    const businessName = normalizeSubscriberLabel(signupWorkspaceName(req.body), 256);
     if (!email || !/^\d{6}$/.test(code) || !ownerName || !businessName) {
       res.status(400).json({ error: "INVALID_SUBSCRIPTION_VERIFICATION" });
       return;
     }
 
+    const trialAcceptance = captureTrialAcceptance(req);
+    if (!trialAcceptance) return void res.status(400).json(TRIAL_REQUIRED);
     const verification = await verifyOtp(email, code, "email_verify", req.ip);
     if (!verification.valid) {
       res.status(401).json({
@@ -141,6 +157,7 @@ export function registerSubscriptionSignupRoutes(app: Express) {
         ownerName,
         businessName,
         provider: "email_otp",
+        trialAcceptance,
       });
       await setSession(req, res, subscriber.openId, subscriber.name);
       // Keep the public creation response intentionally small. The session cookie

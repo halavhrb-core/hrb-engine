@@ -1,3 +1,4 @@
+import OwnerAiGateway from "./OwnerAiGateway";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import {
@@ -102,6 +103,14 @@ function pricingLabel(mode: string) {
 }
 
 export default function AIProvidersPage() {
+  const me = trpc.auth.me.useQuery(undefined, { retry: false });
+  if (me.isLoading) return <p role="status">جارٍ التحقق من نطاق الحساب…</p>;
+  if (!me.data?.isPlatformOwner) return <p role="alert">هذه الصفحة مخصّصة لمالك المنصة.</p>;
+  if (me.data.tenantId === "platform") return <OwnerAiGateway />;
+  return <OrganizationProviders />;
+}
+
+function OrganizationProviders() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [showKeyInput, setShowKeyInput] = useState<number | null>(null);
   const [showPricingInput, setShowPricingInput] = useState<number | null>(null);
@@ -134,8 +143,9 @@ export default function AIProvidersPage() {
     monthly_budget_sar: 0,
   });
 
-  const { data: providers, refetch } = trpc.aiProviders.list.useQuery();
+  const { data: providers, refetch, isError } = trpc.aiProviders.list.useQuery();
   const createMut = trpc.aiProviders.create.useMutation({
+    onError: () => toast.error("تعذّر حفظ المزوّد. تحقّق من صلاحية حساب المنشأة."),
     onSuccess: () => {
       refetch();
       setShowAddForm(false);
@@ -586,7 +596,8 @@ export default function AIProvidersPage() {
       )}
 
       <div className="p-4 space-y-3">
-        {(!providers || providers.length === 0) && (
+        {isError && <p role="alert">تعذّر تحميل مزوّدي المنشأة. تحقّق من نطاق الحساب.</p>}
+        {providers?.length === 0 && (
           <div className="text-center py-12">
             <Brain className="w-12 h-12 mx-auto mb-3 text-gray-600" />
             <p className="text-gray-500 text-sm">لا يوجد مزودون — أضف مزوداً للبدء</p>

@@ -89,6 +89,8 @@ describe("bounded tenant command parsing", () => {
     "رمز التحقق: 123456",
     "a".repeat(64),
     "sk-synthetic-long-private-key",
+    "Authorization: Bearer synthetic-token-value",
+    "-----BEGIN PRIVATE KEY-----\nsynthetic\n-----END PRIVATE KEY-----",
   ])("detects secret-like text without forwarding", text =>
     expect(containsCommandSecret(text)).toBe(true)
   );

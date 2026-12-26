@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { HRB_PUBLIC_SERVICES } from "../../../shared/publicHomepageSeo";
 import { describe, expect, it } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -10,17 +11,31 @@ const login = readFileSync(resolve(here, "LoginPage.tsx"), "utf8");
 
 const journeys = [
   "/sectors/manufacturing",
-  "/retail",
-  "/sectors/agriculture",
+  ...HRB_PUBLIC_SERVICES.map(service => service.workspacePath),
   "/monitoring/cameras",
-  "/logistics/tracking",
-  "/automation-center",
+  "/locations/warehouses",
+  "/integrations",
 ];
 
 describe("Marketing cards link to real guarded HRB workspaces", () => {
   it.each(journeys)("%s has a matching registered application route", path => {
-    expect(landing).toContain(`workspacePath: "${path}"`);
+    const paths = [...HRB_PUBLIC_SERVICES.map(service => service.workspacePath),
+      ...Array.from(landing.matchAll(/workspacePath: "([^"]+)"/g), match => match[1])];
+    expect(paths).toHaveLength(journeys.length);
+    expect(paths.filter(candidate => candidate === path)).toHaveLength(1);
     expect(app).toContain(`path="${path.slice(1)}"`);
+  });
+
+  it("presents one set of Business controls and excludes farming even after sign-in", () => {
+    expect(landing).not.toMatch(/مزارع|مزرع|زراع|agriculture|farms/i);
+    expect(app).not.toContain('path="agri"');
+    expect(app).not.toMatch(/locations\/farms|sectors\/agriculture|<Farms\b/i);
+    expect(landing).not.toContain("/logistics/tracking");
+    for (const token of ['navigate("/login")', 'navigate("/login?mode=signup")', "<InterfaceReader ", "<h1 "]) {
+      expect(landing.split(token)).toHaveLength(2);
+    }
+    expect(login.split(/<InterfaceReader\s/)).toHaveLength(2);
+    expect(landing).toContain('data-reader-skip=""');
   });
 
   it("requires account creation and resumes with the server-guarded destination", () => {

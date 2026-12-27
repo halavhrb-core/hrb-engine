@@ -108,6 +108,7 @@ export const externalCustomerAccessRouter = router({
       userId: externalCustomerAccess.userId,
       accessState: externalCustomerAccess.accessState,
       customerName: customers.name,
+      updatedAt: externalCustomerAccess.updatedAt,
       grantedAt: externalCustomerAccess.grantedAt,
       revokedAt: externalCustomerAccess.revokedAt,
     }).from(externalCustomerAccess)
@@ -135,7 +136,7 @@ export const externalCustomerAccessRouter = router({
     }),
 
   setState: enterpriseAdminProcedure("admin", "admin")
-    .input(z.object({ id: z.number().int().positive(), state: accessState }))
+    .input(z.object({ id: z.number().int().positive(), state: accessState, expectedUpdatedAt: z.number().int().nonnegative().safe().optional() }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "قاعدة البيانات غير متاحة" });
@@ -144,7 +145,20 @@ export const externalCustomerAccessRouter = router({
         revokedBy: input.state === "ACTIVE" ? null : ctx.user.id,
         revokedAt: input.state === "ACTIVE" ? null : Date.now(),
         updatedAt: Date.now(),
-      }).where(and(eq(externalCustomerAccess.id, input.id), eq(externalCustomerAccess.tenantId, ctx.user.tenantId))).returning({ id: externalCustomerAccess.id });
+      }).where(and(
+        eq(externalCustomerAccess.id, input.id),
+        eq(externalCustomerAccess.tenantId, ctx.user.tenantId),
+        input.expectedUpdatedAt === undefined ? undefined : eq(externalCustomerAccess.updatedAt, input.expectedUpdatedAt),
+        // The admin panel may suspend or resume only the existing association.
+        // Reinstating a revoked link requires a separate verified grant.
+        input.state === "REVOKED" ? undefined :
+          eq(externalCustomerAccess.accessState, input.state === "ACTIVE" ? "SUSPENDED" : "ACTIVE"),
+        input.state !== "ACTIVE" ? undefined : sql`NOT EXISTS (
+          SELECT 1 FROM external_customer_access other
+          WHERE other.tenant_id = ${ctx.user.tenantId} AND other.user_id = ${externalCustomerAccess.userId}
+            AND other.id <> ${input.id} AND other.access_state = 'ACTIVE'
+        )`,
+      )).returning({ id: externalCustomerAccess.id });
       if (!result[0]) throw new TRPCError({ code: "NOT_FOUND", message: "لم يتم العثور على علاقة وصول داخل المؤسسة" });
       return { success: true as const };
     }),

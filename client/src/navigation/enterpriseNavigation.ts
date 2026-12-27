@@ -93,6 +93,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     icon: Calculator,
     items: [
       { id: "accounting", path: "/accounting", label: "مركز القيادة المالي", requiredModule: "accounting", requiredPermissions: ["accounting"] },
+      { id: "bank-review", path: "/accounting/banks", label: "المحقق المالي", requiredModule: "accounting", requiredPermissions: ["accounting"] },
       { id: "audit-readiness", path: "/sectors/audit-readiness", label: "جاهزية التدقيق", requiredModule: "accounting", requiredPermissions: ["accounting"] },
       { id: "invoices", path: "/accounting/invoices", label: "الفواتير", requiredModule: "accounting", requiredPermissions: ["accounting"] },
       { id: "hr", path: "/hr", label: "الموارد البشرية", requiredModule: "hr", requiredPermissions: ["hr"] },

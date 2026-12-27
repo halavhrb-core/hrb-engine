@@ -1,7 +1,21 @@
 {
   "version": 1,
-  "updated_at": "2026-12-24T10:43:07+03:00",
+  "updated_at": "2026-12-27T17:24:43+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-MADAR-FINANCIAL-REVIEW-20261227",
+      "idempotency_key": "madar-financial-review-b1b1cf0",
+      "objective": "Review SAR bank statements locally, compare evidenced receipts, review POS close, carry opening balances forward, and export scoped reports.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "b1b1cf045a57ac1d69bb2443c4ae88e2a7f6889b",
+      "updated_at": "2026-12-27T17:24:43+03:00",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com/accounting/banks",
+      "data_migration": false,
+      "tests": "36 focused Node tests, 17 existing navigation tests, 18 isolated PGlite statements with synthetic data and stubbed session, Chromium file and Vite React fixture. Full CI and live tenant not verified.",
+      "limits": "No bank connectivity, payments, real-data transfer, or posting. No new user grants. Local drafts, not issued invoices. POS references are manual."
+    },
     {
       "task_id": "HRB-MADAR-OWNER-GATEWAYS-20261224",
       "idempotency_key": "madar-owner-gateways-c3c62d0",

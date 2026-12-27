@@ -1,3 +1,27 @@
+# 2026-12-27 — Madar financial review candidate
+
+HRB-MADAR-FINANCIAL-REVIEW-20261227 builds on b1b1cf0. The previously
+observed public release was bcf7f52. Business only, no migration. No claim
+of deployment or financial-provider activation.
+
+- /accounting/banks reads one SAR account locally (CSV, TSV, single-sheet
+  XLSX, strict six-column text PDF). No OCR. Only date bounds are used for
+  the optional admitted receipt query. It refuses truncated comparisons.
+  Flags are review hints. Session notes and drafts are local only.
+- POS closing review takes manual values and optional evidence references.
+  No cameras, bank transfers or writes to customer financial records.
+- Period opening balances, partial receipt and excess review, scoped exports
+  and printing, document search, customer invoice page exports, and
+  confirmed suspension or resumption of existing access links.
+- Local verification: 36 focused Node tests, 17 existing navigation tests,
+  PGlite with Drizzle and synthetic tenant fixtures (18 statement executions),
+  mobile and desktop Chromium, plus a Vite build of the new React page using
+  a test RPC client. Verification does not cover the full app release,
+  a signed-in production tenant or live integrations.
+- Before promotion verify full repository CI, region eligibility, app scope,
+  authenticated tenant isolation, PostgreSQL and release SHA. Keep the former
+  revision until promotion and rollback checks pass.
+
 # 2026-12-24 — Madar platform owner gateways
 
 Business release c3c62d094e089ebf44f5057d1ab1689bc760aba0 was serving

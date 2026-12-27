@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import "@n8n/chat/style.css";
 import { Button } from "@/components/ui/button";
+import { ChatIssue, checkText, postMessage } from "./eliasConversation.ts";
+
+const destination = { webhookUrl: "/api/owner/chat" } as const;
+type Turn = { id: string; question: string; answer: string; report?: string };
+type Config = { configured: boolean; streaming: boolean; eliasUrl?: string };
 
 // Fail closed for editor URLs, query strings, webhooks or non-cloud destinations.
 // The authenticated status endpoint selects the workspace and agent.
@@ -11,135 +15,195 @@ function privateAgentLink(value: unknown): string | undefined {
 }
 
 export default function OwnerN8nChat() {
-  const target = useRef<HTMLDivElement>(null);
-  const [configuration, setConfiguration] = useState<{
-    configured: boolean;
-    streaming: boolean;
-    eliasUrl?: string;
-  } | null>(null);
-  const [error, setError] = useState("");
-  const [started, setStarted] = useState(false);
+  const [configuration, setConfiguration] = useState<Config | null>(null);
+  const [version, setVersion] = useState(0);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState<"check" | "message" | "">("");
+  const [issue, setIssue] = useState<ChatIssue | null>(null);
+  const [connected, setConnected] = useState(false);
+  const active = useRef<AbortController | null>(null);
+  const session = useRef("");
+  const log = useRef<HTMLDivElement>(null);
+  const receipts = useRef(new Set<string>());
 
   useEffect(() => {
     const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    let mounted = true;
+    setConfiguration(null);
+    setIssue(null);
     fetch("/api/owner/chat/status", {
-      credentials: "same-origin",
-      cache: "no-store",
-      redirect: "error",
-      signal: controller.signal,
-    })
-      .then(async response => {
-        if (!response.ok) throw new Error("STATUS_UNAVAILABLE");
-        const data = await response.json();
-        setConfiguration({
-          configured: data.configured === true,
-          streaming: data.streaming === true,
-          eliasUrl: privateAgentLink(data.eliasUrl),
-        });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted)
-          setError("تعذّر التحقق من اتصال المساعد. أعد تحميل الصفحة للمحاولة.");
+      credentials: "same-origin", cache: "no-store", redirect: "error", signal: controller.signal,
+    }).then(async response => {
+      if ([401, 403].includes(response.status)) throw new ChatIssue("يلزم الدخول بحساب المالك.", true);
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (mounted) setConfiguration({
+        configured: data.configured === true,
+        streaming: data.streaming === true,
+        eliasUrl: privateAgentLink(data.eliasUrl),
       });
-    return () => controller.abort();
-  }, []);
+    }).catch(error => {
+      if (mounted) setIssue(error instanceof ChatIssue ? error : new ChatIssue("تعذّر قراءة حالة المحادثة."));
+    }).finally(() => clearTimeout(timer));
+    return () => {
+      mounted = false;
+      clearTimeout(timer);
+      controller.abort();
+      active.current?.abort();
+      active.current = null;
+    };
+  }, [version]);
 
   useEffect(() => {
-    if (!started || !configuration?.configured || !target.current) return;
-    let disposed = false;
-    let chat: { unmount: () => void } | undefined;
-    void import("@n8n/chat")
-      .then(({ createChat }) => {
-        if (disposed || !target.current) return;
-        chat = createChat({
-          target: target.current,
-          webhookUrl: "/api/owner/chat",
-          webhookConfig: { method: "POST" },
-          mode: "fullscreen",
-          loadPreviousSession: true,
-          enableStreaming: configuration.streaming,
-          allowFileUploads: false,
-          initialMessages: [
-            "مرحباً، اكتب المهمة التي تريد من وكلاء HRB مساعدتك فيها.",
-          ],
-          metadata: { externalProcessingApproved: true },
-          i18n: {
-            en: {
-              title: "مساعد HRB",
-              subtitle: "محادثة مع وكلاء المنصة",
-              footer: "",
-              getStarted: "محادثة جديدة",
-              inputPlaceholder: "اكتب رسالتك…",
-              closeButtonTooltip: "إغلاق المحادثة",
-            },
-          },
-        });
-      })
-      .catch(() => {
-        if (!disposed)
-          setError("تعذّر تحميل المحادثة. أعد تحميل الصفحة للمحاولة.");
-      });
-    return () => {
-      disposed = true;
-      chat?.unmount();
-    };
-  }, [started, configuration]);
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [turns, busy]);
+
+  const ready = configuration?.configured && !configuration.streaming;
+  const denied = issue?.denied;
+  async function send(check: boolean) {
+    if (!ready || denied || active.current || (!check && !connected)) return;
+    const question = check ? checkText : draft.trim();
+    if (!question) return;
+    const controller = new AbortController();
+    active.current = controller;
+    const timeout = setTimeout(() => controller.abort(), 95000);
+    setIssue(null);
+    setBusy(check ? "check" : "message");
+    if (check) setConnected(false);
+    try {
+      session.current ||= crypto.randomUUID();
+      const result = await postMessage(destination, session.current, question, controller.signal);
+      if (active.current !== controller || controller.signal.aborted) throw new Error();
+      if (receipts.current.has(result.receipt) || (result.report && receipts.current.has(result.report))) {
+        throw new ChatIssue("وصل إيصال سابق. تعذّر تأكيد هذا الطلب.");
+      }
+      receipts.current.add(result.receipt);
+      if (result.report) receipts.current.add(result.report);
+      if (check && result.report) setConnected(true);
+      if (!check) setDraft("");
+      setTurns(rows => [...rows, {
+        id: result.receipt, question, answer: result.output, report: result.report,
+      }]);
+    } catch (error) {
+      if (active.current !== controller) return;
+      const failure = error instanceof ChatIssue ? error : new ChatIssue(
+        "لم يُؤكَّد الرد. قد يكون الطلب وصل بالفعل. تحقّق قبل إرساله مرة أخرى."
+      );
+      if (failure.denied) {
+        setTurns([]);
+        setDraft("");
+        setConfiguration(null);
+        session.current = "";
+        receipts.current.clear();
+      }
+      if (!failure.notSent) setConnected(false);
+      setIssue(failure);
+    } finally {
+      clearTimeout(timeout);
+      if (active.current === controller) {
+        active.current = null;
+        setBusy("");
+      }
+    }
+  }
 
   return (
-    <section
-      dir="rtl"
-      className="overflow-hidden rounded-2xl border border-cyan-900/60"
-    >
-      <div className="space-y-3 p-5">
-        {configuration?.eliasUrl && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-900/60 pb-4">
-            <div className="min-w-0 flex-1 basis-72">
-              <h2 className="font-bold text-white">إلياس · مدير وكلائك ومفاوضك الشخصي</h2>
-              <p className="mt-1 text-sm leading-6 text-gray-300">
-                يراجع معك الاشتراكات، وينسّق الاستدعاءات، ويجهّز طلبات صلاحيات تطبيقات HRB لاعتمادك.
-              </p>
-              <p className="mt-1 text-sm text-gray-300">تُفتح المحادثة في نافذة جديدة بحسابك المخوّل في n8n. لا تشارك مفاتيح أو رموز دخول.</p>
-            </div>
-            <Button asChild>
-              <a href={configuration.eliasUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
-                فتح محادثة إلياس
-              </a>
-            </Button>
+    <section dir="rtl" aria-label="دردشة إلياس الخاصة"
+      className="mx-auto max-w-3xl overflow-hidden rounded-2xl border border-cyan-900/70 bg-slate-950">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
+        <h2 className="font-semibold text-white">محادثة المالك</h2>
+        <span role="status" className={connected ? "text-sm text-emerald-300" : "text-sm text-slate-300"}>
+          {busy === "check" ? "جارٍ التحقق…" : connected ? "متصل بإلياس" :
+            denied ? "يلزم تسجيل الدخول" : !configuration && !issue ? "جارٍ قراءة الإعدادات…" :
+            !configuration ? "الحالة غير معروفة" : !ready ? "الربط غير مكتمل" : "بانتظار التحقق"}
+        </span>
+      </div>
+      <div ref={log} role="log" aria-label="الرسائل" aria-live="polite"
+        className="max-h-[52dvh] space-y-4 overflow-y-auto overscroll-contain p-4 text-sm leading-7 text-slate-100">
+        {!turns.length && (
+          <div>
+            <p>اكتب طلبك هنا، وسيجمع إلياس نتائج المختصين في رد واحد.</p>
+            <p className="text-slate-400">يمكنك متابعة الاشتراكات والاستدعاءات وصلاحيات تطبيقات HRB.</p>
           </div>
         )}
-        {configuration && !configuration.eliasUrl && (
-          <p role="status" className="text-sm text-amber-200">محادثة إلياس الخاصة غير متاحة حاليًا.</p>
-        )}
-        <h2 className="font-bold text-white">المساعد التنفيذي · محادثة مع فريق المنصة</h2>
-        <p className="text-sm text-gray-300">هذه محادثة مستقلة مع الفريق. ناقش قراراتك مع إلياس في محادثته الخاصة.</p>
-        {error ? (
-          <p role="alert" className="text-sm text-amber-200">
-            {error}
-          </p>
-        ) : !configuration ? (
-          <p className="text-sm text-gray-300">جارٍ التحقق من الاتصال…</p>
-        ) : !configuration.configured ? (
-          <p className="text-sm text-amber-200">
-            ربط المساعد لم يكتمل بعد. ستتاح المحادثة بعد تجهيز الاتصال.
-          </p>
-        ) : !started ? (
+        {turns.map(row => row.report ? (
+          <details key={row.id} className="rounded-xl border border-emerald-900 bg-emerald-950/30 p-3">
+            <summary className="cursor-pointer text-emerald-200">
+              وصل رد إلياس · الفحص رقم <bdi>{row.report}</bdi>
+            </summary>
+            <p className="mt-2 whitespace-pre-wrap break-words">{row.answer}</p>
+            <p className="text-xs text-slate-400">إيصال المحادثة <bdi>{row.id}</bdi></p>
+          </details>
+        ) : (
+          <div key={row.id} className="space-y-3 [overflow-wrap:anywhere]">
+            <p dir="auto" className="w-fit max-w-[90%] whitespace-pre-wrap rounded-xl bg-cyan-950 px-4 py-2">{row.question}</p>
+            <div className="ms-3 border-s-2 border-cyan-700 ps-3">
+              <p className="font-semibold text-cyan-300">إلياس</p>
+              <p dir="auto" className="whitespace-pre-wrap">{row.answer}</p>
+              <p className="mt-1 text-xs text-slate-400">إيصال الرد <bdi>{row.id}</bdi></p>
+            </div>
+          </div>
+        ))}
+        {busy === "message" && <p>إلياس يراجع طلبك…</p>}
+      </div>
+      <div className="space-y-3 border-t border-slate-800 p-4">
+        {issue && <p role="alert" className="text-sm text-amber-200">{issue.message}</p>}
+        {denied ? (
+          <a className="underline" href="/login?next=%2Fadmin%2Fagent-console">الدخول بحساب المالك</a>
+        ) : ready ? (
           <>
-            <p className="text-sm text-gray-300">
-              تُرسل رسائلك إلى وكلاء n8n ومزوّد الذكاء الاصطناعي لمعالجتها. اكتب
-              المهمة دون بيانات شخصية أو مفاتيح سرية.
-            </p>
-            <Button onClick={() => setStarted(true)}>
-              الموافقة وبدء المحادثة
-            </Button>
+            {!connected && (
+              <p className="text-sm leading-6 text-slate-300">
+                زر التحقق يرسل «فحص الشات» فقط. بموافقتك تُعالَج هذه العبارة ورسائلك اللاحقة عبر n8n ومزوّد الذكاء الاصطناعي.
+                لا ترسل بيانات شخصية أو رموز دخول.
+              </p>
+            )}
+            {connected && (
+              <form className="flex items-end gap-2" onSubmit={event => {
+                event.preventDefault();
+                void send(false);
+              }}>
+                <textarea rows={2} maxLength={8000} dir="auto" aria-label="رسالتك إلى إلياس"
+                  placeholder="اكتب لإلياس…" disabled={!!busy}
+                  className="min-w-0 flex-1 resize-y rounded-xl border border-slate-700 bg-slate-900 p-3 text-base text-white"
+                  value={draft} onChange={event => setDraft(event.target.value)}
+                  onKeyDown={event => {
+                    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      void send(false);
+                    }
+                  }} />
+                <Button disabled={!!busy || !draft.trim()} type="submit">إرسال</Button>
+              </form>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Button type="button" variant={connected ? "ghost" : "default"} disabled={!!busy}
+                onClick={() => void send(true)}>
+                {busy === "check" ? "جارٍ التحقق…" : connected ? "تحقق من الاتصال" : "الموافقة والتحقق من الاتصال"}
+              </Button>
+              <p className="text-xs text-slate-400">تظهر رسائل هذه الجلسة حتى مغادرة الصفحة.</p>
+            </div>
+          </>
+        ) : configuration || issue ? (
+          <>
+            {configuration && <p className="text-sm text-amber-100">
+              {configuration.configured ? "يتطلب التحقق ردًا كاملًا من الخادم. راجع إعداد البث." :
+                "لم يكتمل ربط الخادم بإلياس. لم تُرسل أي رسالة."}
+            </p>}
+            <Button type="button" onClick={() => setVersion(value => value + 1)}>إعادة قراءة الإعدادات</Button>
           </>
         ) : null}
+        {!denied && configuration?.eliasUrl && !connected && !busy && (issue || !ready) && (
+          <details className="text-sm text-slate-300">
+            <summary className="cursor-pointer">المساعدة عند تعذّر الاتصال</summary>
+            <a href={configuration.eliasUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+              className="mt-2 block text-cyan-300 underline">فتح محادثة إلياس في n8n بحساب مخوّل</a>
+            <p>تُفتح نافذة منفصلة دون نسخ الرسائل.</p>
+          </details>
+        )}
       </div>
-      {started && (
-        <div
-          ref={target}
-          className="h-[650px] min-h-[500px] bg-white text-slate-900"
-        />
-      )}
     </section>
   );
 }

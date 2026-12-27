@@ -1,0 +1,63 @@
+export const checkText = "فحص الشات";
+
+type Message = { output: string; receipt: string; report?: string };
+
+export class ChatIssue extends Error {
+  readonly denied: boolean;
+  readonly notSent: boolean;
+  constructor(message: string, denied = false, notSent = false) {
+    super(message);
+    this.denied = denied;
+    this.notSent = notSent;
+  }
+}
+
+export function readReply(value: unknown, check: boolean): Message {
+  const data = value as Record<string, unknown> | null;
+  if (
+    data?.bridge !== "HRB_OWNER_ELIAS_V1" ||
+    typeof data.receipt !== "string" || !/^[1-9][0-9]{0,19}$/.test(data.receipt) ||
+    typeof data.output !== "string" || !data.output.trim() || data.output.length > 20000
+  ) {
+    throw new ChatIssue("لم يصل إيصال من إلياس. تحقّق من الاتصال قبل تكرار أي طلب.");
+  }
+  if (!check) return { output: data.output.trim(), receipt: data.receipt };
+  const report = /^فحص شات إلياس رقم ([1-9][0-9]{0,19})(?=\s|$)/u.exec(data.output.trim())?.[1];
+  if (!report || report === data.receipt) {
+    throw new ChatIssue("وصل رد دون رقم فحص مستقل. أعد التحقق من الاتصال.");
+  }
+  return { output: data.output.trim(), receipt: data.receipt, report };
+}
+
+export async function postMessage(
+  endpoint: Readonly<{ webhookUrl: "/api/owner/chat" }>,
+  sessionId: string,
+  question: string,
+  signal: AbortSignal,
+): Promise<Message> {
+  const text = question.trim();
+  if (!text || text.length > 8000) throw new ChatIssue("اكتب رسالة لا تتجاوز ٨٠٠٠ حرف.", false, true);
+  const response = await fetch(endpoint.webhookUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    credentials: "same-origin",
+    cache: "no-store",
+    redirect: "error",
+    signal,
+    body: JSON.stringify({
+      action: "sendMessage", sessionId, chatInput: text,
+      metadata: { externalProcessingApproved: true },
+    }),
+  });
+  if (response.status === 401 || response.status === 403) {
+    throw new ChatIssue("يلزم الدخول بحساب المالك.", true);
+  }
+  if (response.status === 400 || response.status === 413) {
+    throw new ChatIssue("لم تُرسل الرسالة. اختصرها واحذف البيانات الشخصية والمفاتيح والرموز.", false, true);
+  }
+  if (response.status === 503) throw new ChatIssue("اتصال مَدار بإلياس غير مهيّأ حاليًا.");
+  if (!response.ok || !/^application\/json(?:\s*;|$)/i.test(response.headers.get("content-type") ?? "")) {
+    throw new ChatIssue("تعذّر تأكيد الرد. تحقّق من الاتصال قبل تكرار أي طلب.");
+  }
+  return readReply(await response.json(), text === checkText);
+}

@@ -183,16 +183,16 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
   return (
     <main className={shellClassName} dir="rtl">
       <div className="mx-auto max-w-7xl space-y-5">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold"><Bot className="h-7 w-7 text-cyan-400" />إلياس · وكيل مالك HRB</h1>
-          <p className="mt-1 max-w-3xl text-sm leading-7 text-gray-300">
-            إلياس مدير وكلائك ومفاوضك الشخصي الوحيد. يناقش معك الخيارات، ويوزّع المهام على المختصين حسب صلاحياتهم، ويجمع نتائجهم في رد واحد.
-            يبقى اعتماد القرارات الحساسة لك وحدك.
-          </p>
-        </div>
-
-
+        <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <Bot className="h-7 w-7 text-cyan-400" />إلياس · وكيل مالك HRB
+        </h1>
         <OwnerN8nChat />
+
+        <details className="group rounded-2xl border border-slate-800">
+          <summary className="cursor-pointer px-4 py-3 text-sm text-slate-300 focus-visible:outline-cyan-300">
+            أدوات المختصين وتقارير التشغيل
+          </summary>
+          <div className="space-y-5 p-3">
         <OwnerCoordinatorStatus />
 
         <Card className="border-cyan-900/60 bg-[oklch(0.12_0.02_255)]">
@@ -358,6 +358,8 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
             <OwnerExecutionWorkspace prefillTask={lastSubmittedTask} agentId={selectedAgentId} />
           </div>
         ) : null}
+          </div>
+        </details>
       </div>
     </main>
   );

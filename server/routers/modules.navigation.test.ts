@@ -26,6 +26,7 @@ describe("Madar navigation through the mounted router", () => {
     expect(shell.access).toMatchObject({ isPlatformOwner: true, shell: "PLATFORM_OWNER" });
     expect(shell.tenant.id).toBe("platform");
     expect((await owner.modules.canAccessRoute({ route: "/admin/platform" })).allowed).toBe(true);
+    expect((await owner.modules.canAccessRoute({ route: "/admin/agent-console" })).allowed).toBe(true);
     expect((await owner.modules.canAccessRoute({ route: "/customers" })).allowed).toBe(false);
     await expect(owner.tenantData()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(owner.other()).rejects.toMatchObject({ code: "FORBIDDEN" });
@@ -42,6 +43,7 @@ describe("Madar navigation through the mounted router", () => {
   it("never grants a tenant administrator platform navigation", async () => {
     const tenant = caller(32,"business-a");
     expect((await tenant.modules.canAccessRoute({ route: "/admin/platform" })).allowed).toBe(false);
+    expect((await tenant.modules.canAccessRoute({ route: "/admin/agent-console" })).allowed).toBe(false);
     await expect(tenant.modules.listTenants()).rejects.toMatchObject({code:"FORBIDDEN"});
   });
 });

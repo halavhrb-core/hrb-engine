@@ -2,17 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import "@n8n/chat/style.css";
 import { Button } from "@/components/ui/button";
 
-// The authenticated status endpoint is responsible for the exact allowed origin and agent.
+// Fail closed for editor URLs, query strings, webhooks or non-cloud destinations.
+// The authenticated status endpoint selects the workspace and agent.
 function privateAgentLink(value: unknown): string | undefined {
-  if (typeof value !== "string") return;
-  try {
-    const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return;
-    if (!/^\/projects\/[\w-]+\/agents\/[\w-]+\/?$/.test(url.pathname)) return;
-    return url.href;
-  } catch {
-    return;
-  }
+  if (typeof value !== "string" || value.length > 200) return;
+  const nativeChat = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.n8n\.cloud\/assistant\/agents\/[A-Za-z0-9_-]{1,64}$/;
+  return nativeChat.test(value) ? value : undefined;
 }
 
 export default function OwnerN8nChat() {
@@ -98,19 +93,25 @@ export default function OwnerN8nChat() {
       <div className="space-y-3 p-5">
         {configuration?.eliasUrl && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-900/60 pb-4">
-            <div>
-              <h2 className="font-bold text-white">التواصل مع إلياس</h2>
-              <p className="mt-1 text-sm text-gray-300">تفتح صفحة الوكيل في نافذة جديدة بحسابك المخوّل.</p>
+            <div className="min-w-0 flex-1 basis-72">
+              <h2 className="font-bold text-white">إلياس · مدير وكلائك ومفاوضك الشخصي</h2>
+              <p className="mt-1 text-sm leading-6 text-gray-300">
+                يراجع معك الاشتراكات، وينسّق الاستدعاءات، ويجهّز طلبات صلاحيات تطبيقات HRB لاعتمادك.
+              </p>
+              <p className="mt-1 text-sm text-gray-300">تُفتح المحادثة في نافذة جديدة بحسابك المخوّل في n8n. لا تشارك مفاتيح أو رموز دخول.</p>
             </div>
             <Button asChild>
               <a href={configuration.eliasUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
-                فتح إلياس في n8n
+                فتح محادثة إلياس
               </a>
             </Button>
           </div>
         )}
+        {configuration && !configuration.eliasUrl && (
+          <p role="status" className="text-sm text-amber-200">محادثة إلياس الخاصة غير متاحة حاليًا.</p>
+        )}
         <h2 className="font-bold text-white">المساعد التنفيذي · محادثة مع فريق المنصة</h2>
-        <p className="text-sm text-gray-300">هذه القناة مستقلة عن صفحة إلياس. ناقش قراراتك معه في صفحته الخاصة.</p>
+        <p className="text-sm text-gray-300">هذه محادثة مستقلة مع الفريق. ناقش قراراتك مع إلياس في محادثته الخاصة.</p>
         {error ? (
           <p role="alert" className="text-sm text-amber-200">
             {error}

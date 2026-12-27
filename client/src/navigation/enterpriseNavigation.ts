@@ -165,6 +165,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "integrations", path: "/integrations", label: "التكاملات", requiredModule: "integrations", requiredPermissions: ["integrations"] },
 
       /* نطاق مالك المنصة فقط: أسماء وظيفية، بلا عرض للأدوات الداخلية. */
+      { id: "owner-elias", path: "/admin/agent-console", label: "إلياس", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "platform-integrations", path: "/admin/integrations", label: "خدمات الربط والقوالب", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "platform-tenants", path: "/admin/tenants", label: "المؤسسات", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "platform-content", label: "تجهيز المحتوى", path: "/admin/platform/content", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },

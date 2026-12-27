@@ -194,10 +194,23 @@ describe("enterprise navigation", () => {
     }
   });
 
+  it("names the private manager only in the authorized owner menu", () => {
+    const path = "/admin/agent-console";
+    const owner = buildEnterpriseNavigation({
+      enabledModules: ["admin"], permissions: ["admin"], role: "admin", isPlatformOwner: true,
+    });
+    const entries = owner.flatMap(group => group.items).filter(item => item.path === path);
+    expect(entries.map(item => item.id)).toEqual(["owner-elias"]);
+    expect(findNavigationTitle(owner, path)).toBe("إلياس");
+    expect(pathsFor(MODULE_CODES, ["*"], "admin", false)).not.toContain(path);
+    expect(pathsFor(MODULE_CODES, ["*"], "user", false)).not.toContain(path);
+    expect(pathsFor(["settings"], ["*"], "admin", true)).not.toContain(path);
+  });
+
   it("restores owner configuration entries while excluding tenant AI services", () => {
     const ownerPaths = pathsFor(MODULE_CODES, ["*"], "admin", true);
 
-    expect(ownerPaths).not.toContain("/admin/agent-console");
+    expect(ownerPaths).toContain("/admin/agent-console");
     expect(ownerPaths).toContain("/settings/ai-providers");
     expect(ownerPaths).toContain("/settings/microsoft-oauth");
     expect(ownerPaths).not.toContain("/sectors/ai");

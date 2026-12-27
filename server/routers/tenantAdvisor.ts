@@ -1,4 +1,5 @@
 import { businessScope, MERCHANT_ADVISOR_POLICY } from "../../shared/merchant-advisor-policy";
+import { routeTenantAgent, withoutTenantAgentHistory } from "../services/tenantAgentRouting";
 import { businessRoomReport } from "../services/businessRoomReport";
 import { accountingBaselineRouter } from "./accountingBaseline";
 import { sql } from "drizzle-orm";
@@ -347,6 +348,15 @@ export const tenantAdvisorRouter = router({
       getConsentStatus(ctx.tenantId, ctx.user.id),
     ]);
 
+    // Hints for the controls only. Every invocation is authorized again below.
+    const agentAccess = admission.allowed && ctx.user.status === "active" && ctx.user.tenantId === ctx.tenantId
+      ? await assertEnterpriseAccess(ctx.user, "dashboard", "dashboard").catch(() => null)
+      : null;
+    const canUseTeam = agentAccess !== null && agentAccess.tenantId === ctx.tenantId
+      && agentAccess.enabledModules.includes("dashboard") && agentAccess.permissions.includes("dashboard");
+    const equipmentAccess = canUseTeam && agentAccess?.enabledModules.includes("maintenance") === true
+      && agentAccess.permissions.includes("inventory");
+
     const capturePercent = context.latestCapture?.completion_percent == null
       ? null
       : Number(context.latestCapture.completion_percent);
@@ -377,6 +387,7 @@ export const tenantAdvisorRouter = router({
 
     return {
       tenant: context.tenant,
+      team: { available: canUseTeam, equipment: equipmentAccess },
       template: {
         id: templateId,
         state: templateState,
@@ -436,6 +447,24 @@ export const tenantAdvisorRouter = router({
       const { handleTenantCommand } = await import("../services/tenantCommandExecution");
       const commandResult = await handleTenantCommand(ctx,input);
       if(commandResult) return commandResult;
+      // Only explicit local agent requests. Existing commands and secret checks take precedence.
+      const agentReply = await routeTenantAgent(input.message, {
+        tenantId: ctx.tenantId,
+        user: ctx.user,
+        admit: () => assertLegalDataAdmission(ctx.tenantId),
+        dashboard: () => assertEnterpriseAccess(ctx.user, "dashboard", "dashboard"),
+        maintenance: () => assertEnterpriseAccess(ctx.user, "maintenance", "inventory"),
+        readiness: async () => {
+          const { tenant, setupSteps } = await tenantContext(ctx.tenantId);
+          return {
+            tenantId: tenant.id,
+            active: tenant.active,
+            ready: setupSteps.filter(step => step.state === "READY" || step.state === "RECONCILED").length,
+            total: setupSteps.length,
+          };
+        },
+      });
+      if (agentReply) return agentReply;
       const readinessContext = await tenantContext(ctx.tenantId);
       const [admission, consent] = await Promise.all([
         evaluateLegalDataAdmission(ctx.tenantId),
@@ -491,8 +520,9 @@ export const tenantAdvisorRouter = router({
       await assertLegalDataAdmission(ctx.tenantId);
       await assertUserConsent(ctx.tenantId, ctx.user.id, "ai_external_processing");
 
+      const providerHistory = withoutTenantAgentHistory(input.history);
       const joinedExternalText = [
-        ...input.history.map((item) => item.content),
+        ...providerHistory.map((item) => item.content),
         input.message,
       ].join("\n");
       assertExternalTextAllowed(joinedExternalText, true);
@@ -526,7 +556,7 @@ export const tenantAdvisorRouter = router({
               `حالة المؤسسة: تهيئة الخدمات=${serviceConfigurationState}، اكتمال التصوير=${capturePercent}، خطوات الإعداد=${steps || "لا توجد خطوات مسجلة"}.`,
             ].join("\n"),
           },
-          ...input.history.map((item) => ({
+          ...providerHistory.map((item) => ({
             role: item.role,
             content: item.content,
           })),

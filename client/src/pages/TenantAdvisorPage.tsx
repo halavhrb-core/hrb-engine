@@ -1,7 +1,9 @@
 import TenantCommandCard, { TenantCommandReceipt } from "@/components/TenantCommandCard";
 import { TENANT_COMMANDS, type CommandPlan, type CommandReceipt, type TenantCommandReply } from "@shared/tenant-commands";
 import BusinessRoomReport from "@/components/BusinessRoomReport";
-import { FormEvent, useMemo, useState } from "react";
+import { isTenantAgentInvocation } from "@shared/tenant-agent-intent";
+import { readMadarServiceStatus } from "@/lib/madarServiceStatus";
+import { FormEvent, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   Bot,
@@ -26,7 +28,16 @@ type Message = {
   content: string;
   command?: CommandPlan;
   receipt?: CommandReceipt;
+  localOnly?: boolean;
+  approvalDraft?: boolean;
 };
+
+const teamPrompts = [
+  ["المحرّك الذكي", "وكيل المحرك الذكي، "],
+  ["صيانة مَدار", "مسؤول الصيانة، افحص جاهزية مَدار"],
+  ["صيانة الأجهزة", "مسؤول الصيانة، عطل جهاز "],
+  ["طلب فني", "مسؤول الاستدعاءات، جهّز طلب استدعاء فني "],
+] as const;
 
 const priorityClasses: Record<string, string> = {
   critical: "border-red-200 bg-red-50",
@@ -49,6 +60,8 @@ export default function TenantAdvisorPage() {
     refetchOnWindowFocus: true,
   });
   const ask = trpc.tenantAdvisor.ask.useMutation();
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [checking, setChecking] = useState(false);
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -89,18 +102,29 @@ export default function TenantAdvisorPage() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     const message = draft.trim();
-    if (!message || ask.isPending) return;
+    if (!message || ask.isPending || checking) return;
 
     setNotice(null);
-    const history = messages.slice(-8).map(({role,content}) => ({role,content}));
-    setMessages((current) => [...current, { role: "user", content: message }]);
+    const localOnly = isTenantAgentInvocation(message);
+    const history = localOnly ? [] : messages.filter(turn => !turn.localOnly).slice(-8).map(({role,content}) => ({role,content}));
+    setMessages((current) => [...current, { role: "user", content: message, localOnly }]);
     setDraft("");
 
     try {
       const result:TenantCommandReply = await ask.mutateAsync({ message, history, requestId:crypto.randomUUID() });
+      let content = result.response;
+      if (localOnly && result.status === "PLATFORM_CHECK") {
+        setChecking(true);
+        try {
+          content += "\n\n" + await readMadarServiceStatus();
+        } finally {
+          setChecking(false);
+        }
+      }
       setMessages((current) => [
         ...current,
-        { role: "assistant", content: result.response, command:result.command,receipt:result.receipt },
+        { role: "assistant", content, localOnly, approvalDraft: localOnly && result.status === "DRAFT_FOR_APPROVAL",
+          command:result.command, receipt:result.receipt },
       ]);
       void status.refetch();
       void commandHistory.refetch();
@@ -263,13 +287,28 @@ export default function TenantAdvisorPage() {
                         : "ml-auto border border-slate-200 bg-slate-50 text-slate-800"
                     }`}
                   >
+                    {message.approvalDraft && (
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="rounded-lg bg-amber-100 px-3 py-1 text-xs font-bold text-amber-950">للمراجعة فقط · لم يُرسل للفني</span>
+                        <button type="button" className="rounded-lg border bg-white px-3 py-1 text-xs font-bold"
+                          onClick={async event => {
+                            const button = event.currentTarget;
+                            try {
+                              await navigator.clipboard.writeText(message.content);
+                              button.textContent = "نُسخت المسودة";
+                            } catch {
+                              setNotice("تعذّر النسخ التلقائي. يمكنك تحديد نص المسودة ونسخه يدويًا.");
+                            }
+                          }}>نسخ المسودة</button>
+                      </div>
+                    )}
                     <div className="whitespace-pre-wrap">{message.receipt?null:message.content}</div>
                     {message.command&&<TenantCommandCard plan={message.command} onResult={acceptCommandResult}/>}
                     {message.receipt&&<TenantCommandReceipt receipt={message.receipt}/>}
                   </div>
                 ))
               )}
-              {ask.isPending ? (
+              {ask.isPending || checking ? (
                 <div className="ml-auto inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   معالجة الطلب والتحقق من نتيجته…
@@ -278,7 +317,26 @@ export default function TenantAdvisorPage() {
             </div>
 
             <div className="border-t border-slate-200 p-4">
-              <div className="mb-3 flex flex-wrap gap-2" aria-label="أوامر التنفيذ المتاحة">{TENANT_COMMANDS.filter(command=>commandOptions.data?.available.includes(command.id)).map(command=><button key={command.id} type="button" disabled={ask.isPending} className="rounded-lg border px-3 py-2 text-xs" onClick={()=>setDraft(command.label)}>{command.label}</button>)}</div>
+              {status.data.team?.available && (
+                <fieldset className="mb-4 rounded-xl border border-blue-100 bg-blue-50/60 p-3">
+                  <legend className="px-1 text-sm font-bold text-blue-950">وكلاء المنشأة</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {teamPrompts.slice(0, status.data.team.equipment ? 4 : 2).map(([label, prompt]) => (
+                      <button type="button" key={label}
+                        className="rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-bold text-blue-900 hover:bg-blue-100 disabled:opacity-50"
+                        disabled={ask.isPending || checking || (!!draft.trim() && !teamPrompts.some(([, value]) => value === draft))}
+                        onClick={() => { setDraft(prompt); inputRef.current?.focus(); }}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-xs leading-5 text-slate-600">
+                    اختر المسار وأكمل وصف العطل دون أسماء أو بيانات دخول.{" "}
+                    {status.data.team.equipment ? "طلب الفني مسودة للمراجعة ولا يُرسل تلقائيًا." : "صيانة الأجهزة تتطلب حزمة الصيانة وصلاحية المخزون."}
+                  </p>
+                </fieldset>
+              )}
+              <div className="mb-3 flex flex-wrap gap-2" aria-label="أوامر التنفيذ المتاحة">{TENANT_COMMANDS.filter(command=>commandOptions.data?.available.includes(command.id)).map(command=><button key={command.id} type="button" disabled={ask.isPending || checking} className="rounded-lg border px-3 py-2 text-xs" onClick={()=>setDraft(command.label)}>{command.label}</button>)}</div>
               {commandHistory.data&&commandHistory.data.length>0&&<details className="mb-3 rounded-xl border p-3"><summary>آخر عملياتك المحفوظة ({commandHistory.data.length})</summary><div className="max-h-96 overflow-y-auto">{commandHistory.data.map(receipt=><TenantCommandReceipt key={receipt.actionId} receipt={receipt}/>)}</div></details>}
               {!canUseExternalAi ? (
                 <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
@@ -311,17 +369,18 @@ export default function TenantAdvisorPage() {
 
               <form onSubmit={submit} className="flex gap-2">
                 <textarea
+                  ref={inputRef}
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   rows={2}
                   maxLength={1800}
-                  disabled={ask.isPending}
+                  disabled={ask.isPending || checking}
                   placeholder="اكتب طلبًا: أضف صنف، أنشئ مستودع، اربط بث الهاتف…"
                   className="min-h-12 flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-blue-500 disabled:bg-slate-100"
                 />
                 <button
                   type="submit"
-                  disabled={!draft.trim() || ask.isPending}
+                  disabled={!draft.trim() || ask.isPending || checking}
                   className="grid min-w-12 place-items-center rounded-xl bg-blue-600 text-white disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="إرسال"
                 >

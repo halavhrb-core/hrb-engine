@@ -11,7 +11,7 @@ import {
 describe("bounded tenant command parsing", () => {
   it("never serializes receipt grants into chat history",()=>{
     const source=readFileSync(new URL("../client/src/pages/TenantAdvisorPage.tsx",import.meta.url),"utf8");
-    expect(source).toContain("messages.slice(-8).map(({role,content}) => ({role,content}))");
+    expect(source).toContain("const history = localOnly ? [] : messages.filter(turn => !turn.localOnly).slice(-8).map(({role,content}) => ({role,content}));");
   });
   it.each(TENANT_COMMANDS)("recognizes $id explicitly", command =>
     expect(parseTenantCommand(command.label)?.command.id).toBe(command.id)

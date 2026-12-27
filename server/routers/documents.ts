@@ -50,7 +50,7 @@ export const documentsRouter = router({
             OR (${scope}::text = 'customer' AND lower(entity_type::text) IN ('customer', 'client', 'customers', 'clients'))
             OR (${scope}::text = 'transaction' AND lower(entity_type::text) IN ('transaction', 'transactions', 'payment', 'invoice', 'receipt', 'expense', 'journal_entry', 'bank_transaction'))
           )
-          AND (${search}::text = '' OR strpos(lower(concat_ws(' ', title, doc_type, entity_type, entity_id)), lower(${search}::text)) > 0)
+          AND (${search}::text = '' OR strpos(lower(concat_ws(' ', id, title, doc_type, entity_type, entity_id)), lower(${search}::text)) > 0)
         ORDER BY created_at DESC, id DESC
         LIMIT ${input.limit} OFFSET ${input.offset}
       `);

@@ -70,10 +70,13 @@ describe("integration page scope and deep links", () => {
   it("opens the official Salla portal in both scopes without claiming a store connection", () => {
     for (const catalogOnly of [true, false]) {
       const html = render(catalogOnly, catalogOnly ? "/admin/integrations" : "/integrations?service=commerce");
-      expect(html).toContain('href="https://s.salla.sa/"');
-      expect(html).toContain("فتح سلة");
-      expect(html).toContain("إعداد الربط مع HRB");
-      expect(html).toContain(catalogOnly ? "دليل الإعداد" : "لم يبدأ الربط");
+      const card = html.match(/<article\b[^>]*data-testid="connector-salla"[^>]*>[\s\S]*?<\/article>/)?.[0] ?? "";
+      const link = card.match(/<a\b[^>]*href="https:\/\/s\.salla\.sa\/"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
+      expect(link).toContain('target="_blank"');
+      expect(link).toContain('rel="noopener noreferrer"');
+      expect(link).toContain("فتح موقع سلة (ليس تفويضًا)");
+      expect(card).toContain("إعداد الربط مع HRB");
+      expect(card).toContain(catalogOnly ? "دليل الإعداد" : "لم يبدأ الربط");
       expect(html).not.toContain("تفويض متحقق");
     }
   });

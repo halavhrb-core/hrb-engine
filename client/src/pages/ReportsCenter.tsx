@@ -50,6 +50,7 @@ export default function ReportsCenter() {
   const [dateTo, setTo] = useState(today);
   const modulesQuery = trpc.modules.current.useQuery(undefined, { retry: 1 });
   const enabledModules = modulesQuery.data?.enabledModules ?? [];
+  const canShowShipments = enabledModules.includes("logistics");
   const availableReportTypes = REPORT_TYPES.filter(report => enabledModules.includes(report.requiredModule));
   const selectedReport = availableReportTypes.find(report => report.value === selectedType) ?? availableReportTypes[0];
   const type = modulesQuery.isError ? undefined : selectedReport?.value;
@@ -78,7 +79,9 @@ export default function ReportsCenter() {
       const s = summary.data;
       rows = snapshotRows(type === "logistics"
         ? { "الشحنات": s.shipments, "الرحلات": s.trips, "المركبات": s.vehicles, "السائقون": s.drivers }
-        : { "الفروع": s.locations, "العملاء": s.customers, "الشحنات": s.shipments, "الفواتير": s.invoices },
+        : { "الفروع": s.locations, "العملاء": s.customers,
+            ...(canShowShipments ? { "الشحنات": s.shipments } : {}),
+            ...(enabledModules.includes("accounting") ? { "الفواتير": s.invoices } : {}) },
         summary.dataUpdatedAt);
     }
   }

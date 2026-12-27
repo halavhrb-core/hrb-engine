@@ -141,3 +141,10 @@ test('Editable draft uses exact halalas with Arabic input, no persistence or pay
   assert.equal(amount({ ...line, label: ' ' }), null);
   assert.doesNotMatch(invoices, /localStorage|sessionStorage|\.useMutation\(|\.mutate\(|fetch\(["']/);
 });
+
+test('only positive finite SAR payments count in aging and carry-forward', () => {
+  for (const [name, next] of [['receivablesAging','bankCandidates'], ['customerSubledger', 'trialBalance']]) {
+    const statement = section(baseline, name + ': accountingProcedure', next + ': accountingProcedure');
+    assert.match(statement, /p\.currency='SAR'\s+AND p\.amount > 0 AND p\.amount <> 'NaN'::numeric/);
+  }
+});

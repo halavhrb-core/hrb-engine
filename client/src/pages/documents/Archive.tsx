@@ -63,6 +63,7 @@ export default function Archive() {
             <article key={String(row.id)} className="grid gap-2 rounded-xl border bg-card p-4 text-sm md:grid-cols-3">
               <div className="min-w-0 break-words">
                 <h2 className="font-semibold">{String(row.title || "مستند دون عنوان")}</h2>
+                <p>رقم المستند <bdi>{String(row.id)}</bdi></p>
                 <span>{String(row.doc_type || "نوع غير محدد")}</span>
               </div>
               <div className="min-w-0 break-words">

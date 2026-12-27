@@ -56,7 +56,8 @@ export const accountingBaselineRouter = router({
         FROM payments p
         JOIN invoices linked ON linked.id=p.invoice_id AND linked.tenant_id=p.tenant_id
           AND (p.customer_id IS NULL OR p.customer_id=linked.customerid)
-        WHERE p.tenant_id=${tenantId} AND p.payment_status='PAID' AND p.currency='SAR' AND p.invoice_id IS NOT NULL
+        WHERE p.tenant_id=${tenantId} AND p.payment_status='PAID' AND p.currency='SAR'
+          AND p.amount > 0 AND p.amount <> 'NaN'::numeric AND p.invoice_id IS NOT NULL
           AND (to_timestamp(COALESCE(p.paid_at,p.created_at)/1000.0) AT TIME ZONE 'Asia/Riyadh')::date <= ${asOf}::date
         GROUP BY p.invoice_id
       ), base AS (
@@ -142,6 +143,7 @@ export const accountingBaselineRouter = router({
         FROM payments p
         LEFT JOIN invoices linked ON linked.id=p.invoice_id AND linked.tenant_id=p.tenant_id
         WHERE p.tenant_id=${tenantId} AND p.payment_status='PAID' AND p.currency='SAR'
+          AND p.amount > 0 AND p.amount <> 'NaN'::numeric
           AND (p.customer_id=${input.customerId} OR (p.customer_id IS NULL AND linked.customerid=${input.customerId}))
           AND (p.invoice_id IS NULL OR (linked.customerid=${input.customerId} AND linked.status NOT IN ('draft','cancelled')))
       ), period_rows AS (

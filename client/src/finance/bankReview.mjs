@@ -58,7 +58,8 @@ function conflict(item, level, reason) {
 // Check in chronological order without mutating source order. If the account
 // opens mid-statement, infer the opening from the earliest observed balance.
 // Re-anchor after a difference so later correct rows are not blamed for it.
-function balances(items, opening) {
+function balances(items, opening, singleDayOrder = 'oldest') {
+  if (!['oldest', 'newest'].includes(singleDayOrder)) throw new Error('حدّد ترتيب حركات اليوم الواحد.');
   let direction = 0;
   for (let i = 1; i < items.length; i++) {
     const prev = items[i - 1].date, next = items[i].date;
@@ -68,7 +69,11 @@ function balances(items, opening) {
     direction = sign;
   }
   let current = opening, delta = 0, errors = 0;
-  const ordered = direction < 0 ? [...items].reverse() : items;
+  // Calendar dates alone cannot determine the order within a one-day file.
+  // Never pick a direction by minimising errors: an actual discrepancy could disappear.
+  const singleDay = direction === 0 && items.length > 1;
+  const reverse = direction < 0 || (singleDay && singleDayOrder === 'newest');
+  const ordered = reverse ? [...items].reverse() : items;
   for (const item of ordered) {
     const change = item.creditHalalas - item.debitHalalas;
     delta = add(delta, change);
@@ -85,6 +90,7 @@ function balances(items, opening) {
   }
   return {
     openingHalalas: opening, closingHalalas: current, balanceErrors: errors,
+    singleDay, newestFirst: reverse,
     expectedClosingHalalas: opening === null ? null : add(opening, delta),
   };
 }
@@ -204,7 +210,7 @@ export function reviewBank(rows, candidates = [], options = {}) {
       throw new Error(`تحقق من مبلغ ${field} ورقم الفاتورة.`);
     return { date, reference: label(row.reference, field), amountHalalas, invoiceNumber };
   });
-  const totals = balances(items, opening);
+  const totals = balances(items, opening, options.singleDayOrder);
   patterns(items, threshold);
   matchReceipts(items, receipts);
   const counts = { matched: 0, suggested: 0, conflict: 0, unmatched: 0 };

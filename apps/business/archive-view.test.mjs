@@ -23,7 +23,8 @@ test('archive SQL binds tenant, link, literal search and pagination separately',
     });
     assert.match(result.text, /WHERE tenant_id=\?/);
     assert.match(result.text, /ORDER BY created_at DESC, id DESC\s+LIMIT \? OFFSET \?/);
-    assert.match(result.text, /strpos\(lower\(concat_ws/);
+    assert.match(result.text, /strpos\(lower\(concat_ws\(' ', id, title, doc_type, entity_type, entity_id/);
+    assert.match(archive, /رقم المستند .*String\(row\.id\)/);
     assert.doesNotMatch(result.text, /scope-A|ref%_42|SELECT \*/);
     assert.equal(result.args[0], 'scope-A');
     assert.deepEqual(result.args.slice(-2), [26, 50]);

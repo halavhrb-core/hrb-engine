@@ -37,3 +37,15 @@ test('Downloads use scoped portal responses and correctly dated customer subledg
   assert.match(credit,/رصيد افتتاحي/);
   assert.match(text('server/routers/externalCustomerPortal.ts'),/eq\(externalCustomerAccess.updatedAt, input.expectedUpdatedAt\)/);
 });
+
+test('large balances preserve each halala on screen and in text cells beyond Excel precision', async () => {
+  const {decimal, sarText} = await import('../../client/src/finance/reviewDesk.mjs');
+  assert.equal(sarText(9007199254740990,true),'90,071,992,547,409.90');
+  assert.equal(decimal(-9007199254740990),'-90071992547409.90');
+  assert.equal(decimal(9007199254740991),'90071992547409.91');
+  assert.equal(decimal(1234),12.34);
+  assert.equal(decimal(null),'');
+  assert.equal(sarText(-1),'-0.01');
+  assert.equal(sarText(0,true),'0.00');
+  assert.throws(() => decimal(9007199254740992));
+});

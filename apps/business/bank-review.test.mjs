@@ -116,3 +116,20 @@ test('10,000 rows retain source indices and every eligible invoice', () => {
   assert.equal(r.items[9999].invoiceNumber, 'INV-9999');
   assert.equal(r.totalCreditHalalas, 100000000);
 });
+
+test('single-day reverse chronology is opt-in and preserves statement indices and genuine discrepancies', () => {
+  const rows = [debit('LAST', '25', { balance: '75' }), incoming('FIRST', '100', { balance: '100' })];
+  const forward = reviewBank(rows);
+  assert.ok(forward.singleDay && forward.balanceErrors === 1);
+  const reversed = reviewBank(rows, [], { singleDayOrder: 'newest' });
+  assert.deepEqual(reversed.items.map(i => i.index), [0, 1]);
+  assert.equal(reversed.balanceErrors, 0);
+  assert.equal(reversed.openingHalalas, 0);
+  assert.equal(reversed.closingHalalas, 7500);
+  assert.equal(reviewBank(rows, [], {singleDayOrder:'newest', openingBalance:'1'}).balanceErrors, 1);
+  assert.throws(() => reviewBank(rows, [], {singleDayOrder: 'unknown'}));
+  const mixed = reviewBank([{...rows[1],date:'2026-12-09'},rows[0]],[],{singleDayOrder:'newest'});
+  assert.equal(mixed.singleDay, false);
+  assert.equal(mixed.newestFirst, false);
+  assert.equal(mixed.balanceErrors, 0);
+});

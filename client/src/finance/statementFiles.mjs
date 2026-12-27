@@ -28,9 +28,30 @@ for (const [name, aliases] of Object.entries({
   credit: ['دائن', 'المبلغ الدائن', 'الدائن', 'إيداع', 'إيداعات', 'deposit', 'deposits', 'credit amount'],
   amount: ['مبلغ', 'المبلغ', 'قيمة العملية', 'transaction amount', 'signed amount'],
   balance: ['الرصيد', 'رصيد', 'الرصيد الجاري', 'الرصيد بعد العملية', 'running balance', 'closing balance'],
-  currency: ['العملة', 'عملة', 'currency code'],
+  currency: ['العملة', 'عملة', 'رمز العملة', 'عملة الحساب', 'عملة العملية', 'عملة الحركة', 'عملة المعاملة',
+    'currency code', 'ccy', 'curr', 'account currency', 'transaction currency', 'account ccy', 'transaction ccy'],
+  account: ['الحساب', 'رقم الحساب', 'رقم حساب', 'رقم الحساب البنكي', 'الحساب البنكي', 'حساب',
+    'account number', 'account no', 'account #', 'account id', 'bank account', 'bank account number', 'acct', 'acct no', 'a/c no'],
+  iban: ['الآيبان', 'آيبان', 'رقم الآيبان', 'رقم الحساب الدولي', 'رقم الحساب المصرفي الدولي', 'account iban'],
+  direction: ['الاتجاه', 'اتجاه', 'اتجاه الحركة', 'اتجاه العملية', 'مدين/دائن', 'دائن/مدين', 'وارد/صادر',
+    'transaction direction', 'debit/credit', 'credit/debit', 'dr/cr', 'cr/dr', 'd/c', 'c/d', 'debit credit indicator'],
+  type: ['النوع', 'نوع', 'نوع الحركة', 'نوع العملية', 'نوع المعاملة', 'transaction type'],
 })) {
   for (const key of [name, ...aliases]) statementColumns.set(heading(key), name);
+}
+
+// Only validate a supplied direction. Never silently turn a positive debit
+// into a receipt, or guess the sign from a free-form transaction description.
+function validateDirection(value, isDebit, line, optionalType) {
+  const mark = value.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/[.\sـ\u064b-\u065f]/g, '');
+  const outgoing = ['debit', 'dr', 'd', 'withdrawal', 'outgoing', 'out', 'مدين', 'المدين', 'سحب', 'صادر', 'خصم'].includes(mark);
+  const incoming = ['credit', 'cr', 'c', 'deposit', 'incoming', 'in', 'داين', 'الداين', 'دائن', 'الدائن', 'ايداع', 'وارد'].includes(mark);
+  if (!outgoing && !incoming) {
+    // With separate debit/credit columns, a generic type may just be a category.
+    if (optionalType) return;
+    fail('الصف ' + line + '، اتجاه الحركة غير واضح. استخدم عمودي مدين ودائن وحدّد الاتجاه صراحةً.');
+  }
+  if (outgoing !== isDebit) fail('الصف ' + line + '، اتجاه الحركة يتعارض مع المبلغ. راجع إشارة المبلغ أو استخدم عمودي مدين ودائن.');
 }
 
 function parseDate(value, line, excelEpoch) {
@@ -71,11 +92,23 @@ function convertRows(input, excelEpoch = null) {
   const signed = mapping.has('amount');
   if (signed && (mapping.has('debit') || mapping.has('credit'))) fail('اختر عمود المبلغ الموقّع أو عمودي المدين والدائن فقط.');
   if (!signed && !(mapping.has('debit') && mapping.has('credit'))) fail('يلزم عمودا مدين ودائن أو عمود مبلغ موقّع.');
+  const accountKeys = ['account', 'iban'].filter(key => mapping.has(key));
+  const accountValues = new Map();
   return input.slice(1).map(({ values, line }) => {
     if (values.length > headers.length && values.slice(headers.length).some(v => clean(v))) fail('الصف ' + line + '، عدد القيم يتجاوز العناوين. راجع الفواصل.');
     const get = key => clean(values[mapping.get(key)]);
-    const currency = get('currency').replace(/[.\s]/g, '').toLowerCase();
-    if (currency && !['ريال', 'ريالسعودي', 'رس', 'sar'].includes(currency)) fail('الصف ' + line + '، لا يُدعم إلا الريال السعودي.');
+    if (mapping.has('currency')) {
+      const currency = get('currency').replace(/[.\s]/g, '').toLowerCase();
+      if (!['ريال', 'ريالسعودي', 'الريالالسعودي', 'رس', 'sar'].includes(currency)) fail('الصف ' + line + '، حدّد العملة. لا يُدعم إلا الريال السعودي.');
+    }
+    for (const key of accountKeys) {
+      const raw = normalize(get(key));
+      const id = key === 'iban' ? raw.replace(/\s/g, '').toUpperCase() : raw;
+      if (!id || (accountValues.has(key) && accountValues.get(key) !== id)) {
+        fail('الصف ' + line + '، يلزم تحديد حساب واحد في جميع حركات الكشف. افصل كل حساب في ملف مستقل.');
+      }
+      accountValues.set(key, id);
+    }
     const date = parseDate(get('date'), line, excelEpoch);
     const reference = get('reference');
     const description = get('description');
@@ -91,6 +124,8 @@ function convertRows(input, excelEpoch = null) {
     if (debit.startsWith('-') || credit.startsWith('-') || positive(debit) === positive(credit)) {
       fail('الصف ' + line + '، يلزم مبلغ موجب في جانب واحد فقط من مدين أو دائن.');
     }
+    if (mapping.has('direction')) validateDirection(get('direction'), positive(debit), line, false);
+    if (mapping.has('type')) validateDirection(get('type'), positive(debit), line, !signed || mapping.has('direction'));
     return { date, reference, description, debit, credit, balance };
   });
 }

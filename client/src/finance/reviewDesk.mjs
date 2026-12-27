@@ -8,8 +8,21 @@ const headings=['التاريخ','المرجع','البيان','مدين','دا�
 const status={matched:'مطابقة',suggested:'اقتراح',unmatched:'دون مطابقة',conflict:'تعارض'};
 const risks={low:'منخفضة',medium:'متوسطة',high:'عالية',critical:'حرجة'};
 const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-const money=n=>n==null?'—':(n/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const decimal=n=>n==null?'':Number((n/100).toFixed(2));
+// Split exact integer halalas before formatting. Excel retains only 15 significant
+// digits in numeric cells, so larger amounts travel as exact decimal strings.
+export function sarText(n, grouped = false) {
+  if (n == null) return grouped ? '—' : '';
+  if (!Number.isSafeInteger(n)) throw new Error('مبلغ خارج نطاق الدقة بالهللة.');
+  const digits = String(Math.abs(n)).padStart(3, '0');
+  const whole = digits.slice(0, -2);
+  return (n < 0 ? '-' : '') + (grouped ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : whole)
+    + '.' + digits.slice(-2);
+}
+const money = n => sarText(n, true);
+export function decimal(n) {
+  if (n == null) return '';
+  return Math.abs(n) >= 1e15 ? sarText(n) : Number(sarText(n));
+}
 const numericInput=s=>s.trim().replace(/[٠-٩۰-۹]/g,x=>String(x.charCodeAt(0)&15)).replace(/٫/g,'.');
 const sample=[
   ['2026-12-01','MD-102','تحصيل فرع الرياض','','4200','14200'],
@@ -40,7 +53,7 @@ export function mountDesk(root,lookup) {
       <button data-do="rerun" hidden>تحديث التحليل</button></div>
       <div data-id="pastebox" hidden><textarea aria-label="جدول الكشف" rows="5" placeholder="التاريخ، المرجع، البيان، مدين، دائن، الرصيد"></textarea>
       <button data-do="parse" class="mrprimary">تحليل الجدول</button></div>
-      <p>حساب واحد بالريال السعودي • Excel أو CSV أو TSV أو PDF نصي منسّق • حتى ٥ ميغابايت</p>
+      <p>حساب واحد بالريال السعودي • Excel أو CSV أو TSV أو PDF نصي منسّق • حتى ٥ ميغابايت و١٠ آلاف حركة</p>
       <details><summary>طريقة القراءة وحدود المراجعة</summary>
       <p>رتّب الحركات حسب التاريخ. أدخل المدين للمبالغ الخارجة والدائن للواردة. في حالة استخدام عمود «المبلغ» وحده تعني الإشارة السالبة سحبًا. استخدم القالب لملفات Excel دون صيغ. يحتاج PDF ستة أعمدة بعناوين القالب في كل صفحة دون أسطر ملتفة أو صور.</p>
       <p>تتم القراءة على الجهاز دون رفع الملف. المطابقة تخص التحصيلات الواردة فقط، وتحتاج مرجعًا فريدًا ومبلغًا وتاريخًا متطابقين. الحد قابل للتعديل وهو مؤشر للمراجعة. التحليل لا يثبت مخالفة ولا يرحّل قيودًا أو ينفّذ مدفوعات. نزّل نتائجك قبل إغلاق الصفحة.</p></details>
@@ -49,6 +62,9 @@ export function mountDesk(root,lookup) {
     <div data-id="results" hidden>
       <div class="mrline"><strong data-id="source"></strong><div class="mrtools">
       <button data-do="fetch" hidden>مطابقة تحصيلات المنشأة</button><button data-do="xlsx">تصدير Excel</button><button data-do="print">طباعة / PDF</button></div></div>
+      <div class="mrtools" data-id="dayOrder" hidden>
+        <span data-id="orderLabel"></span><button data-do="reverse"></button>
+      </div>
       <div data-id="totals" class="mrgrid"></div><div data-id="balance" class="mrbalance"></div>
       <section class="mrlist"><div class="mrline"><h2>حركات الحساب</h2><div class="mrtools">
       <input type="search" aria-label="بحث" placeholder="مرجع أو بيان أو فاتورة">
@@ -100,6 +116,9 @@ export function mountDesk(root,lookup) {
   }
   function draw() {
     const r=result, date=range();
+    get('dayOrder').hidden = !r.singleDay || !r.items.some(x => x.balanceHalalas != null);
+    get('orderLabel').textContent = r.newestFirst ? 'حركات يوم واحد. نفترض أن الأحدث أولًا.' : 'حركات يوم واحد. نفترض أن الأقدم أولًا.';
+    btn('reverse').textContent = r.newestFirst ? 'احتساب الأقدم أولًا' : 'احتساب الأحدث أولًا';
     get('source').textContent=`${name}  ·  من \u2066${date.from}\u2069 إلى \u2066${date.to}\u2069`;
     get('totals').innerHTML=[
       ['إجمالي الوارد',money(r.totalCreditHalalas),'ر.س'],['إجمالي الصادر',money(r.totalDebitHalalas),'ر.س'],
@@ -112,9 +131,9 @@ export function mountDesk(root,lookup) {
     get('results').hidden=false;
     renderTable();
   }
-  function apply(rows,list,source,label,reset=true) {
+  function apply(rows,list,source,label,reset=true,singleDayOrder='oldest') {
     const limit=numericInput(get('limit').value);
-    const analysis=reviewBank(rows,list,{largeAmount:limit,openingBalance:numericInput(get('opening').value)});
+    const analysis=reviewBank(rows,list,{largeAmount:limit,openingBalance:numericInput(get('opening').value),singleDayOrder});
     result=analysis;limitUsed=limit;input=rows;receipts=list;mode=source;name=label;
     if(reset){notes.clear();search.value='';filter.value='all';}
     page=0;expanded=-1;
@@ -124,21 +143,28 @@ export function mountDesk(root,lookup) {
         'اكتمل تحليل الكشف على جهازك. لم تتم مقارنته بتحصيلات المنشأة.');
     draw();
   }
-  function reset() {
+  function discardAnalysis() {
     epoch++;input=[];receipts=[];result=null;notes.clear();mode='';name='';expanded=-1;
-    get('results').hidden=true;btn('rerun').hidden=true;get('pastebox').hidden=true;
+    get('results').hidden=true;btn('rerun').hidden=true;
     q('tbody').replaceChildren();get('source').textContent='';get('totals').replaceChildren();get('balance').textContent='';
+    get('count').textContent='';search.value='';filter.value='all';
+  }
+  function reset() {
+    discardAnalysis();get('pastebox').hidden=true;
     get('opening').value='';get('limit').value='10000';q('textarea').value='';file.value='';search.value='';filter.value='all';msg('');
   }
   function report() {
-    return [[...headings,'المطابقة','الفاتورة','الخطورة','أسباب المراجعة','نتيجة المراجعة','نوع البيانات','حد التنبيه بالريال'],...result.items.map(x=>[
+    return [[...headings,'المطابقة','الفاتورة','الخطورة','أسباب المراجعة','نتيجة المراجعة','نوع البيانات','حد التنبيه بالريال','الرصيد المتوقّع عند الاختلاف','ترتيب الكشف'],...result.items.map(x=>[
       x.date,x.reference,x.description,decimal(x.debitHalalas),decimal(x.creditHalalas),decimal(x.balanceHalalas),
       status[x.match],x.invoiceNumber,risks[x.risk],x.reasons.join(' • '),notes.get(x.index)||'',
-      mode==='demo'?'مثال افتراضي':mode==='system'?'مقارنة مع تحصيلات المنشأة':'كشف محلي فقط',limitUsed
+      mode==='demo'?'مثال افتراضي':mode==='system'?'مقارنة مع تحصيلات المنشأة':'كشف محلي فقط',limitUsed,
+      decimal(x.expectedBalanceHalalas), result.newestFirst ? 'الأحدث أولًا' : 'الأقدم أولًا'
     ])];
   }
   async function loadFile() {
     const f=file.files?.[0];file.value='';if(!f)return;
+    discardAnalysis();
+    get('pastebox').hidden=true;q('textarea').value='';
     const id=++epoch;msg('جارٍ قراءة الكشف…');
     try{
       const rows=await (/\.pdf$/i.test(f.name)?readPdf(f):readStatement(f));
@@ -150,7 +176,7 @@ export function mountDesk(root,lookup) {
     const action=e.target.closest('button')?.dataset.do;
     if(!action)return;
     try {
-      if(notes.size && ['clear','sample','file','parse','fetch','rerun'].includes(action) && !window.confirm('ستُمسح ملاحظات المراجعة الحالية. هل تريد المتابعة؟')) return;
+      if(notes.size && ['clear','sample','file','parse','fetch','rerun','reverse'].includes(action) && !window.confirm('ستُمسح ملاحظات المراجعة الحالية. هل تريد المتابعة؟')) return;
       if(action==='clear'){reset();return}
       if(action==='template')return downloadRows('Madar-SAR',[headings]);
       if(action==='sample'){
@@ -158,8 +184,9 @@ export function mountDesk(root,lookup) {
       }
       if(action==='file')return file.click();
       if(action==='paste'){get('pastebox').hidden=!get('pastebox').hidden;if(!get('pastebox').hidden)q('textarea').focus();return;}
-      if(action==='parse'){epoch++;apply(parseStatement(q('textarea').value),[],'local','كشف ملصق');return;}
+      if(action==='parse'){discardAnalysis();apply(parseStatement(q('textarea').value),[],'local','كشف ملصق');return;}
       if(!result)return;
+      const order=result.singleDay&&result.newestFirst?'newest':'oldest';
       if(action==='fetch'&&lookup&&mode!=='demo'){
         const id=++epoch;
         msg('جارٍ قراءة تحصيلات الفترة دون إرسال ملف البنك…');
@@ -167,11 +194,15 @@ export function mountDesk(root,lookup) {
           const data=await lookup(range());
           if(id!==epoch)return;
           if(data.truncated) throw new Error('تجاوزت التحصيلات حد المطابقة. استخدم فترة أقصر.');
-          apply(input,data.rows,'system',name,true);
+          apply(input,data.rows,'system',name,true,order);
         }catch(err){if(id===epoch)msg(err.message?.includes('تجاوزت')?err.message:'تعذر جلب التحصيلات. تحقّق من الصلاحية والفترة والاتصال. لم تُطبّق مطابقة جديدة.',true)}
         return;
       }
-      if(action==='rerun'){epoch++;apply(input,receipts,mode,name,true);return}
+      if(action==='rerun'||action==='reverse'){
+        epoch++;
+        apply(input,receipts,mode,name,true,action==='reverse'?(order==='oldest'?'newest':'oldest'):order);
+        return;
+      }
       if(action==='xlsx')return downloadRows(mode==='demo'?'Madar-Demo':'Madar-BankReview',report());
       if(action==='print')return printRows('مراجعة الحركات بالريال • '+name,report());
       if(action==='detail'){const i=Number(e.target.dataset.n);expanded=expanded===i?-1:i}

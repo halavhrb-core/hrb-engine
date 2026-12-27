@@ -120,8 +120,10 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
   const [question, setQuestion] = useState("");
   const [lastSubmittedTask, setLastSubmittedTask] = useState("");
 
+  const canUseOwnerConsole = user?.role === "admin" && user.isPlatformOwner === true
+    && user.status === "active" && !auth.error;
   const agentsQ = trpc.sourceAgent.listAgents.useQuery(undefined, {
-    enabled: Boolean(user?.role === "admin"),
+    enabled: canUseOwnerConsole,
     retry: false,
     refetchOnWindowFocus: false,
   });
@@ -132,7 +134,7 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
     setSelectedAgentId(id);
   };
   const [selectedMissionId, setSelectedMissionId] = useState("homepage");
-  const missionsQ = trpc.sourceAgent.missions.useQuery(undefined, { enabled: Boolean(user?.role === "admin"), retry: false });
+  const missionsQ = trpc.sourceAgent.missions.useQuery(undefined, { enabled: canUseOwnerConsole, retry: false });
   const auditMut = trpc.sourceAgent.runMissionAudit.useMutation();
   const selectedMission = missionsQ.data?.missions.find(mission => mission.id === selectedMissionId);
 
@@ -161,7 +163,7 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
   if (loading) {
     return <div className="flex min-h-screen items-center justify-center bg-[oklch(0.09_0.025_255)]"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
-  if (!user || user.role !== "admin") {
+  if (!user || !canUseOwnerConsole) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[oklch(0.09_0.025_255)] text-white" dir="rtl">
         <Shield className="h-14 w-14 text-red-500" />
@@ -182,13 +184,16 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
     <main className={shellClassName} dir="rtl">
       <div className="mx-auto max-w-7xl space-y-5">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold"><Bot className="h-7 w-7 text-cyan-400" />وكيل مالك HRB</h1>
-          <p className="mt-1 text-sm text-gray-400">اسأل عن حالة المنصة أو خدماتها، ثم حوّل نفس الطلب مباشرةً إلى مساحة التنفيذ الموثقة. الخادم يفرض هوية مالك المنصة؛ دور Admin العادي لا يكفي للوصول إلى واجهة الوكيل البرمجية.</p>
+          <h1 className="flex items-center gap-2 text-2xl font-bold"><Bot className="h-7 w-7 text-cyan-400" />إلياس · وكيل مالك HRB</h1>
+          <p className="mt-1 max-w-3xl text-sm leading-7 text-gray-300">
+            إلياس مدير وكلائك ومفاوضك الشخصي الوحيد. يناقش معك الخيارات، ويوزّع المهام على المختصين حسب صلاحياتهم، ويجمع نتائجهم في رد واحد.
+            يبقى اعتماد القرارات الحساسة لك وحدك.
+          </p>
         </div>
 
 
-        <OwnerCoordinatorStatus />
         <OwnerN8nChat />
+        <OwnerCoordinatorStatus />
 
         <Card className="border-cyan-900/60 bg-[oklch(0.12_0.02_255)]">
           <CardHeader><CardTitle className="text-base">مهام الاختصاص</CardTitle></CardHeader>

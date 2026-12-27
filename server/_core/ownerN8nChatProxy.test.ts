@@ -23,6 +23,7 @@ const payload = {
 };
 
 beforeEach(async () => {
+  vi.stubEnv("HRB_OWNER_ELIAS_URL", "");
   vi.stubEnv("PLATFORM_OWNER_USER_IDS", "42,43");
   vi.stubEnv("HRB_OWNER_CHAT_N8N_URL", "https://n8n.example.test/webhook/chat");
   vi.stubEnv("HRB_OWNER_CHAT_PROXY_SECRET", "synthetic-test-secret");
@@ -82,6 +83,20 @@ describe("owner n8n chat HTTP boundary", () => {
     });
     expect(await result.json()).toEqual({ configured: true, streaming: false });
     expect(context.headers.authorization).toBeUndefined();
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("allows the private link independently of chat, only to an authenticated owner", async () => {
+    const url = "https://example.app.n8n.cloud/projects/DemoProject/agents/TestAgent";
+    vi.stubEnv("HRB_OWNER_ELIAS_URL", url);
+    vi.stubEnv("HRB_OWNER_CHAT_N8N_URL", "");
+    const result = await httpFetch(base + "/status");
+    expect(result.headers.get("cache-control")).toContain("no-store");
+    expect(await result.json()).toEqual({ eliasUrl: url, configured: false, streaming: false });
+    context.user = { id: 9, role: "admin" };
+    const forbidden = await httpFetch(base + "/status");
+    expect(forbidden.status).toBe(403);
+    expect(await forbidden.text()).not.toContain(url);
     expect(upstream).not.toHaveBeenCalled();
   });
 

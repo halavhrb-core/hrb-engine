@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { listPrivateSourceBoundAgents } from "./sourceBoundAgents";
+import { listPrivateSourceBoundAgents, OWNER_COORDINATOR_NAME } from "./sourceBoundAgents";
 
 export type AgentMission = { id: string; title: string; agentId: string; scope: string; task: string; acceptance: string; preferredEngineSlot: string; sourcePaths: string[] };
 export const AGENT_MISSIONS: readonly AgentMission[] = [
@@ -210,11 +210,11 @@ export const AGENT_MISSIONS: readonly AgentMission[] = [
   },
   {
     "id": "coordinator",
-    "title": "الوكيل المنسق",
+    "title": OWNER_COORDINATOR_NAME,
     "agentId": "coordinator",
-    "scope": "الأولوية والتبعيات ومسؤول واحد لكل مهمة.",
-    "task": "وزع حسب الاختصاص؛ لا تكرر العملية؛ لا تغلق قبل المراجعة؛ أبق ملف شموخ منفصلًا.",
-    "acceptance": "مهام محددة وإيصالات ومراجعة دون تضارب.",
+    "scope": "إلياس وحده يتفاوض مع المالك ويجمع ردود المختصين في جواب واحد.",
+    "task": "رتّب الأولويات والتبعيات وعيّن مسؤولًا واحدًا لكل مهمة ضمن صلاحياته. امنع التكرار وراجع الأدلة قبل الإغلاق وأبق ملف شموخ منفصلًا.",
+    "acceptance": "عرض موحّد للمالك يميّز المنجز بدليله عن المتعذر وما ينتظر اعتماده. لا تُعدّ الإحالة موافقة على التنفيذ.",
     "preferredEngineSlot": "chatgpt-coordinator",
     "sourcePaths": [
       "server/routers/aiOrchestrator.ts",

@@ -124,13 +124,25 @@ function extractExcerpts(content: string, questionTokens: string[], maxExcerpts 
   return selected;
 }
 
+// Display and invocation aliases only. The verified private principal stays "coordinator".
+export const OWNER_COORDINATOR_NAME = "إلياس — مدير وكلاء المالك ومفاوضه الشخصي";
+
+function addressesOwnerCoordinator(question: string): boolean {
+  const normalized = question.normalize("NFKC")
+    .replace(/[\u0640\u064B-\u065F\u0670]/gu, "")
+    .trim();
+  return /^(?:يا\s+)?(?:[إا]لياس|وكيل\s+المالك|المفاوض\s+الشخصي)(?=$|[\s،,:؛؟.!—-])/u.test(normalized);
+}
+
 export function listPrivateSourceBoundAgents(): AgentDefinition[] {
   const registry = loadJson<AgentRegistry>(AGENTS_PATH);
   if (registry.policy !== "HRB_SOURCE_BOUND_V1" || registry.external_web !== "DENY" || registry.external_knowledge !== "DENY") {
     throw new Error("SOURCE_AGENT_POLICY_INVALID");
   }
   validateZones(registry.agents);
-  return registry.agents.filter(agent => agent.enabled && agent.private_owner_only);
+  return registry.agents
+    .filter(agent => agent.enabled && agent.private_owner_only)
+    .map(agent => agent.id === "coordinator" ? { ...agent, name_ar: OWNER_COORDINATOR_NAME } : agent);
 }
 
 export function routePrivateAgent(question: string): AgentDefinition {
@@ -151,6 +163,8 @@ export function routePrivateAgent(question: string): AgentDefinition {
     if (id === "inventory" && !/فواتير|فاتور|مشتريات|الشراء/.test(question)) continue;
     if (pattern.test(question)) return agents.find(agent => agent.id === id)!;
   }
+  // Explicit domain and evidence rules above still apply when the owner addresses Elias.
+  if (addressesOwnerCoordinator(question)) return agents.find(agent => agent.id === "coordinator")!;
   const q = tokens(question);
   let best = agents[0];
   let bestScore = -1;

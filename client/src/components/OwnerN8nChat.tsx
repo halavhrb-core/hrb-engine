@@ -2,11 +2,25 @@ import { useEffect, useRef, useState } from "react";
 import "@n8n/chat/style.css";
 import { Button } from "@/components/ui/button";
 
+// The authenticated status endpoint is responsible for the exact allowed origin and agent.
+function privateAgentLink(value: unknown): string | undefined {
+  if (typeof value !== "string") return;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return;
+    if (!/^\/projects\/[\w-]+\/agents\/[\w-]+\/?$/.test(url.pathname)) return;
+    return url.href;
+  } catch {
+    return;
+  }
+}
+
 export default function OwnerN8nChat() {
   const target = useRef<HTMLDivElement>(null);
   const [configuration, setConfiguration] = useState<{
     configured: boolean;
     streaming: boolean;
+    eliasUrl?: string;
   } | null>(null);
   const [error, setError] = useState("");
   const [started, setStarted] = useState(false);
@@ -15,6 +29,8 @@ export default function OwnerN8nChat() {
     const controller = new AbortController();
     fetch("/api/owner/chat/status", {
       credentials: "same-origin",
+      cache: "no-store",
+      redirect: "error",
       signal: controller.signal,
     })
       .then(async response => {
@@ -23,6 +39,7 @@ export default function OwnerN8nChat() {
         setConfiguration({
           configured: data.configured === true,
           streaming: data.streaming === true,
+          eliasUrl: privateAgentLink(data.eliasUrl),
         });
       })
       .catch(() => {
@@ -79,7 +96,21 @@ export default function OwnerN8nChat() {
       className="overflow-hidden rounded-2xl border border-cyan-900/60"
     >
       <div className="space-y-3 p-5">
-        <h2 className="font-bold text-white">المساعد التنفيذي</h2>
+        {configuration?.eliasUrl && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-900/60 pb-4">
+            <div>
+              <h2 className="font-bold text-white">التواصل مع إلياس</h2>
+              <p className="mt-1 text-sm text-gray-300">تفتح صفحة الوكيل في نافذة جديدة بحسابك المخوّل.</p>
+            </div>
+            <Button asChild>
+              <a href={configuration.eliasUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
+                فتح إلياس في n8n
+              </a>
+            </Button>
+          </div>
+        )}
+        <h2 className="font-bold text-white">المساعد التنفيذي · محادثة مع فريق المنصة</h2>
+        <p className="text-sm text-gray-300">هذه القناة مستقلة عن صفحة إلياس. ناقش قراراتك معه في صفحته الخاصة.</p>
         {error ? (
           <p role="alert" className="text-sm text-amber-200">
             {error}

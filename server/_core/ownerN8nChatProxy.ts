@@ -5,6 +5,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createContext } from "./context";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
+import { eliasOwnerLink } from "./eliasOwnerLink.ts";
 import { assertExternalTextAllowed } from "./privacyGate";
 
 function configuration() {
@@ -52,6 +53,7 @@ export function registerOwnerN8nChatProxyRoutes(app: Express) {
         return void res.status(403).json({ error: "PLATFORM_OWNER_ONLY" });
       const config = configuration();
       res.json({
+        ...eliasOwnerLink(process.env.HRB_OWNER_ELIAS_URL),
         configured: Boolean(config),
         streaming: config?.streaming ?? false,
       });

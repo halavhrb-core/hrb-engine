@@ -133,6 +133,14 @@ async function run(dir,sha) {
   assert.equal(git('rev-parse','HEAD'),sha);
   assert.equal(upstream(),sha);
   for (const file of ['hrb-source-sha','hrb-canonical-ref']) assert.equal(readFileSync(join(dir,file),'utf8').trim(),sha);
+  // Optional owner UI destination, pinned by the release operator. Never put it in client assets or build inputs.
+  const ownerEnv = {};
+  if (process.env.HRB_OWNER_ELIAS_URL) {
+    const { eliasOwnerLink } = await import('../../server/_core/eliasOwnerLink.ts');
+    const { eliasUrl } = eliasOwnerLink(process.env.HRB_OWNER_ELIAS_URL);
+    assert(eliasUrl, 'Invalid owner agent destination');
+    ownerEnv.HRB_OWNER_ELIAS_URL = eliasUrl;
+  }
   const before = describe();
   const current = currentRevision(before);
   const live = await readVersion(origin);
@@ -168,7 +176,7 @@ async function run(dir,sha) {
   const suffix='b-'+sha.slice(0,8)+'-'+buildId.slice(0,8);
   const target=service+'-'+suffix;
   assert(!after.status.traffic.some(t=>t.tag===suffix));
-  const env={HRB_RELEASE_COMMIT:sha,HRB_BUILD_ID:buildId,HRB_CANONICAL_BRANCH:branch,
+  const env={...ownerEnv,HRB_RELEASE_COMMIT:sha,HRB_BUILD_ID:buildId,HRB_CANONICAL_BRANCH:branch,
     HRB_RELEASE_BRANCH:branch,HRB_APP_SCOPE:'business',VITE_HRB_APP_SCOPE:'business',HRB_REPO_DIR:'/opt/hrb-engine'};
   gcloud('run','services','update',service,'--image='+repo+'@'+digest,'--no-traffic','--tag='+suffix,
     '--revision-suffix='+suffix,'--update-env-vars='+Object.entries(env).map(([k,v])=>k+'='+v).join(','));

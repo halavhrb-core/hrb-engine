@@ -1,3 +1,4 @@
+import { CustomerEntryChecks } from "@/components/CustomerEntryChecks";
 import { trpc } from "@/lib/trpc";
 import { AlertTriangle, CheckCircle2, Clock3, ExternalLink, FileCheck2, Loader2, ShieldAlert } from "lucide-react";
 
@@ -11,6 +12,8 @@ function statusClass(status?: string) {
 function statusLabel(status?: string) {
   const labels: Record<string, string> = {
     COMPLETED: "مكتمل بالدليل",
+    RELEASE_CANDIDATE: "بانتظار التحقق من النشر",
+    DEPLOYED_VERIFIED: "نُشر وتحقق منه",
     IN_PROGRESS: "قيد التنفيذ",
     VERIFYING: "قيد التحقق",
     BLOCKED: "محجوب",
@@ -30,6 +33,10 @@ type ObserverTask = {
 };
 
 export default function ReadinessPage() {
+  return <div className="space-y-6"><CustomerEntryChecks /><TaskReadiness /></div>;
+}
+
+function TaskReadiness() {
   const overview = trpc.platformObserver.overview.useQuery(undefined, {
     retry: false,
     refetchOnWindowFocus: false,
@@ -54,11 +61,12 @@ export default function ReadinessPage() {
         <div className="hrb-card p-6" dir="rtl">
           <div className="flex items-center gap-3 text-red-400">
             <ShieldAlert className="h-5 w-5" />
-            <h1 className="font-bold">تعذر إثبات حالة الجاهزية</h1>
+            <h1 className="font-bold">تعذر عرض تقدم المهام</h1>
           </div>
           <p className="mt-3 text-sm text-muted-foreground">
-            لم تُعرض أي نسبة تقديرية. أعد المحاولة بعد استعادة مصدر TASK_LEDGER الموثق.
+            تعذرت قراءة سجل المهام. يظل فحص دخول العميل أعلاه مستقلًا عن السجل.
           </p>
+          <button className="mt-3 underline" type="button" onClick={() => void overview.refetch()} disabled={overview.isFetching}>إعادة قراءة السجل</button>
         </div>
       
     );
@@ -110,7 +118,7 @@ export default function ReadinessPage() {
         <section className="hrb-card p-5">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h2 className="font-semibold text-foreground">متوسط إنجاز TASK_LEDGER</h2>
+              <h2 className="font-semibold text-foreground">متوسط إنجاز المهام</h2>
               <p className="mt-1 text-xs text-muted-foreground">آخر قراءة: {new Date(overview.data.generated_at).toLocaleString("ar-SA")}</p>
             </div>
             <div className="text-2xl font-bold text-primary">{overview.data.overall_progress_percent}%</div>

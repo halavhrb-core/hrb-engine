@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { CREDENTIAL_IDS, credentialSchema } from "../shared/connection-setup";
+import { getIntegrationCatalogEntry } from "../shared/integration-catalog";
 import { integrationShortcuts } from "../shared/integration-shortcuts";
 import { isPlatformOwnerRoute } from "../shared/platform-owner-routes";
 
@@ -74,11 +76,21 @@ describe("integration routing contract", () => {
   });
 
   it("keeps Salla, Zid, Telegram and WhatsApp on verified server-side credential paths", () => {
-    for (const id of ["salla", "zid", "telegram", "whatsapp"]) {
-      expect(catalog).toMatch(new RegExp(`(?:\"id\":\"${id}\"|id: \"${id}\")`));
+    const accessToken = "synthetic-fixture-only";
+    for (const input of [
+      { integrationId: "salla", accessToken },
+      { integrationId: "zid", accessToken, authorizationToken: "synthetic-app-only" },
+      { integrationId: "telegram", accessToken: "123456:synthetic_fixture" },
+      { integrationId: "whatsapp", accessToken, phoneNumberId: "123456", graphVersion: "v25.0" },
+    ]) {
+      const id = input.integrationId;
+      expect(getIntegrationCatalogEntry(id)?.id).toBe(id);
+      expect(CREDENTIAL_IDS).toContain(id);
+      expect(credentialSchema.parse(input).integrationId).toBe(id);
+      expect(credentialSchema.safeParse({ integrationId: id }).success).toBe(false);
     }
     const setup = read("client/src/components/CustomerConnectionSetup.tsx");
-    expect(setup).toContain('["telegram", "salla", "zid", "whatsapp"]');
+    expect(setup).toMatch(/tokenSupported\s*=\s*CREDENTIAL_IDS\.some\(\s*\(?id\)?\s*=>\s*id\s*===\s*entry\.id\s*\)/);
     expect(setup).toContain("saveCredential.useMutation");
     expect(setup).toContain("verifyConnection.useMutation");
   });

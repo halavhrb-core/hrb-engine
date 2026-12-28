@@ -21,7 +21,7 @@ suite("verified new subscriber durable acceptance", () => {
 
   it("creates an isolated owner, membership, thirty-day trial and onboarding audit without admitting real data", async () => {
     const account = await provisionVerifiedSubscriber({ email: `${prefix}@example.invalid`, ownerName: "Synthetic Owner", businessName: prefix, provider: "email_otp", trialAcceptance: { accepted: true, version: TRIAL_TERMS_VERSION, acceptedAt: new Date().toISOString() } });
-    expect(account).toMatchObject({ role: "admin", redirectTo: "/subscriber", trialDays: 30, autoRenew: false, paymentMethodCollected: false });
+    expect(account).toMatchObject({ role: "admin", redirectTo: "/activation", trialDays: 30, autoRenew: false, paymentMethodCollected: false });
     const row = (await pool.query(`SELECT u.tenant_id,m.tenant_role,s.status AS subscription_status,s.auto_renew,
       extract(epoch FROM (s.trial_end-s.trial_start))/86400 AS trial_days,
       a.status AS admission_status,j.activation_status,
@@ -46,6 +46,7 @@ suite("verified new subscriber durable acceptance", () => {
       JOIN legal_data_admissions a ON a.tenant_id=t.id WHERE m.user_open_id=$1`, [account.openId])).rows;
     expect(rows).toEqual([{ name: "مساحة شخصية · مشرف", profile: { accountType: "individual", profession: "supervisor" },
       tenant_id: account.tenantId, status: "LOCKED" }]);
+    expect(account.redirectTo).toBe("/subscriber");
     expect(account.tenantId).not.toBe("platform");
   });
 

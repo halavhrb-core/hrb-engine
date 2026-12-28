@@ -1,3 +1,44 @@
+# 2026-12-28 — Madar first business customer
+
+HRB-MADAR-FIRST-CUSTOMER-20261228 (madar-first-customer-0ea3de71) on
+hrb-phase3-orchestration, based on 0ea3de71. Release candidate only.
+The public service still reported bcf7f52 at pre-push verification.
+
+- New verified businesses land on /activation. Individuals keep /subscriber.
+  One entitlement decision covers the subscription API, activation and
+  operational data admission. Legacy trial starts require current consent
+  and cannot refresh a trial or replace an existing plan. Concurrent start
+  and cancellation attempts produce one transition.
+- Subscriber setup waits for per-tenant review before querying sources.
+  /admin/readiness-overview checks public dependencies independently of
+  the task ledger. /admin/tenants retains separate identity and admission
+  decisions with evidence. No permissions were expanded.
+- /onboarding/data resumes a tenant's initial plan by mode and sector.
+  General inventory uses the guarded editor directly. Grocery and spare
+  parts serialize simultaneous starts and row staging, reject conflicting
+  retries and preserve the checkpoint. Migration navigation opens connector
+  setup. No data source or file transfer is activated automatically.
+- The canonical deploy list now includes existing 0074 after 0073. Ten
+  additional assertions cover OTP time and phone sign-in schema. No new
+  migration. Check existing schema, OTP clock semantics and backup before
+  any rollout. No production database was changed.
+- Local results: TypeScript, Business build, 149 Node tests, 1734 Vitest
+  cases in 246 files after fixes, plus the separate 25,000-record volume
+  test with reconciliation and rollback from the initial run. Five initial
+  failures were resolved by including the missing migration, mounting the
+  owner fixture in platform scope, exercising the shared credentials schema
+  and keeping the local database runner's PGDATA out of showcase tests.
+  PostgreSQL 16 offline restore matched 214 tables and sample checks.
+  All 90 read-only schema checks passed on the disposable restored database.
+- Chromium tested activation, identity submission and persistence on mobile
+  and desktop, separate owner approvals, plan resume and first item after
+  reload. Synthetic accounts, local SMTP and local database only.
+- Public checks confirmed service and database response, Google challenges
+  and Microsoft redirect. External identity completion for a new subscriber,
+  email and SMS delivery, production backup, integrations and deployment
+  remain unverified. Require release checks, matching SHA, a fresh subscriber
+  session and tenant-specific evidence before admitting live customer data.
+
 # 2026-12-27 — Madar financial review candidate
 
 HRB-MADAR-FINANCIAL-REVIEW-20261227 builds on b1b1cf0. The previously

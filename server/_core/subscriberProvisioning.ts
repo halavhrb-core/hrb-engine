@@ -26,7 +26,7 @@ export type ProvisionedSubscriber = {
   tenantId: string;
   name: string;
   role: "admin";
-  redirectTo: "/subscriber";
+  redirectTo: "/subscriber" | "/activation";
   planCode: "FULL_PLATFORM_TRIAL";
   trialDays: number;
   autoRenew: false;
@@ -251,7 +251,7 @@ export async function provisionVerifiedSubscriber(
     tenantId,
     name: ownerName,
     role: "admin",
-    redirectTo: "/subscriber",
+    redirectTo: profile ? "/subscriber" : "/activation",
     planCode: "FULL_PLATFORM_TRIAL",
     trialDays: SUBSCRIBER_TRIAL_DAYS,
     autoRenew: false,

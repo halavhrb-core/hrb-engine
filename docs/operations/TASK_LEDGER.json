@@ -1,7 +1,29 @@
 {
   "version": 1,
-  "updated_at": "2026-12-27T17:24:43+03:00",
+  "updated_at": "2026-12-28T09:17:30+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-MADAR-FIRST-CUSTOMER-20261228",
+      "idempotency_key": "madar-first-customer-0ea3de71",
+      "objective": "توحيد دخول أول مشترك في مَدار من إثبات الهوية وقبول التجربة إلى مراجعة المالك وإضافة أول صنف.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "0ea3de71f5badf95f53b6848fe452c988e4ed868",
+      "updated_at": "2026-12-28T09:17:30+03:00",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com/activation",
+      "data_migration": false,
+      "schema": "No new SQL. Canonical deploy list includes existing additive 0074. Verify 0073 and 0074 before release.",
+      "tests": "149 Node, 1734 Vitest across 246 files after repairs. Separate 25,000-record volume test passed in the first run. TypeScript, build, isolated PostgreSQL 16 restore, 90 SQL assertions, local browser with separate owner and subscriber sessions.",
+      "evidence": [
+        "server/business-first-customer.db.test.ts",
+        "server/auth/otpLocalDelivery.test.ts",
+        "server/_core/subscriptionState.test.ts",
+        "client/src/lib/firstCustomerChecks.test.ts",
+        "server/deploy-canonical-migration-coverage.contract.test.ts"
+      ],
+      "limits": "Previous public SHA bcf7f52. No production deploy or database change. No external delivery, customer session, or production backup verified. Require matched runtime, verified identity and per-tenant approval before real operations."
+    },
     {
       "task_id": "HRB-MADAR-FINANCIAL-REVIEW-20261227",
       "idempotency_key": "madar-financial-review-b1b1cf0",

@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 import { readEntrySummary, type EntrySummary } from "@/lib/firstCustomerChecks";
 
-export function CustomerEntryChecks() {
+export function CustomerEntryChecks({ onRefresh, refreshLabel = "إعادة الفحص" }: {
+  onRefresh?: () => void;
+  refreshLabel?: string;
+} = {}) {
   const [round, setRound] = useState(0);
+  const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [result, setResult] = useState<EntrySummary | null>(null);
   useEffect(() => {
     let current = true;
@@ -10,7 +14,10 @@ export function CustomerEntryChecks() {
     const timeout = window.setTimeout(() => request.abort(), 8000);
     void readEntrySummary(request.signal)
       .then(next => {
-        if (current) setResult(next);
+        if (current) {
+          setCheckedAt(new Date().toISOString());
+          setResult(next);
+        }
       })
       .finally(() => window.clearTimeout(timeout));
     return () => {
@@ -33,14 +40,21 @@ export function CustomerEntryChecks() {
           type="button"
           disabled={!result}
           onClick={() => {
+            onRefresh?.();
             setResult(null);
             setRound(r => r + 1);
           }}
           className="min-h-11 rounded-xl border border-border px-4 text-sm font-semibold disabled:opacity-60"
         >
-          {result ? "إعادة الفحص" : "جارٍ الفحص…"}
+          {result ? refreshLabel : "جارٍ الفحص…"}
         </button>
       </div>
+      {result && checkedAt && (
+        <p role="status" className="text-sm text-muted-foreground">
+          وقت الفحص بتوقيت الرياض{" "}
+          <time dateTime={checkedAt}>{new Date(checkedAt).toLocaleString("ar-SA-u-ca-gregory", { timeZone: "Asia/Riyadh" })}</time>
+        </p>
+      )}
       {result && (
         <dl
           className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"

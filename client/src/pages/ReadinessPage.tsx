@@ -1,3 +1,5 @@
+import { ledgerArabic } from "@/lib/ledgerArabic";
+import { Link, useSearchParams } from "react-router-dom";
 import { CustomerEntryChecks } from "@/components/CustomerEntryChecks";
 import { trpc } from "@/lib/trpc";
 import { AlertTriangle, CheckCircle2, Clock3, ExternalLink, FileCheck2, Loader2, ShieldAlert } from "lucide-react";
@@ -11,7 +13,11 @@ function statusClass(status?: string) {
 
 function statusLabel(status?: string) {
   const labels: Record<string, string> = {
-    COMPLETED: "مكتمل بالدليل",
+    COMPLETED: "مكتمل بحسب السجل",
+    TESTS_PASS_NOT_DEPLOYED: "نجحت الاختبارات وبقي النشر عند التوثيق",
+    PROBE_RECORDED_LOOP_NOT_CLOSED: "تم الفحص وبقي إكمال الربط عند التوثيق",
+    "T-001_DRAFT_AND_ISOLATED_TESTS_PASS_T-002_BLOCKED": "اجتازت المسودة الفحص وبقيت مهمة متعطلة",
+    FOCUSED_HELPERS_PASS_UI_CANDIDATE_FULL_CI_PENDING: "بانتظار الاختبارات الشاملة",
     RELEASE_CANDIDATE: "بانتظار التحقق من النشر",
     DEPLOYED_VERIFIED: "نُشر وتحقق منه",
     IN_PROGRESS: "قيد التنفيذ",
@@ -22,21 +28,22 @@ function statusLabel(status?: string) {
   return labels[status || ""] || status || "غير محدد";
 }
 
-type ObserverTask = {
-  task_id?: unknown;
-  objective?: unknown;
-  assigned_executor?: unknown;
-  status?: unknown;
-  progress_percent: number;
-  blockers?: unknown[];
-  evidence_links?: unknown[];
-};
-
 export default function ReadinessPage() {
-  return <div className="space-y-6"><CustomerEntryChecks /><TaskReadiness /></div>;
+  const [params] = useSearchParams();
+  const taskId = params.get("task")?.trim();
+  return (
+    <div dir="rtl" className="space-y-6">
+      {taskId ? (
+        <Link to="/admin/readiness-overview" className="font-bold text-primary underline">
+          عرض جميع المهام وفحص الدخول
+        </Link>
+      ) : <CustomerEntryChecks />}
+      <TaskReadiness taskId={taskId} />
+    </div>
+  );
 }
 
-function TaskReadiness() {
+function TaskReadiness({taskId}: {taskId?: string}) {
   const overview = trpc.platformObserver.overview.useQuery(undefined, {
     retry: false,
     refetchOnWindowFocus: false,
@@ -64,7 +71,9 @@ function TaskReadiness() {
             <h1 className="font-bold">تعذر عرض تقدم المهام</h1>
           </div>
           <p className="mt-3 text-sm text-muted-foreground">
-            تعذرت قراءة سجل المهام. يظل فحص دخول العميل أعلاه مستقلًا عن السجل.
+            {overview.error?.data?.code === "FORBIDDEN"
+              ? "يتطلب السجل جلسة مالك منصة نشطة. لا تمنح إدارة مؤسسة صلاحية قراءة السجل."
+              : "لم تصل بيانات السجل. يمكنك إعادة المحاولة أو استخدام فحص الدخول المستقل."}
           </p>
           <button className="mt-3 underline" type="button" onClick={() => void overview.refetch()} disabled={overview.isFetching}>إعادة قراءة السجل</button>
         </div>
@@ -72,19 +81,23 @@ function TaskReadiness() {
     );
   }
 
-  const tasks = (overview.data.tasks ?? []) as ObserverTask[];
-  const completed = tasks.filter(task => task.status === "COMPLETED").length;
-  const blocked = tasks.filter(task => String(task.status || "").startsWith("BLOCKED")).length;
-  const verifying = tasks.filter(task => task.status === "VERIFYING" || task.status === "IN_PROGRESS").length;
-  const withEvidence = tasks.filter(task => (task.evidence_links?.length ?? 0) > 0).length;
-
+  const data = overview.data;
+  const tasks = taskId ? overview.data.tasks.filter(t => t.task_id === taskId) : overview.data.tasks;
+  const completed = tasks.filter(task => task.closed).length;
+  const blocked = data.flagged;
+  const verifying = data.active;
+  const withEvidence = tasks.filter(task => task.evidence_links.length > 0).length;
+  if (taskId && !tasks.length) {
+    return <p role="alert">لم نعثر على هذه المهمة في سجل الإصدار الحالي.</p>;
+  }
   return (
     
       <div className="space-y-6" dir="rtl">
+        {!taskId && <>
         <header>
           <div className="flex items-center gap-2">
             <FileCheck2 className="h-6 w-6 text-primary" />
-            <h1 className="text-2xl font-bold text-foreground">الجاهزية المبنية على الأدلة</h1>
+            <h1 className="text-2xl font-bold text-foreground">سجل مهام الإصدار</h1>
           </div>
           <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">
             هذه الشاشة تقرأ سجل التنفيذ الفعلي. لا تعتبر وجود واجهة أو اسم خدمة أو نسبة ثابتة دليلاً على الجاهزية الإنتاجية.
@@ -96,22 +109,22 @@ function TaskReadiness() {
           <div className="hrb-card p-4">
             <CheckCircle2 className="mb-2 h-5 w-5 text-emerald-400" />
             <div className="text-2xl font-bold">{completed}</div>
-            <div className="text-xs text-muted-foreground">مهام مكتملة</div>
+            <div className="text-xs text-muted-foreground">مهام مغلقة</div>
           </div>
           <div className="hrb-card p-4">
             <Clock3 className="mb-2 h-5 w-5 text-sky-400" />
             <div className="text-2xl font-bold">{verifying}</div>
-            <div className="text-xs text-muted-foreground">تنفيذ / تحقق</div>
+            <div className="text-xs text-muted-foreground">مهام قيد المتابعة</div>
           </div>
           <div className="hrb-card p-4">
             <AlertTriangle className="mb-2 h-5 w-5 text-red-400" />
             <div className="text-2xl font-bold">{blocked}</div>
-            <div className="text-xs text-muted-foreground">مهام محجوبة</div>
+            <div className="text-xs text-muted-foreground">سجلات تحمل عوائق</div>
           </div>
           <div className="hrb-card p-4">
             <FileCheck2 className="mb-2 h-5 w-5 text-primary" />
             <div className="text-2xl font-bold">{withEvidence}/{tasks.length}</div>
-            <div className="text-xs text-muted-foreground">مهام لها روابط أدلة</div>
+            <div className="text-xs text-muted-foreground">مهام لها مراجع أدلة</div>
           </div>
         </section>
 
@@ -119,21 +132,29 @@ function TaskReadiness() {
           <div className="flex items-center justify-between gap-4">
             <div>
               <h2 className="font-semibold text-foreground">متوسط إنجاز المهام</h2>
-              <p className="mt-1 text-xs text-muted-foreground">آخر قراءة: {new Date(overview.data.generated_at).toLocaleString("ar-SA")}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                آخر تعديل للسجل {data.ledger_updated_at ? <bdi>{data.ledger_updated_at}</bdi> : "غير موثق"}
+              </p>
             </div>
-            <div className="text-2xl font-bold text-primary">{overview.data.overall_progress_percent}%</div>
+            <strong>{data.overall_progress_percent === null ? "غير مقاس" : data.overall_progress_percent + "٪"}</strong>
           </div>
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-secondary">
-            <div className="h-full rounded-full bg-primary" style={{ width: `${overview.data.overall_progress_percent}%` }} />
-          </div>
+          <p className="mt-3 text-sm leading-7">
+            يشمل المتوسط {data.total} سجلًا. يُحسب {data.missing} منها بصفر لغياب قياس، ويُقدّر {data.weighted} بحسب الحالة.
+            ضمن السجلات التي تحمل عوائق، هناك {data.overlap} قيد المتابعة و{data.closed_flagged} مغلقة. لا تجمع العدادات.
+          </p>
+          <button type="button" disabled={overview.isFetching} onClick={() => void overview.refetch()}
+            className="mt-3 min-h-11 font-bold text-primary underline">
+            {overview.isFetching ? "جارٍ قراءة السجل…" : "إعادة قراءة السجل"}
+          </button>
         </section>
+        </>}
 
         <section className="space-y-3">
-          <h2 className="font-semibold text-foreground">المهام والحواجز والأدلة</h2>
+          <h2 className="font-semibold text-foreground">{taskId ? "تفاصيل المهمة" : "المهام والحواجز والأدلة"}</h2>
           {tasks.length === 0 ? (
             <div className="hrb-card p-6 text-sm text-muted-foreground">لا توجد مهام في سجل التنفيذ؛ لا يمكن إصدار ادعاء جاهزية.</div>
-          ) : tasks.map(task => (
-            <article key={String(task.task_id)} className="hrb-card p-5">
+          ) : tasks.map((task, index) => (
+            <article key={task.task_id + ":" + index} className="hrb-card min-w-0 p-5 [overflow-wrap:anywhere]">
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -142,33 +163,43 @@ function TaskReadiness() {
                     </span>
                     <code className="text-xs text-muted-foreground">{String(task.task_id)}</code>
                   </div>
-                  <h3 className="mt-3 font-medium text-foreground">{String(task.objective || "مهمة بلا وصف")}</h3>
+                  <h3 dir="auto" className="mt-3 font-medium text-foreground">{ledgerArabic(task.objective)}</h3>
                   <p className="mt-1 text-xs text-muted-foreground">المنفذ: {String(task.assigned_executor || "غير محدد")}</p>
                 </div>
                 <div className="shrink-0 text-left md:text-right">
-                  <span className="text-xl font-bold text-primary">{task.progress_percent}%</span>
-                  <div className="text-xs text-muted-foreground">تقدم مسجل</div>
+                  {task.progress_source === "missing" ? "غير مقاس" : (
+                    <>
+                      <span className="text-xl font-bold text-primary">{task.progress_percent}٪</span>
+                      <div className="text-xs text-muted-foreground">
+                        {task.progress_source === "steps" ? "بحسب الخطوات" : task.progress_source === "status" ? "تقدير بحسب الحالة" : "تقدم مسجل"}
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
 
-              <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-secondary">
+              {task.flagged && task.progress_percent === 100 && (
+                <p className="mt-2 text-sm">اكتملت الخطوات المدوّنة. لا يثبت ذلك نشرها أو زوال العائق.</p>
+              )}
+              {task.progress_source !== "missing" && <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-secondary">
                 <div className="h-full rounded-full bg-primary/80" style={{ width: `${task.progress_percent}%` }} />
-              </div>
+              </div>}
+              {task.updated_at && <p className="mt-2 text-xs text-muted-foreground">تاريخ السجل <bdi>{new Date(task.updated_at).toLocaleDateString("ar-SA-u-ca-gregory", {timeZone:"Asia/Riyadh"})}</bdi></p>}
 
               {(task.blockers?.length ?? 0) > 0 && (
                 <div className="mt-4 rounded-xl border border-red-500/20 bg-red-500/5 p-3">
                   <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-red-400">
-                    <AlertTriangle className="h-4 w-4" /> الحواجز المسجلة
+                    <AlertTriangle className="h-4 w-4" /> العوائق وقت التوثيق
                   </div>
                   <ul className="space-y-1 text-xs leading-6 text-muted-foreground">
-                    {task.blockers?.map((blocker, index) => <li key={index}>• {String(blocker)}</li>)}
+                    {task.blockers?.map((blocker, index) => <li key={index}>• {ledgerArabic(blocker)}</li>)}
                   </ul>
                 </div>
               )}
 
               <div className="mt-4 flex flex-wrap gap-2">
                 {(task.evidence_links ?? []).slice(0, 4).map((href, index) => (
-                  <a
+                  /^https:\/\//i.test(href) ? <a
                     key={`${href}-${index}`}
                     href={String(href)}
                     target="_blank"
@@ -176,10 +207,10 @@ function TaskReadiness() {
                     className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs text-primary hover:bg-primary/5"
                   >
                     دليل {index + 1} <ExternalLink className="h-3 w-3" />
-                  </a>
+                  </a> : <code key={index} dir="ltr" className="text-xs">{href}</code>
                 ))}
                 {(task.evidence_links?.length ?? 0) === 0 && (
-                  <span className="text-xs text-amber-400">لا توجد روابط أدلة مسجلة لهذه المهمة</span>
+                  <span className="text-xs text-amber-400">لا توجد مراجع أدلة مسجلة لهذه المهمة</span>
                 )}
               </div>
             </article>

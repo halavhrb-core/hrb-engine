@@ -1,7 +1,27 @@
 {
   "version": 1,
-  "updated_at": "2026-12-28T09:17:30+03:00",
+  "updated_at": "2026-12-28T13:00:22+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-MADAR-OWNER-MONITOR-20261228",
+      "idempotency_key": "madar-owner-monitor-2124cea",
+      "objective": "فصل فحص دخول العميل عن التقدم التاريخي للمهام، وربط كل قرار بسجله وإظهار وجهات مناسبة لصلاحية المالك.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "2124ceae41c28af779f93ec13fe9be7b3ad8c0e5",
+      "updated_at": "2026-12-28T13:00:22+03:00",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com/admin/platform-monitor",
+      "data_migration": false,
+      "evidence": [
+        "server/routers/platformMonitor.test.ts",
+        "server/services/platformObserver.test.ts",
+        "client/src/components/RouteGuard.test.ts",
+        "client/src/navigation/enterpriseNavigation.test.ts"
+      ],
+      "tests": "Local typecheck, build, synthetic platform owner on mobile, eight role-specific alternatives and five distinct decision links. No production changes.",
+      "limits": "Live release bcf7f52 still uses tenant-only middleware for the owner overview. Confirm the release identity and both authorized roles after deployment."
+    },
     {
       "task_id": "HRB-MADAR-FIRST-CUSTOMER-20261228",
       "idempotency_key": "madar-first-customer-0ea3de71",

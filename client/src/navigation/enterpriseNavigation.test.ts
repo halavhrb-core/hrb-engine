@@ -182,7 +182,6 @@ describe("enterprise navigation", () => {
       "/admin/platform",
       "/admin/modules",
       "/admin/subscription-control",
-      "/admin/command-center",
       "/command",
       "/admin/platform-monitor",
       "/admin/readiness-overview",
@@ -192,6 +191,19 @@ describe("enterprise navigation", () => {
       expect(tenantAdminPaths).not.toContain(path);
       expect(ownerPaths).toContain(path);
     }
+  });
+
+  it("publishes one command center and five distinct owner tab icons", () => {
+    const items = buildEnterpriseNavigation({
+      enabledModules: MODULE_CODES, permissions: ["*"], role: "admin", isPlatformOwner: true,
+    }).flatMap(group => group.items);
+    const paths = items.map(item => item.path);
+    expect(paths).toContain("/command");
+    expect(paths).not.toContain("/admin/command-center");
+    const icons = ["platform-owner", "owner-elias", "platform-tenants", "root-command", "platform-monitor"]
+      .map(id => items.find(item => item.id === id)?.tabIcon);
+    expect(icons.every(Boolean)).toBe(true);
+    expect(new Set(icons).size).toBe(5);
   });
 
   it("names the private manager only in the authorized owner menu", () => {

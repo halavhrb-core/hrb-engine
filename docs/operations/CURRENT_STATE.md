@@ -1,3 +1,12 @@
+# 2026-12-28 — Owner monitoring and role-aware navigation
+
+HRB-MADAR-OWNER-MONITOR-20261228 (madar-owner-monitor-2124cea)
+on hrb-phase3-orchestration, based on 2124cea. Release candidate only.
+
+- Live entry checks run separately from historical task progress. The ledger timestamp and overlapping counts are explicit. The monitor and task details share one calculation.
+- The owner can open the particular task selected in the command center. Tenant-only destinations keep their permission checks and offer relevant owner actions without changing sessions.
+- Verify the deployed release, actual sign-in and authorized customer workflow separately. No changes to production, customer records or DNS.
+
 # 2026-12-28 — Madar first business customer
 
 HRB-MADAR-FIRST-CUSTOMER-20261228 (madar-first-customer-0ea3de71) on

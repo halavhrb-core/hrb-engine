@@ -79,3 +79,23 @@ test("invalid text, denied access, server errors and untyped replies never silen
   }
   assert.equal(count,7);
 });
+
+test("a single n8n item must satisfy the same receipt and report checks as a direct reply", async t => {
+  const responses = [[valid], [{ ...valid, output: " تم الفحص ", receipt: "403" }]];
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (path, init) => {
+    requests.push(JSON.parse(init.body).chatInput);
+    return Response.json(responses.shift());
+  });
+  assert.deepEqual(await send(), { output: valid.output, receipt: "401", report: "402" });
+  assert.deepEqual(await send("كيف حال الربط؟"), { output: "تم الفحص", receipt: "403" });
+  assert.deepEqual(requests, [checkText, "كيف حال الربط؟"]);
+});
+
+test("ambiguous, incomplete or cross-workflow n8n items cannot verify the chat", () => {
+  for (const value of [[], [null], [[valid]], [valid, valid], [{ json: valid }],
+    [{ ...valid, bridge: "other" }], [{ ...valid, receipt: "402" }],
+    [{ ...valid, output: "OK" }], [{ ...valid, receipt: null }]]) {
+    assert.throws(() => readReply(value, true), ChatIssue);
+  }
+});

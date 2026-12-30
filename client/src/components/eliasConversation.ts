@@ -13,7 +13,12 @@ export class ChatIssue extends Error {
 }
 
 export function readReply(value: unknown, check: boolean): Message {
-  const data = value as Record<string, unknown> | null;
+  // A webhook may serialize its only result as a one-item list. Ambiguous
+  // batches and nested lists cannot establish which receipt belongs to this turn.
+  const item = Array.isArray(value) && value.length === 1 ? value[0] : value;
+  const data = item && typeof item === "object" && !Array.isArray(item)
+    ? item as Record<string, unknown>
+    : null;
   if (
     data?.bridge !== "HRB_OWNER_ELIAS_V1" ||
     typeof data.receipt !== "string" || !/^[1-9][0-9]{0,19}$/.test(data.receipt) ||

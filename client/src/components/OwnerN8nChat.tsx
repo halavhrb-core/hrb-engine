@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, ChevronDown, ClipboardCheck, Layers, LoaderCircle, Mic, Play, Plus, Puzzle, ShieldCheck, Sparkles, X } from "lucide-react";
 import EliasActions, { type Panel, ownerAccessLost } from "./EliasActions";
 import { EliasToolsContext } from "./EliasToolsContext";
@@ -26,6 +26,18 @@ export default function OwnerN8nChat() {
   const limit = selected ? 2000 : 8000;
   const remaining = limit - draft.length - (draft ? 1 : 0);
   const input = useRef<HTMLTextAreaElement>(null);
+  // Touch browsers do not always focus a button before opening a native dialog.
+  const focusAfterPanel = useRef<HTMLElement | null>(null);
+  function openPanel(next: Panel, trigger: HTMLButtonElement) {
+    focusAfterPanel.current = trigger;
+    setPanel(next);
+  }
+  useLayoutEffect(() => {
+    if (panel) return;
+    const target = focusAfterPanel.current;
+    focusAfterPanel.current = null;
+    if (target?.isConnected) target.focus();
+  }, [panel]);
   const [busy, setBusy] = useState<"check" | "message" | "">("");
   const [issue, setIssue] = useState<ChatIssue | null>(null);
   const [connected, setConnected] = useState(false);
@@ -95,14 +107,16 @@ export default function OwnerN8nChat() {
     if (id && suggestion && suggestion.length <= 2000) {
       setDraft(previous => previous.trim() ? previous : suggestion);
     }
+    if (panel) focusAfterPanel.current = input.current;
+    else input.current?.focus();
     setPanel(null);
   }
 
   function insert(text: string) {
     if (!text.trim() || text.length > remaining) return;
     setDraft(value => value ? value + "\n" + text : text);
+    focusAfterPanel.current = input.current;
     setPanel(null);
-    input.current?.focus();
   }
 
   const canSend = !busy && !denied && !!configuration && !!draft.trim() && draft.length <= limit
@@ -201,7 +215,7 @@ export default function OwnerN8nChat() {
         {showTools && (
           <button type="button" aria-label="الصلاحيات" aria-haspopup="dialog" disabled={!!busy}
             className="flex min-h-11 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-teal-100 hover:bg-slate-800"
-            onClick={() => setPanel("permissions")}>
+            onClick={event => openPanel("permissions", event.currentTarget)}>
             <ShieldCheck size={18} aria-hidden/>الصلاحيات<ChevronDown size={15} />
           </button>
         )}
@@ -242,12 +256,12 @@ export default function OwnerN8nChat() {
         {showTools && (
           <nav aria-label="أدوات إلياس" className="grid grid-cols-3 gap-1.5 pt-1.5 min-[560px]:grid-cols-4 [@media(max-height:660px)]:grid-cols-4">
             {quickActions.map(({ id, label, Icon }) => (
-              <button key={id} type="button" disabled={!!busy} aria-haspopup="dialog" onClick={() => setPanel(id)}
+              <button key={id} type="button" disabled={!!busy} aria-haspopup="dialog" onClick={event => openPanel(id, event.currentTarget)}
                 className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl bg-slate-800/90 px-1 py-1.5 text-[13px] font-medium text-slate-100 hover:bg-slate-700 focus-visible:outline-teal-200 disabled:opacity-60 sm:min-h-12 sm:flex-row sm:gap-2 sm:text-sm">
                 <Icon aria-hidden size={19} className="text-teal-200"/>{label}
               </button>
             ))}
-            <button type="button" disabled={!!busy} aria-haspopup="dialog" onClick={() => setPanel("ops")}
+            <button type="button" disabled={!!busy} aria-haspopup="dialog" onClick={event => openPanel("ops", event.currentTarget)}
               className="col-span-3 flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-teal-300/25 bg-teal-300/10 px-2 py-2 text-sm font-bold text-teal-100 hover:bg-teal-300/20 focus-visible:outline-teal-200 disabled:opacity-60 min-[560px]:col-span-1 [@media(max-height:660px)]:col-span-1 [@media(max-height:660px)]:px-0.5 [@media(max-height:660px)]:text-[12px] [@media(max-height:660px)]:leading-5">
               <Play aria-hidden size={16} className="fill-teal-200 text-teal-200 [@media(max-height:660px)]:hidden"/>تنفيذ ومتابعة
             </button>
@@ -302,11 +316,11 @@ export default function OwnerN8nChat() {
               </span>}
               <div dir="rtl" className="flex items-center gap-1">
                 <button type="button" aria-label="إضافة" title="إضافة" aria-haspopup="dialog" disabled={!!busy}
-                  onClick={() => setPanel("add")} className="grid size-11 shrink-0 place-items-center rounded-full border border-slate-600 bg-slate-800 text-white hover:border-teal-300">
+                  onClick={event => openPanel("add", event.currentTarget)} className="grid size-11 shrink-0 place-items-center rounded-full border border-slate-600 bg-slate-800 text-white hover:border-teal-300">
                   <Plus size={24} />
                 </button>
                 <button type="button" aria-label="التحدث" title="التحدث" aria-haspopup="dialog" disabled={!!busy}
-                  onClick={() => setPanel("voice")} className="grid size-11 shrink-0 place-items-center rounded-full text-white hover:bg-slate-800">
+                  onClick={event => openPanel("voice", event.currentTarget)} className="grid size-11 shrink-0 place-items-center rounded-full text-white hover:bg-slate-800">
                   <Mic size={22} />
                 </button>
                 <button type="submit" aria-label="إرسال" title="إرسال" disabled={!canSend}
@@ -315,7 +329,7 @@ export default function OwnerN8nChat() {
                 </button>
                 <button type="button" aria-label="اختيار الوكيل" aria-haspopup="dialog" disabled={!!busy}
                   className="ms-auto flex min-h-11 min-w-0 items-center gap-1 rounded-full px-2 text-sm text-teal-100 hover:bg-slate-800"
-                  onClick={() => setPanel("agents")}>
+                  onClick={event => openPanel("agents", event.currentTarget)}>
                   <span className="truncate">{selected ? agent?.name ?? "اختر مختصًا" : "إلياس"}</span><ChevronDown className="shrink-0" size={15}/>
                 </button>
               </div>

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Bot,
@@ -90,7 +90,7 @@ export default function EliasActions({
   const tools = useContext(EliasToolsContext);
   const modal = useRef<HTMLDialogElement>(null);
   const [panel, setPanel] = useState(initial);
-  const [previous, setPrevious] = useState<Panel[]>([]);
+  const [previous, setPrevious] = useState<{ panel: Panel; filter: string }[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState("");
   const [mission, setMission] = useState("");
@@ -105,7 +105,7 @@ export default function EliasActions({
     deny.current = onDenied;
     capabilities.current = tools?.capabilities;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = modal.current!;
     dialog.showModal();
     return () => dialog.close();
@@ -137,11 +137,11 @@ export default function EliasActions({
   }, [panel, refresh]);
 
   function show(next: Panel, back = false) {
-    setPrevious(history => back ? history.slice(0, -1) : [...history, panel]);
+    setPrevious(history => back ? history.slice(0, -1) : [...history, { panel, filter }]);
     setProblem("");
     setResult("");
     setConnections(null);
-    setFilter("");
+    setFilter(back ? previous[previous.length - 1]?.filter ?? "" : "");
     setFile(null);
     setPanel(next);
   }
@@ -214,7 +214,7 @@ export default function EliasActions({
               type="button"
               aria-label="رجوع"
               className="grid size-11 place-items-center"
-              onClick={() => show(previous[previous.length - 1]!, true)}
+              onClick={() => show(previous[previous.length - 1]!.panel, true)}
             >
               <ArrowRight size={20} />
             </button>
@@ -308,6 +308,11 @@ export default function EliasActions({
                     onClick={() => { setMission(item.id); show("audit"); }}>
                     <ClipboardCheck aria-hidden size={17} />فحص المهمة
                   </button>
+                  {["integrations", "deployment", "onboarding", "ai-automation"].includes(item.id) && (
+                    <button type="button" className={row + " text-teal-100"} onClick={() => show("ops")}>
+                      <Play aria-hidden size={16} />فتح فحص الربط والنشر
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -432,7 +437,7 @@ export default function EliasActions({
                 <strong>تنفيذ إلياس</strong>
                 {executor && <span className="text-sm text-teal-100">{executor.status}</span>}
               </div>
-              <p className="text-slate-300">راجع الإجراءات المتاحة وإيصالاتها. فتح اللوحة لا ينفّذ طلبًا.</p>
+              <p className="text-slate-300">افحص صلاحية النشر وطرق الدخول، أو استرجع آخر رقم صيانة. فتح اللوحة لا يرسل طلبًا.</p>
               <button type="button" className={primary} onClick={() => show("ops")}>
                 تنفيذ ومتابعة
               </button>

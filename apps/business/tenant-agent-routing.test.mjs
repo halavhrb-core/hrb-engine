@@ -229,3 +229,43 @@ test("technical login problem asking for a technician never produces a site visi
   assert.deepEqual(ctx.seen,["admit","dashboard","readiness"]);
   assert.doesNotMatch(r.response,/مسودة/);
 });
+
+test("external provider history excludes native commands, local fields and secrets with their replies", () => {
+  const valid = [{role:"user",content:"كيف أراجع المبيعات؟"},{role:"assistant",content:"راجع ملخص المبيعات."}];
+  for (const content of ["أضف صنف كرتون","مسؤول\nالصيانة، عطل","ملاحظة\nاعرض المخزون","رمز التحقق: مثال","access_token=synthetic"]) {
+    const history = [...valid, {role:"user",content}, {role:"assistant",content:"local receipt"}, ...valid];
+    assert.deepEqual(withoutTenantAgentHistory(history), [...valid, ...valid]);
+  }
+});
+
+test("advisor history retains only complete verified turns within server limits", async () => {
+  const { advisorHistory } = await import("../../shared/tenant-agent-intent.ts");
+  const answer = (question, content, extra = {}) => ({
+    role:"assistant", content, advisorQuestion:question, ...extra,
+  });
+  const valid = [answer("ما الخطوة التالية؟","راجع الإعدادات.")];
+  const expected = [{role:"user",content:"ما الخطوة التالية؟"},{role:"assistant",content:"راجع الإعدادات."}];
+  const original = [
+    {role:"user",content:"غير مؤكد"}, {role:"assistant",content:"معلومة داخلية"},
+    answer("س".repeat(1800),"لا يُرسل وحده"), answer("س","ج".repeat(1601)),
+    answer("أضف صنف بيانات محلية","تم"),answer("س","ج",{receipt:{}}),
+    answer("س","ج",{command:{}}), answer("س","ج",{localOnly:true}),
+    answer("س"," "), answer("كلمة المرور: مثال","ج"), ...valid,
+  ];
+  assert.deepEqual(advisorHistory(original),expected);
+  const boundary = answer("س".repeat(1600),"ج".repeat(1600));
+  assert.equal(advisorHistory([boundary]).length,2);
+  const turns = Array.from({length:9},(_, i)=>answer("س"+i,"ج"+i));
+  assert.deepEqual(advisorHistory(turns).map(t=>t.content),["س5","ج5","س6","ج6","س7","ج7","س8","ج8"]);
+  assert.deepEqual(advisorHistory(valid),expected);
+});
+
+test("advisor uses event-driven updates, excludes unconfirmed answers and keeps admission gates for command reads", () => {
+  const src = readFileSync(new URL("../../client/src/pages/TenantAdvisorPage.tsx", import.meta.url), "utf8");
+  assert.match(src,/refetchInterval: false/);
+  assert.match(src,/refetchOnWindowFocus: true/);
+  assert.match(src,/onClick=\{\(\) => void status\.refetch\(\)\}/);
+  assert.match(src,/advisorQuestion: .*result\.status === "READY".*result\.provider === "HRB AI"/);
+  assert.match(src,/localOnly \|\| !canUseExternalAi \? \[\] : advisorHistory\(/);
+  assert.match(src,/if \(status\.data\?\.admission\.allowed === true && result\.receipt\)/);
+});

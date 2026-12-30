@@ -1,5 +1,5 @@
 import { TENANT_COMMANDS, type TenantCommandReply } from "../../shared/tenant-commands.ts";
-import { isTenantAgentInvocation, parseTenantAgentInvocation } from "../../shared/tenant-agent-intent.ts";
+import { localAdvisorText, parseTenantAgentInvocation } from "../../shared/tenant-agent-intent.ts";
 
 // Capabilities are obtained from the authenticated tRPC context, never the user's text.
 type Scope = {
@@ -79,7 +79,7 @@ const blocked = () => local("تعذّر التحقق من صلاحية هذا ا
 export function withoutTenantAgentHistory<T extends { role: string; content: string }>(history: readonly T[]): T[] {
   let localTurn = false;
   return history.filter(item => {
-    const delegated = isTenantAgentInvocation(item.content) || item.content.split(/\r?\n/).some(isTenantAgentInvocation);
+    const delegated = localAdvisorText(item.content);
     if (item.role === "user") localTurn = delegated;
     return !localTurn && !delegated && item.content !== blocked().response;
   });

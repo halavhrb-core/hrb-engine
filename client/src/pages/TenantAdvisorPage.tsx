@@ -1,7 +1,7 @@
 import TenantCommandCard, { TenantCommandReceipt } from "@/components/TenantCommandCard";
 import { TENANT_COMMANDS, type CommandPlan, type CommandReceipt, type TenantCommandReply } from "@shared/tenant-commands";
 import BusinessRoomReport from "@/components/BusinessRoomReport";
-import { isTenantAgentInvocation } from "@shared/tenant-agent-intent";
+import { advisorHistory, isTenantAgentInvocation } from "@shared/tenant-agent-intent";
 import { readMadarServiceStatus } from "@/lib/madarServiceStatus";
 import { FormEvent, useMemo, useRef, useState } from "react";
 import {
@@ -29,6 +29,7 @@ type Message = {
   command?: CommandPlan;
   receipt?: CommandReceipt;
   localOnly?: boolean;
+  advisorQuestion?: string;
   approvalDraft?: boolean;
 };
 
@@ -56,7 +57,9 @@ export default function TenantAdvisorPage() {
   const navigate = useNavigate();
   const status = trpc.tenantAdvisor.status.useQuery(undefined, {
     retry: 1,
-    refetchInterval: 20_000,
+    // Focus, reconnect, explicit refresh and completed requests keep this
+    // current without waking the database every 20 seconds on an idle page.
+    refetchInterval: false,
     refetchOnWindowFocus: true,
   });
   const ask = trpc.tenantAdvisor.ask.useMutation();
@@ -71,7 +74,14 @@ export default function TenantAdvisorPage() {
   const commandHistory = trpc.tenantAdvisor.commandHistory.useQuery(undefined,{enabled:status.data?.admission.allowed===true,retry:1});
   function acceptCommandResult(result:TenantCommandReply){
     setMessages(current=>[...current,{role:"assistant",content:result.response,command:result.command,receipt:result.receipt}]);
-    void commandHistory.refetch();void commandOptions.refetch();void status.refetch();
+    refreshAdvisor(result);
+  }
+  function refreshAdvisor(result: TenantCommandReply) {
+    void status.refetch();
+    if (status.data?.admission.allowed === true && result.receipt) {
+      void commandHistory.refetch();
+      void commandOptions.refetch();
+    }
   }
   const tenantName = status.data?.tenant.name ?? "مؤسستك";
   const topGuidance = status.data?.guidance ?? [];
@@ -106,7 +116,7 @@ export default function TenantAdvisorPage() {
 
     setNotice(null);
     const localOnly = isTenantAgentInvocation(message);
-    const history = localOnly ? [] : messages.filter(turn => !turn.localOnly).slice(-8).map(({role,content}) => ({role,content}));
+    const history = localOnly || !canUseExternalAi ? [] : advisorHistory(messages.filter(turn => !turn.localOnly));
     setMessages((current) => [...current, { role: "user", content: message, localOnly }]);
     setDraft("");
 
@@ -124,11 +134,11 @@ export default function TenantAdvisorPage() {
       setMessages((current) => [
         ...current,
         { role: "assistant", content, localOnly, approvalDraft: localOnly && result.status === "DRAFT_FOR_APPROVAL",
+          advisorQuestion: !localOnly && canUseExternalAi && result.status === "READY" && result.provider === "HRB AI"
+            ? message : undefined,
           command:result.command, receipt:result.receipt },
       ]);
-      void status.refetch();
-      void commandHistory.refetch();
-      void commandOptions.refetch();
+      refreshAdvisor(result);
     } catch (error) {
       setNotice(messageFromError(error));
     }

@@ -1,3 +1,4 @@
+import { generateKeyPairSync, verify } from "node:crypto";
 import express from "express";
 import type { Server } from "node:http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,6 +25,8 @@ const payload = {
 
 beforeEach(async () => {
   vi.stubEnv("HRB_OWNER_ELIAS_URL", "");
+  vi.stubEnv("HRB_OWNER_CHAT_EXTERNAL_PROCESSING_ENABLED", undefined);
+  vi.stubEnv("HRB_OWNER_CHAT_SIGNING_KEY", undefined);
   vi.stubEnv("PLATFORM_OWNER_USER_IDS", "42,43");
   vi.stubEnv("HRB_OWNER_CHAT_N8N_URL", "https://n8n.example.test/webhook/chat");
   vi.stubEnv("HRB_OWNER_CHAT_PROXY_SECRET", "synthetic-test-secret");
@@ -89,22 +92,35 @@ describe("owner n8n chat HTTP boundary", () => {
   it.each([
     "https://example.app.n8n.cloud/projects/DemoProject/agents/TestAgent",
     "https://example.app.n8n.cloud/assistant/agents/TestAgent",
-  ])("returns only the owner's native chat, independently of the team proxy (%s)", async url => {
-    const nativeChat = "https://example.app.n8n.cloud/assistant/agents/TestAgent";
-    vi.stubEnv("HRB_OWNER_ELIAS_URL", url);
-    vi.stubEnv("HRB_OWNER_CHAT_N8N_URL", "");
-    const result = await httpFetch(base + "/status?eliasUrl=https://untrusted.example");
-    expect(result.headers.get("cache-control")).toContain("no-store");
-    expect(await result.json()).toEqual({ eliasUrl: nativeChat, configured: false, streaming: false });
-    context.user = { id: 9, role: "admin" };
-    const forbidden = await httpFetch(base + "/status");
-    expect(forbidden.status).toBe(403);
-    expect(await forbidden.json()).toEqual({ error: "PLATFORM_OWNER_ONLY" });
-    expect(upstream).not.toHaveBeenCalled();
-  });
+  ])(
+    "returns only the owner's native chat, independently of the team proxy (%s)",
+    async url => {
+      const nativeChat =
+        "https://example.app.n8n.cloud/assistant/agents/TestAgent";
+      vi.stubEnv("HRB_OWNER_ELIAS_URL", url);
+      vi.stubEnv("HRB_OWNER_CHAT_N8N_URL", "");
+      const result = await httpFetch(
+        base + "/status?eliasUrl=https://untrusted.example"
+      );
+      expect(result.headers.get("cache-control")).toContain("no-store");
+      expect(await result.json()).toEqual({
+        eliasUrl: nativeChat,
+        configured: false,
+        streaming: false,
+      });
+      context.user = { id: 9, role: "admin" };
+      const forbidden = await httpFetch(base + "/status");
+      expect(forbidden.status).toBe(403);
+      expect(await forbidden.json()).toEqual({ error: "PLATFORM_OWNER_ONLY" });
+      expect(upstream).not.toHaveBeenCalled();
+    }
+  );
 
   it("omits an invalid private destination without breaking the separate team chat", async () => {
-    vi.stubEnv("HRB_OWNER_ELIAS_URL", "https://example.app.n8n.cloud/assistant/agents/TestAgent?secret=test");
+    vi.stubEnv(
+      "HRB_OWNER_ELIAS_URL",
+      "https://example.app.n8n.cloud/assistant/agents/TestAgent?secret=test"
+    );
     const result = await httpFetch(base + "/status");
     expect(await result.json()).toEqual({ configured: true, streaming: false });
     expect(upstream).not.toHaveBeenCalled();
@@ -229,5 +245,112 @@ describe("owner n8n chat HTTP boundary", () => {
     expect(await result.text()).toBe(events);
     expect(result.headers.get("cache-control")).toBe("no-store");
     expect(upstream.mock.calls[0][1].headers.accept).toBe("text/plain");
+  });
+});
+
+describe("dedicated owner delivery", () => {
+  const keys = generateKeyPairSync("ed25519");
+  const dest =
+    "https://hrb-smart-business-house.app.n8n.cloud/webhook/madar-owner-chat-v2-" +
+    "e".repeat(32);
+  const result = {
+    output: "Synthetic answer",
+    bridge: "HRB_OWNER_ELIAS_V1",
+    receipt: "12891",
+  };
+  beforeEach(() => {
+    vi.stubEnv("HRB_AI_EXTERNAL_PROCESSING_ENABLED", undefined);
+    vi.stubEnv("HRB_OWNER_CHAT_EXTERNAL_PROCESSING_ENABLED", "true");
+    vi.stubEnv(
+      "HRB_OWNER_CHAT_SIGNING_KEY",
+      keys.privateKey
+        .export({ type: "pkcs8", format: "der" })
+        .toString("base64")
+    );
+    vi.stubEnv("HRB_OWNER_CHAT_N8N_URL", dest);
+    upstream.mockImplementation(async () =>
+      Response.json([{ ...result, internal: "DO NOT FORWARD" }])
+    );
+  });
+  it("signs a single server-selected message without any credential in headers or payload", async () => {
+    expect(
+      await (
+        await send({ ...payload, userId: "arbitrary", history: "ignored" })
+      ).json()
+    ).toEqual(result);
+    const request = forwarded();
+    const { signed, signature } = request;
+    expect(
+      verify(
+        null,
+        Buffer.from(signed),
+        keys.publicKey,
+        Buffer.from(signature, "base64url")
+      )
+    ).toBe(true);
+    expect(
+      upstream.mock.calls[0][1].headers["x-hrb-chat-secret"]
+    ).toBeUndefined();
+    expect(upstream.mock.calls[0][0].href).toBe(dest);
+    const envelope = JSON.parse(signed);
+    expect(envelope.purpose).toBe("hrb.it.com/owner/elias/2");
+    expect(envelope.message).toEqual({
+      action: "sendMessage",
+      sessionId: expect.stringMatching(/^[a-f0-9]{64}$/),
+      chatInput: payload.chatInput,
+      metadata: { hrbSurface: "PLATFORM_OWNER" },
+    });
+    expect(Math.abs(Date.now() - envelope.at)).toBeLessThan(5000);
+    expect(envelope.nonce).toMatch(/^[a-f0-9]{32}$/);
+    upstream.mockClear();
+    await send();
+    expect(JSON.parse(forwarded().signed).nonce).not.toBe(envelope.nonce);
+    expect(JSON.parse(forwarded().signed).message.sessionId).toBe(
+      envelope.message.sessionId
+    );
+    const { assertExternalTextAllowed } = await import("./privacyGate");
+    expect(() => assertExternalTextAllowed("tenant", true)).toThrow();
+  });
+  it("respects consent, owner identity, secret screening and the global kill switch", async () => {
+    expect((await send({ ...payload, metadata: {} })).status).toBe(403);
+    for (const chatInput of [
+      "person@example.test",
+      "٠٥٥٥٥٥٥٥٥٥",
+      "Bearer syntheticexample",
+      "token: synthetic",
+    ])
+      expect((await send({ ...payload, chatInput })).status).toBe(400);
+    context.user = null;
+    expect((await send()).status).toBe(403);
+    context.user = { id: 42, role: "admin" };
+    vi.stubEnv("HRB_AI_EXTERNAL_PROCESSING_ENABLED", "false");
+    expect((await send()).status).toBe(503);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+  it("never falls back to the legacy destination with an incomplete signing configuration", async () => {
+    vi.stubEnv("HRB_AI_EXTERNAL_PROCESSING_ENABLED", "true");
+    for (const url of [
+      dest + "?arg=1",
+      dest.replace(".cloud/", ".cloud.example/"),
+      dest.replace("https:", "http:"),
+    ]) {
+      vi.stubEnv("HRB_OWNER_CHAT_N8N_URL", url);
+      expect((await send()).status).toBe(503);
+    }
+    vi.stubEnv("HRB_OWNER_CHAT_N8N_URL", dest);
+    vi.stubEnv("HRB_OWNER_CHAT_SIGNING_KEY", "invalid");
+    expect((await send()).status).toBe(503);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+  it("refuses ambiguous or empty receipts", async () => {
+    for (const value of [
+      [result, result],
+      { ...result, output: "" },
+      { ...result, receipt: "0" },
+      { output: "OK" },
+    ]) {
+      upstream.mockResolvedValueOnce(Response.json(value));
+      expect((await send()).status).toBe(502);
+    }
   });
 });

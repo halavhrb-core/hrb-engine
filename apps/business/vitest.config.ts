@@ -12,6 +12,7 @@ export default defineConfig({
     "client/src/navigation/enterpriseNavigation.test.ts",
     "server/_core/activeMembership.test.ts",
     "server/_core/ownerN8nChatProxy.test.ts",
+    "server/_core/ownerEliasOps.test.ts",
     "server/_core/agentMissions.test.ts",
     "server/integrations/aiProviderProbe.test.ts",
     "server/_core/microsoftIdentityBinding.test.ts",

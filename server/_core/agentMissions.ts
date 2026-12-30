@@ -266,3 +266,21 @@ export function runMissionSourceAudit(missionId: string) {
     nextStep: "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة.",
   };
 }
+
+// The business console can request one bounded snapshot for its own fixed set
+// of source checks. Never derive paths or allowed missions from a request.
+const businessIds = new Set([
+  "homepage", "onboarding", "accounting", "cameras", "smart-capture",
+  "integrations", "manufacturing", "inventory", "maintenance", "hr",
+  "ai-automation", "suggestions", "deployment", "quality", "coordinator",
+]);
+
+export function auditBusinessSources() {
+  if (process.env.HRB_APP_SCOPE !== "business") throw new Error("BUSINESS_SCOPE_REQUIRED");
+  const selected = missionCatalog().filter(mission => businessIds.has(mission.id));
+  if (selected.length !== businessIds.size || new Set(selected.map(m => m.id)).size !== businessIds.size ||
+      selected.some(m => !m.sourceAgentRegistered || /^(?:office|showcase|agriculture)(?:-|$)/.test(m.agentId))) {
+    throw new Error("BUSINESS_CATALOG_MISMATCH");
+  }
+  return { scope: "business" as const, receipts: selected.map(mission => runMissionSourceAudit(mission.id)) };
+}

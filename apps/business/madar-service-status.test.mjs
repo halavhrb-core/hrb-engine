@@ -62,3 +62,43 @@ test("all four UI prompts select a local agent and cannot activate a write comma
   assert.match(source,/localOnly && result.status === "PLATFORM_CHECK"/);
   assert.match(source,/filter\(turn => !turn.localOnly\)/);
 });
+
+test("Madar distinguishes the runtime readiness check from optional connector configuration", async () => {
+  const health = { ...ready, dependencies: [
+    ...deps, { name: "microsoft_identity", state: "ok", detail: "DO_NOT_ECHO" },
+    { name: "maps_browser", state: "ok" }, { name: "maps_server", state: "closed" },
+  ] };
+  const report = await check(health);
+  assert.match(report, /اجتازت الخدمة/);
+  assert.match(report, /مايكروسوفت — مفعّلة والمفتاح موجود/);
+  assert.match(report, /خرائط المتصفح — مكوّن العرض موجود/);
+  assert.match(report, /خرائط الخادم — معطّلة/);
+  assert.match(report, /لم يختبر/);
+  assert.doesNotMatch(report, /DO_NOT_ECHO/);
+  for (const [state, message] of [["unconfigured", "غير مهيّأة"], ["degraded", "خلل في الإعداد"], ["other", "غير متحقق"]]) {
+    const output = await check({ ...ready, dependencies: [...deps, {name:"microsoft_identity",state}] });
+    assert.ok(output.includes("مايكروسوفت — " + message));
+    assert.match(output,/خرائط المتصفح — غير متحقق/);
+  }
+});
+
+test("explicit alignment failures and inconsistent release details cannot certify readiness", async () => {
+  const meta = { canonicalAligned: true, canonicalHead: commit, buildId: "build-1", assetDigest: "a".repeat(64) };
+  const good = { ...ready, release: {commit, ...meta} };
+  const current = { ...version, ...meta };
+  assert.match(await check(good, current), /اجتازت الخدمة/);
+  for (const mismatch of [{canonicalAligned:false}, {canonicalAligned:undefined}, {canonicalHead:undefined}, {canonicalHead:"b".repeat(40)}, {buildId:"build-2"}, {assetDigest:"b".repeat(64)}]) {
+    assert.doesNotMatch(await check(good, { ...current, ...mismatch }), /اجتازت الخدمة/);
+    assert.doesNotMatch(await check({ ...good, release: { ...good.release, ...mismatch } }, current), /اجتازت الخدمة/);
+  }
+});
+
+test("optional status is unverified when duplicated and non-JSON content types are rejected", async () => {
+  const ms = {name:"microsoft_identity", state:"ok"};
+  const output = await check({ ...ready, dependencies: [...deps, ms, ms] });
+  assert.match(output, /مايكروسوفت — غير متحقق/);
+  assert.doesNotMatch(output, /مايكروسوفت — مفعّلة والمفتاح موجود/);
+  const malformed = await readMadarServiceStatus(async path => new Response(
+    JSON.stringify(path === "/ready" ? ready : version), {headers: {"content-type":"application/jsonp"}}));
+  assert.doesNotMatch(malformed, /اجتازت الخدمة/);
+});

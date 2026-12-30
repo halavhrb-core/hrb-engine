@@ -1,3 +1,11 @@
+# 2026-12-31 — Elias connection receipts and touch safety
+
+Prior Madar version 4d0df813b408 served 100% in Doha. Production check 35341 and maintenance action 35344 returned successfully. An independent read matched maintenance receipt 35347 in item 1. The deployment authorization check 35348 had no cloud account configured in its workflow. No broader authority follows from operator-led deployment.
+
+The signed owner workflow adds a read-only connections action. It checks identity provider configuration, the most recent internal check number and the existing cloud authorization probe. It cannot launch a build or access chat drafts. The mobile confirmation initially rejects taps and returns focus on dismissal. HRB-ELIAS-LINKS-20261231 records coverage. No payment, OTP activation, IAM, DNS or database migration is part of this release.
+
+The separate Office guide workflow now skips HTTP for 46 services without an assigned destination. 35349 verified the skipped branch. 35350 simulated the destination response. No new government submission or Office application rollout.
+
 # 2026-12-30 — Elias mobile tools and scoped operations
 
 The owner requested publication on Madar. Verified starting revision 382034e4abe8. The n8n workflow AsV0vK3DGsrRq2HO is published with a separate request purpose, a fixed operation allowlist and no model call. The platform owner can check release parity, entry pages, guest denial and the Diwan frontend. Only an explicit maintenance confirmation requests the existing internal maintenance upsert. Neither request accepts a draft, attachment, customer identifier, custom URL or shell command. The general-purpose executor stays off. The tenant workspace remains separate.

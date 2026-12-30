@@ -1,7 +1,30 @@
 {
   "version": 1,
-  "updated_at": "2026-12-30T20:43:20.375Z",
+  "updated_at": "2026-12-30T21:33:34.371Z",
   "tasks": [
+    {
+      "task_id": "HRB-ELIAS-LINKS-20261231",
+      "idempotency_key": "elias-links-4d0df813",
+      "objective": "Expose scoped, on-demand connection evidence and prevent accidental mobile maintenance confirmation",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "4d0df813b408af99a930a241540aedcdc9656b38",
+      "updated_at": "2026-12-30T21:33:34.371Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "client/src/components/OwnerN8nChat.tsx",
+        "client/src/components/EliasActions.tsx",
+        "client/src/components/EliasOperations.tsx",
+        "server/_core/ownerEliasOps.ts",
+        "server/_core/ownerEliasOps.test.ts",
+        "apps/business/elias-tools.test.mjs"
+      ],
+      "workflow": "AsV0vK3DGsrRq2HO",
+      "published_version": "4f6c3b34-f319-4536-9166-986d74383146",
+      "tests": "42 local Node cases, 40 local Vitest cases, 19 isolated router cases, 19 synthetic workflow checks. Offline UI checked at 320, 390, 400, 768 and 1360 px. Double-taps did not confirm maintenance. The owner can read the latest receipt without reissuing a write.",
+      "limits": "A configuration probe never sends OTP or starts a deployment. Verify production and real account receipts after rollout. Do not grant roles, change account billing or treat the Office guide as a production inbox."
+    },
     {
       "task_id": "HRB-ELIAS-MOBILE-OPS-20261230",
       "idempotency_key": "elias-ops-mobile-382034e4",

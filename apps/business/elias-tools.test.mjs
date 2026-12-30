@@ -62,3 +62,37 @@ test("external checks never submit chat drafts and maintenance has a separate re
   assert.match(page, /agentId: mission.agentId, name: mission.title/);
   assert.match(page, /user.tenantId !== "platform" && result/);
 });
+
+test("the touch review starts disabled, cancels its guard on close and describes the pending action", () => {
+  const ops = read("EliasOperations");
+  const review = block(ops, "const [canConfirm", "if (!ops || ops.denied)");
+  assert.match(review, /useState\(false\)/);
+  assert.match(review, /if \(!confirm\) \{\s*setCanConfirm\(false\)/);
+  assert.match(review, /review\.current\?\.focus\(\)/);
+  assert.match(review, /window\.setTimeout\(\(\) => setCanConfirm\(true\), 650\)/);
+  assert.match(review, /return \(\) => window\.clearTimeout\(timer\)/);
+  assert.match(ops, /aria-describedby="elias-review-notice"/);
+  assert.match(ops, /id="elias-review-notice"/);
+  assert.match(ops, /disabled=\{!canConfirm\} onClick=\{\(\) => \{ setConfirm\(false\); void run\("maintenance"\);/);
+});
+
+test("back keeps the skill search and dismissing the sheet restores the keyboard target", () => {
+  assert.match(actions, /\[\.\.\.history, \{ panel, filter \}\]/);
+  assert.match(actions, /setFilter\(back \? previous\[previous\.length - 1\]\?\.filter/);
+  assert.match(chat, /focusAfterPanel\.current = trigger/);
+  assert.match(chat, /if \(target\?\.isConnected\) target\.focus\(\)/);
+  assert.match(chat, /if \(panel\) focusAfterPanel\.current = input\.current/);
+});
+
+test("the owner explicitly requests a read-only connection report and can recover a prior receipt", () => {
+  const ops = read("EliasOperations");
+  assert.equal(ops.match(/run\("connections"\)/g)?.length, 1);
+  assert.match(ops, /onClick=\{\(\) => void run\("connections"\)\}>فحص الربط/);
+  assert.match(ops, /receipt\.action === "connections" &&/);
+  for (const field of ["previous","phone","email","google","microsoft","service","update","buildList","probe"]) {
+    assert.ok(ops.includes("receipt.connections." + field));
+  }
+  assert.match(ops, /لم يبدأ بناء أو نشر/);
+  assert.match(actions, /onClick=\{\(\) => show\("ops"\)\}>\s*<Play aria-hidden size=\{16\} \/>فتح فحص الربط والنشر/);
+  assert.doesNotMatch(ops, /href=\{|localStorage|sessionStorage|grantPermission|\.approveAndDispatch/);
+});

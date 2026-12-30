@@ -29,6 +29,9 @@ describe("Email OTP delivery", () => {
   const email = "demo@example.invalid";
   beforeEach(() => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("HRB_APP_SCOPE", "business");
+    vi.stubEnv("VITE_HRB_APP_SCOPE", "business");
+    vi.stubEnv("HRB_MADAR_MAIL_MODE", "enabled");
     vi.stubEnv("JWT_SECRET", "synthetic-test-key-at-least-thirty-two-characters");
     vi.stubEnv("SMTP_HOST", "smtp.example.invalid");
     vi.stubEnv("SMTP_PORT", "587");
@@ -55,7 +58,7 @@ describe("Email OTP delivery", () => {
 
   it("sends a single idempotent API request with no code in its subject", async () => {
     vi.stubEnv("SMTP_HOST", "");
-    vi.stubEnv("RESEND_FROM", "sender@example.invalid");
+    vi.stubEnv("RESEND_FROM", "no-reply@madar.hrb.it.com");
     vi.stubEnv("RESEND_API_KEY", "synthetic");
     const api = vi.fn(async (_url: string, _opts: RequestInit) => Response.json({ id: "receipt" }));
     vi.stubGlobal("fetch", api);
@@ -66,6 +69,7 @@ describe("Email OTP delivery", () => {
     expect(opts).toMatchObject({ method: "POST", redirect: "error" });
     expect(new Headers(opts.headers).get("idempotency-key")).toBeTruthy();
     const message = JSON.parse(String(opts.body));
+    expect(message.from).toBe("no-reply@madar.hrb.it.com");
     expect(message.to).toEqual([email]);
     expect(message.subject).not.toMatch(/\d{6}/);
     expect(message.text).toMatch(/\d{6}/);
@@ -74,14 +78,14 @@ describe("Email OTP delivery", () => {
 
   it.each([[200, ""], [403, "id"], [500, "id"]])("rejects API status %i without confirmed acceptance", async (status, id) => {
     vi.stubEnv("SMTP_HOST", "");
-    vi.stubEnv("RESEND_FROM", "sender@example.invalid");
+    vi.stubEnv("RESEND_FROM", "no-reply@madar.hrb.it.com");
     vi.stubEnv("RESEND_API_KEY", "synthetic");
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ id }, { status: Number(status) })));
     expect((await requestOtp(email, "login")).success).toBe(false);
   });
 
   it("never falls back after an ambiguous SMTP response and gates trial senders", async () => {
-    vi.stubEnv("RESEND_FROM", "sender@example.invalid");
+    vi.stubEnv("RESEND_FROM", "no-reply@madar.hrb.it.com");
     vi.stubEnv("RESEND_API_KEY", "synthetic");
     const api = vi.fn();
     vi.stubGlobal("fetch", api);

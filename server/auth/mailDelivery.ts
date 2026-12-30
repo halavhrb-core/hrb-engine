@@ -6,11 +6,7 @@ function mailAllowed() {
   const env = process.env;
   if (env.HRB_MADAR_MAIL_MODE !== undefined && env.HRB_MADAR_MAIL_MODE !== "enabled") return false;
   if (env.VITE_HRB_APP_SCOPE !== undefined && env.VITE_HRB_APP_SCOPE !== "business") return false;
-  if (env.HRB_APP_SCOPE !== "business") {
-    // Keep unscoped local tests, never allow an explicit non-business scope.
-    return env.HRB_APP_SCOPE === undefined && env.NODE_ENV === "test" && !env.K_SERVICE &&
-      !env.RESEND_FROM?.toLowerCase().includes("madar.hrb.it.com");
-  }
+  if (env.HRB_APP_SCOPE !== "business") return false;
   if (env.K_SERVICE && env.K_SERVICE !== "hrb-engine") return false;
   return true;
 }

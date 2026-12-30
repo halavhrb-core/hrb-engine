@@ -22,6 +22,7 @@ for (const [name, overrides] of Object.entries({
   invalidMode: {HRB_MADAR_MAIL_MODE:"true"},
   emptyScope: {HRB_APP_SCOPE:""},
   unscoped: {HRB_APP_SCOPE:undefined},
+  unscopedTest: {HRB_APP_SCOPE:undefined,NODE_ENV:"test",K_SERVICE:undefined,...smtp},
   wrongScope: {HRB_APP_SCOPE:"office"},
   wrongBuild: {VITE_HRB_APP_SCOPE:"office"},
   wrongService: {K_SERVICE:"hrb-office"},

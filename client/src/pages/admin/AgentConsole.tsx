@@ -1,6 +1,7 @@
 import "./AgentConsole.css";
 import { agentSourceSummary } from "./agentSourceSummary";
 import OwnerCoordinatorStatus from "@/components/OwnerCoordinatorStatus";
+import { EliasOperationsProvider } from "@/components/EliasOperations";
 import OwnerN8nChat from "@/components/OwnerN8nChat";
 import { readMissionReceipts, type MissionReceipt } from "./missionReceipt";
 import { useMemo, useRef, useState } from "react";
@@ -72,7 +73,8 @@ function businessAgent(id: string) {
 }
 
 const providerNames: Record<string, string> = {
-  n8n: "أتمتة المهام (n8n)",
+  EliasOps: "تنفيذ إلياس",
+  n8n: "الأوامر العامة عبر n8n",
   OpenAI: "أوبن إيه آي",
   Anthropic: "أنثروبيك",
   DeepSeek: "ديب سيك",
@@ -242,7 +244,7 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
       id: agent.id, name: agent.name_ar, detail: AGENT_META[agent.id]?.purpose ?? agent.domain,
     })),
     missions: chatMissions.map(mission => ({
-      id: mission.id, name: mission.title, detail: mission.scope,
+      id: mission.id, agentId: mission.agentId, name: mission.title, detail: mission.scope,
     })),
     canConfigureAI: Boolean(user.tenantId),
     async ask(id, question) {
@@ -283,8 +285,9 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
       if (error) throw error;
       if (!data) throw new Error("تعذّرت قراءة إعدادات الخدمات.");
       return data.capabilities.map(({ provider, status }) => ({
+        provider,
         name: providerNames[provider] ?? provider,
-        status: capabilityLabels[status] ?? "غير معروف",
+        status: provider === "EliasOps" && status === "CONNECTED" ? "الربط مهيأ" : (capabilityLabels[status] ?? "غير معروف"),
       }));
     },
   };
@@ -297,14 +300,21 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
 
   return (
     <section className={`owner-agent-console ${shellClassName}`} dir="rtl" aria-label="لوحة إلياس">
-      <div className="mx-auto max-w-7xl space-y-5">
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
+      <div className="mx-auto max-w-7xl space-y-3">
+        <h1 className="sr-only">
           <Bot className="h-7 w-7 text-cyan-400" />إلياس · وكيل مالك HRB
         </h1>
         <EliasToolsContext.Provider value={chatTools}>
-          <div id="elias-owner-chat"><OwnerN8nChat /></div>
+          <EliasOperationsProvider key={user.id}>
+            <div id="elias-owner-chat"><OwnerN8nChat /></div>
+          </EliasOperationsProvider>
         </EliasToolsContext.Provider>
 
+        <details className="group mx-auto w-full max-w-3xl open:max-w-7xl rounded-2xl border border-slate-800">
+          <summary className="cursor-pointer px-4 py-3 text-sm text-slate-300 focus-visible:outline-cyan-300">
+            أدوات المختصين وتقارير التشغيل
+          </summary>
+          <div className="owner-specialists space-y-4 p-2 md:p-3">
         {user.tenantId && (
           <aside className="rounded-xl border border-slate-700 px-4 py-2 text-sm leading-6">
             <a className="inline-flex min-h-11 items-center font-semibold text-cyan-300 underline underline-offset-4"
@@ -317,11 +327,6 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
           </aside>
         )}
 
-        <details className="group rounded-2xl border border-slate-800">
-          <summary className="cursor-pointer px-4 py-3 text-sm text-slate-300 focus-visible:outline-cyan-300">
-            أدوات المختصين وتقارير التشغيل
-          </summary>
-          <div className="owner-specialists space-y-4 p-2 md:p-3">
         {!missionsQ.error && missionsQ.data?.coordinatorAvailable === true && <OwnerCoordinatorStatus />}
 
         <Card className="border-cyan-900/60 bg-[oklch(0.12_0.02_255)]">
@@ -508,7 +513,7 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
           </Card>
         )}
 
-        {result && !result.price_audit && !askMut.error ? (
+        {user.tenantId && user.tenantId !== "platform" && result && !result.price_audit && !askMut.error ? (
           <div className="text-slate-900">
             <OwnerExecutionWorkspace agentId={selectedAgentId} />
           </div>

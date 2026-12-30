@@ -8,11 +8,16 @@ import {
   ClipboardCheck,
   FileText,
   Images,
+  Layers,
+  Play,
+  ShieldCheck,
+  ExternalLink,
   Puzzle,
   X,
 } from "lucide-react";
 import { captureNativePhotoFile, hasNativeCamera } from "@/lib/nativeRuntime";
-import { EliasToolsContext } from "./EliasToolsContext";
+import { EliasToolsContext, type EliasConnection, type EliasMission } from "./EliasToolsContext";
+import EliasOperations from "./EliasOperations";
 import EliasAttachment from "./EliasAttachment";
 import EliasDictation from "./EliasDictation";
 
@@ -20,6 +25,8 @@ const titles = {
   add: "إضافة",
   permissions: "الصلاحيات",
   agents: "الوكيل المخصص",
+  skills: "المهارات",
+  ops: "تنفيذ ومتابعة",
   plugins: "المكونات الإضافية",
   audit: "فحص المهمة",
   voice: "الإملاء الصوتي",
@@ -33,13 +40,24 @@ const sources = [
 ] as const;
 const actions = [
   { id: "plugins", Icon: Puzzle },
+  { id: "skills", Icon: Layers },
   { id: "agents", Icon: Bot },
   { id: "audit", Icon: ClipboardCheck },
+  { id: "ops", Icon: Play },
 ] as const;
 const row =
-  "flex w-full min-h-12 items-center gap-3 rounded-xl px-2 py-2 text-start text-sm hover:bg-slate-800 focus-visible:outline-cyan-200";
+  "flex w-full min-h-12 items-center gap-3 rounded-xl px-2 py-2 text-start text-sm hover:bg-slate-800 focus-visible:outline-teal-200";
 const primary =
-  "min-h-11 w-full rounded-xl bg-cyan-300 px-3 py-2 text-sm font-bold text-slate-950 disabled:opacity-50";
+  "min-h-11 w-full rounded-xl bg-teal-200 px-3 py-2 text-sm font-bold text-slate-950 disabled:opacity-50";
+
+function skillName(mission: EliasMission) {
+  return mission.agentId === "coordinator" ? "تنسيق الوكلاء" : mission.name.replace(/^وكيل\s+/, "");
+}
+
+function settingsFor(provider: string | undefined, canConfigureAI: boolean) {
+  return canConfigureAI && ["OpenAI", "Anthropic", "DeepSeek", "Gemini/Google"].includes(provider ?? "")
+    ? "/settings/ai-providers" : "/admin/integrations";
+}
 
 export function ownerAccessLost(error: unknown) {
   const code = (error as { data?: { code?: string } } | null)?.data?.code;
@@ -63,7 +81,7 @@ export default function EliasActions({
   remaining: number;
   onInsert: (text: string) => void;
   selected: string;
-  onSelect: (id: string) => void;
+  onSelect: (id: string, suggestion?: string) => void;
   connected: boolean;
   ready: boolean;
   disconnect: () => void;
@@ -72,12 +90,13 @@ export default function EliasActions({
   const tools = useContext(EliasToolsContext);
   const modal = useRef<HTMLDialogElement>(null);
   const [panel, setPanel] = useState(initial);
+  const [previous, setPrevious] = useState<Panel[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState("");
   const [mission, setMission] = useState("");
   const [result, setResult] = useState("");
   const [pending, setPending] = useState(false);
-  const [connections, setConnections] = useState<{ name: string; status: string }[] | null>(null);
+  const [connections, setConnections] = useState<EliasConnection[] | null>(null);
   const [filter, setFilter] = useState("");
   const [refresh, setRefresh] = useState(0);
   const capabilities = useRef(tools?.capabilities);
@@ -92,7 +111,11 @@ export default function EliasActions({
     return () => dialog.close();
   }, []);
   useEffect(() => {
-    modal.current?.querySelector("h3")?.focus();
+    const dialog = modal.current;
+    if (dialog) {
+      dialog.scrollTop = 0;
+      dialog.querySelector("h3")?.focus({ preventScroll: true });
+    }
     if (panel !== "plugins" && panel !== "permissions") return;
     let current = true;
     setConnections(null);
@@ -113,8 +136,11 @@ export default function EliasActions({
     };
   }, [panel, refresh]);
 
-  function show(next: Panel) {
+  function show(next: Panel, back = false) {
+    setPrevious(history => back ? history.slice(0, -1) : [...history, panel]);
     setProblem("");
+    setResult("");
+    setConnections(null);
     setFilter("");
     setFile(null);
     setPanel(next);
@@ -149,12 +175,23 @@ export default function EliasActions({
   const agents = [{ id: "", name: "إلياس", detail: "محادثة المالك الخاصة" }, ...(tools?.agents ?? [])].filter(
     (agent) => (agent.name + " " + agent.detail).includes(filter.trim()),
   );
+  const skills = (tools?.missions ?? []).flatMap(item => {
+    const specialist = tools?.agents.find(agent => agent.id === item.agentId);
+    if (!specialist) return [];
+    const title = skillName(item);
+    if (!(title + " " + item.detail + " " + specialist.name).includes(filter.trim())) return [];
+    return [{ item, title, specialist }];
+  });
+  const selectedMission = tools?.missions.find(item => item.id === mission);
+  const assigned = tools?.agents.find(item => item.id === selectedMission?.agentId);
+  const executor = connections?.find(item => item.provider === "EliasOps");
+  const otherConnections = connections?.filter(item => item.provider !== "EliasOps") ?? [];
   return (
     <dialog
       dir="rtl"
       ref={modal}
       aria-labelledby="elias-panel-title"
-      className="fixed inset-x-0 top-auto bottom-0 m-auto max-h-[88dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl backdrop:bg-black/65 sm:inset-y-0 sm:rounded-3xl [overflow-wrap:anywhere]"
+      className={`fixed inset-x-0 top-auto bottom-0 m-auto max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl backdrop:bg-black/70 sm:inset-y-0 sm:rounded-3xl [overflow-wrap:anywhere] ${panel === "ops" ? "max-w-2xl" : "max-w-md"}`}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();
@@ -172,15 +209,12 @@ export default function EliasActions({
     >
       <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <header className="sticky top-0 z-10 flex items-center gap-2 bg-slate-900 py-2">
-          {panel !== initial && !pending && (
+          {previous.length > 0 && !pending && (
             <button
               type="button"
               aria-label="رجوع"
               className="grid size-11 place-items-center"
-              onClick={() => {
-                setResult("");
-                show(initial);
-              }}
+              onClick={() => show(previous[previous.length - 1]!, true)}
             >
               <ArrowRight size={20} />
             </button>
@@ -209,13 +243,13 @@ export default function EliasActions({
                 <div key={id}>
                   <button
                     type="button"
-                    className="flex min-h-20 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-slate-700/80 bg-slate-800/70 text-sm font-medium hover:border-cyan-300"
+                    className="flex min-h-20 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-slate-700/80 bg-slate-800/70 text-sm font-medium hover:border-teal-300"
                     onClick={() => {
                       if (id === "camera" && hasNativeCamera()) void takePhoto();
                       else document.getElementById("elias-" + id)?.click();
                     }}
                   >
-                    <Icon className="text-cyan-200" size={23} />
+                    <Icon className="text-teal-200" size={23} />
                     {title}
                   </button>
                   <input
@@ -250,6 +284,36 @@ export default function EliasActions({
           <EliasAttachment file={file} remaining={remaining} onInsert={onInsert} onDiscard={onClose} />
         )}
         {panel === "voice" && <EliasDictation onInsert={onInsert} remaining={remaining} />}
+        {panel === "ops" && <EliasOperations onDenied={onDenied} />}
+        {panel === "skills" && (
+          <>
+            <p className="mb-3 text-sm leading-6 text-slate-300">
+              اختر مهارة لتجهيز سؤال للمختص أو لفحص ملفاتها. تبقى مسودتك كما هي، ولن يُرسل شيء تلقائيًا.
+            </p>
+            <input type="search" aria-label="بحث عن مهارة" placeholder="ابحث عن مهارة أو مختص…"
+              className="mb-2 min-h-11 w-full rounded-xl bg-slate-950 px-3 text-base"
+              value={filter} onChange={event => setFilter(event.target.value)} />
+            {skills.map(({ item, title, specialist }) => (
+              <div key={item.id} className="border-b border-slate-700 py-3 last:border-0">
+                <p className="font-bold text-white">{title}</p>
+                <p className="mt-1 text-sm leading-6 text-slate-300">{item.detail}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button type="button" className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-xl bg-teal-200 px-3 py-1.5 text-sm font-semibold text-slate-950"
+                    aria-label={"سؤال " + specialist.name}
+                    onClick={() => onSelect(specialist.id, "ما الذي تثبته مصادر مَدار عن " + title + "؟")}>
+                    <Bot aria-hidden size={17} className="shrink-0" />سؤال المختص
+                  </button>
+                  <button type="button" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-600 px-3 text-sm text-teal-100"
+                    aria-label={"فحص مصادر " + title}
+                    onClick={() => { setMission(item.id); show("audit"); }}>
+                    <ClipboardCheck aria-hidden size={17} />فحص المهمة
+                  </button>
+                </div>
+              </div>
+            ))}
+            {!skills.length && <p role="status" className="py-3 text-sm">{filter ? "لا توجد مهارة مطابقة." : "لا توجد مهارة مرتبطة بمختص متاح حاليًا."}</p>}
+          </>
+        )}
         {panel === "agents" && (
           <>
             <input
@@ -268,12 +332,12 @@ export default function EliasActions({
                 aria-pressed={selected === agent.id}
                 onClick={() => onSelect(agent.id)}
               >
-                <Bot size={20} className="shrink-0 text-cyan-200" />
+                <Bot size={20} className="shrink-0 text-teal-200" />
                 <span className="flex-1 font-semibold">
                   {agent.name}
                   <small className="block text-xs leading-5 font-normal text-slate-300">{agent.detail}</small>
                 </span>
-                {selected === agent.id && <Check size={18} className="shrink-0 text-cyan-300" />}
+                {selected === agent.id && <Check size={18} className="shrink-0 text-teal-300" />}
               </button>
             ))}
             {!tools?.agents.length && <p className="py-3 text-sm">لا يوجد مختص متاح حاليًا.</p>}
@@ -303,7 +367,7 @@ export default function EliasActions({
                     </option>
                   ))}
                 </select>
-                <p>{tools.missions.find((item) => item.id === mission)?.detail}</p>
+                <p>{selectedMission?.detail}</p>
                 <button
                   type="button"
                   className={primary}
@@ -313,9 +377,20 @@ export default function EliasActions({
                   {pending ? "جارٍ الفحص…" : "فحص المصادر"}
                 </button>
                 {result && (
-                  <p role="status" className="whitespace-pre-wrap rounded-xl bg-slate-950 p-3">
-                    {result}
-                  </p>
+                  <div role="status" className="space-y-1 rounded-xl bg-slate-950 p-3">
+                    {result.split("\n").map((line, i) => line.startsWith("إيصال الفحص ") ? (
+                      <p key={i} className="pt-2 text-teal-100">إيصال الفحص
+                        <bdi dir="ltr" className="block select-all break-all text-xs">{line.slice("إيصال الفحص ".length)}</bdi>
+                      </p>
+                    ) : <p key={i}>{line}</p>)}
+                  </div>
+                )}
+                {selectedMission && assigned && (
+                  <button type="button" className={row} disabled={pending}
+                    onClick={() => onSelect(assigned.id, "ما الذي تثبته مصادر مَدار عن " + skillName(selectedMission) + "؟")}>
+                    <Bot size={18} aria-hidden className="text-teal-200" />
+                    سؤال مختص المهمة
+                  </button>
                 )}
               </>
             ) : (
@@ -346,47 +421,54 @@ export default function EliasActions({
             )}
             <div className="flex items-center justify-between gap-3">
               <h4 className="font-semibold">حالة الربط</h4>
-              <button
-                type="button"
-                className="min-h-11 px-2 text-cyan-200"
-                onClick={() => {
-                  setProblem("");
-                  setRefresh((v) => v + 1);
-                }}
-              >
+              <button type="button" className="min-h-11 px-2 text-teal-200"
+                onClick={() => { setProblem(""); setRefresh(v => v + 1); }}>
                 تحديث
               </button>
             </div>
-            <p className="text-slate-300">
-              تعرض هذه القائمة إعدادات مَدار. يبقى تنفيذ كل إجراء خاضعًا لصلاحيات حسابك.
-            </p>
             {!connections && !problem && <p role="status">جارٍ القراءة…</p>}
-            {connections?.length === 0 && <p>لا توجد مكونات مسجّلة.</p>}
-            {connections?.map((item) => (
-              <div
-                key={item.name}
-                className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2"
-              >
-                <bdi>{item.name}</bdi>
-                <span className="text-xs text-cyan-100">{item.status}</span>
+            <div className="space-y-2 rounded-2xl border border-teal-200/25 bg-teal-300/5 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <strong>تنفيذ إلياس</strong>
+                {executor && <span className="text-sm text-teal-100">{executor.status}</span>}
               </div>
-            ))}
-            <a
-              href="/admin/integrations"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex min-h-11 items-center justify-center rounded-xl bg-slate-800 text-cyan-200"
-            >
+              <p className="text-slate-300">راجع الإجراءات المتاحة وإيصالاتها. فتح اللوحة لا ينفّذ طلبًا.</p>
+              <button type="button" className={primary} onClick={() => show("ops")}>
+                تنفيذ ومتابعة
+              </button>
+            </div>
+            {panel === "plugins" && (
+              <button type="button" className={row} onClick={() => show("permissions")}>
+                <ShieldCheck aria-hidden size={19} className="text-teal-200" />
+                <span className="flex-1">الصلاحيات</span>
+                <ChevronLeft aria-hidden size={17} />
+              </button>
+            )}
+            {otherConnections.length > 0 && (
+              <details className="rounded-xl border border-slate-700 px-3">
+                <summary className="cursor-pointer py-3 text-teal-100">
+                  المكونات الأخرى · {otherConnections.length}
+                </summary>
+                <p className="pb-2 text-slate-300">هذه حالة الإعداد. للتعديل افتح صفحة الربط بحسابك المخوّل.</p>
+                {otherConnections.map(item => (
+                  <a key={item.provider ?? item.name} href={settingsFor(item.provider, !!tools?.canConfigureAI)}
+                    target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+                    className="flex min-h-12 items-center justify-between gap-2 border-t border-slate-700 py-2 hover:text-teal-100">
+                    <bdi className="flex-1">{item.name}</bdi>
+                    <span className="text-xs text-slate-300">{item.status}</span>
+                    <ExternalLink aria-hidden size={15} className="shrink-0 text-teal-200"/>
+                  </a>
+                ))}
+              </details>
+            )}
+            <a href="/admin/integrations" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+              className="flex min-h-11 items-center justify-center rounded-xl bg-slate-800 text-teal-100">
               إدارة ربط المكونات ↗
             </a>
             {tools?.canConfigureAI && (
-              <a
-                href="/settings/ai-providers"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex min-h-11 items-center justify-center text-cyan-200"
-              >
-                إعدادات مزوّدي الذكاء الاصطناعي ↗
+              <a href="/settings/ai-providers" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+                className="flex min-h-11 items-center justify-center text-teal-100">
+                إعدادات Gemini ومزوّدي الذكاء ↗
               </a>
             )}
           </div>

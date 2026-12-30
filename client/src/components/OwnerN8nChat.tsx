@@ -1,10 +1,16 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, LoaderCircle, Mic, Plus, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowUp, ChevronDown, ClipboardCheck, Layers, LoaderCircle, Mic, Play, Plus, Puzzle, ShieldCheck, Sparkles, X } from "lucide-react";
 import EliasActions, { type Panel, ownerAccessLost } from "./EliasActions";
 import { EliasToolsContext } from "./EliasToolsContext";
 import { ChatIssue, checkText, postMessage, privateAgentLink, readOwnerStatus } from "./eliasConversation.ts";
 
 const destination = { webhookUrl: "/api/owner/chat" } as const;
+const quickActions = [
+  { id: "skills", label: "المهارات", Icon: Layers },
+  { id: "audit", label: "المهام", Icon: ClipboardCheck },
+  { id: "plugins", label: "المكونات", Icon: Puzzle },
+] as const;
+
 type Turn = { id: string; question: string; answer: string; report?: string; specialist?: string; details?: string };
 type Config = { configured: boolean; streaming: boolean; eliasUrl?: string };
 
@@ -80,6 +86,16 @@ export default function OwnerN8nChat() {
     setDraft("");
     setConfiguration(null);
     setIssue(new ChatIssue("يلزم الدخول بحساب المالك.", true));
+  }
+
+  function chooseAgent(id: string, suggestion?: string) {
+    if (id && !tools?.agents.some(item => item.id === id)) return;
+    setSelected(id);
+    // A skill may suggest a question. Never overwrite a draft or send it.
+    if (id && suggestion && suggestion.length <= 2000) {
+      setDraft(previous => previous.trim() ? previous : suggestion);
+    }
+    setPanel(null);
   }
 
   function insert(text: string) {
@@ -166,14 +182,15 @@ export default function OwnerN8nChat() {
     }
   }
 
+  const showTools = !!configuration && !denied;
   return (
     <section dir="rtl" aria-label="دردشة إلياس الخاصة"
-      className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-slate-700/80 bg-slate-950 text-slate-100 shadow-xl">
-      <div className="flex flex-wrap items-center justify-between gap-1 border-b border-slate-800 px-3 py-3 sm:px-5">
+      className="mx-auto min-w-0 max-w-3xl rounded-[1.65rem] border border-[#263749] bg-[#0b1523] text-slate-100 shadow-xl [overflow-wrap:anywhere]">
+      <div className="flex flex-wrap items-center justify-between gap-1 border-b border-slate-700/60 px-3 py-2 sm:px-5 sm:py-3">
         <div className="flex items-center gap-2">
-          <span className="grid size-10 place-items-center rounded-2xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-200"><Sparkles size={21}/></span>
+          <span className="grid size-10 place-items-center rounded-2xl bg-teal-200 text-slate-950"><Sparkles size={21}/></span>
           <div>
-            <h2 className="text-base font-bold text-white">إلياس</h2>
+            <h2 className="text-lg leading-6 font-bold text-white">إلياس</h2>
             <span role="status" className={connected ? "text-xs text-emerald-300" : "text-xs text-slate-300"}>
               {busy === "check" ? "جارٍ التحقق…" : connected ? "متصل بإلياس" :
                 denied ? "يلزم تسجيل الدخول" : !configuration && !issue ? "جارٍ التحميل…" :
@@ -181,20 +198,20 @@ export default function OwnerN8nChat() {
             </span>
           </div>
         </div>
-        {configuration && !denied && (
+        {showTools && (
           <button type="button" aria-label="الصلاحيات" aria-haspopup="dialog" disabled={!!busy}
-            className="flex min-h-11 items-center gap-1.5 rounded-full border border-slate-700 px-3 text-sm text-slate-100 hover:bg-slate-800"
+            className="flex min-h-11 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-teal-100 hover:bg-slate-800"
             onClick={() => setPanel("permissions")}>
-            <ShieldCheck size={18} className="text-cyan-200"/>الصلاحيات<ChevronDown size={15} />
+            <ShieldCheck size={18} aria-hidden/>الصلاحيات<ChevronDown size={15} />
           </button>
         )}
       </div>
       <div ref={log} role="log" aria-label="الرسائل" aria-live="polite"
-        className="max-h-[48dvh] space-y-4 overflow-y-auto overscroll-contain p-4 text-sm leading-7 text-slate-100">
-        {!turns.length && !denied && (
-          <div className="mx-auto max-w-sm py-5 text-center sm:py-9">
-            <p className="mb-2 text-xl font-bold text-white">بماذا أساعدك اليوم؟</p>
-            <p className="text-sm leading-6 text-slate-300">يمكنك متابعة الاشتراكات والاستدعاءات وصلاحيات تطبيقات HRB.</p>
+        className={`max-h-[40dvh] space-y-4 overflow-y-auto overscroll-contain px-4 py-3 text-sm leading-7 text-slate-100 empty:hidden sm:py-5 ${turns.length ? "" : "[@media(max-height:660px)]:sr-only"}`}>
+        {!turns.length && !denied && !selected && (
+          <div className="mx-auto max-w-sm py-1 text-center sm:py-4">
+            <p className="text-xl font-bold text-white sm:text-2xl">كيف أساعدك اليوم؟</p>
+            <p className="mt-1 text-sm leading-6 text-slate-300 max-[360px]:sr-only">تابع الاشتراكات والاستدعاءات وصلاحيات تطبيقات HRB.</p>
           </div>
         )}
         {turns.map(row => row.report ? (
@@ -207,12 +224,12 @@ export default function OwnerN8nChat() {
           </details>
         ) : (
           <div key={row.id} className="space-y-3 [overflow-wrap:anywhere]">
-            <p dir="auto" className="w-fit max-w-[90%] whitespace-pre-wrap rounded-xl bg-cyan-950 px-4 py-2">{row.question}</p>
-            <div className="ms-3 border-s-2 border-cyan-700 ps-3">
-              <p className="font-semibold text-cyan-300">{row.specialist ?? "إلياس"}</p>
+            <p dir="auto" className="w-fit max-w-[90%] whitespace-pre-wrap rounded-xl bg-[#15384a] px-4 py-2">{row.question}</p>
+            <div className="ms-3 border-s-2 border-teal-700 ps-3">
+              <p className="font-semibold text-teal-300">{row.specialist ?? "إلياس"}</p>
               <p dir="auto" className="whitespace-pre-wrap">{row.answer}</p>
               {row.details && <details className="mt-2 rounded-lg bg-slate-900 p-2">
-                <summary className="cursor-pointer text-cyan-100">المقتطفات والمراجع</summary>
+                <summary className="cursor-pointer text-teal-100">المقتطفات والمراجع</summary>
                 <p dir="auto" className="mt-2 whitespace-pre-wrap">{row.details}</p>
               </details>}
               {!row.specialist && <p className="mt-1 text-xs text-slate-400">إيصال الرد <bdi>{row.id}</bdi></p>}
@@ -221,16 +238,30 @@ export default function OwnerN8nChat() {
         ))}
         {busy === "message" && <p>{agent?.name ?? "إلياس"} يراجع طلبك…</p>}
       </div>
-      <div className="space-y-3 px-3 pb-4 sm:px-5">
+      <div className="space-y-3 px-3 pb-3 sm:px-5 sm:pb-5">
+        {showTools && (
+          <nav aria-label="أدوات إلياس" className="grid grid-cols-3 gap-1.5 pt-1.5 min-[560px]:grid-cols-4 [@media(max-height:660px)]:grid-cols-4">
+            {quickActions.map(({ id, label, Icon }) => (
+              <button key={id} type="button" disabled={!!busy} aria-haspopup="dialog" onClick={() => setPanel(id)}
+                className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl bg-slate-800/90 px-1 py-1.5 text-[13px] font-medium text-slate-100 hover:bg-slate-700 focus-visible:outline-teal-200 disabled:opacity-60 sm:min-h-12 sm:flex-row sm:gap-2 sm:text-sm">
+                <Icon aria-hidden size={19} className="text-teal-200"/>{label}
+              </button>
+            ))}
+            <button type="button" disabled={!!busy} aria-haspopup="dialog" onClick={() => setPanel("ops")}
+              className="col-span-3 flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-teal-300/25 bg-teal-300/10 px-2 py-2 text-sm font-bold text-teal-100 hover:bg-teal-300/20 focus-visible:outline-teal-200 disabled:opacity-60 min-[560px]:col-span-1 [@media(max-height:660px)]:col-span-1 [@media(max-height:660px)]:px-0.5 [@media(max-height:660px)]:text-[12px] [@media(max-height:660px)]:leading-5">
+              <Play aria-hidden size={16} className="fill-teal-200 text-teal-200 [@media(max-height:660px)]:hidden"/>تنفيذ ومتابعة
+            </button>
+          </nav>
+        )}
         {issue && <p role="alert" className="text-sm text-amber-200">{issue.message}</p>}
         {denied ? (
-          <a className="text-cyan-200 underline" href="/login?next=%2Fadmin%2Fagent-console">الدخول بحساب المالك</a>
+          <a className="text-teal-200 underline" href="/login?next=%2Fadmin%2Fagent-console">الدخول بحساب المالك</a>
         ) : configuration && !selected && !connected && (
-          ready ? <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-3">
-            <p className="text-sm leading-6 text-slate-300">
-              بموافقتك يُرسل «فحص الشات» ثم تُعالج رسائلك عبر n8n ومزوّد الذكاء الاصطناعي. لا ترسل بيانات شخصية أو رموز دخول.
+          ready ? <div className="space-y-2 text-center">
+            <p className="text-[13px] leading-5 text-slate-300 sm:text-sm sm:leading-6">
+              بموافقتك نرسل «فحص الشات» ثم رسائلك إلى n8n ومزوّد الذكاء. تجنّب البيانات الخاصة ورموز الدخول.
             </p>
-            <button type="button" disabled={!!busy} className="mt-2 min-h-11 w-full rounded-xl bg-cyan-300 font-bold text-sm text-slate-950 hover:bg-cyan-200 disabled:opacity-60"
+            <button type="button" disabled={!!busy} className="min-h-11 w-full rounded-2xl bg-teal-200 font-bold text-sm text-[#072d2d] hover:bg-teal-100 disabled:opacity-60"
               onClick={() => void send(true)}>
               {busy === "check" ? "جارٍ التحقق…" : "الموافقة والتحقق من الاتصال"}
             </button>
@@ -242,14 +273,22 @@ export default function OwnerN8nChat() {
         )}
         {!denied && configuration && (
           <>
-            {selected && <p role="status" className="text-sm leading-6 text-cyan-100">
-              {agent ? "سيصل نص المسودة فقط إلى " + agent.name + " لفحص المصادر داخل مَدار." : "المختص غير متاح. اختر وكيلًا آخر."}
-            </p>}
-            <form dir="rtl" data-testid="elias-composer" className="rounded-[1.6rem] border border-slate-600 bg-slate-900 p-2 focus-within:border-cyan-300/70"
+            {selected && (
+              <div className="flex items-center gap-2 rounded-2xl bg-slate-800 ps-3 pe-1 text-sm leading-6">
+                <p role="status" className="flex-1 py-1.5 text-teal-100">
+                  {agent ? agent.name + " · فحص مصادر مَدار فقط" : "المختص غير متاح. اختر وكيلًا آخر."}
+                </p>
+                <button type="button" aria-label="العودة إلى إلياس" disabled={!!busy} onClick={() => chooseAgent("")}
+                  className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-slate-700">
+                  <X aria-hidden size={17} />
+                </button>
+              </div>
+            )}
+            <form dir="rtl" data-testid="elias-composer" className="rounded-[1.45rem] border border-slate-500/80 bg-[#101e2e] p-2 focus-within:border-teal-200"
               onSubmit={event => { event.preventDefault(); void submit(); }}>
               <textarea ref={input} rows={2} maxLength={limit} dir={draft ? "auto" : "rtl"} aria-label="رسالتك إلى إلياس"
                 placeholder={agent ? "اسأل " + agent.name + "…" : "اكتب لإلياس…"} disabled={!!busy}
-                className="block max-h-44 min-h-16 w-full resize-none bg-transparent px-3 pt-2 text-base text-white outline-none placeholder:text-slate-400 [field-sizing:content]"
+                className="block max-h-36 min-h-12 w-full resize-none bg-transparent px-3 pt-2 text-base text-white outline-none placeholder:text-slate-400 [field-sizing:content]"
                 value={draft} onChange={event => setDraft(event.target.value)}
                 onKeyDown={event => {
                   if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing &&
@@ -263,7 +302,7 @@ export default function OwnerN8nChat() {
               </span>}
               <div dir="rtl" className="flex items-center gap-1">
                 <button type="button" aria-label="إضافة" title="إضافة" aria-haspopup="dialog" disabled={!!busy}
-                  onClick={() => setPanel("add")} className="grid size-11 shrink-0 place-items-center rounded-full border border-slate-600 bg-slate-800 text-white hover:border-cyan-300">
+                  onClick={() => setPanel("add")} className="grid size-11 shrink-0 place-items-center rounded-full border border-slate-600 bg-slate-800 text-white hover:border-teal-300">
                   <Plus size={24} />
                 </button>
                 <button type="button" aria-label="التحدث" title="التحدث" aria-haspopup="dialog" disabled={!!busy}
@@ -271,29 +310,29 @@ export default function OwnerN8nChat() {
                   <Mic size={22} />
                 </button>
                 <button type="submit" aria-label="إرسال" title="إرسال" disabled={!canSend}
-                  className="grid size-11 shrink-0 place-items-center rounded-full bg-cyan-300 text-slate-950 hover:bg-cyan-200 disabled:bg-slate-700 disabled:text-slate-300">
+                  className="grid size-11 shrink-0 place-items-center rounded-full bg-teal-200 text-slate-950 hover:bg-teal-100 disabled:bg-slate-700 disabled:text-slate-300">
                   {busy === "message" ? <LoaderCircle className="animate-spin" size={21}/> : <ArrowUp size={24} strokeWidth={2.5}/>}
                 </button>
                 <button type="button" aria-label="اختيار الوكيل" aria-haspopup="dialog" disabled={!!busy}
-                  className="ms-auto flex min-h-11 min-w-0 items-center gap-1 rounded-full px-2 text-sm text-cyan-100 hover:bg-slate-800"
+                  className="ms-auto flex min-h-11 min-w-0 items-center gap-1 rounded-full px-2 text-sm text-teal-100 hover:bg-slate-800"
                   onClick={() => setPanel("agents")}>
                   <span className="truncate">{selected ? agent?.name ?? "اختر مختصًا" : "إلياس"}</span><ChevronDown className="shrink-0" size={15}/>
                 </button>
               </div>
             </form>
-            <p className="text-center text-xs leading-5 text-slate-400">محادثة خاصة بالمالك · تظهر الرسائل حتى مغادرة الصفحة</p>
+            <p className="text-center text-xs leading-5 text-slate-300">خاصة بالمالك · تختفي الرسائل عند مغادرة الصفحة</p>
             {panel && <EliasActions initial={panel} onClose={() => setPanel(null)} remaining={remaining} onInsert={insert}
-              selected={selected} onSelect={id => { setSelected(id); setPanel(null); }}
+              selected={selected} onSelect={chooseAgent}
               connected={connected} ready={!!ready} disconnect={disconnect} onDenied={deny}/>}
           </>
         )}
         {!denied && configuration?.eliasUrl && !connected && !busy && (issue || !ready) && (
-          <div className="space-y-2 rounded-xl border border-cyan-800 bg-cyan-950/40 p-3">
+          <div className="space-y-2 rounded-xl border border-teal-800 bg-teal-950/40 p-3">
             <a href={configuration.eliasUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-cyan-300 px-4 py-2 text-center text-sm font-bold text-slate-950 hover:bg-cyan-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200">
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-teal-200 px-4 py-2 text-center text-sm font-bold text-slate-950 hover:bg-teal-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-200">
               فتح محادثة إلياس في <bdi>n8n</bdi><span aria-hidden="true">↗</span>
             </a>
-            <p className="text-sm leading-6 text-cyan-50">
+            <p className="text-sm leading-6 text-teal-50">
               تُفتح المحادثة في نافذة مستقلة. استخدم حسابك المخوّل في <bdi>n8n</bdi>. لن تُنقل رسائلك أو مسودتك من مَدار.
             </p>
           </div>
@@ -306,7 +345,7 @@ export default function OwnerN8nChat() {
         {!denied && !connected && !busy && (issue || (configuration && !ready)) && (
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={() => setVersion(value => value + 1)}
-              className="min-h-11 rounded-lg border border-slate-500 px-4 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200">
+              className="min-h-11 rounded-lg border border-slate-500 px-4 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-200">
               إعادة فحص إعدادات مَدار
             </button>
             <span className="text-sm text-slate-300">يقرأ الإعدادات فقط دون إرسال أي رسالة.</span>

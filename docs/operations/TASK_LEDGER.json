@@ -1,7 +1,31 @@
 {
   "version": 1,
-  "updated_at": "2026-12-30T21:33:34.371Z",
+  "updated_at": "2026-12-30T23:53:27.000Z",
   "tasks": [
+    {
+      "task_id": "HRB-ELIAS-GOOGLE-20261231",
+      "idempotency_key": "elias-google-b72b818e",
+      "objective": "Replace the owner console's developer link with explicit, session-only read access to Gmail and Drive, and an independent Gemini model check",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "b72b818e2f6d6d3e82546550500610543e18cde8",
+      "updated_at": "2026-12-30T23:53:27.000Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "apps/business/elias-google-access.test.mjs",
+        "apps/business/vitest.config.ts",
+        "client/src/components/EliasActions.tsx",
+        "client/src/components/EliasGoogle.tsx",
+        "client/src/components/OwnerN8nChat.tsx",
+        "client/src/components/eliasGoogleAccess.ts",
+        "client/src/pages/integrations/IntegrationsDashboard.tsx",
+        "server/auth/ownerAiGateway.ts",
+        "server/auth/ownerGoogleConfig.test.ts"
+      ],
+      "tests": "47 local Node checks, 11 owner configuration cases, 12 intercepted browser scenarios at 320, 390 and 1280 px. Cloud and public rollout verification pending.",
+      "limits": "No live personal consent or data reads. Gmail and Drive APIs enabled for the project. The Gemini metadata request returned HTTP 403 ACCESS_DENIED. Configuration alone is not proof of model access. Do not enable execution or rotate credentials."
+    },
     {
       "task_id": "HRB-ELIAS-LINKS-20261231",
       "idempotency_key": "elias-links-4d0df813",

@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, ChevronDown, ClipboardCheck, Layers, LoaderCircle, Mic, Play, Plus, Puzzle, ShieldCheck, Sparkles, X } from "lucide-react";
+import { GoogleSessionProvider } from "./EliasGoogle";
 import EliasActions, { type Panel, ownerAccessLost } from "./EliasActions";
 import { EliasToolsContext } from "./EliasToolsContext";
 import { ChatIssue, checkText, postMessage, privateAgentLink, readOwnerStatus } from "./eliasConversation.ts";
@@ -20,7 +21,8 @@ export default function OwnerN8nChat() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const tools = useContext(EliasToolsContext);
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("connect") === "google" ? "permissions" : null);
   const [selected, setSelected] = useState("");
   const agent = tools?.agents.find(item => item.id === selected);
   const limit = selected ? 2000 : 8000;
@@ -335,9 +337,11 @@ export default function OwnerN8nChat() {
               </div>
             </form>
             <p className="text-center text-xs leading-5 text-slate-300">خاصة بالمالك · تختفي الرسائل عند مغادرة الصفحة</p>
-            {panel && <EliasActions initial={panel} onClose={() => setPanel(null)} remaining={remaining} onInsert={insert}
-              selected={selected} onSelect={chooseAgent}
-              connected={connected} ready={!!ready} disconnect={disconnect} onDenied={deny}/>}
+            <GoogleSessionProvider>
+              {panel && <EliasActions initial={panel} onClose={() => setPanel(null)} remaining={remaining} onInsert={insert}
+                selected={selected} onSelect={chooseAgent}
+                connected={connected} ready={!!ready} disconnect={disconnect} onDenied={deny}/>}
+            </GoogleSessionProvider>
           </>
         )}
         {!denied && configuration?.eliasUrl && !connected && !busy && (issue || !ready) && (

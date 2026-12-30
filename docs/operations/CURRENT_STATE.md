@@ -1,3 +1,9 @@
+# 2026-12-31 — Elias Google consent and Gemini metadata
+
+HRB-ELIAS-GOOGLE-20261231 is a Madar release candidate based on b72b818e. The permissions sheet and owner integration catalog point to /admin/agent-console?connect=google. Each Google service requests its own read-only scope from a user gesture and verifies a profile before displaying the account. Browser grants remain in memory within the signed-in owner screen. Reading the recent list and inserting reviewed text require separate choices. No send, client secret, IAM or Office changes.
+
+Gmail and Drive APIs were enabled in the existing Google project. User consent and any Google Workspace approval remain external gates. The configured Gemini credential returned HTTP 403 ACCESS_DENIED for model metadata and listing. A separate user-initiated test reports the result without submitting prompts. No change to billing or execution authority.
+
 # 2026-12-31 — Elias connection receipts and touch safety
 
 Prior Madar version 4d0df813b408 served 100% in Doha. Production check 35341 and maintenance action 35344 returned successfully. An independent read matched maintenance receipt 35347 in item 1. The deployment authorization check 35348 had no cloud account configured in its workflow. No broader authority follows from operator-led deployment.

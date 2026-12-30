@@ -2,6 +2,7 @@ import type { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { businessOwner } from "./businessOwner";
 import { recordAuditEvent } from "./auditRecorder";
+import { identityClientId } from "./googleIdentity";
 
 // Server-owned credentials stay in Secret Manager. This endpoint only reads
 // model metadata. It has no tenant, user prompt, write or generation path.
@@ -26,6 +27,14 @@ async function checkModel(key: string) {
 }
 
 export function registerOwnerAiGateway(router: Router) {
+  // Read the public client ID without creating a sign-in challenge or granting access.
+  router.get("/owner/google/config", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (!(await businessOwner(req))) return void res.status(403).json({ error: "OWNER_ONLY" });
+    const clientId = identityClientId() || null;
+    res.json({ configured: clientId !== null, clientId });
+  });
+
   const nextAttempt = new Map<number, number>();
   router.get("/owner/ai", async (req, res) => {
     res.set("Cache-Control", "no-store");

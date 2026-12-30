@@ -255,10 +255,10 @@ export default function IntegrationsDashboard({
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
         aria-label={catalogOnly ? "خدمات إدارة المنصة" : "ربط قدرات المؤسسة"}
       >
-        <a href="https://console.cloud.google.com/apis/credentials?project=halavhrb" target="_blank" rel="noopener noreferrer" className="rounded-xl border bg-white p-4">
-          <strong>إعداد Google والتفويض</strong>
-          <p className="mt-2 text-sm text-slate-600">فتح إعدادات OAuth وواجهات Google للمشروع. لا يُعد فتحها اتصالاً ناجحاً.</p>
-        </a>
+        <Link to="/admin/agent-console?connect=google" className="rounded-xl border bg-white p-4">
+          <strong>ربط حساب Google في إلياس</strong>
+          <p className="mt-2 text-sm text-slate-600">اختر بريد Gmail أو ملفات Drive للقراءة فقط، أو افحص اتصال Gemini.</p>
+        </Link>
         {integrationShortcuts(catalogOnly).map((shortcut) => (
           <Link
             key={shortcut.path}

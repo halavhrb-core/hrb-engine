@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { captureNativePhotoFile, hasNativeCamera } from "@/lib/nativeRuntime";
 import { EliasToolsContext, type EliasConnection, type EliasMission } from "./EliasToolsContext";
+import EliasGoogle from "./EliasGoogle";
 import EliasOperations from "./EliasOperations";
 import EliasAttachment from "./EliasAttachment";
 import EliasDictation from "./EliasDictation";
@@ -185,7 +186,7 @@ export default function EliasActions({
   const selectedMission = tools?.missions.find(item => item.id === mission);
   const assigned = tools?.agents.find(item => item.id === selectedMission?.agentId);
   const executor = connections?.find(item => item.provider === "EliasOps");
-  const otherConnections = connections?.filter(item => item.provider !== "EliasOps") ?? [];
+  const otherConnections = connections?.filter(item => item.provider !== "EliasOps" && item.provider !== "Gemini/Google") ?? [];
   return (
     <dialog
       dir="rtl"
@@ -405,6 +406,7 @@ export default function EliasActions({
         )}
         {(panel === "plugins" || panel === "permissions") && (
           <div className="space-y-3 text-sm leading-6">
+            <EliasGoogle onInsert={onInsert} remaining={remaining} onDenied={onDenied}/>
             {panel === "permissions" && (
               <div className="space-y-2 rounded-xl bg-slate-800 p-3">
                 <h4 className="font-semibold">

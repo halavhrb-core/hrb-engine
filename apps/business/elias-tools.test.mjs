@@ -101,11 +101,10 @@ test("repository access is evidence only and external destinations are fixed and
   const ops = read("EliasOperations");
   assert.match(ops, /receipt\.connections\.github === "PUSH_VISIBLE"/);
   assert.match(ops, /يقرأ إلياس حالة المستودع فقط/);
-  assert.match(ops, /receipt\.officeSha && <a/);
+  assert.doesNotMatch(ops, /office\.hrb\.it\.com/);
   const links = [...ops.matchAll(/<a href="(https:[^"]+)"[^>]+>/g)];
   assert.deepEqual(links.map(m => m[1]), [
     "https://github.com/halavhrb-core/hrb-engine/tree/hrb-phase3-orchestration",
-    "https://office.hrb.it.com/",
   ]);
   for (const [tag] of links) {
     assert.match(tag, /rel="noopener noreferrer"/);

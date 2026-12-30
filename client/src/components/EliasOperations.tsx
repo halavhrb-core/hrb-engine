@@ -175,8 +175,6 @@ export default function EliasOperations({ onDenied }: { onDenied: () => void }) 
           <Finding ok={receipt.guestDenied}>{receipt.guestDenied ? "محادثة المالك محمية من الزوار" : "لم تتأكد حماية المحادثة"}</Finding>
           <Finding ok={!!receipt.officeSha}>{receipt.officeSha ? <>واجهة دِيوان تستجيب · <bdi>{receipt.officeSha.slice(0, 12)}</bdi></> : "لم تتأكد استجابة دِيوان"}</Finding>
         </ul>
-        {receipt.officeSha && <a href="https://office.hrb.it.com/" referrerPolicy="no-referrer" rel="noopener noreferrer" target="_blank"
-          className="mb-2 flex min-h-11 items-center justify-center rounded-xl bg-slate-800 text-teal-100">فتح دليل خدمات دِيوان ↗</a>}
         {receipt.action === "maintenance" && <p className="border-t border-slate-700 pt-2">
           سُجّل فحص الصيانة <bdi>{receipt.maintenanceId}</bdi> في البند <bdi>{receipt.ticket}</bdi>.
           {receipt.maintenanceState === "PARTIAL" && <span className="text-amber-200"> بعض نتائج الفحص غير مكتملة.</span>}

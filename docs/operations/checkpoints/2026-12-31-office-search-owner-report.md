@@ -2,7 +2,7 @@
 
 The service directory now understands additional conversational Arabic requests. Previous matches keep their original order. A new search leaves the selected draft intact. Unsupported requests must not select a neighboring service.
 
-The owner report separates the repository connection from the actions available inside the chat. It offers links to the reviewed branch and the public directory. It never attaches a draft to those links.
+The owner report separates the repository connection from the actions available inside the chat. It links to the reviewed branch and reports the directory status without embedding its address. It never attaches a draft to those links.
 
 ## Verification before publication
 

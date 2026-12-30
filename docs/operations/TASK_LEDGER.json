@@ -1,7 +1,34 @@
 {
   "version": 1,
-  "updated_at": "2026-12-30T19:24:01.165Z",
+  "updated_at": "2026-12-30T20:43:20.375Z",
   "tasks": [
+    {
+      "task_id": "HRB-ELIAS-MOBILE-OPS-20261230",
+      "idempotency_key": "elias-ops-mobile-382034e4",
+      "objective": "Run scoped owner operations from the mobile conversation with separate maintenance confirmation",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "382034e4abe8b5214caa9ae20af13cf75eb50bc2",
+      "updated_at": "2026-12-30T20:43:20.375Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "server/routers/ownerExecutionBridge.ts",
+        "server/_core/ownerEliasOps.ts",
+        "server/_core/ownerEliasOps.test.ts",
+        "apps/business/vitest.config.ts",
+        "client/src/components/OwnerN8nChat.tsx",
+        "client/src/components/EliasActions.tsx",
+        "client/src/components/EliasToolsContext.ts",
+        "apps/business/elias-tools.test.mjs",
+        "client/src/components/EliasOperations.tsx",
+        "client/src/pages/admin/AgentConsole.tsx"
+      ],
+      "workflow": "AsV0vK3DGsrRq2HO",
+      "published_version": "c9c095d0-c160-48aa-a2df-0a60a9b8ff9a",
+      "tests": "40 Node, 43 Vitest and 17 isolated bridge tests with simulated dependencies passed. Four viewport checks confirmed explicit actions, retained drafts and the separate maintenance confirmation. The signed route requires end-to-end verification after release.",
+      "limits": "Two fixed operations only. No financial transactions, model chat tests, IAM or open command proxy. Do not treat configured providers as tested. Keep the draft PR open."
+    },
     {
       "task_id": "HRB-OWNER-BATCH-20261230",
       "idempotency_key": "hrb-owner-receipts-c6316a7",

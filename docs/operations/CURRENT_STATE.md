@@ -1,3 +1,9 @@
+# 2026-12-30 — Elias mobile tools and scoped operations
+
+The owner requested publication on Madar. Verified starting revision 382034e4abe8. The n8n workflow AsV0vK3DGsrRq2HO is published with a separate request purpose, a fixed operation allowlist and no model call. The platform owner can check release parity, entry pages, guest denial and the Diwan frontend. Only an explicit maintenance confirmation requests the existing internal maintenance upsert. Neither request accepts a draft, attachment, customer identifier, custom URL or shell command. The general-purpose executor stays off. The tenant workspace remains separate.
+
+Local coverage and workflow version are in HRB-ELIAS-MOBILE-OPS-20261230. Verify image, scope, health, signed receipts and real owner UI separately. GitHub checks on the parent were blocked before step execution. Do not merge or change account billing. No Office deployment.
+
 # 2026-12-30 — Authenticated owner verification and source receipts
 
 Madar revision hrb-engine-elias-c6316a7d-v1 reached 100% after isolated and live release checks, including PostgreSQL, scope separation and guest rejection. The actual owner session received chat receipt 35337 and check 35338. The approved read-only comparison received reply 35339 for c6316a7d6a49. A local source question about permissions returned Arabic coordinator guidance. All 15 visible missions returned individual source-only receipts. None of these grants unrestricted writes or certifies separate specialist models.

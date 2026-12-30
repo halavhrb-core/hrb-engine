@@ -2,6 +2,7 @@ import "./AgentConsole.css";
 import { agentSourceSummary } from "./agentSourceSummary";
 import OwnerCoordinatorStatus from "@/components/OwnerCoordinatorStatus";
 import OwnerN8nChat from "@/components/OwnerN8nChat";
+import { EliasToolsContext, type EliasTools } from "@/components/EliasToolsContext";
 import { useMemo, useState } from "react";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../../server/routers";
@@ -68,6 +69,25 @@ const AGENT_META: Record<string, { purpose: string; examples: string; icon: type
 function businessAgent(id: string) {
   return !/^(?:agriculture(?:-|$)|showcase-(?:hosting|publishing)$|office(?:-|$))/.test(id);
 }
+
+const providerNames: Record<string, string> = {
+  n8n: "أتمتة المهام (n8n)",
+  OpenAI: "أوبن إيه آي",
+  Anthropic: "أنثروبيك",
+  DeepSeek: "ديب سيك",
+  "Gemini/Google": "جيميني من جوجل",
+  Microsoft: "مايكروسوفت",
+  GitHub: "جيت هب",
+  HRB705: "قناة HRB705",
+};
+
+const capabilityLabels: Record<string, string> = {
+  EXECUTION_READY: "مفعّل في الإعدادات",
+  CONNECTED: "يوجد مفتاح على الخادم",
+  READ_ONLY: "قراءة فقط",
+  AUTH_REQUIRED: "بانتظار التفعيل",
+  UNAVAILABLE: "غير مهيّأ",
+};
 
 function BoolState({ value }: { value: boolean }) {
   return <Badge className={value ? "bg-green-700" : "bg-amber-700"}>{value ? "مفعّل" : "غير مفعّل"}</Badge>;
@@ -140,6 +160,14 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
   const [selectedMissionId, setSelectedMissionId] = useState("homepage");
   const missionsQ = trpc.sourceAgent.missions.useQuery(undefined, { enabled: canUseOwnerConsole, retry: false });
   const auditMut = trpc.sourceAgent.runMissionAudit.useMutation();
+  // Keep chat results independent of the specialist forms below.
+  const chatAsk = trpc.sourceAgent.ask.useMutation();
+  const chatAudit = trpc.sourceAgent.runMissionAudit.useMutation();
+  const chatCapabilities = trpc.ownerExecution.capabilities.useQuery(undefined, {
+    enabled: false,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
   // Apply the same Business boundary to mission buttons and agent cards.
   const missions = (missionsQ.data?.missions ?? []).filter(mission => businessAgent(mission.agentId));
   const selectedMission = missions.find(mission => mission.id === selectedMissionId);
@@ -176,6 +204,62 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
     );
   }
 
+  const chatAgents = agentsQ.isError ? [] : agents.filter(agent => agent.enabled);
+  const chatMissions = missionsQ.isError ? [] : missions.filter(mission =>
+    mission.sourceAgentRegistered && chatAgents.some(agent => agent.id === mission.agentId),
+  );
+  const chatTools: EliasTools = {
+    agents: chatAgents.map(agent => ({
+      id: agent.id, name: agent.name_ar, detail: AGENT_META[agent.id]?.purpose ?? agent.domain,
+    })),
+    missions: chatMissions.map(mission => ({
+      id: mission.id, name: mission.title, detail: mission.scope,
+    })),
+    canConfigureAI: Boolean(user.tenantId),
+    async ask(id, question) {
+      const agent = chatAgents.find(item => item.id === id);
+      if (!agent) throw new Error("الوكيل غير متاح.");
+      const value = question.trim();
+      if (!value || value.length > 2000) throw new Error("أدخل سؤالًا من حرف إلى ٢٠٠٠ حرف.");
+      const reply = await chatAsk.mutateAsync({ agentId: agent.id, question: value });
+      const source = agentSourceSummary(reply);
+      const summary = [source.title, source.next].join("\n");
+      if (!("agent_id" in reply)) return { summary };
+      if (reply.agent_id !== id) throw new Error("تعذّر مطابقة الرد مع الوكيل المختار.");
+      if (!source.count) return { summary };
+      const details = [
+        reply.answer !== source.next && reply.answer,
+        `عدد المصادر المعتمدة ${source.count}`,
+        ...(reply.evidence ?? []).map(item => `• ${item.source_id} · ${item.source_path}`),
+        ...(reply.pg_evidence ?? []).map(item => `• مصدر المنشأة ${item.source_id} · الإصدار ${item.version}`),
+      ].filter(Boolean).join("\n");
+      return { summary, details };
+    },
+    async audit(id) {
+      const mission = chatMissions.find(item => item.id === id);
+      if (!mission) throw new Error("المهمة غير متاحة.");
+      const check = await chatAudit.mutateAsync({ missionId: mission.id });
+      if (check.missionId !== id) throw new Error("تعذّر مطابقة نتيجة الفحص مع المهمة.");
+      const complete = check.status === "SOURCE_AUDITED";
+      return [
+        `فحص مصادر المهمة · ${mission.title}`,
+        complete ? "اكتمل فحص المصدر فقط. لم تُنفّذ المهمة." : "توقّف الفحص بسبب نقص ملفات المصدر.",
+        complete ? check.nextStep : "استعد الملفات المفقودة ثم أعد الفحص.",
+        ...check.evidence.map(item => `• ${item.status === "PRESENT" ? "موجود" : "مفقود"} · ${item.path}`),
+        `إيصال الفحص ${check.runId}`,
+      ].join("\n");
+    },
+    async capabilities() {
+      const { data, error } = await chatCapabilities.refetch({ throwOnError: true });
+      if (error) throw error;
+      if (!data) throw new Error("تعذّرت قراءة إعدادات الخدمات.");
+      return data.capabilities.map(({ provider, status }) => ({
+        name: providerNames[provider] ?? provider,
+        status: capabilityLabels[status] ?? "غير معروف",
+      }));
+    },
+  };
+
   const submit = () => {
     const value = question.trim();
     if (!value || askMut.isPending) return;
@@ -188,7 +272,9 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
         <h1 className="flex items-center gap-2 text-2xl font-bold">
           <Bot className="h-7 w-7 text-cyan-400" />إلياس · وكيل مالك HRB
         </h1>
-        <div id="elias-owner-chat"><OwnerN8nChat /></div>
+        <EliasToolsContext.Provider value={chatTools}>
+          <div id="elias-owner-chat"><OwnerN8nChat /></div>
+        </EliasToolsContext.Provider>
 
         {user.tenantId && (
           <aside className="rounded-xl border border-slate-700 px-4 py-2 text-sm leading-6">

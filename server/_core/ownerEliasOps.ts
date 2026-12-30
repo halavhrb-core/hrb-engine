@@ -6,7 +6,7 @@ import { isActivePlatformObserverOwner } from "../auth/platformOwner";
 // Separate from the free-text execution bridge. No chat text, uploads, provider
 // names, customer identifiers or browser-controlled URLs reach this webhook.
 export const eliasOpsInput = z.object({
-  action: z.enum(["check", "maintenance"]),
+  action: z.enum(["check", "maintenance", "connections"]),
   confirmed: z.literal(true),
 }).strict();
 
@@ -22,7 +22,20 @@ const envelope = z.object({
   ownerPage: z.boolean(),
   officeSha: z.string().regex(/^[a-f0-9]{40}$/).nullable(),
 });
+const configured = z.boolean().nullable();
+const connectionReport = z.object({
+  google: configured, microsoft: configured, email: configured, phone: configured,
+  probe: jobId, service: z.boolean(), update: z.boolean(), buildList: z.boolean(),
+  previous: jobId.nullable(),
+}).strict().refine(info => !info.update || info.service);
 const receipt = z.discriminatedUnion("action", [
+  envelope.extend({
+    action: z.literal("connections"),
+    ticket: z.null(),
+    maintenanceId: z.null(),
+    maintenanceState: z.null(),
+    connections: connectionReport,
+  }).strict(),
   envelope.extend({
     action: z.literal("check"),
     ticket: z.null(),

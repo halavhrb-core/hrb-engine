@@ -107,6 +107,36 @@ describe("ownerExecution.runElias", () => {
     expect(mocks.execute).not.toHaveBeenCalled();
   });
 
+  it("reads connection evidence without granting a role, sending chat or writing maintenance", async () => {
+    const connections = { google: true, microsoft: true, email: false, phone: null,
+      probe: "472", service: false, update: false, buildList: false, previous: "393" };
+    remote.mockImplementationOnce(async (_, init) => Response.json({ ...result(init), connections }));
+    const response = await caller().runElias({ action: "connections", confirmed: true });
+    expect(response).toMatchObject({ action: "connections", connections, ticket: null, maintenanceId: null });
+    expect(mocks.execute).not.toHaveBeenCalled();
+    expect(remote).toHaveBeenCalledTimes(1);
+    const { message } = envelope(remote.mock.calls[0][1]);
+    expect(Object.keys(message).sort()).toEqual(["action", "at", "nonce", "purpose"]);
+    expect(message.action).toBe("connections");
+    expect(JSON.stringify(mocks.audit.mock.calls)).not.toContain("393");
+  });
+  it("rejects inconsistent or cross-action link reports and unapproved inputs", async () => {
+    const links = { google: true, microsoft: true, email: false, phone: false,
+      probe: "474", service: false, update: false, buildList: false, previous: null };
+    for (const change of [{ update: true }, { email: "true" }, { previous: 5 }, { previous: "x" },
+      { probe: "0" }, { location: "https://invalid.local" }, { phone: undefined }]) {
+      remote.mockImplementationOnce(async (_, init) => Response.json({ ...result(init), connections: { ...links, ...change } }));
+      await expect(runEliasOps("connections")).rejects.toMatchObject({ code: "BAD_GATEWAY" });
+    }
+    for (const change of [{ action: "check" }, { maintenanceId: "461" }, { ticket: 1 }, { connections: undefined }]) {
+      remote.mockImplementationOnce(async (_, init) => Response.json({ ...result(init), connections: links, ...change }));
+      await expect(runEliasOps("connections")).rejects.toMatchObject({ code: "BAD_GATEWAY" });
+    }
+    await expect(caller().runElias({action:"connections", confirmed:false} as unknown as typeof check))
+      .rejects.toMatchObject({code:"BAD_REQUEST"});
+    expect(remote).toHaveBeenCalledTimes(11);
+  });
+
   it("returns a partial report without converting a failed probe to success", async () => {
     remote.mockImplementationOnce(async (_, init) => Response.json({
       ...result(init), release: "DIFFERENT", officeSha: null, guestDenied: false, maintenanceState: "PARTIAL",

@@ -2,8 +2,9 @@ import "./AgentConsole.css";
 import { agentSourceSummary } from "./agentSourceSummary";
 import OwnerCoordinatorStatus from "@/components/OwnerCoordinatorStatus";
 import OwnerN8nChat from "@/components/OwnerN8nChat";
+import { readMissionReceipts, type MissionReceipt } from "./missionReceipt";
+import { useMemo, useRef, useState } from "react";
 import { EliasToolsContext, type EliasTools } from "@/components/EliasToolsContext";
-import { useMemo, useState } from "react";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../../server/routers";
 import { Bot, Boxes, Calculator, CheckCircle2, Database, Loader2, Plug, Search, Send, Settings, Shield, Truck, Users, XCircle } from "lucide-react";
@@ -158,8 +159,13 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
     setSelectedAgentId(id);
   };
   const [selectedMissionId, setSelectedMissionId] = useState("homepage");
-  const missionsQ = trpc.sourceAgent.missions.useQuery(undefined, { enabled: canUseOwnerConsole, retry: false });
-  const auditMut = trpc.sourceAgent.runMissionAudit.useMutation();
+  const missionsQ = trpc.sourceAgent.missions.useQuery(undefined, { enabled: canUseOwnerConsole, retry: false, refetchOnWindowFocus: false });
+  const auditMut = trpc.sourceAgent.runMissionAudit.useMutation({ retry: false });
+  const batchMut = trpc.sourceAgent.auditBusinessSources.useMutation({ retry: false });
+  const [receipts, setReceipts] = useState(() => new Map<string, MissionReceipt>());
+  const [auditError, setAuditError] = useState(false);
+  const auditing = useRef(false);
+  const pending = auditMut.isPending || batchMut.isPending;
   // Keep chat results independent of the specialist forms below.
   const chatAsk = trpc.sourceAgent.ask.useMutation();
   const chatAudit = trpc.sourceAgent.runMissionAudit.useMutation();
@@ -170,7 +176,30 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
   });
   // Apply the same Business boundary to mission buttons and agent cards.
   const missions = (missionsQ.data?.missions ?? []).filter(mission => businessAgent(mission.agentId));
-  const selectedMission = missions.find(mission => mission.id === selectedMissionId);
+  const checked = missions.filter(m => receipts.has(m.id));
+  const incomplete = checked.filter(m => receipts.get(m.id)?.missing.length);
+
+  async function audit(mission?: typeof missions[number]) {
+    if (auditing.current || !missions.length || missionsQ.error || !canUseOwnerConsole) return;
+    auditing.current = true;
+    setAuditError(false);
+    setReceipts(previous => {
+      const kept = new Map(previous);
+      if (mission) kept.delete(mission.id);
+      else kept.clear();
+      return kept;
+    });
+    try {
+      const response = mission ? await auditMut.mutateAsync({ missionId: mission.id }) : await batchMut.mutateAsync();
+      const verified = readMissionReceipts(response, mission ? [mission] : missions, !mission);
+      if (!verified) throw new Error("Invalid audit receipt");
+      setReceipts(previous => new Map([...previous, ...verified]));
+    } catch {
+      setAuditError(true);
+    } finally {
+      auditing.current = false;
+    }
+  }
   const agents = useMemo(() => (agentsQ.data?.agents ?? []).filter(agent => businessAgent(agent.id)), [agentsQ.data?.agents]);
   const selectedAgent = useMemo(
     () => agents.find(agent => agent.id === selectedAgentId),
@@ -293,50 +322,64 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
             أدوات المختصين وتقارير التشغيل
           </summary>
           <div className="owner-specialists space-y-4 p-2 md:p-3">
-        <OwnerCoordinatorStatus />
+        {!missionsQ.error && missionsQ.data?.coordinatorAvailable === true && <OwnerCoordinatorStatus />}
 
         <Card className="border-cyan-900/60 bg-[oklch(0.12_0.02_255)]">
           <CardHeader><CardTitle className="text-base">مهام المختصين</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm leading-6 text-slate-300">اختر مهمة لمراجعة مصادرها أو تجهيز سؤال للمختص. فحص الملفات لا يختبر اتصال Gemini أو ChatGPT ولا ينفّذ المهمة.</p>
-            <div className="grid gap-2 md:grid-cols-3">
-              {missions.map(mission => (
-                <button key={mission.id} type="button" aria-pressed={selectedMissionId === mission.id} onClick={() => {
-                  auditMut.reset();
-                  setSelectedMissionId(mission.id);
-                  selectAgent(mission.agentId);
-                  setQuestion(mission.task);
-                }} className={`rounded-xl border p-3 text-right ${selectedMissionId === mission.id ? "border-cyan-500 bg-cyan-500/10" : "border-gray-800"}`}>
-                  <p className="font-bold text-white">{mission.title}</p>
-                  <p className="mt-1 text-sm leading-6 text-slate-300">{mission.scope}</p>
-                  {auditMut.data?.missionId === mission.id && (
-                    <p className="mt-2 text-sm text-cyan-200">
-                      {auditMut.data.status === "SOURCE_AUDITED" ? "ملفات المصدر موجودة" : "ملفات المصدر ناقصة"}
-                    </p>
-                  )}
-                </button>
-              ))}
+            <div className="space-y-2 rounded-xl border border-slate-700 p-3 text-sm leading-6">
+              <Button type="button" disabled={!missions.length || pending || !!missionsQ.error}
+                onClick={() => void audit()}>{batchMut.isPending ? "جارٍ فحص الملفات…" : "فحص مصادر كل المهام"}</Button>
+              {missionsQ.error ? <p role="alert" className="text-amber-200">تعذّر تحميل مهام مَدار. أعد فتح الصفحة للتحقق من جلستك.</p>
+                : missionsQ.isLoading ? <p>جارٍ قراءة قائمة المهام…</p>
+                : <div role="status">
+                    <p>فُحصت {checked.length} من {missions.length} مهمة في هذه الصفحة.</p>
+                    {checked.length > 0 && <p>مهام تتوفر جميع ملفاتها · {checked.length - incomplete.length}<br />مهام ينقصها ملف أو أكثر · {incomplete.length}</p>}
+                    {incomplete.length > 0 && <p className="text-amber-200">راجع النواقص في {incomplete.map(m => m.title).join("، ")}.</p>}
+                  </div>}
+              <p className="text-slate-300">الفحص يدوي ويقتصر على وجود الملفات. تُمسح الإيصالات عند مغادرة الصفحة.</p>
+              {auditError && <p role="alert" className="text-amber-200">تعذّر تأكيد الإيصالات المطلوبة. أعد الفحص عند استقرار الاتصال.</p>}
             </div>
-            {selectedMission && (
-              <div className="rounded-xl border border-gray-800 p-3 text-xs leading-6">
-                <p className="text-sm font-bold text-white">{selectedMission.title}</p>
-                <p>{selectedMission.task}</p>
-                {selectedMission.modelBinding === "UNVERIFIED" && <p className="text-amber-300">لم يُتحقق من اتصال محرك هذه المهمة.</p>}
-                <p><strong>معيار القبول:</strong> {selectedMission.acceptance}</p>
-                <Button className="mt-3" disabled={auditMut.isPending} onClick={() => auditMut.mutate({ missionId: selectedMission.id })}>فحص مصادر المهمة</Button>
-              </div>
-            )}
-            {missionsQ.error && <p className="text-sm text-red-400">{missionsQ.error.message}</p>}
-            {auditMut.error && <p className="text-sm text-red-400">{auditMut.error.message}</p>}
-            {auditMut.data && auditMut.data.missionId === selectedMissionId && (
-              <div role="status" className="rounded-xl bg-black/20 p-3 text-sm leading-6">
-                <p className="font-bold">{auditMut.data.status === "SOURCE_AUDITED" ? "اكتمل فحص المصدر فقط" : "نقص في ملفات المصدر"}</p>
-                <p>المهمة: {auditMut.data.missionId}</p>
-                <p>{auditMut.data.checkedAt} — إيصال {auditMut.data.runId}</p>
-                <p>{auditMut.data.nextStep}</p>
-                {auditMut.data.evidence.map(item => <p key={item.path}><code>{item.path}</code> — {item.status === "PRESENT" ? "موجود" : "مفقود"}</p>)}
-              </div>
-            )}
+            <div className="grid items-start gap-2 md:grid-cols-3">
+              {missions.map(mission => {
+                const selectedMission = selectedMissionId === mission.id ? mission : undefined;
+                const receipt = receipts.get(mission.id);
+                return (
+                  <div key={mission.id} className={`min-w-0 rounded-xl border ${selectedMission ? "border-cyan-500 bg-cyan-500/10" : "border-gray-800"}`}>
+                    <button type="button" className="w-full rounded-xl p-3 text-right" aria-pressed={selectedMissionId === mission.id} onClick={() => {
+                      setSelectedMissionId(mission.id);
+                      selectAgent(mission.agentId);
+                      setQuestion(mission.task);
+                    }}>
+                      <p className="font-bold text-white">{mission.title}</p>
+                      <p className="mt-1 text-sm leading-6 text-slate-300">{mission.scope}</p>
+                      {receipt && <p className={receipt.missing.length ? "mt-2 text-sm text-amber-200" : "mt-2 text-sm text-cyan-200"}>
+                        {receipt.missing.length ? "نقص في ملفات المصدر" : "اكتمل فحص المصدر فقط"}
+                      </p>}
+                    </button>
+                    {selectedMission && (
+                      <div className="space-y-2 border-t border-slate-700 p-3 text-sm leading-6">
+                        <p>{selectedMission.task}</p>
+                        <p><strong>معيار القبول</strong> · {selectedMission.acceptance}</p>
+                        {selectedMission.modelBinding === "UNVERIFIED" && <p className="text-amber-300">لم يُتحقق من اتصال محرك هذه المهمة.</p>}
+                        <Button type="button" disabled={pending || !!missionsQ.error} onClick={() => void audit(selectedMission)}>فحص مصادر المهمة</Button>
+                        {receipt && (
+                          <details key={receipt.runId}>
+                            <summary className="cursor-pointer py-2 text-cyan-200">إيصال الفحص · {receipt.files - receipt.missing.length} من {receipt.files} ملف متوفر</summary>
+                            <time dateTime={receipt.checkedAt}>{new Date(receipt.checkedAt).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" })} بتوقيت الرياض</time>
+                            <p>رقم الإيصال <bdi>{receipt.runId}</bdi></p>
+                            {selectedMission.sourcePaths.map(path => <p key={path}>
+                              {receipt.missing.includes(path) ? "مفقود" : "موجود"} · <bdi dir="ltr">{path}</bdi>
+                            </p>)}
+                          </details>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </CardContent>
         </Card>
 

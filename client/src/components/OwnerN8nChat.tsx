@@ -1,18 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ChatIssue, checkText, postMessage } from "./eliasConversation.ts";
+import { ChatIssue, checkText, postMessage, privateAgentLink, readOwnerStatus } from "./eliasConversation.ts";
 
 const destination = { webhookUrl: "/api/owner/chat" } as const;
 type Turn = { id: string; question: string; answer: string; report?: string };
 type Config = { configured: boolean; streaming: boolean; eliasUrl?: string };
-
-// Fail closed for editor URLs, query strings, webhooks or non-cloud destinations.
-// The authenticated status endpoint selects the workspace and agent.
-function privateAgentLink(value: unknown): string | undefined {
-  if (typeof value !== "string" || value.length > 200) return;
-  const nativeChat = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.n8n\.cloud\/assistant\/agents\/[A-Za-z0-9_-]{1,64}$/;
-  return nativeChat.test(value) ? value : undefined;
-}
 
 export default function OwnerN8nChat() {
   const [configuration, setConfiguration] = useState<Config | null>(null);
@@ -33,19 +25,23 @@ export default function OwnerN8nChat() {
     let mounted = true;
     setConfiguration(null);
     setIssue(null);
-    fetch("/api/owner/chat/status", {
-      credentials: "same-origin", cache: "no-store", redirect: "error", signal: controller.signal,
-    }).then(async response => {
-      if ([401, 403].includes(response.status)) throw new ChatIssue("يلزم الدخول بحساب المالك.", true);
-      if (!response.ok) throw new Error();
-      const data = await response.json();
+    setConnected(false);
+    readOwnerStatus(controller.signal).then(data => {
       if (mounted) setConfiguration({
-        configured: data.configured === true,
-        streaming: data.streaming === true,
+        configured: data.configured,
+        streaming: data.streaming,
         eliasUrl: privateAgentLink(data.eliasUrl),
       });
     }).catch(error => {
-      if (mounted) setIssue(error instanceof ChatIssue ? error : new ChatIssue("تعذّر قراءة حالة المحادثة."));
+      if (!mounted) return;
+      const failure = error instanceof ChatIssue ? error : new ChatIssue("تعذّر قراءة حالة المحادثة. أعد فحص الإعدادات.");
+      if (failure.denied) {
+        setTurns([]);
+        setDraft("");
+        session.current = "";
+        receipts.current.clear();
+      }
+      setIssue(failure);
     }).finally(() => clearTimeout(timer));
     return () => {
       mounted = false;
@@ -111,22 +107,21 @@ export default function OwnerN8nChat() {
 
   return (
     <section dir="rtl" aria-label="دردشة إلياس الخاصة"
-      className="mx-auto max-w-3xl overflow-hidden rounded-2xl border border-cyan-900/70 bg-slate-950">
+      className="mx-auto max-w-3xl overflow-hidden rounded-2xl border border-cyan-900/70 bg-slate-950 text-slate-100">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
-        <h2 className="font-semibold text-white">محادثة المالك</h2>
+        <h2 className="font-semibold text-white">إلياس · محادثة المالك</h2>
         <span role="status" className={connected ? "text-sm text-emerald-300" : "text-sm text-slate-300"}>
           {busy === "check" ? "جارٍ التحقق…" : connected ? "متصل بإلياس" :
             denied ? "يلزم تسجيل الدخول" : !configuration && !issue ? "جارٍ قراءة الإعدادات…" :
-            !configuration ? "الحالة غير معروفة" : !ready ? "الربط غير مكتمل" : "بانتظار التحقق"}
+            !configuration ? "تعذّر الفحص" : !ready ? "غير متصل داخل مَدار" : issue ? "لم يتأكد الاتصال" : "بانتظار التحقق"}
         </span>
       </div>
       <div ref={log} role="log" aria-label="الرسائل" aria-live="polite"
         className="max-h-[52dvh] space-y-4 overflow-y-auto overscroll-contain p-4 text-sm leading-7 text-slate-100">
-        {!turns.length && (
-          <div>
-            <p>اكتب طلبك هنا، وسيجمع إلياس نتائج المختصين في رد واحد.</p>
-            <p className="text-slate-400">يمكنك متابعة الاشتراكات والاستدعاءات وصلاحيات تطبيقات HRB.</p>
-          </div>
+        {!turns.length && !denied && (
+          <p className="text-slate-200">
+            {connected ? "اكتب طلبك لإلياس." : "هذه المحادثة خاصة بالمالك."} يمكنك متابعة الاشتراكات والاستدعاءات وصلاحيات تطبيقات HRB.
+          </p>
         )}
         {turns.map(row => row.report ? (
           <details key={row.id} className="rounded-xl border border-emerald-900 bg-emerald-950/30 p-3">
@@ -151,7 +146,7 @@ export default function OwnerN8nChat() {
       <div className="space-y-3 border-t border-slate-800 p-4">
         {issue && <p role="alert" className="text-sm text-amber-200">{issue.message}</p>}
         {denied ? (
-          <a className="underline" href="/login?next=%2Fadmin%2Fagent-console">الدخول بحساب المالك</a>
+          <a className="text-cyan-200 underline" href="/login?next=%2Fadmin%2Fagent-console">الدخول بحساب المالك</a>
         ) : ready ? (
           <>
             {!connected && (
@@ -167,7 +162,7 @@ export default function OwnerN8nChat() {
               }}>
                 <textarea rows={2} maxLength={8000} dir="auto" aria-label="رسالتك إلى إلياس"
                   placeholder="اكتب لإلياس…" disabled={!!busy}
-                  className="min-w-0 flex-1 resize-y rounded-xl border border-slate-700 bg-slate-900 p-3 text-base text-white"
+                  className="min-w-0 flex-1 resize-y rounded-xl border border-slate-600 bg-slate-900 p-3 text-base text-white placeholder:text-slate-400"
                   value={draft} onChange={event => setDraft(event.target.value)}
                   onKeyDown={event => {
                     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -186,22 +181,37 @@ export default function OwnerN8nChat() {
               <p className="text-xs text-slate-400">تظهر رسائل هذه الجلسة حتى مغادرة الصفحة.</p>
             </div>
           </>
-        ) : configuration || issue ? (
-          <>
-            {configuration && <p className="text-sm text-amber-100">
-              {configuration.configured ? "يتطلب التحقق ردًا كاملًا من الخادم. راجع إعداد البث." :
-                "لم يكتمل ربط الخادم بإلياس. لم تُرسل أي رسالة."}
-            </p>}
-            <Button type="button" onClick={() => setVersion(value => value + 1)}>إعادة قراءة الإعدادات</Button>
-          </>
+        ) : configuration ? (
+          <p className="text-sm leading-6 text-amber-100">
+            {configuration.configured
+              ? "يتطلب فحص مَدار ردًا كاملًا من إلياس. وضع البث مفعّل حاليًا."
+              : "المحادثة داخل مَدار تحتاج إلى إكمال إعداد الاتصال بإلياس."}
+          </p>
         ) : null}
         {!denied && configuration?.eliasUrl && !connected && !busy && (issue || !ready) && (
-          <details className="text-sm text-slate-300">
-            <summary className="cursor-pointer">المساعدة عند تعذّر الاتصال</summary>
+          <div className="space-y-2 rounded-xl border border-cyan-800 bg-cyan-950/40 p-3">
             <a href={configuration.eliasUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-              className="mt-2 block text-cyan-300 underline">فتح محادثة إلياس في n8n بحساب مخوّل</a>
-            <p>تُفتح نافذة منفصلة دون نسخ الرسائل.</p>
-          </details>
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-cyan-300 px-4 py-2 text-center text-sm font-bold text-slate-950 hover:bg-cyan-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200">
+              فتح محادثة إلياس في <bdi>n8n</bdi><span aria-hidden="true">↗</span>
+            </a>
+            <p className="text-sm leading-6 text-cyan-50">
+              تُفتح المحادثة في نافذة مستقلة. استخدم حسابك المخوّل في <bdi>n8n</bdi>. لن تُنقل رسائلك أو مسودتك من مَدار.
+            </p>
+          </div>
+        )}
+        {!denied && configuration && !configuration.eliasUrl && !ready && (
+          <p className="text-sm leading-6 text-slate-200">
+            رابط إلياس المباشر غير متاح. يلزم ضبط رابط المحادثة الخاصة في إعدادات خادم مَدار، ثم إعادة الفحص.
+          </p>
+        )}
+        {!denied && !connected && !busy && (issue || (configuration && !ready)) && (
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" onClick={() => setVersion(value => value + 1)}
+              className="min-h-11 rounded-lg border border-slate-500 px-4 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200">
+              إعادة فحص إعدادات مَدار
+            </button>
+            <span className="text-sm text-slate-300">يقرأ الإعدادات فقط دون إرسال أي رسالة.</span>
+          </div>
         )}
       </div>
     </section>

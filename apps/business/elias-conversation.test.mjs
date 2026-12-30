@@ -99,3 +99,72 @@ test("ambiguous, incomplete or cross-workflow n8n items cannot verify the chat",
     assert.throws(() => readReply(value, true), ChatIssue);
   }
 });
+
+test("the recovery action is visible without opening a disclosure and only uses authenticated settings", () => {
+  const gate = panel.indexOf("!denied && configuration?.eliasUrl && !connected && !busy && (issue || !ready)");
+  const link = panel.indexOf("href={configuration.eliasUrl}");
+  const retry = panel.indexOf("إعادة فحص إعدادات مَدار");
+  assert.ok(gate > 0 && link > gate && retry > link);
+  assert.doesNotMatch(panel.slice(gate, retry), /<details|<summary|[\s"]hidden\b|clipboard|window\.open/);
+  assert.match(panel.slice(link, retry), /target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"/);
+  assert.match(panel.slice(link, retry), /لن تُنقل رسائلك/);
+  assert.match(panel.slice(link, retry), /setVersion\(value => value \+ 1\)/);
+  assert.match(panel,/if \(failure\.denied\) \{\s*setTurns\(\[\]\);\s*setDraft\(""\);/);
+  assert.equal(panel.match(/setConnected\(true\)/g)?.length,1);
+  assert.doesNotMatch(panel,/لم يكتمل ربط الخادم بإلياس|https:\/\/[^/]+\.app\.n8n\.cloud/);
+});
+
+test("a retry only reads the protected endpoint and never sends the conversation", async t => {
+  const { readOwnerStatus, privateAgentLink } = await import("../../client/src/components/eliasConversation.ts");
+  const url = "https://test-space.app.n8n.cloud/assistant/agents/TestId";
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (path, init) => {
+    calls.push([path,init]);
+    return Response.json({configured:false, streaming:false, eliasUrl:url, secret:"excluded", connected:true});
+  });
+  for (let i=0; i<2; i++) {
+    const signal = new AbortController().signal;
+    const data = await readOwnerStatus(signal);
+    assert.deepEqual(data, {configured:false, streaming:false, eliasUrl:url});
+    assert.equal(privateAgentLink(data.eliasUrl), url);
+    const [path, opts] = calls[i];
+    assert.equal(path,"/api/owner/chat/status");
+    assert.equal(opts.method,"GET");
+    assert.equal(opts.signal,signal);
+    assert.equal(opts.credentials,"same-origin");
+    assert.equal(opts.cache,"no-store");
+    assert.equal(opts.redirect,"error");
+    assert.equal(opts.referrerPolicy,"no-referrer");
+    assert.equal(opts.body,undefined);
+  }
+  assert.equal(calls.length,2);
+});
+
+test("no recovery link or enabled chat from an unauthorized, malformed or unavailable status", async t => {
+  const { readOwnerStatus } = await import("../../client/src/components/eliasConversation.ts");
+  const item = {configured:true, streaming:false, eliasUrl:"https://demo.app.n8n.cloud/assistant/agents/Test"};
+  let response;
+  t.mock.method(globalThis,"fetch",async()=>response);
+  for (const status of [401,403,503]) {
+    response=Response.json(item,{status});
+    await assert.rejects(readOwnerStatus(new AbortController().signal), e => e instanceof ChatIssue && e.denied===(status!==503));
+  }
+  for(const bad of [null, [item], {}, {...item,streaming:"false"}, {...item,configured:1}]) {
+    response=Response.json(bad);
+    await assert.rejects(readOwnerStatus(new AbortController().signal),ChatIssue);
+  }
+  response=new Response(JSON.stringify(item),{headers:{"content-type":"text/html"}});
+  await assert.rejects(readOwnerStatus(new AbortController().signal),ChatIssue);
+});
+
+test("only direct secure conversation paths survive the client-side recovery boundary", async () => {
+  const { privateAgentLink } = await import("../../client/src/components/eliasConversation.ts");
+  const good="https://demo.app.n8n.cloud/assistant/agents/id_A-5";
+  assert.equal(privateAgentLink(good),good);
+  for (const value of [undefined, null, true, good+"?draft=hidden", good+"#fragment", good+"/",
+    good.replace("https:", "http:"), good.replace("demo.","user@demo."), good.replace("demo.","bad.demo."),
+    good.replace(".cloud/",".cloud.example/"), good.replace("assistant","projects/abc"),
+    good.replace("assistant/agents","webhook"),good.replace("id_A-5",".."),good.replace("id_A-5","x".repeat(65))]) {
+    assert.equal(privateAgentLink(value),undefined);
+  }
+});

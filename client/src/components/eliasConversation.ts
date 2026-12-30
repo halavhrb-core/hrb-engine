@@ -12,6 +12,33 @@ export class ChatIssue extends Error {
   }
 }
 
+// Fail closed for editor URLs, query strings, webhooks or non-cloud destinations.
+// The authenticated status endpoint selects the workspace and agent.
+export function privateAgentLink(value: unknown): string | undefined {
+  if (typeof value !== "string" || value.length > 200) return;
+  const nativeChat = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.app\.n8n\.cloud\/assistant\/agents\/[A-Za-z0-9_-]{1,64}$/;
+  return nativeChat.test(value) ? value : undefined;
+}
+
+// Refresh is read-only. A successful GET never proves that the agent replied.
+export async function readOwnerStatus(signal: AbortSignal) {
+  const response = await fetch("/api/owner/chat/status", {
+    method: "GET", credentials: "same-origin", cache: "no-store", redirect: "error",
+    referrerPolicy: "no-referrer", signal,
+  });
+  if (response.status === 401 || response.status === 403) {
+    throw new ChatIssue("يلزم الدخول بحساب المالك.", true);
+  }
+  if (!response.ok || !/^application\/json(?:\s*;|$)/i.test(response.headers.get("content-type") ?? "")) {
+    throw new ChatIssue("تعذّر قراءة حالة المحادثة. أعد فحص الإعدادات.");
+  }
+  const data = await response.json().catch(() => null) as Record<string, unknown> | null;
+  if (!data || Array.isArray(data) || typeof data.configured !== "boolean" || typeof data.streaming !== "boolean") {
+    throw new ChatIssue("تعذّر التحقق من إعدادات المحادثة.");
+  }
+  return { configured: data.configured, streaming: data.streaming, eliasUrl: data.eliasUrl };
+}
+
 export function readReply(value: unknown, check: boolean): Message {
   // A webhook may serialize its only result as a one-item list. Ambiguous
   // batches and nested lists cannot establish which receipt belongs to this turn.

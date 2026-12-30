@@ -1,0 +1,43 @@
+/* The owner console has dark surfaces even when the surrounding shell is light. */
+.app-content:has(> .owner-agent-console) {
+  background: oklch(0.09 0.025 255);
+  padding-left: var(--hrb-safe-left, 0px);
+  padding-right: var(--hrb-safe-right, 0px);
+  padding-top: 0;
+}
+
+.owner-agent-console .owner-specialists {
+  --foreground: #f8fafc;
+  --card-foreground: #f8fafc;
+  --muted-foreground: #cbd5e1;
+  --input: #64748b;
+  overflow-wrap: anywhere;
+}
+
+.owner-agent-console .owner-specialists [data-slot="badge"] {
+  max-width: 100%;
+  white-space: normal;
+  border-color: #64748b;
+}
+
+.owner-agent-console .owner-specialists [aria-pressed] {
+  color: #f8fafc;
+  min-width: 0;
+}
+
+.owner-agent-console .owner-specialists [aria-pressed]:focus-visible {
+  outline: 2px solid #67e8f9;
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .owner-agent-console .owner-specialists :is([data-slot="card-header"], [data-slot="card-content"]) {
+    padding-inline: 0.625rem;
+  }
+
+  .owner-agent-console [data-slot="button"] {
+    height: auto;
+    min-height: 44px;
+    white-space: normal;
+  }
+}

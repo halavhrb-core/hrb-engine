@@ -1,3 +1,5 @@
+import "./AgentConsole.css";
+import { agentSourceSummary } from "./agentSourceSummary";
 import OwnerCoordinatorStatus from "@/components/OwnerCoordinatorStatus";
 import OwnerN8nChat from "@/components/OwnerN8nChat";
 import { useMemo, useState } from "react";
@@ -63,6 +65,10 @@ const AGENT_META: Record<string, { purpose: string; examples: string; icon: type
   },
 };
 
+function businessAgent(id: string) {
+  return !/^(?:agriculture(?:-|$)|showcase-(?:hosting|publishing)$|office(?:-|$))/.test(id);
+}
+
 function BoolState({ value }: { value: boolean }) {
   return <Badge className={value ? "bg-green-700" : "bg-amber-700"}>{value ? "مفعّل" : "غير مفعّل"}</Badge>;
 }
@@ -118,7 +124,6 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
   const { user, loading } = auth;
   const [selectedAgentId, setSelectedAgentId] = useState<string>("auto");
   const [question, setQuestion] = useState("");
-  const [lastSubmittedTask, setLastSubmittedTask] = useState("");
 
   const canUseOwnerConsole = user?.role === "admin" && user.isPlatformOwner === true
     && user.status === "active" && !auth.error;
@@ -130,18 +135,15 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
   const askMut = trpc.sourceAgent.ask.useMutation();
   const selectAgent = (id: string) => {
     askMut.reset();
-    setLastSubmittedTask("");
     setSelectedAgentId(id);
   };
   const [selectedMissionId, setSelectedMissionId] = useState("homepage");
   const missionsQ = trpc.sourceAgent.missions.useQuery(undefined, { enabled: canUseOwnerConsole, retry: false });
   const auditMut = trpc.sourceAgent.runMissionAudit.useMutation();
-  const selectedMission = missionsQ.data?.missions.find(mission => mission.id === selectedMissionId);
-
-  // Keep the private agent registry intact. Only select cards for this console.
-  const agents = useMemo(() => (agentsQ.data?.agents ?? []).filter(agent =>
-    !/^(?:agriculture(?:-|$)|showcase-(?:hosting|publishing)$|office(?:-|$))/.test(agent.id)
-  ), [agentsQ.data?.agents]);
+  // Apply the same Business boundary to mission buttons and agent cards.
+  const missions = (missionsQ.data?.missions ?? []).filter(mission => businessAgent(mission.agentId));
+  const selectedMission = missions.find(mission => mission.id === selectedMissionId);
+  const agents = useMemo(() => (agentsQ.data?.agents ?? []).filter(agent => businessAgent(agent.id)), [agentsQ.data?.agents]);
   const selectedAgent = useMemo(
     () => agents.find(agent => agent.id === selectedAgentId),
     [agents, selectedAgentId],
@@ -155,10 +157,11 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
     && (selectedAgentId === "auto" || selectedAgentId === response.agent_id)
     && agents.some(agent => agent.id === response.agent_id && agent.zone === "sovereign")
     ? response.price_audit : undefined;
+  const summary = agentSourceSummary(result ?? {});
   const runtime = result?.runtime_status as any;
   const shellClassName = embedded
     ? "rounded-2xl border border-slate-800 bg-[oklch(0.09_0.025_255)] p-4 text-white md:p-6"
-    : "min-h-screen bg-[oklch(0.09_0.025_255)] p-4 text-white md:p-6";
+    : "min-h-full bg-[oklch(0.09_0.025_255)] p-3 text-white md:p-6";
 
   if (loading) {
     return <div className="flex min-h-screen items-center justify-center bg-[oklch(0.09_0.025_255)]"><Loader2 className="h-8 w-8 animate-spin" /></div>;
@@ -176,46 +179,63 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
   const submit = () => {
     const value = question.trim();
     if (!value || askMut.isPending) return;
-    setLastSubmittedTask(value);
     askMut.mutate({ question: value, agentId: selectedAgentId === "auto" ? undefined : selectedAgentId });
   };
 
   return (
-    <main className={shellClassName} dir="rtl">
+    <section className={`owner-agent-console ${shellClassName}`} dir="rtl" aria-label="لوحة إلياس">
       <div className="mx-auto max-w-7xl space-y-5">
         <h1 className="flex items-center gap-2 text-2xl font-bold">
           <Bot className="h-7 w-7 text-cyan-400" />إلياس · وكيل مالك HRB
         </h1>
-        <OwnerN8nChat />
+        <div id="elias-owner-chat"><OwnerN8nChat /></div>
+
+        {user.tenantId && (
+          <aside className="rounded-xl border border-slate-700 px-4 py-2 text-sm leading-6">
+            <a className="inline-flex min-h-11 items-center font-semibold text-cyan-300 underline underline-offset-4"
+              href="/settings/ai-providers" target="_blank" rel="noopener noreferrer">
+              {user.tenantId === "platform" ? "فتح إعدادات Gemini للمالك" : "فتح إعدادات مزوّدي المنشأة"}
+            </a>
+            <p className="text-slate-300">{user.tenantId === "platform"
+              ? "يمكنك طلب اختبار اتصال Gemini من هناك. قد تُحتسب تكلفة الطلب."
+              : "اختر «فحص الإعداد» لمراجعة إعداد المزوّد في المنشأة."} هذا الفحص مستقل عن محادثة إلياس ومهام المختصين.</p>
+          </aside>
+        )}
 
         <details className="group rounded-2xl border border-slate-800">
           <summary className="cursor-pointer px-4 py-3 text-sm text-slate-300 focus-visible:outline-cyan-300">
             أدوات المختصين وتقارير التشغيل
           </summary>
-          <div className="space-y-5 p-3">
+          <div className="owner-specialists space-y-4 p-2 md:p-3">
         <OwnerCoordinatorStatus />
 
         <Card className="border-cyan-900/60 bg-[oklch(0.12_0.02_255)]">
-          <CardHeader><CardTitle className="text-base">مهام الاختصاص</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">مهام المختصين</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-xs leading-6 text-gray-400">المهام موزعة على الاختصاصات. ارتباط محركات Gemini وChatGPT غير مختبر؛ فحص المصدر لا يشغّل نموذجاً ولا يثبت اكتمال الخدمة.</p>
+            <p className="text-sm leading-6 text-slate-300">اختر مهمة لمراجعة مصادرها أو تجهيز سؤال للمختص. فحص الملفات لا يختبر اتصال Gemini أو ChatGPT ولا ينفّذ المهمة.</p>
             <div className="grid gap-2 md:grid-cols-3">
-              {(missionsQ.data?.missions ?? []).map(mission => (
-                <button key={mission.id} type="button" onClick={() => {
+              {missions.map(mission => (
+                <button key={mission.id} type="button" aria-pressed={selectedMissionId === mission.id} onClick={() => {
                   auditMut.reset();
                   setSelectedMissionId(mission.id);
                   selectAgent(mission.agentId);
                   setQuestion(mission.task);
                 }} className={`rounded-xl border p-3 text-right ${selectedMissionId === mission.id ? "border-cyan-500 bg-cyan-500/10" : "border-gray-800"}`}>
-                  <p className="text-sm font-bold">{mission.title}</p>
-                  <p className="mt-1 text-xs leading-5 text-gray-400">{mission.scope}</p>
-                  <p className="mt-2 text-xs text-amber-300">المحرك: غير مختبر</p>
+                  <p className="font-bold text-white">{mission.title}</p>
+                  <p className="mt-1 text-sm leading-6 text-slate-300">{mission.scope}</p>
+                  {auditMut.data?.missionId === mission.id && (
+                    <p className="mt-2 text-sm text-cyan-200">
+                      {auditMut.data.status === "SOURCE_AUDITED" ? "ملفات المصدر موجودة" : "ملفات المصدر ناقصة"}
+                    </p>
+                  )}
                 </button>
               ))}
             </div>
             {selectedMission && (
               <div className="rounded-xl border border-gray-800 p-3 text-xs leading-6">
-                <p><strong>المهمة:</strong> {selectedMission.task}</p>
+                <p className="text-sm font-bold text-white">{selectedMission.title}</p>
+                <p>{selectedMission.task}</p>
+                {selectedMission.modelBinding === "UNVERIFIED" && <p className="text-amber-300">لم يُتحقق من اتصال محرك هذه المهمة.</p>}
                 <p><strong>معيار القبول:</strong> {selectedMission.acceptance}</p>
                 <Button className="mt-3" disabled={auditMut.isPending} onClick={() => auditMut.mutate({ missionId: selectedMission.id })}>فحص مصادر المهمة</Button>
               </div>
@@ -223,7 +243,7 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
             {missionsQ.error && <p className="text-sm text-red-400">{missionsQ.error.message}</p>}
             {auditMut.error && <p className="text-sm text-red-400">{auditMut.error.message}</p>}
             {auditMut.data && auditMut.data.missionId === selectedMissionId && (
-              <div className="rounded-xl bg-black/20 p-3 text-xs leading-6">
+              <div role="status" className="rounded-xl bg-black/20 p-3 text-sm leading-6">
                 <p className="font-bold">{auditMut.data.status === "SOURCE_AUDITED" ? "اكتمل فحص المصدر فقط" : "نقص في ملفات المصدر"}</p>
                 <p>المهمة: {auditMut.data.missionId}</p>
                 <p>{auditMut.data.checkedAt} — إيصال {auditMut.data.runId}</p>
@@ -239,6 +259,7 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
           <CardContent className="space-y-3">
             <button
               type="button"
+              aria-pressed={selectedAgentId === "auto"}
               onClick={() => selectAgent("auto")}
               className={`w-full rounded-xl border p-3 text-right transition ${selectedAgentId === "auto" ? "border-cyan-500 bg-cyan-500/10" : "border-gray-800 bg-black/10"}`}
             >
@@ -257,18 +278,18 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
                 const Icon = meta.icon;
                 const selected = selectedAgentId === agent.id;
                 return (
-                  <button key={agent.id} type="button" onClick={() => selectAgent(agent.id)}
+                  <button key={agent.id} type="button" aria-pressed={selected} onClick={() => selectAgent(agent.id)}
                     className={`rounded-xl border p-3 text-right transition ${selected ? "border-cyan-500 bg-cyan-500/10" : "border-gray-800 bg-black/10 hover:border-gray-700"}`}>
                     <div className="mb-2 flex items-start justify-between gap-2">
                       <Icon className="h-5 w-5 text-cyan-400" />
                       {selected && <CheckCircle2 className="h-4 w-4 text-green-400" />}
                     </div>
-                    <p className="text-sm font-bold">{agent.name_ar}</p>
-                    <Badge variant="outline" className="mt-1">{({sovereign:"الدمام · بيانات المنشأة",control:"غرفة المحركات",showcase:"الواجهات العامة"} as const)[agent.zone]}</Badge>
-                    <p className="mt-1 text-xs leading-5 text-gray-400">{meta.purpose}</p>
-                    <p className="mt-2 text-[11px] leading-5 text-gray-500">{meta.examples}</p>
+                    <p className="font-bold text-white">{agent.name_ar}</p>
+                    <Badge variant="outline" className="mt-1">{({sovereign:"بيانات المنشأة · مقيّد بالدمام",control:"غرفة المحركات",showcase:"الواجهات العامة"} as const)[agent.zone]}</Badge>
+                    <p className="mt-1 text-sm leading-6 text-slate-300">{meta.purpose}</p>
+                    <p className="mt-2 text-sm leading-6 text-slate-300">{meta.examples}</p>
                     <div className="mt-2 flex flex-wrap gap-1">
-                      {agent.source_tags.slice(0, 3).map(tag => <Badge key={tag} variant="outline" className="text-[10px]">{tag}</Badge>)}
+                      {agent.source_tags.slice(0, 3).map(tag => <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>)}
                     </div>
                   </button>
                 );
@@ -279,17 +300,15 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
 
         <Card className="border-gray-800 bg-[oklch(0.12_0.02_255)]">
           <CardHeader>
-            <CardTitle className="text-base">اسأل {selectedAgent ? selectedAgent.name_ar : "HRB"}</CardTitle>
+            <CardTitle className="text-base">بحث في مصادر {selectedAgent ? selectedAgent.name_ar : "مَدار"}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Textarea value={question} onChange={event => setQuestion(event.target.value)} placeholder="مثال: ما الذي ينقص المنصة الآن؟ ما حالة Microsoft وGoogle Maps؟" className="min-h-28 bg-black/20" />
+            <Textarea aria-label="سؤالك للمختص" maxLength={2000} value={question} onChange={event => setQuestion(event.target.value)} placeholder="مثال: ما الذي ينقص المنصة الآن؟ ما حالة Microsoft وGoogle Maps؟" className="min-h-28 bg-black/20" />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex gap-1 text-[11px] text-gray-400">
-                {['G1 الإدخال','G2 الحداثة','G3 السلطة','G4 الاتساق','G5 الملاءمة'].map(g => <Badge key={g} variant="outline">{g}</Badge>)}
-              </div>
+              <p className="text-sm leading-6 text-slate-300">البحث يراجع المصادر المعتمدة فقط. للمحادثة، <a className="text-cyan-300 underline" href="#elias-owner-chat">ارجع إلى إلياس</a>.</p>
               <Button onClick={submit} disabled={!question.trim() || askMut.isPending}>
                 {askMut.isPending ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <Send className="ml-2 h-4 w-4" />}
-                إرسال للوكيل
+                البحث في المصادر
               </Button>
             </div>
           </CardContent>
@@ -300,53 +319,60 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
             <CardHeader><CardTitle className="text-base">النتيجة والأدلة</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               {askMut.error ? (
-                <div className="flex items-start gap-2 text-sm text-red-400"><XCircle className="mt-0.5 h-4 w-4" />{askMut.error.message}</div>
+                <div className="flex items-start gap-2 text-sm text-red-400"><XCircle className="mt-0.5 h-4 w-4" />تعذّر إكمال البحث. تحقق من الجلسة ثم أعد المحاولة.</div>
               ) : (
                 <>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="outline">{result.agent_name_ar ?? result.agent_id ?? "HRB"}</Badge>
-                    <Badge className={result.status === "ANSWERABLE" ? "bg-green-700" : "bg-amber-700"}>{result.status}</Badge>
-                    <Badge variant="outline">مصادر: {(result.evidence?.length ?? 0) + (result.pg_evidence?.length ?? 0)}</Badge>
+                  <div role="status" className="space-y-2">
+                    <p className={summary.count ? "font-bold text-cyan-200" : "font-bold text-amber-200"}>{summary.title}</p>
+                    <p className="whitespace-pre-line text-sm leading-6 text-slate-200">{summary.next}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge variant="outline">{result.agent_name_ar ?? "مَدار"}</Badge>
+                      <Badge variant="outline">عدد المصادر {summary.count}</Badge>
+                    </div>
                   </div>
-                  <pre className="whitespace-pre-wrap rounded-xl bg-black/30 p-4 text-sm leading-7 text-gray-200">{result.answer}</pre>
                   {priceAudit && <PriceComparison audit={priceAudit} />}
-
-                  {runtime ? (
-                    <div className="rounded-xl border border-cyan-900/70 bg-cyan-950/20 p-4">
-                      <div className="mb-3 flex items-center justify-between gap-2">
-                        <strong className="text-sm text-cyan-100">حالة Runtime الحية — بدون قيم أسرار</strong>
-                        <span className="text-[11px] text-gray-500">{runtime.checked_at}</span>
+                  <details className="space-y-3 rounded-xl border border-slate-700 px-3 pb-1 text-sm">
+                    <summary className="cursor-pointer py-3 text-cyan-200">المقتطفات والمراجع وتفاصيل الفحص</summary>
+                    <p>رمز النتيجة <bdi>{result.status}</bdi></p>
+                    <pre dir="auto" className="max-w-full whitespace-pre-wrap rounded-xl bg-black/30 p-3 text-sm leading-7 text-gray-200 [overflow-wrap:anywhere]">{result.answer}</pre>
+                    {runtime ? (
+                      <div className="rounded-xl border border-cyan-900/70 bg-cyan-950/20 p-4">
+                        <div className="mb-3 flex items-center justify-between gap-2">
+                          <strong className="text-sm text-cyan-100">حالة Runtime الحية — بدون قيم أسرار</strong>
+                          <span className="text-[11px] text-gray-500">{runtime.checked_at}</span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+                          <div className="rounded-lg border border-gray-800 p-3 text-xs">
+                            <p className="mb-2 font-semibold">Microsoft Login</p>
+                            <div className="flex flex-wrap gap-1"><BoolState value={Boolean(runtime.microsoft_login?.provider_enabled)} /><Badge variant="outline">Personal: {runtime.microsoft_login?.allow_personal_accounts ? "ON" : "OFF"}</Badge><Badge variant="outline">Org: {runtime.microsoft_login?.allow_org_accounts ? "ON" : "OFF"}</Badge></div>
+                            <p className="mt-2 text-gray-400">لا ترقية تلقائية إلى Admin.</p>
+                          </div>
+                          <div className="rounded-lg border border-gray-800 p-3 text-xs">
+                            <p className="mb-2 font-semibold">قناة تنفيذ المالك</p>
+                            <div className="flex flex-wrap gap-1"><BoolState value={Boolean(runtime.owner_execution?.enabled)} /><Badge variant="outline">{runtime.owner_execution?.state}</Badge></div>
+                          </div>
+                          <div className="rounded-lg border border-gray-800 p-3 text-xs">
+                            <p className="mb-2 font-semibold">Microsoft Actions</p>
+                            <BoolState value={Boolean(runtime.action_executors?.microsoft)} />
+                            <p className="mt-2 text-gray-400">مستقل عن تسجيل الدخول.</p>
+                          </div>
+                          <div className="rounded-lg border border-gray-800 p-3 text-xs">
+                            <p className="mb-2 font-semibold">Google Maps Server</p>
+                            <div className="flex flex-wrap gap-1"><BoolState value={Boolean(runtime.google_maps_server?.enabled)} /><Badge variant="outline">Credential: {runtime.google_maps_server?.credential_configured ? "PRESENT" : "MISSING"}</Badge></div>
+                          </div>
+                        </div>
                       </div>
-                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-                        <div className="rounded-lg border border-gray-800 p-3 text-xs">
-                          <p className="mb-2 font-semibold">Microsoft Login</p>
-                          <div className="flex flex-wrap gap-1"><BoolState value={Boolean(runtime.microsoft_login?.provider_enabled)} /><Badge variant="outline">Personal: {runtime.microsoft_login?.allow_personal_accounts ? "ON" : "OFF"}</Badge><Badge variant="outline">Org: {runtime.microsoft_login?.allow_org_accounts ? "ON" : "OFF"}</Badge></div>
-                          <p className="mt-2 text-gray-400">لا ترقية تلقائية إلى Admin.</p>
-                        </div>
-                        <div className="rounded-lg border border-gray-800 p-3 text-xs">
-                          <p className="mb-2 font-semibold">قناة تنفيذ المالك</p>
-                          <div className="flex flex-wrap gap-1"><BoolState value={Boolean(runtime.owner_execution?.enabled)} /><Badge variant="outline">{runtime.owner_execution?.state}</Badge></div>
-                        </div>
-                        <div className="rounded-lg border border-gray-800 p-3 text-xs">
-                          <p className="mb-2 font-semibold">Microsoft Actions</p>
-                          <BoolState value={Boolean(runtime.action_executors?.microsoft)} />
-                          <p className="mt-2 text-gray-400">مستقل عن تسجيل الدخول.</p>
-                        </div>
-                        <div className="rounded-lg border border-gray-800 p-3 text-xs">
-                          <p className="mb-2 font-semibold">Google Maps Server</p>
-                          <div className="flex flex-wrap gap-1"><BoolState value={Boolean(runtime.google_maps_server?.enabled)} /><Badge variant="outline">Credential: {runtime.google_maps_server?.credential_configured ? "PRESENT" : "MISSING"}</Badge></div>
-                        </div>
-                      </div>
-                    </div>
-                  ) : null}
+                    ) : null}
 
-                  {(result.evidence ?? []).map((item: any) => (
-                    <div key={`${item.source_id}-${item.sha256}`} className="rounded-xl border border-gray-800 p-3 text-xs">
-                      <div className="flex flex-wrap items-center gap-2"><Database className="h-4 w-4 text-cyan-400" /><strong>{item.source_id}</strong><code className="text-gray-500">{String(item.sha256).slice(0, 16)}…</code></div>
-                      <p className="mt-2 text-gray-400">{item.source_path}</p>
-                    </div>
-                  ))}
-                  <p className="text-xs text-gray-500">الويب العام ومعرفة النموذج العامة غير مستخدمين في مسار الأدلة. حالة Runtime المعروضة منفصلة عن مقتطفات المصادر ولا تتضمن أسرارًا.</p>
+                    {[...(result.evidence ?? []), ...(result.pg_evidence ?? [])].map((item: any) => (
+                      <div key={`${item.source_type}-${item.source_id}-${item.sha256}`} className="rounded-xl border border-gray-800 p-3 text-xs">
+                        <div className="flex flex-wrap items-center gap-2"><Database className="h-4 w-4 text-cyan-400" /><strong>{item.source_id}</strong><code dir="ltr" className="text-slate-300">{item.sha256}</code></div>
+                        <p className="mt-2 text-gray-300">{item.source_path ? <bdi>{item.source_path}</bdi> : <>مصدر المنشأة · الإصدار {item.version}</>}</p>
+                        {item.gates?.map((gate: { id: string; detail: string }) => <p key={gate.id} className="mt-2">{gate.detail}</p>)}
+                      </div>
+                    ))}
+                    <p className="pb-2 text-xs leading-5 text-slate-300">يقتصر البحث على مصادر مَدار المصرح بها. تُعرض حالة التشغيل بشكل مستقل عن المقتطفات.</p>
+                  </details>
                 </>
               )}
             </CardContent>
@@ -355,12 +381,12 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
 
         {result && !result.price_audit && !askMut.error ? (
           <div className="text-slate-900">
-            <OwnerExecutionWorkspace prefillTask={lastSubmittedTask} agentId={selectedAgentId} />
+            <OwnerExecutionWorkspace agentId={selectedAgentId} />
           </div>
         ) : null}
           </div>
         </details>
       </div>
-    </main>
+    </section>
   );
 }

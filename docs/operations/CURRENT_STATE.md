@@ -1,3 +1,11 @@
+# 2026-12-30 — Business and Office releases
+
+Base 1489aecdf6ca0df0e47d4268070110197907cbfe. Five independent changes listed in TASK_LEDGER.json for 30 December. The owner requested publication of both applications. Review the live SHA and runtime health independently for each. Do not infer signed-in access, delivery or third-party transactions from public probes.
+
+- Business. Strict single-message parsing, matching health and version claims, no idle advisor polling, and no local-command history in advice. The mail delivery hold remains in effect. Testing covered 91 checks locally.
+- Office. The 132-service guide includes preparation, destination-specific searches and local progress files. The public build contains four static assets. The separate inbox adapter is not connected to production. It requires Office sessions and PostgreSQL policies. 142 UI and data checks, browser checks at two widths and two synthetic database checks passed.
+- Operations. Retain request-based scaling in Doha. Prior live releases e1653547 for Business and b39a3c5f for Office. Inspect the active revisions after rollout. No DNS or tenant-data changes in this release.
+
 # 2026-12-28 — Owner monitoring and role-aware navigation
 
 HRB-MADAR-OWNER-MONITOR-20261228 (madar-owner-monitor-2124cea)

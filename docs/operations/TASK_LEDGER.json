@@ -1,7 +1,100 @@
 {
   "version": 1,
-  "updated_at": "2026-12-28T13:00:22+03:00",
+  "updated_at": "2026-12-30T14:39:51.494Z",
   "tasks": [
+    {
+      "task_id": "HRB-OWNER-REPLY-20261230",
+      "idempotency_key": "hrb-owner-reply-1489aec",
+      "objective": "Madar: accept a single enveloped Elias response and reject ambiguous receipts",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "1489aecdf6ca0df0e47d4268070110197907cbfe",
+      "updated_at": "2026-12-30T14:39:51.494Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "client/src/components/eliasConversation.ts",
+        "apps/business/elias-conversation.test.mjs"
+      ],
+      "tests": "91 local tests across apps/business and mail isolation.",
+      "limits": "Requires live release verification. No credentials or production data in this commit."
+    },
+    {
+      "task_id": "HRB-HEALTH-20261230",
+      "idempotency_key": "hrb-health-1489aec",
+      "objective": "Madar: compare release identity and report individual connector status",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "1489aecdf6ca0df0e47d4268070110197907cbfe",
+      "updated_at": "2026-12-30T14:39:51.494Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "client/src/lib/madarServiceStatus.ts",
+        "apps/business/madar-service-status.test.mjs"
+      ],
+      "tests": "91 local tests across apps/business and mail isolation.",
+      "limits": "Requires live release verification. No credentials or production data in this commit."
+    },
+    {
+      "task_id": "HRB-ADVISOR-20261230",
+      "idempotency_key": "hrb-advisor-1489aec",
+      "objective": "Madar: exclude local command history and stop idle advisor polling",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "1489aecdf6ca0df0e47d4268070110197907cbfe",
+      "updated_at": "2026-12-30T14:39:51.494Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "shared/tenant-agent-intent.ts",
+        "server/services/tenantAgentRouting.ts",
+        "client/src/pages/TenantAdvisorPage.tsx",
+        "apps/business/tenant-agent-routing.test.mjs"
+      ],
+      "tests": "91 local tests across apps/business and mail isolation.",
+      "limits": "Requires live release verification. No credentials or production data in this commit."
+    },
+    {
+      "task_id": "HRB-OFFICE-INBOX-20261230",
+      "idempotency_key": "hrb-office-inbox-1489aec",
+      "objective": "Diwan: add isolated inbox adapter, PostgreSQL policies and synthetic tests",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "1489aecdf6ca0df0e47d4268070110197907cbfe",
+      "updated_at": "2026-12-30T14:39:51.494Z",
+      "service": "hrb-office",
+      "target": "https://office.hrb.it.com",
+      "evidence": [
+        "backend/office/README.md",
+        "backend/office/inbox.sql",
+        "backend/office/inbox.mjs",
+        "backend/office/inbox.test.mjs"
+      ],
+      "tests": "2 synthetic PostgreSQL tests. No database changes or production sessions.",
+      "limits": "Requires live release verification. No credentials or production data in this commit."
+    },
+    {
+      "task_id": "HRB-OFFICE-GUIDE-20261230",
+      "idempotency_key": "hrb-office-guide-1489aec",
+      "objective": "Diwan: prepare 132 services, scoped search and local progress in a standalone image",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "1489aecdf6ca0df0e47d4268070110197907cbfe",
+      "updated_at": "2026-12-30T14:39:51.494Z",
+      "service": "hrb-office",
+      "target": "https://office.hrb.it.com",
+      "evidence": [
+        "apps/office/app.js",
+        "apps/office/index.html",
+        "apps/office/styles.css",
+        "apps/office/assistant.test.js",
+        "apps/office/Dockerfile",
+        "apps/office/serve.mjs"
+      ],
+      "tests": "142 Node tests, two browser sizes and a static runtime check",
+      "limits": "Requires live release verification. No credentials or production data in this commit."
+    },
     {
       "task_id": "HRB-MADAR-OWNER-MONITOR-20261228",
       "idempotency_key": "madar-owner-monitor-2124cea",

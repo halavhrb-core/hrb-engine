@@ -1,3 +1,9 @@
+# 2026-12-30 — Madar owner chat and mobile evidence
+
+The owner requested publication. This candidate is based on 92b84cfa18fa36851f824066931de552fe4f2029. The owner-only signed channel has a dedicated key and explicit consent. It does not activate general external AI. A signed synthetic request to the published workflow returned receipt 35334 with independent diagnostic 35335. The owner browser session and any external write capability remain unverified. Office deployment is separate.
+
+Testing covered 30 Node and 36 Vitest checks. Mobile layouts were checked with synthetic data. The source-only console separates evidence, conversation and execution and retains gate checks. See the five HRB-ELIAS entries in TASK_LEDGER.json. Verify the new release independently before promotion.
+
 # 2026-12-30 — Business and Office releases
 
 Base 1489aecdf6ca0df0e47d4268070110197907cbfe. Five independent changes listed in TASK_LEDGER.json for 30 December. The owner requested publication of both applications. Review the live SHA and runtime health independently for each. Do not infer signed-in access, delivery or third-party transactions from public probes.

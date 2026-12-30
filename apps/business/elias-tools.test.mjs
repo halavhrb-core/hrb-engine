@@ -96,3 +96,19 @@ test("the owner explicitly requests a read-only connection report and can recove
   assert.match(actions, /onClick=\{\(\) => show\("ops"\)\}>\s*<Play aria-hidden size=\{16\} \/>فتح فحص الربط والنشر/);
   assert.doesNotMatch(ops, /href=\{|localStorage|sessionStorage|grantPermission|\.approveAndDispatch/);
 });
+
+test("repository access is evidence only and external destinations are fixed and isolated", () => {
+  const ops = read("EliasOperations");
+  assert.match(ops, /receipt\.connections\.github === "PUSH_VISIBLE"/);
+  assert.match(ops, /يقرأ إلياس حالة المستودع فقط/);
+  assert.match(ops, /receipt\.officeSha && <a/);
+  const links = [...ops.matchAll(/<a href="(https:[^"]+)"[^>]+>/g)];
+  assert.deepEqual(links.map(m => m[1]), [
+    "https://github.com/halavhrb-core/hrb-engine/tree/hrb-phase3-orchestration",
+    "https://office.hrb.it.com/",
+  ]);
+  for (const [tag] of links) {
+    assert.match(tag, /rel="noopener noreferrer"/);
+    assert.match(tag, /referrerPolicy="no-referrer"/);
+  }
+});

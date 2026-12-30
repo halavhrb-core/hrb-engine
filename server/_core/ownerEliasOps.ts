@@ -27,6 +27,7 @@ const connectionReport = z.object({
   google: configured, microsoft: configured, email: configured, phone: configured,
   probe: jobId, service: z.boolean(), update: z.boolean(), buildList: z.boolean(),
   previous: jobId.nullable(),
+  github: z.enum(["PUSH_VISIBLE", "READ_VISIBLE", "UNKNOWN"]).optional(),
 }).strict().refine(info => !info.update || info.service);
 const receipt = z.discriminatedUnion("action", [
   envelope.extend({
@@ -127,7 +128,7 @@ export async function runEliasOps(action: Action) {
   try {
     const nonce = randomBytes(16).toString("hex");
     const signed = JSON.stringify({
-      purpose: "hrb.it.com/owner/ops/1",
+      purpose: action === "connections" ? "hrb.it.com/owner/ops/2" : "hrb.it.com/owner/ops/1",
       at: Date.now(),
       nonce,
       action,

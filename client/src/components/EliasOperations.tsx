@@ -91,7 +91,7 @@ export default function EliasOperations({ onDenied }: { onDenied: () => void }) 
   const primary = "inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-teal-200 px-4 py-3 font-bold text-slate-950 hover:bg-teal-100";
   return (
     <section className="space-y-3 pb-2 text-sm leading-6" aria-label="عمليات المالك">
-      <p className="text-slate-200">افحص مَدار ودِيوان، أو اختر «فحص الربط» لمراجعة الدخول وصلاحية النشر وآخر صيانة.</p>
+      <p className="text-slate-200">افحص مَدار ودِيوان، أو اختر «فحص الربط» لمراجعة صلاحيات الحسابات والدخول وآخر صيانة.</p>
       <p className="text-xs leading-5 text-slate-300">يستقبل n8n نوع العملية فقط مع توقيع الخادم. تظل رسائلك ومرفقاتك خارج الطلب.</p>
       {working ? (
         <div role="status" className="flex min-h-16 items-center gap-3 rounded-2xl bg-slate-800 p-3">
@@ -128,6 +128,20 @@ export default function EliasOperations({ onDenied }: { onDenied: () => void }) 
         </div>
         {receipt.action === "connections" && (
           <div className="space-y-2 border-b border-slate-700 py-3">
+            <div className="space-y-1 rounded-xl bg-slate-900 p-3">
+              <strong>صلاحيات الربط</strong>
+              <ul>
+                <Finding ok={true}>نفّذ n8n هذا الفحص من حساب المالك.</Finding>
+                <Finding ok={receipt.connections.github === "READ_VISIBLE" || receipt.connections.github === "PUSH_VISIBLE"}>
+                  {receipt.connections.github === "PUSH_VISIBLE" ? "حساب GitHub يستطيع رفع التغييرات إلى مستودع مَدار."
+                    : receipt.connections.github === "READ_VISIBLE" ? "ثبتت قراءة مستودع مَدار. لم يثبت إذن الرفع."
+                      : "تعذّر التحقق من صلاحية حساب GitHub."}
+                </Finding>
+              </ul>
+              <p className="text-xs leading-5 text-slate-300">يقرأ إلياس حالة المستودع فقط. يحتاج نشر إصدار جديد إلى موافقتك.</p>
+              <a href="https://github.com/halavhrb-core/hrb-engine/tree/hrb-phase3-orchestration" referrerPolicy="no-referrer" rel="noopener noreferrer" target="_blank"
+                className="inline-flex min-h-11 items-center font-semibold text-teal-200">مراجعة مستودع مَدار ↗</a>
+            </div>
             <p>آخر فحص صيانة مسجّل · <bdi>{receipt.connections.previous ?? "غير متحقق"}</bdi></p>
             <div className="space-y-1 rounded-xl bg-slate-900 p-3">
               <strong>إعدادات الدخول</strong>
@@ -161,6 +175,8 @@ export default function EliasOperations({ onDenied }: { onDenied: () => void }) 
           <Finding ok={receipt.guestDenied}>{receipt.guestDenied ? "محادثة المالك محمية من الزوار" : "لم تتأكد حماية المحادثة"}</Finding>
           <Finding ok={!!receipt.officeSha}>{receipt.officeSha ? <>واجهة دِيوان تستجيب · <bdi>{receipt.officeSha.slice(0, 12)}</bdi></> : "لم تتأكد استجابة دِيوان"}</Finding>
         </ul>
+        {receipt.officeSha && <a href="https://office.hrb.it.com/" referrerPolicy="no-referrer" rel="noopener noreferrer" target="_blank"
+          className="mb-2 flex min-h-11 items-center justify-center rounded-xl bg-slate-800 text-teal-100">فتح دليل خدمات دِيوان ↗</a>}
         {receipt.action === "maintenance" && <p className="border-t border-slate-700 pt-2">
           سُجّل فحص الصيانة <bdi>{receipt.maintenanceId}</bdi> في البند <bdi>{receipt.ticket}</bdi>.
           {receipt.maintenanceState === "PARTIAL" && <span className="text-amber-200"> بعض نتائج الفحص غير مكتملة.</span>}

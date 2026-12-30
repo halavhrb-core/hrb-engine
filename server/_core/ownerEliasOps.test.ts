@@ -118,8 +118,24 @@ describe("ownerExecution.runElias", () => {
     const { message } = envelope(remote.mock.calls[0][1]);
     expect(Object.keys(message).sort()).toEqual(["action", "at", "nonce", "purpose"]);
     expect(message.action).toBe("connections");
+    expect(message.purpose).toBe("hrb.it.com/owner/ops/2");
     expect(JSON.stringify(mocks.audit.mock.calls)).not.toContain("393");
   });
+  it("reports repository access as evidence only and rejects arbitrary provider content", async () => {
+    const links = { google: true, microsoft: true, email: false, phone: null,
+      probe: "472", service: false, update: false, buildList: false, previous: "393" };
+    for (const github of ["PUSH_VISIBLE", "READ_VISIBLE", "UNKNOWN", "admin", true, null, { push: true }]) {
+      remote.mockImplementationOnce(async (_, init) => Response.json({ ...result(init), connections: { ...links, github } }));
+      const op = runEliasOps("connections");
+      if (["PUSH_VISIBLE", "READ_VISIBLE", "UNKNOWN"].includes(String(github))) {
+        await expect(op).resolves.toMatchObject({ connections: { github } });
+      } else {
+        await expect(op).rejects.toMatchObject({ code: "BAD_GATEWAY" });
+      }
+    }
+    expect(mocks.execute).not.toHaveBeenCalled();
+  });
+
   it("rejects inconsistent or cross-action link reports and unapproved inputs", async () => {
     const links = { google: true, microsoft: true, email: false, phone: false,
       probe: "474", service: false, update: false, buildList: false, previous: null };

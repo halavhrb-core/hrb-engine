@@ -62,3 +62,15 @@ footer {text-align:center;padding:28px 0}
 .guest ul {margin:12px 0 0;list-style:none;padding:0}
 .guest li {border-top:1px solid var(--line);padding:10px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 22px}
 .guest .quiet {margin-top:12px}
+
+.sheet, .sheet input, .sheet select, .progress {min-width:0}
+.guide {margin-top:14px;border-inline-start:3px solid #aa752b;padding:12px 14px;background:#f5f3e9;overflow-wrap:anywhere}
+.guide h3 {margin:0 0 6px;font-size:17px}
+.guide p + p {margin-top:8px}
+.links {display:flex;gap:8px;flex-wrap:wrap}
+.links:not(:empty) {margin-top:14px}
+.links a {background:var(--card);border:1px solid #bfc9d6;color:var(--action);padding:9px 13px;border-radius:var(--r);font-weight:bold;font-size:14px;text-underline-offset:4px}
+.links button,.links a {min-height:44px;max-width:100%;overflow-wrap:anywhere}
+#sources a:first-child {color:var(--on);background:var(--action)}
+#restore {font-size:14px;max-width:100%}
+#clear-service {color:#7d3325}

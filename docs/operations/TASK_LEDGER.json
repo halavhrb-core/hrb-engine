@@ -1,15 +1,37 @@
 {
   "version": 1,
-  "updated_at": "2026-12-30T19:08:08.658Z",
+  "updated_at": "2026-12-30T19:24:01.165Z",
   "tasks": [
+    {
+      "task_id": "HRB-OWNER-BATCH-20261230",
+      "idempotency_key": "hrb-owner-receipts-c6316a7",
+      "objective": "Madar authenticated business source receipts with no polling or control-zone access",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "4ce9629a72436310800c7423bd37dcfa1e9a3dd8",
+      "updated_at": "2026-12-30T19:24:01.165Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "server/_core/agentMissions.ts",
+        "server/_core/agentMissions.test.ts",
+        "server/routers/sourceAgent.ts",
+        "client/src/pages/admin/AgentConsole.tsx",
+        "client/src/pages/admin/missionReceipt.ts",
+        "client/src/components/OwnerCoordinatorStatus.tsx",
+        "apps/business/owner-agent-console.test.mjs"
+      ],
+      "tests": "36 Node and 43 Vitest checks passed locally, including integration with 4ce9629a. Four synthetic browser widths for receipts. Batch denies unrelated scopes and reports missing evidence.",
+      "limits": "The previous deployment independently verified embedded chat. The new source audit must not be used as proof of a model, a scheduler or an external action."
+    },
     {
       "task_id": "HRB-ELIAS-CHAT-20261230",
       "idempotency_key": "hrb-elias-chat-92b84cf",
       "objective": "Owner chat with explicit check and safe fallback",
       "assigned_executor": "Codex",
-      "status": "RELEASE_CANDIDATE",
+      "status": "DEPLOYED_VERIFIED",
       "base_sha": "92b84cfa18fa36851f824066931de552fe4f2029",
-      "updated_at": "2026-12-30T19:08:08.658Z",
+      "updated_at": "2026-12-30T19:23:30.771Z",
       "service": "hrb-engine",
       "target": "https://hrb.it.com",
       "evidence": [
@@ -17,17 +39,17 @@
         "client/src/components/eliasConversation.ts",
         "apps/business/elias-conversation.test.mjs"
       ],
-      "tests": "30 Node and 36 Vitest checks across this set. Signed probe receipt 35334 and independent check 35335.",
-      "limits": "Owner browser session not verified. No activation of unrestricted execution, tenant AI, or financial connectors."
+      "tests": "30 Node and 36 Vitest checks across this set. Signed probe receipt 35334 and independent check 35335. Release c6316a7d6a49 passed live guest checks. Authenticated owner chat receipt 35337 with independent 35338, approved read-only reply 35339. Owner source question answered and 15 source audits completed.",
+      "limits": "Business only. No general action delegation, tenant AI, or verification of every model."
     },
     {
       "task_id": "HRB-ELIAS-VISUAL-20261230",
       "idempotency_key": "hrb-elias-visual-92b84cf",
       "objective": "Readable specialist cards and Arabic source summaries",
       "assigned_executor": "Codex",
-      "status": "RELEASE_CANDIDATE",
+      "status": "DEPLOYED_VERIFIED",
       "base_sha": "92b84cfa18fa36851f824066931de552fe4f2029",
-      "updated_at": "2026-12-30T19:08:08.658Z",
+      "updated_at": "2026-12-30T19:23:30.771Z",
       "service": "hrb-engine",
       "target": "https://hrb.it.com",
       "evidence": [
@@ -36,34 +58,34 @@
         "client/src/pages/admin/agentSourceSummary.ts",
         "apps/business/owner-agent-console.test.mjs"
       ],
-      "tests": "30 Node and 36 Vitest checks across this set. Signed probe receipt 35334 and independent check 35335.",
-      "limits": "Owner browser session not verified. No activation of unrestricted execution, tenant AI, or financial connectors."
+      "tests": "30 Node and 36 Vitest checks across this set. Signed probe receipt 35334 and independent check 35335. Release c6316a7d6a49 passed live guest checks. Authenticated owner chat receipt 35337 with independent 35338, approved read-only reply 35339. Owner source question answered and 15 source audits completed.",
+      "limits": "Business only. No general action delegation, tenant AI, or verification of every model."
     },
     {
       "task_id": "HRB-ELIAS-EXECUTION-20261230",
       "idempotency_key": "hrb-elias-execution-92b84cf",
       "objective": "Separate recording from questions and explain execution permissions",
       "assigned_executor": "Codex",
-      "status": "RELEASE_CANDIDATE",
+      "status": "DEPLOYED_VERIFIED",
       "base_sha": "92b84cfa18fa36851f824066931de552fe4f2029",
-      "updated_at": "2026-12-30T19:08:08.658Z",
+      "updated_at": "2026-12-30T19:23:30.771Z",
       "service": "hrb-engine",
       "target": "https://hrb.it.com",
       "evidence": [
         "client/src/components/OwnerExecutionWorkspace.tsx",
         "apps/business/owner-execution.test.mjs"
       ],
-      "tests": "30 Node and 36 Vitest checks across this set. Signed probe receipt 35334 and independent check 35335.",
-      "limits": "Owner browser session not verified. No activation of unrestricted execution, tenant AI, or financial connectors."
+      "tests": "30 Node and 36 Vitest checks across this set. Signed probe receipt 35334 and independent check 35335. Release c6316a7d6a49 passed live guest checks. Authenticated owner chat receipt 35337 with independent 35338, approved read-only reply 35339. Owner source question answered and 15 source audits completed.",
+      "limits": "Business only. No general action delegation, tenant AI, or verification of every model."
     },
     {
       "task_id": "HRB-ELIAS-ROUTING-20261230",
       "idempotency_key": "hrb-elias-routing-92b84cf",
       "objective": "Route capability questions to verified coordinator sources",
       "assigned_executor": "Codex",
-      "status": "RELEASE_CANDIDATE",
+      "status": "DEPLOYED_VERIFIED",
       "base_sha": "92b84cfa18fa36851f824066931de552fe4f2029",
-      "updated_at": "2026-12-30T19:08:08.658Z",
+      "updated_at": "2026-12-30T19:23:30.771Z",
       "service": "hrb-engine",
       "target": "https://hrb.it.com",
       "evidence": [
@@ -71,17 +93,17 @@
         "config/source-bound-agents.json",
         "apps/business/owner-capabilities.test.mjs"
       ],
-      "tests": "30 Node and 36 Vitest checks across this set. Signed probe receipt 35334 and independent check 35335.",
-      "limits": "Owner browser session not verified. No activation of unrestricted execution, tenant AI, or financial connectors."
+      "tests": "30 Node and 36 Vitest checks across this set. Signed probe receipt 35334 and independent check 35335. Release c6316a7d6a49 passed live guest checks. Authenticated owner chat receipt 35337 with independent 35338, approved read-only reply 35339. Owner source question answered and 15 source audits completed.",
+      "limits": "Business only. No general action delegation, tenant AI, or verification of every model."
     },
     {
       "task_id": "HRB-ELIAS-ENGINE-20261230",
       "idempotency_key": "hrb-elias-engine-92b84cf",
       "objective": "Restrict signed Elias messages to the consenting owner",
       "assigned_executor": "Codex",
-      "status": "RELEASE_CANDIDATE",
+      "status": "DEPLOYED_VERIFIED",
       "base_sha": "92b84cfa18fa36851f824066931de552fe4f2029",
-      "updated_at": "2026-12-30T19:08:08.658Z",
+      "updated_at": "2026-12-30T19:23:30.771Z",
       "service": "hrb-engine",
       "target": "https://hrb.it.com",
       "evidence": [
@@ -90,8 +112,8 @@
         "server/_core/privacyGate.ts",
         "apps/business/vitest.config.ts"
       ],
-      "tests": "30 Node and 36 Vitest checks across this set. Signed probe receipt 35334 and independent check 35335.",
-      "limits": "Owner browser session not verified. No activation of unrestricted execution, tenant AI, or financial connectors."
+      "tests": "30 Node and 36 Vitest checks across this set. Signed probe receipt 35334 and independent check 35335. Release c6316a7d6a49 passed live guest checks. Authenticated owner chat receipt 35337 with independent 35338, approved read-only reply 35339. Owner source question answered and 15 source audits completed.",
+      "limits": "Business only. No general action delegation, tenant AI, or verification of every model."
     },
     {
       "task_id": "HRB-OWNER-REPLY-20261230",

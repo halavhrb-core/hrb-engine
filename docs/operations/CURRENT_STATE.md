@@ -1,3 +1,9 @@
+# 2026-12-30 — Authenticated owner verification and source receipts
+
+Madar revision hrb-engine-elias-c6316a7d-v1 reached 100% after isolated and live release checks, including PostgreSQL, scope separation and guest rejection. The actual owner session received chat receipt 35337 and check 35338. The approved read-only comparison received reply 35339 for c6316a7d6a49. A local source question about permissions returned Arabic coordinator guidance. All 15 visible missions returned individual source-only receipts. None of these grants unrestricted writes or certifies separate specialist models.
+
+The follow-up preserves the concurrent composer changes from 4ce9629a7243 and removes minute polling of a control-zone endpoint in the business application. The control-only endpoint keeps its original denial policy. A single explicit owner action can now request the 15 fixed source checks. Receipts stay in the page. Office remains a separate service on its verified guide release. GitHub jobs on c6316a7d6a49 failed before executing steps. Keep the draft open.
+
 # 2026-12-30 — Madar owner chat and mobile evidence
 
 The owner requested publication. This candidate is based on 92b84cfa18fa36851f824066931de552fe4f2029. The owner-only signed channel has a dedicated key and explicit consent. It does not activate general external AI. A signed synthetic request to the published workflow returned receipt 35334 with independent diagnostic 35335. The owner browser session and any external write capability remain unverified. Office deployment is separate.

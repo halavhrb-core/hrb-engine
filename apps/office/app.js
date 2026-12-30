@@ -252,13 +252,41 @@ const lookup = services.map(s => {
   const full = [s.title, s.aliases, keywords[s.id], info.group, info.provider].join(" ");
   return [s, normalizeSearch(full)];
 });
+// Only consult these patterns when both existing searches have no matches.
+// Require the intent and subject, and never discard an unfamiliar qualifier.
+const spokenRequests = [
+  ["trade-name", "حجز اسم تجاري", "معامله جديد"],
+  ["work-permit", "تجديد رخصه عمل", "عامل موظف حق"],
+  ["work-permit", "اصدار رخصه عمل", "عامل موظف حق"],
+  ["iqama-renew", "تجديد اقامه عامل", "حق"],
+  ["social-status", "اعتراض ضمان", "ارفع اهليه استحقاق مطور اجتماعي رفض"],
+  ["citizen-status", "اعتراض حساب مواطن", "ارفع اهليه استحقاق دعم رفض"],
+  ["justice", "استعلام عقد زواج", "ناجز"],
+  ["nafath", "نفاذ تعطل", "معي عندي دخول وطني"]
+].map(([id, required, optional]) => ({
+  id, required: required.split(" "), allowed: new Set((required + " " + optional).split(" "))
+}));
+const spokenTerms = new Map([
+  ["احجز","حجز"], ["بحجز","حجز"], ["اجدد","تجديد"], ["بجدد","تجديد"],
+  ["اطلع","اصدار"], ["اصدر","اصدار"], ["اعترض","اعتراض"], ["بعترض","اعتراض"],
+  ["استعلم","استعلام"], ["استفسر","استعلام"], ["عاملي","عامل"], ["لعاملي","عامل"],
+  ["للعامل","عامل"], ["للموظف","موظف"], ["لنفاذ","نفاذ"], ["متعطل","تعطل"], ["حقت","حق"]
+]);
 export function findService(query) {
   const direct = searchServices(query);
   if (direct.length) return direct;
   const words = normalizeSearch(query).split(/\s+/).map(w => w.replace(/^ال(?=.{3})/u, ""))
     .filter(w => w.length > 1 && !/^(كيف|ابغي|ابي|اريد|احتاج|ممكن|من|في|علي|عن|ابغا|اسوي|اقدم|لي|طلب|خدمه|عندي|وش|لو|سمحت|ايش)$/u.test(w));
   if (!words.length) return [];
-  return lookup.filter(([,text]) => words.every(w => text.includes(w))).map(([row]) => row);
+  const matches = lookup.filter(([,text]) => words.every(w => text.includes(w))).map(([row]) => row);
+  if (matches.length) return matches;
+
+  const terms = words.join(" ").replace(/(^| )ما (?:يفتح|يشتغل|يعمل|يدخلني)(?= |$)/gu, "$1تعطل")
+    .split(" ").filter(w => !/^(وشلون|شلون|ودي|بغيت|ساعدني|طريقه)$/u.test(w))
+    .map(w => spokenTerms.get(w) || w);
+  const candidates = spokenRequests.filter(({required, allowed}) =>
+    required.every(t => terms.includes(t)) && terms.every(t => allowed.has(t)));
+  return services.filter(s => candidates.some(c => c.id === s.id));
 }
 export function followUp(plan, state) {
   const missing = plan.items.filter((_, i) => !state.done.has(i));

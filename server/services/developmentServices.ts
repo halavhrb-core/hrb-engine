@@ -2,6 +2,29 @@
 // A release requires a reviewed implementation and verification; no UI toggle can publish it.
 export const DEVELOPMENT_SERVICES = [
   {
+    "id": "madar-stores",
+    "moduleKey": "madar_stores",
+    "labelAr": "متاجر مَدار",
+    "priority": "P0",
+    "status": "PLANNED",
+    "customerVisible": false,
+    "customerExecutable": false,
+    "reuse": "نقاط البيع والمخزون والمحاسبة وصلاحيات المنشأة وفروعها",
+    "acceptance": "متجر مستقل لكل تاجر دون اشتراط ربط خارجي. اختبار عزل الطلبات وتزامن مخزون المتجر والكاشير ومنع تكرار الفواتير ومراجعة تكلفة الشحن الداخلي والدولي قبل التأكيد."
+  },
+  {
+    "id": "madar-stores-neighborhood",
+    "moduleKey": "madar_stores",
+    "parentId": "madar-stores",
+    "labelAr": "سوق الحي",
+    "priority": "P0",
+    "status": "PLANNED",
+    "customerVisible": false,
+    "customerExecutable": false,
+    "reuse": "كتالوج متاجر مَدار وطلبات الفروع وخيارات الاستلام والتوصيل المحلي",
+    "acceptance": "يختار العميل المدينة والحي دون إلزامه بمشاركة الموقع، ويرى المحلات المنشورة التي تخدمه ويطلب من المتجر مباشرة. اختبار حجب العناوين الخاصة وعزل السلال والطلبات."
+  },
+  {
     "id": "preventive-maintenance",
     "labelAr": "الصيانة الوقائية وأوامر العمل",
     "priority": "P1",

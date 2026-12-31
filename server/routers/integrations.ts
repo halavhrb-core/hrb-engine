@@ -84,7 +84,7 @@ export const integrationsRouter = router({
     const tenantId = resolveTenantId(ctx.user);
     // Never return config: even an encrypted or future server-only setting must
     // not become a hidden client-side secret by way of the connection center.
-    const rows = await q<IntegrationRow>(sql`SELECT id,tenant_id,name,integration_type,status,last_checked_at,last_check_result,is_enabled,created_at,updated_at FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
+    const rows = await q<IntegrationRow>(sql`SELECT id,tenant_id,name,integration_type,status,last_checked_at,last_check_result,is_enabled,created_at,updated_at FROM integration_registry WHERE tenant_id = ${tenantId} AND left(integration_type,12) <> 'elias_owner_' ORDER BY name`);
     return {
       catalog: INTEGRATION_CATALOG,
       connections: rows,
@@ -230,7 +230,7 @@ export const integrationsRouter = router({
 
   list: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
-    return q<IntegrationRow>(sql`SELECT id,tenant_id,name,integration_type,status,last_checked_at,last_check_result,is_enabled,created_at,updated_at FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
+    return q<IntegrationRow>(sql`SELECT id,tenant_id,name,integration_type,status,last_checked_at,last_check_result,is_enabled,created_at,updated_at FROM integration_registry WHERE tenant_id = ${tenantId} AND left(integration_type,12) <> 'elias_owner_' ORDER BY name`);
   }),
 
   updateStatus: protectedProcedure.input(z.object({ id: z.number().int().positive(), status: ownerRequestedConnectionStatus })).mutation(async ({ ctx, input }) => {
@@ -239,7 +239,7 @@ export const integrationsRouter = router({
     const status = input.status;
     await exec(sql`UPDATE integration_registry SET status = ${status}, last_checked_at = NOW(),
       last_check_result = ${status}, updated_at = NOW()
-      WHERE id = ${input.id} AND tenant_id = ${tenantId}`);
+      WHERE id = ${input.id} AND tenant_id = ${tenantId} AND left(integration_type,12) <> 'elias_owner_'`);
     await audit(tenantId, ctx.user.openId, "INTEGRATION_STATUS_UPDATED", String(input.id), { status });
     return { success: true };
   }),
@@ -288,7 +288,7 @@ export const integrationsRouter = router({
       COUNT(*)::int AS total,
       COUNT(*) FILTER (WHERE status = 'ACTIVE')::int AS active,
       COUNT(*) FILTER (WHERE status = 'NOT_CONFIGURED')::int AS not_configured
-      FROM integration_registry WHERE tenant_id = ${tenantId}`);
+      FROM integration_registry WHERE tenant_id = ${tenantId} AND left(integration_type,12) <> 'elias_owner_'`);
     const keys = await q<{ total_keys: number; active_keys: number }>(sql`SELECT
       COUNT(*)::int AS total_keys,
       COUNT(*) FILTER (WHERE is_active = true)::int AS active_keys

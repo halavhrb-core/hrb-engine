@@ -65,7 +65,7 @@ function Finding({ ok, children }: { ok: boolean; children: ReactNode }) {
   </li>;
 }
 
-export default function EliasOperations({ onDenied }: { onDenied: () => void }) {
+export default function EliasOperations({ onDenied, onManage }: { onDenied: () => void; onManage: () => void }) {
   const ops = useContext(Operations);
   const [confirm, setConfirm] = useState(false);
   const [canConfirm, setCanConfirm] = useState(false);
@@ -144,7 +144,7 @@ export default function EliasOperations({ onDenied }: { onDenied: () => void }) 
             </div>
             <p>آخر فحص صيانة مسجّل · <bdi>{receipt.connections.previous ?? "غير متحقق"}</bdi></p>
             <div className="space-y-1 rounded-xl bg-slate-900 p-3">
-              <strong>إعدادات الدخول</strong>
+              <strong>تسجيل الدخول إلى مَدار</strong>
               {([
                 ["Google", receipt.connections.google], ["Microsoft", receipt.connections.microsoft],
                 ["رمز البريد", receipt.connections.email], ["رمز الجوال", receipt.connections.phone],
@@ -154,7 +154,7 @@ export default function EliasOperations({ onDenied }: { onDenied: () => void }) 
                   <span className={value === true ? "text-teal-200" : "text-amber-200"}>{setup(value)}</span>
                 </div>
               ))}
-              <p className="pt-1 text-xs leading-5 text-slate-300">هذا فحص إعدادات فقط. لم يُرسل رمز ولم تُجرّب جلسة دخول.</p>
+              <p className="pt-1 text-xs leading-5 text-slate-300">هذه إعدادات تسجيل الدخول فقط. راجع إذن قراءة البريد والملفات في حسابات إلياس.</p>
             </div>
             <div className="space-y-1 rounded-xl bg-slate-900 p-3">
               <strong>تفويض النشر · فحص <bdi>{receipt.connections.probe}</bdi></strong>
@@ -165,8 +165,8 @@ export default function EliasOperations({ onDenied }: { onDenied: () => void }) 
               </ul>
               <p className="text-xs leading-5 text-slate-300">{!receipt.connections.update && "راجع ربط حساب Google Cloud في n8n. "}لم يبدأ بناء أو نشر.</p>
             </div>
-            <a href="/admin/integrations" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-              className="flex min-h-11 items-center justify-center rounded-xl bg-slate-800 text-teal-100">فتح إدارة الربط ↗</a>
+            <button type="button" onClick={onManage}
+              className="flex min-h-11 w-full items-center justify-center rounded-xl bg-slate-800 text-teal-100">إدارة الحسابات والصلاحيات</button>
           </div>
         )}
         <ul className="py-1">

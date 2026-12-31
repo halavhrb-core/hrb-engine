@@ -148,9 +148,11 @@ export default function IntegrationsDashboard({
     return () => window.removeEventListener("focus", refreshWhenReturning);
   }, [centerQuery, microsoftLoginQuery, catalogOnly]);
 
-  const catalog =
-    (catalogOnly ? globalCatalog.data?.catalog : centerQuery.data?.catalog) ??
-    [];
+  // The owner directory is a setup reference. Keep every tenant-specific flow
+  // and its own authorization state unchanged.
+  const catalog = catalogOnly
+    ? [...new Map((globalCatalog.data?.catalog ?? []).map(entry => [entry.id, entry] as const)).values()]
+    : centerQuery.data?.catalog ?? [];
   const connectorId = searchParams.get("connector");
   const selected = catalog.find((entry) => entry.id === connectorId) ?? null;
   const serviceId = searchParams.get("service") ?? serviceForProvider(connectorId)?.id ?? null;
@@ -244,33 +246,31 @@ export default function IntegrationsDashboard({
             </h1>
             <p className="mt-1 text-sm leading-6 text-slate-600">
               {catalogOnly
-                ? "راجع متطلبات الخدمات وقوالبها. تضبط كل مؤسسة حساباتها من مركز الربط الخاص بها."
+                ? "اربط بريدك وملفاتك من حسابات إلياس. ولإعداد خدمات مؤسسة، اختر الخدمة من الدليل أدناه."
                 : "اختر خدمتك، ثم اربط الموجود أو ابدأ من HRB. تبقى أعمال مؤسستك في مكان واحد."}
             </p>
           </div>
         </div>
       </header>
 
-      {catalogOnly && <section
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
-        aria-label={catalogOnly ? "خدمات إدارة المنصة" : "ربط قدرات المؤسسة"}
-      >
-        <Link to="/admin/agent-console?connect=google" className="rounded-xl border bg-white p-4">
-          <strong>ربط حساب Google في إلياس</strong>
-          <p className="mt-2 text-sm text-slate-600">اختر بريد Gmail أو ملفات Drive للقراءة فقط، أو افحص اتصال Gemini.</p>
+      {catalogOnly && <section aria-label="خدمات إدارة المنصة" className="space-y-3">
+        <Link to="/admin/agent-console?connect=google"
+          className="block rounded-xl border border-teal-200 bg-teal-50 p-4 text-slate-950">
+          <strong>حساباتي في إلياس</strong>
+          <p className="mt-1 text-sm leading-6 text-slate-700">إدارة Gmail وDrive وOutlook وOneDrive للقراءة فقط، وفحص Gemini.</p>
         </Link>
-        {integrationShortcuts(catalogOnly).map((shortcut) => (
-          <Link
-            key={shortcut.path}
-            to={shortcut.path}
-            className="rounded-xl border bg-white p-4"
-          >
-            <strong>{shortcut.title}</strong>
-            <p className="mt-2 text-sm text-slate-600">
-              {shortcut.description}
-            </p>
-          </Link>
-        ))}
+        <details className="rounded-xl border bg-white px-4 text-slate-950">
+          <summary className="cursor-pointer py-3 font-semibold">أدوات إدارة المنصة</summary>
+          <div className="grid gap-3 pb-3 sm:grid-cols-2 lg:grid-cols-5">
+            {integrationShortcuts(catalogOnly).map(shortcut => (
+              <Link key={shortcut.path} to={shortcut.path} className="rounded-xl border p-4">
+                <strong>{shortcut.title}</strong>
+                <p className="mt-2 text-sm text-slate-600">{shortcut.description}</p>
+              </Link>
+            ))}
+          </div>
+        </details>
+        <h2 className="pt-2 text-lg font-bold">دليل خدمات المؤسسة</h2>
       </section>}
       {!catalogOnly && <ServicePathChooser key={selectedService?.id ?? "all"} services={fabricQuery.data ?? []}
         selectedId={serviceId} catalog={catalog}
@@ -319,8 +319,9 @@ export default function IntegrationsDashboard({
         </div>
       )}
 
+      {!(catalogOnly && selected) && <>
       {(catalogOnly || selectedService || connectorId || supporting) && <label className="block text-sm font-bold">
-        البحث عن مصدر داخل الخدمة
+        {catalogOnly ? "ابحث عن جهة أو خدمة" : "البحث عن مصدر داخل الخدمة"}
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -435,7 +436,7 @@ export default function IntegrationsDashboard({
                     : serviceUrl
                       ? "إعداد الربط مع HRB"
                       : catalogOnly
-                        ? "فتح إعداد الربط"
+                        ? "عرض دليل الإعداد"
                         : actionLabel}
                 </button>
               </div>
@@ -458,6 +459,7 @@ export default function IntegrationsDashboard({
           </button>
         </div>
       )}
+      </>}
     </div>
   );
 }

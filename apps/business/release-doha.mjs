@@ -23,6 +23,14 @@ const cli = (cmd, ...args) => execFileSync(cmd,args,{
   encoding:'utf8',stdio:['ignore','pipe','inherit'],maxBuffer: 8*1024*1024,
 }).trim();
 
+// Opt-in binding for the isolated Madar candidate. Never enable the general
+// Google sign-in secret as a side effect of adding read access in Elias.
+export function ownerSecretBinding(version) {
+  if (version === undefined) return [];
+  assert.match(version,/^[1-9][0-9]{0,17}$/, 'Use a pinned Google client secret version');
+  return ['--update-secrets=HRB_OWNER_GOOGLE_CLIENT_SECRET=GOOGLE_CLIENT_SECRET:'+version];
+}
+
 export function currentRevision(metadata) {
   const rows = metadata.status.traffic.filter(t => Number(t.percent) > 0);
   assert.equal(rows.length,1,'Cannot replace split traffic');
@@ -141,6 +149,13 @@ async function run(dir,sha) {
     assert(eliasUrl, 'Invalid owner agent destination');
     ownerEnv.HRB_OWNER_ELIAS_URL = eliasUrl;
   }
+  const version=process.env.HRB_OWNER_GOOGLE_SECRET_VERSION;
+  const ownerSecrets=ownerSecretBinding(version);
+  if (ownerSecrets.length) {
+    const status=cli('gcloud','secrets','versions','describe',version,'--secret=GOOGLE_CLIENT_SECRET',
+      '--project='+project,'--format=value(state)');
+    assert.equal(status,'ENABLED','Pinned Google client secret is unavailable');
+  }
   const before = describe();
   const current = currentRevision(before);
   const live = await readVersion(origin);
@@ -179,7 +194,7 @@ async function run(dir,sha) {
   const env={...ownerEnv,HRB_RELEASE_COMMIT:sha,HRB_BUILD_ID:buildId,HRB_CANONICAL_BRANCH:branch,
     HRB_RELEASE_BRANCH:branch,HRB_APP_SCOPE:'business',VITE_HRB_APP_SCOPE:'business',HRB_REPO_DIR:'/opt/hrb-engine'};
   gcloud('run','services','update',service,'--image='+repo+'@'+digest,'--no-traffic','--tag='+suffix,
-    '--revision-suffix='+suffix,'--update-env-vars='+Object.entries(env).map(([k,v])=>k+'='+v).join(','));
+    '--revision-suffix='+suffix,...ownerSecrets,'--update-env-vars='+Object.entries(env).map(([k,v])=>k+'='+v).join(','));
   try {
     const candidate=describe();
     assert.equal(currentRevision(candidate),current);

@@ -19,7 +19,7 @@ test("the signed-in owner sees the skills, audit and provider shortcuts alongsid
     assert.ok(actions.includes('id: "' + key + '"'));
     assert.ok(chat.includes('"' + key + '"'));
   }
-  assert.match(actions, /panel === "ops" && <EliasOperations onDenied=\{onDenied\} \/>/);
+  assert.match(actions, /panel === "ops" && <EliasOperations onDenied=\{onDenied\} onManage=\{\(\) => show\("permissions"\)\} \/>/);
   assert.doesNotMatch(actions, /approveAndDispatch|dispatchReadOnly|\.mutate\(|postMessage\(/);
 });
 
@@ -36,16 +36,40 @@ test("each skill is linked by ID and preparing a question preserves an existing 
   assert.doesNotMatch(skill + choose, /checkMission\(|\.ask\(|\.audit\(|\bsend\(|submit\(|postMessage\(/);
 });
 
-test("operations remain in the dialog and other provider destinations are fixed first-party paths", () => {
+test("the two account shortcuts and the diagnostic receipt return to one sheet in place", () => {
+  const ops = read("EliasOperations");
+  assert.match(actions, /return id === "plugins" \? "permissions" : id/);
+  assert.match(actions, /useState\(\(\) => destination\(initial\)\)/);
+  assert.match(actions, /next = destination\(next\)/);
+  assert.match(actions, /previous\.at\(-1\)\?\.panel === next/);
+  assert.equal(actions.match(/<EliasGoogle /g)?.length, 1);
+  assert.doesNotMatch(actions, /panel === "plugins"/);
+  assert.match(ops, /<button type="button" onClick=\{onManage\}/);
+  assert.doesNotMatch(ops, /\/admin\/integrations|\/admin\/agent-console/);
   assert.match(actions, /item\.provider === "EliasOps"/);
-  assert.match(actions, /item\.provider !== "EliasOps"/);
-  assert.match(actions, /<details[^>]*>\s*<summary[^>]*>\s*المكونات الأخرى/);
-  const routes = block(actions, "function settingsFor", "export function ownerAccessLost");
-  assert.match(routes, /canConfigureAI &&/);
-  assert.match(routes, /\? "\/settings\/ai-providers" : "\/admin\/integrations"/);
-  assert.doesNotMatch(routes, /https?:|return provider/);
-  assert.match(actions, /href=\{settingsFor\(item\.provider, !!tools\?\.canConfigureAI\)\}/);
   assert.match(actions, /onClick=\{\(\) => show\("ops"\)\}/);
+});
+
+test("the owner directory groups distinct services and uses only first-party guide links", () => {
+  const directory = block(actions, "function ServiceDirectory", "export function ownerAccessLost");
+  assert.match(actions, /directory && connections &&\s*<ServiceDirectory/);
+  assert.match(directory, /trpc\.integrations\.catalog\.useQuery/);
+  assert.match(directory, /ownerAccessLost\(catalog\.error\)/);
+  assert.match(directory, /entries\.has\(entry\.id\)\) continue/);
+  assert.match(directory, /!channels\.has\(id\)/);
+  assert.match(directory, /!entries\.has\(id\) && matches/);
+  assert.match(directory, /type="search"/);
+  assert.match(directory, /groupName\(entry\)/);
+  assert.match(directory, /canConfigureAI &&/);
+  assert.equal(actions.match(/href="\/settings\/ai-providers"/g)?.length, 1);
+  assert.match(directory, /href=\{"\/admin\/integrations\?connector=" \+ encodeURIComponent\(entry\.id\)\}/);
+  assert.doesNotMatch(directory, /https?:|startUrl|beginConnection|\.mutate|window\.open/);
+  assert.doesNotMatch(actions, /href="\/admin\/integrations"/);
+  const dashboard = readFileSync(new URL("../../client/src/pages/integrations/IntegrationsDashboard.tsx", import.meta.url), "utf8");
+  assert.equal(dashboard.match(/to="\/admin\/agent-console\?connect=google"/g)?.length, 1);
+  assert.match(dashboard, /حساباتي في إلياس/);
+  assert.match(dashboard, /!catalogOnly &&\s*adapter\.connectionMode === "OAUTH"/);
+  assert.match(dashboard, /!catalogOnly && <ServicePathChooser/);
 });
 
 test("external checks never submit chat drafts and maintenance has a separate review", () => {

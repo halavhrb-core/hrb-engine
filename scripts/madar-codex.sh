@@ -21,6 +21,7 @@ case "$remote" in
 esac
 [[ "$(node -p 'process.versions.node.split(".")[0]')" == 24 ]] || { echo "Select Node 24" >&2; exit 1; }
 printf 'scope=business origin=%s revision=%s\n' "$upstream" "$(git rev-parse --verify HEAD)"
+[[ -z "${HRB_OWNER_GOOGLE_CLIENT_SECRET:-}" ]] || exit 1
 case "${1-}" in
   setup)
     # Setup runs with registry access. No deployment, user, OAuth or DB secrets.

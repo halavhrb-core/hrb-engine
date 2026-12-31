@@ -10,12 +10,13 @@ import {
   Images,
   Layers,
   Play,
-  ShieldCheck,
   ExternalLink,
   Puzzle,
   X,
 } from "lucide-react";
 import { captureNativePhotoFile, hasNativeCamera } from "@/lib/nativeRuntime";
+import { trpc } from "@/lib/trpc";
+import type { IntegrationCatalogEntry } from "@shared/integration-catalog";
 import { EliasToolsContext, type EliasConnection, type EliasMission } from "./EliasToolsContext";
 import EliasGoogle from "./EliasGoogle";
 import EliasOperations from "./EliasOperations";
@@ -24,7 +25,7 @@ import EliasDictation from "./EliasDictation";
 
 const titles = {
   add: "إضافة",
-  permissions: "الصلاحيات",
+  permissions: "الحسابات والصلاحيات",
   agents: "الوكيل المخصص",
   skills: "المهارات",
   ops: "تنفيذ ومتابعة",
@@ -55,9 +56,105 @@ function skillName(mission: EliasMission) {
   return mission.agentId === "coordinator" ? "تنسيق الوكلاء" : mission.name.replace(/^وكيل\s+/, "");
 }
 
-function settingsFor(provider: string | undefined, canConfigureAI: boolean) {
-  return canConfigureAI && ["OpenAI", "Anthropic", "DeepSeek", "Gemini/Google"].includes(provider ?? "")
-    ? "/settings/ai-providers" : "/admin/integrations";
+// Both entry points open the same sheet, including the shortcut under "+".
+function destination(id: Panel): Panel {
+  return id === "plugins" ? "permissions" : id;
+}
+
+function searchKey(value: string) {
+  return value.toLowerCase().replace(/[أإآ]/g, "ا").replace(/[\s\u0640\u064b-\u065f_-]+/g, "");
+}
+
+function groupName(entry: IntegrationCatalogEntry) {
+  if (["youtube", "google_maps"].includes(entry.id)) return "Google";
+  if (["facebook", "instagram", "whatsapp"].includes(entry.id)) return "Meta";
+  if (entry.sector === "RETAIL") return "البيع والتجهيزات";
+  if (entry.sector === "LOGISTICS") return "النقل والتتبّع";
+  return "خدمات المؤسسة";
+}
+
+const aliases = new Map([
+  ["google_maps", "خرائط قوقل جوجل"], ["youtube", "يوتيوب قوقل جوجل"],
+  ["facebook", "فيسبوك ميتا"], ["instagram", "انستقرام انستغرام ميتا"],
+  ["whatsapp", "واتس اب ميتا"], ["microsoft", "مايكروسوفت دخول المؤسسة"],
+  ["tiktok", "تيك توك"], ["linkedin", "لينكد إن"], ["x", "تويتر"],
+  ["OpenAI", "شات جي بي تي ChatGPT"], ["Anthropic", "كلود Claude"],
+]);
+
+// A setup guide is distinct from a personal authorization. Never follow startUrl
+// or promote an execution capability to a verified account in this directory.
+function ServiceDirectory({ connections, canConfigureAI, onDenied }: {
+  connections: EliasConnection[];
+  canConfigureAI: boolean;
+  onDenied: () => void;
+}) {
+  const catalog = trpc.integrations.catalog.useQuery(undefined, { retry: false, refetchOnWindowFocus: false });
+  const { refetch: retryCatalog } = catalog;
+  const [query, setQuery] = useState("");
+  const denied = ownerAccessLost(catalog.error);
+  useEffect(() => { if (denied) onDenied(); }, [denied, onDenied]);
+  if (denied) return null;
+  const key = searchKey(query);
+  const matches = (id: string, name: string) =>
+    searchKey([id, name, aliases.get(id)].join(" ")).includes(key);
+  const groups = new Map<string, IntegrationCatalogEntry[]>();
+  const entries = new Map<string, IntegrationCatalogEntry>();
+  if (!catalog.isError) {
+    for (const entry of catalog.data?.catalog ?? []) {
+      if (!/^[a-z0-9_-]+$/i.test(entry.id) || entries.has(entry.id)) continue;
+      entries.set(entry.id, entry);
+      const group = groupName(entry);
+      if (!matches(entry.id, group + " " + entry.nameAr)) continue;
+      const rows = groups.get(group) ?? [];
+      rows.push(entry);
+      groups.set(group, rows);
+    }
+  }
+  const channels = new Map<string, EliasConnection>();
+  for (const item of connections) {
+    const id = (item.provider || item.name).trim().toLowerCase();
+    if (!["eliasops", "gemini/google"].includes(id) && !channels.has(id)) channels.set(id, item);
+  }
+  const standalone = [...channels].filter(([id, item]) =>
+    !entries.has(id) && matches(item.provider || item.name, item.name));
+  const aiSettings = canConfigureAI && (matches("Gemini", "جيميني مزودو الذكاء") ||
+    standalone.some(([id]) => ["openai", "anthropic", "deepseek"].includes(id)));
+  return (
+    <div className="space-y-3 pb-3">
+      <p className="text-xs leading-5 text-slate-300">أدلة لإعداد خدمات المؤسسة. حالة الخادم مستقلة عن حساباتك في إلياس.</p>
+      <input type="search" aria-label="بحث في دليل الخدمات" placeholder="ابحث عن جهة أو خدمة…"
+        className="min-h-11 w-full rounded-xl bg-slate-950 px-3 text-base"
+        value={query} onChange={event => setQuery(event.target.value)} />
+      {catalog.isLoading && <p role="status">جارٍ تحميل الدليل…</p>}
+      {catalog.isError && <p role="alert" className="text-amber-100">تعذّر تحميل دليل المؤسسة.
+        <button type="button" className="min-h-11 px-2 underline" onClick={() => void retryCatalog()}>حاول مجددًا</button>
+      </p>}
+      {(standalone.length > 0 || aiSettings) && <section>
+        <h5 className="font-semibold text-teal-100">إعدادات خادم مَدار</h5>
+        {standalone.map(([id, item]) => <div key={id}
+          className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 border-b border-slate-700 py-2">
+          <bdi>{item.name}</bdi><span className="text-xs text-slate-300">{item.status}</span>
+        </div>)}
+        {aiSettings && <a href="/settings/ai-providers" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+          className={row + " justify-between text-teal-100"}>
+          إعدادات مزوّدي الذكاء <ExternalLink aria-hidden size={15}/>
+        </a>}
+      </section>}
+      {[...groups].map(([group, entries]) => <section key={group}>
+        <h5 className="font-semibold text-teal-100">{group}</h5>
+        {entries.map(entry => <a key={entry.id} href={"/admin/integrations?connector=" + encodeURIComponent(entry.id)}
+          target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+          className={row + " border-b border-slate-700"}>
+          <span className="min-w-0 flex-1"><bdi>{entry.nameAr}</bdi>
+            {channels.has(entry.id) && <small className="block text-slate-300">إعداد الخادم · {channels.get(entry.id)?.status}</small>}
+          </span>
+          <span className="inline-flex items-center gap-1 text-xs text-teal-100">دليل الإعداد <ExternalLink aria-hidden size={14}/></span>
+        </a>)}
+      </section>)}
+      {!catalog.isLoading && !catalog.isError && !groups.size && !standalone.length && !aiSettings &&
+        <p role="status">لم نجد خدمة مطابقة.</p>}
+    </div>
+  );
 }
 
 export function ownerAccessLost(error: unknown) {
@@ -90,7 +187,8 @@ export default function EliasActions({
 }) {
   const tools = useContext(EliasToolsContext);
   const modal = useRef<HTMLDialogElement>(null);
-  const [panel, setPanel] = useState(initial);
+  const [panel, setPanel] = useState(() => destination(initial));
+  const [directory, setDirectory] = useState(false);
   const [previous, setPrevious] = useState<{ panel: Panel; filter: string }[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState("");
@@ -117,7 +215,7 @@ export default function EliasActions({
       dialog.scrollTop = 0;
       dialog.querySelector("h3")?.focus({ preventScroll: true });
     }
-    if (panel !== "plugins" && panel !== "permissions") return;
+    if (panel !== "permissions") return;
     let current = true;
     setConnections(null);
     if (!capabilities.current) setProblem("تعذّر الوصول إلى المكونات.");
@@ -138,10 +236,14 @@ export default function EliasActions({
   }, [panel, refresh]);
 
   function show(next: Panel, back = false) {
+    next = destination(next);
+    if (panel === next) return;
+    if (previous.at(-1)?.panel === next) back = true;
     setPrevious(history => back ? history.slice(0, -1) : [...history, { panel, filter }]);
     setProblem("");
     setResult("");
     setConnections(null);
+    setDirectory(false);
     setFilter(back ? previous[previous.length - 1]?.filter ?? "" : "");
     setFile(null);
     setPanel(next);
@@ -186,7 +288,6 @@ export default function EliasActions({
   const selectedMission = tools?.missions.find(item => item.id === mission);
   const assigned = tools?.agents.find(item => item.id === selectedMission?.agentId);
   const executor = connections?.find(item => item.provider === "EliasOps");
-  const otherConnections = connections?.filter(item => item.provider !== "EliasOps" && item.provider !== "Gemini/Google") ?? [];
   return (
     <dialog
       dir="rtl"
@@ -285,7 +386,7 @@ export default function EliasActions({
           <EliasAttachment file={file} remaining={remaining} onInsert={onInsert} onDiscard={onClose} />
         )}
         {panel === "voice" && <EliasDictation onInsert={onInsert} remaining={remaining} />}
-        {panel === "ops" && <EliasOperations onDenied={onDenied} />}
+        {panel === "ops" && <EliasOperations onDenied={onDenied} onManage={() => show("permissions")} />}
         {panel === "skills" && (
           <>
             <p className="mb-3 text-sm leading-6 text-slate-300">
@@ -404,13 +505,21 @@ export default function EliasActions({
             )}
           </div>
         )}
-        {(panel === "plugins" || panel === "permissions") && (
+        {panel === "permissions" && (
           <div className="space-y-3 text-sm leading-6">
             <EliasGoogle onInsert={onInsert} remaining={remaining} onDenied={onDenied}/>
-            {panel === "permissions" && (
+            {tools && <details className="rounded-xl border border-slate-700 px-3"
+              onToggle={event => setDirectory(event.currentTarget.open)}>
+              <summary className="min-h-11 cursor-pointer py-3 font-semibold text-teal-100">دليل خدمات المؤسسة</summary>
+              {directory && !connections && <p className="pb-3 text-slate-300" role="status">
+                {problem ? "تعذّر تحميل المكوّنات. حدّث إعدادات التنفيذ." : "جارٍ التحقق من إعدادات المالك…"}
+              </p>}
+              {directory && connections &&
+                <ServiceDirectory connections={connections} canConfigureAI={tools.canConfigureAI} onDenied={onDenied} />}
+            </details>}
               <div className="space-y-2 rounded-xl bg-slate-800 p-3">
                 <h4 className="font-semibold">
-                  اتصال إلياس · {connected ? "متصل" : ready ? "بانتظار موافقتك" : "غير جاهز"}
+                  جلسة المحادثة · {connected ? "متصلة" : ready ? "بانتظار موافقتك" : "غير جاهزة"}
                 </h4>
                 {connected ? (
                   <button
@@ -421,13 +530,12 @@ export default function EliasActions({
                     إيقاف الاتصال لهذه الجلسة
                   </button>
                 ) : (
-                  <p>يتطلب الاتصال موافقة من شاشة المحادثة.</p>
+                  <p>تبدأ المحادثة بموافقتك من الشاشة الرئيسية. يمكنك إدارة حساباتك بمعزل عن الجلسة.</p>
                 )}
                 <p>تختار المرفقات بنفسك. تتحكم بإذن الكاميرا والميكروفون من إعدادات المتصفح.</p>
               </div>
-            )}
             <div className="flex items-center justify-between gap-3">
-              <h4 className="font-semibold">حالة الربط</h4>
+              <h4 className="font-semibold">إعدادات التنفيذ</h4>
               <button type="button" className="min-h-11 px-2 text-teal-200"
                 onClick={() => { setProblem(""); setRefresh(v => v + 1); }}>
                 تحديث
@@ -444,40 +552,6 @@ export default function EliasActions({
                 تنفيذ ومتابعة
               </button>
             </div>
-            {panel === "plugins" && (
-              <button type="button" className={row} onClick={() => show("permissions")}>
-                <ShieldCheck aria-hidden size={19} className="text-teal-200" />
-                <span className="flex-1">الصلاحيات</span>
-                <ChevronLeft aria-hidden size={17} />
-              </button>
-            )}
-            {otherConnections.length > 0 && (
-              <details className="rounded-xl border border-slate-700 px-3">
-                <summary className="cursor-pointer py-3 text-teal-100">
-                  المكونات الأخرى · {otherConnections.length}
-                </summary>
-                <p className="pb-2 text-slate-300">هذه حالة الإعداد. للتعديل افتح صفحة الربط بحسابك المخوّل.</p>
-                {otherConnections.map(item => (
-                  <a key={item.provider ?? item.name} href={settingsFor(item.provider, !!tools?.canConfigureAI)}
-                    target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                    className="flex min-h-12 items-center justify-between gap-2 border-t border-slate-700 py-2 hover:text-teal-100">
-                    <bdi className="flex-1">{item.name}</bdi>
-                    <span className="text-xs text-slate-300">{item.status}</span>
-                    <ExternalLink aria-hidden size={15} className="shrink-0 text-teal-200"/>
-                  </a>
-                ))}
-              </details>
-            )}
-            <a href="/admin/integrations" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-              className="flex min-h-11 items-center justify-center rounded-xl bg-slate-800 text-teal-100">
-              إدارة ربط المكونات ↗
-            </a>
-            {tools?.canConfigureAI && (
-              <a href="/settings/ai-providers" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                className="flex min-h-11 items-center justify-center text-teal-100">
-                إعدادات Gemini ومزوّدي الذكاء ↗
-              </a>
-            )}
           </div>
         )}
       </div>

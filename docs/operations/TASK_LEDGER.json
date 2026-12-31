@@ -1,27 +1,34 @@
 {
   "version": 1,
-  "updated_at": "2026-12-31T03:18:00.518Z",
+  "updated_at": "2026-12-31T06:09:47.773Z",
   "tasks": [
     {
       "task_id": "MADAR-ELIAS-GOOGLE-OFFLINE-20261231",
       "idempotency_key": "madar-google-offline-290d57b1",
-      "objective": "Extend HRB-ELIAS-GOOGLE-20261231 with a single paired owner consent, encrypted offline refresh and user-initiated read-only lists",
+      "objective": "Unify the Madar owner directory and preserve consent across visits for Google and Microsoft read-only mail and file browsing",
       "assigned_executor": "Codex",
-      "status": "IN_PROGRESS",
+      "status": "RELEASE_CANDIDATE",
       "base_sha": "290d57b177dab804a65e68904b644bc528f01e72",
-      "updated_at": "2026-12-31T03:18:00.518Z",
+      "updated_at": "2026-12-31T06:09:47.773Z",
       "service": "hrb-engine",
       "target": "https://hrb.it.com",
       "evidence": [
         "drizzle/0075_madar_elias_google.sql",
         "server/auth/eliasGoogleLink.integration.test.ts",
         "apps/business/elias-google-link.test.mjs",
-        "docs/operations/MADAR-ELIAS-RELEASE.md"
+        "docs/operations/MADAR-ELIAS-RELEASE.md",
+        "server/auth/ownerConnections.ts",
+        "server/auth/ownerConnectionStore.ts",
+        "client/src/components/EliasAccounts.tsx",
+        "apps/business/owner-connections.test.mjs",
+        "apps/business/owner-connection-store.test.mjs",
+        "apps/business/elias-accounts.test.mjs",
+        "apps/business/owner-microsoft.test.mjs"
       ],
       "remaining_gates": [
-        "Matching OAuth secret version and scoped runtime mapping",
-        "Approved schema and Doha release",
-        "Account consent and live read/refresh proof"
+        "Build the merged canonical commit and verify isolated Doha revision before traffic",
+        "Verify a matching Google OAuth credential and scoped runtime mapping",
+        "Owner-initiated read and refresh verification for each consenting provider"
       ]
     },
     {

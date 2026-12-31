@@ -1,3 +1,9 @@
+# 2026-12-31 — Madar owner accounts release candidate
+
+Integrated the unpublished work at 0a9205f5 on top of the verified 290d57b1 production baseline. One owner accounts panel handles Google and Microsoft. The owner chooses mail, files or both. External consent stays user-driven. Read-only lists and text insertion remain manual. New encrypted records use the existing PostgreSQL integration registry with owner/client isolation, stable consent IDs, one-time PKCE and atomic refresh. No production schema migration is required for this path. Delegation drafts remain inactive.
+
+Local verification included 110 passing Node tests and a simulated browser round trip with encrypted test storage, separate owners in unit tests, reload in a fresh session and disconnect. The paired compatibility path and the staged PostgreSQL 0075 were also exercised in isolated tests. No production credentials, live provider grants, GitHub workflow success or rollout are inferred from these checks. Approved scope is Madar only, me-central1, after verification. See MADAR-ELIAS-RELEASE.md and MADAR-ELIAS-GOOGLE-OFFLINE-20261231 for remaining gates.
+
 # 2026-12-31 — Madar owner integration and delegation gates
 
 The live Doha revision verified at intake served 290d57b1. The previous session-only consent remains available when the new paired path is explicitly unconfigured. See [the Madar release record](MADAR-ELIAS-RELEASE.md) for all three active ledger items, the six prior run IDs and exact verification gates.

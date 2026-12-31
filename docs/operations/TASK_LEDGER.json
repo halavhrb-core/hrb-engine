@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-31T06:09:47.773Z",
+  "updated_at": "2026-12-31T06:39:14.786Z",
   "tasks": [
     {
       "task_id": "MADAR-ELIAS-GOOGLE-OFFLINE-20261231",
@@ -9,7 +9,7 @@
       "assigned_executor": "Codex",
       "status": "RELEASE_CANDIDATE",
       "base_sha": "290d57b177dab804a65e68904b644bc528f01e72",
-      "updated_at": "2026-12-31T06:09:47.773Z",
+      "updated_at": "2026-12-31T06:39:14.786Z",
       "service": "hrb-engine",
       "target": "https://hrb.it.com",
       "evidence": [
@@ -23,9 +23,13 @@
         "apps/business/owner-connections.test.mjs",
         "apps/business/owner-connection-store.test.mjs",
         "apps/business/elias-accounts.test.mjs",
-        "apps/business/owner-microsoft.test.mjs"
+        "apps/business/owner-microsoft.test.mjs",
+        "client/src/components/eliasAccountsApi.ts",
+        "server/auth/ownerConnectionFlow.ts",
+        "apps/business/elias-google-access.test.mjs"
       ],
       "remaining_gates": [
+        "Verify six GitHub checks on the uploaded revision. Separate owner approval is required before deployment or live consent.",
         "Build the merged canonical commit and verify isolated Doha revision before traffic",
         "Verify a matching Google OAuth credential and scoped runtime mapping",
         "Owner-initiated read and refresh verification for each consenting provider"

@@ -209,11 +209,14 @@ test("Madar points owners to the Google sheet instead of a project credentials c
   assert.match(dashboard, /\/admin\/agent-console\?connect=google/);
   assert.match(owner, /get\("connect"\) === "google" \? "permissions"/);
   assert.match(owner, /<GoogleSessionProvider>[\s\S]*?\{panel && <EliasActions/);
-  assert.match(panel, /\/api\/auth\/owner\/google\/config/);
+  assert.doesNotMatch(panel, /TemporaryGoogle|connectGoogle|loadGoogleIdentity|\/api\/auth\/owner\/google\/config/);
+  assert.match(panel, /<EliasAccounts /);
   assert.match(panel, /\/api\/auth\/owner\/ai\/test/);
   assert.match(panel, /data\?\.verified === true/);
   assert.match(panel, /data\?\.code === "VERIFIED"/);
   assert.match(panel, /!!receipt/);
   assert.doesNotMatch(panel,/localStorage|sessionStorage|postMessage\(|sendBeacon|dangerouslySetInnerHTML|GEMINI_API_KEY|\/api\/owner\/chat/);
-  assert.match(panel, /onClick=\{\(\) => onInsert\(draft\.trim\(\)\)\}/);
+  const accounts = read("components/EliasAccounts.tsx");
+  assert.match(accounts, /onClick=\{\(\) => void run\("insert"\)\}/);
+  assert.match(accounts, /sameConsent\(account, latest, active\)[\s\S]*?onInsert\(draft\.trim\(\)\)/);
 });

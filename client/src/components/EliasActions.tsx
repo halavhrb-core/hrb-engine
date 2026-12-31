@@ -19,6 +19,7 @@ import { trpc } from "@/lib/trpc";
 import type { IntegrationCatalogEntry } from "@shared/integration-catalog";
 import { EliasToolsContext, type EliasConnection, type EliasMission } from "./EliasToolsContext";
 import EliasGoogle from "./EliasGoogle";
+import { hasDedicatedCard } from "./eliasAccountsApi";
 import EliasOperations from "./EliasOperations";
 import EliasAttachment from "./EliasAttachment";
 import EliasDictation from "./EliasDictation";
@@ -113,7 +114,7 @@ function ServiceDirectory({ connections, canConfigureAI, onDenied }: {
   const channels = new Map<string, EliasConnection>();
   for (const item of connections) {
     const id = (item.provider || item.name).trim().toLowerCase();
-    if (!["eliasops", "gemini/google"].includes(id) && !channels.has(id)) channels.set(id, item);
+    if (!hasDedicatedCard(id) && !channels.has(id)) channels.set(id, item);
   }
   const standalone = [...channels].filter(([id, item]) =>
     !entries.has(id) && matches(item.provider || item.name, item.name));
@@ -507,7 +508,7 @@ export default function EliasActions({
         )}
         {panel === "permissions" && (
           <div className="space-y-3 text-sm leading-6">
-            <EliasGoogle onInsert={onInsert} remaining={remaining} onDenied={onDenied}/>
+            <EliasGoogle key={refresh} onInsert={onInsert} remaining={remaining} onDenied={onDenied}/>
             {tools && <details className="rounded-xl border border-slate-700 px-3"
               onToggle={event => setDirectory(event.currentTarget.open)}>
               <summary className="min-h-11 cursor-pointer py-3 font-semibold text-teal-100">دليل خدمات المؤسسة</summary>

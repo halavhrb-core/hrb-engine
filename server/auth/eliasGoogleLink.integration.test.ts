@@ -38,7 +38,7 @@ const token = {
   scope: scopes,
   expires_in: 3600,
 };
-let tokenData: any, driveMail: string, deniedRefresh: boolean;
+let tokenData: any, driveMail: string, gmailAddress: string, deniedRefresh: boolean;
 const provider = vi.fn(async (url: string, init: RequestInit) => {
   expect(init.redirect).toBe("error");
   const path = new URL(url);
@@ -57,7 +57,7 @@ const provider = vi.fn(async (url: string, init: RequestInit) => {
   }
   expect(init.method).toBe("GET");
   expect(new Headers(init.headers).get("authorization")).toBe("Bearer " + token.access_token);
-  if (path.pathname.endsWith("/profile")) return Response.json({ emailAddress: email });
+  if (path.pathname.endsWith("/profile")) return Response.json({ emailAddress: gmailAddress });
   if (path.pathname.endsWith("/about")) return Response.json({ user: { emailAddress: driveMail } });
   if (path.pathname.endsWith("/files"))
     return Response.json({
@@ -116,7 +116,7 @@ describe.skipIf(!enabled)("Madar paired offline access with disposable PostgreSQ
     fixture.authenticate.mockResolvedValue(owner);
     fixture.audit.mockClear();
     tokenData = { ...token };
-    driveMail = email;
+    gmailAddress = driveMail = email;
     deniedRefresh = false;
     provider.mockClear();
     vi.stubGlobal("fetch", provider);
@@ -240,6 +240,114 @@ describe.skipIf(!enabled)("Madar paired offline access with disposable PostgreSQ
     expect((await post("/list", { service: "gmail", query: "", version })).status).toBe(409);
     expect((await (await get()).json()).connected).toBe(false);
   });
+  it("rejects OAuth completion under a different owner even with the original browser cookies", async () => {
+    const { path, cookie } = await begin();
+    fixture.authenticate.mockResolvedValueOnce({ ...owner, id: 72 });
+    expect((await get(path, cookie)).headers.get("location")).toMatch(/googleLink=expired$/);
+    expect(provider).not.toHaveBeenCalled();
+    expect((await (await get()).json()).connected).toBe(false);
+  });
+
+  it("erases revoked ciphertext and blocks subsequent reads on both services", async () => {
+    const version = await connect();
+    deniedRefresh = true;
+    for (const service of ["drive", "gmail"]) {
+      const response = await post("/list", { version, service, query: "" });
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ error: "RECONNECT" });
+    }
+    const stored = await db.query("SELECT version, sealed_grant FROM pg_temp.madar_owner_google_links");
+    expect(stored.rows).toEqual([{ version: null, sealed_grant: null }]);
+    expect(provider).toHaveBeenCalledTimes(4);
+  });
+
+  it("keeps both owners independent across re-login, unlink and re-link", async () => {
+    const first = await connect();
+    fixture.authenticate.mockResolvedValue({ ...owner, id: 72 });
+    expect(await (await get()).json()).toEqual({ configured: true, connected: false });
+    gmailAddress = driveMail = "second@example.invalid";
+    const second = await connect();
+    expect(second).not.toBe(first);
+    expect((await post("/disconnect", { version: first })).status).toBe(409);
+    expect((await post("/list", { service: "drive", query: "", version: first })).status).toBe(409);
+    expect(await (await get(base, "app_session_id=new")).json()).toMatchObject({
+      email: driveMail, version: second,
+    });
+    expect(provider).toHaveBeenCalledTimes(6);
+    fixture.authenticate.mockResolvedValue(owner);
+    expect(await (await get()).json()).toMatchObject({ email, version: first });
+    expect((await post("/disconnect", { version: first })).status).toBe(200);
+    gmailAddress = driveMail = email;
+    const next = await connect();
+    expect((await post("/disconnect", { version: first })).status).toBe(409);
+    expect((await (await get()).json()).version).toBe(next);
+    fixture.authenticate.mockResolvedValue({ ...owner, id: 72 });
+    expect((await (await get()).json()).version).toBe(second);
+  });
+
+  it("preserves the grant on a temporary provider outage and retries without consent", async () => {
+    const version = await connect();
+    const body = { version, service: "drive", query: "" };
+    provider.mockResolvedValueOnce(Response.json({ error: "temporarily_unavailable" }, { status: 503 }));
+    expect((await post("/list", body)).status).toBe(503);
+    expect((await (await get()).json()).version).toBe(version);
+    expect((await post("/list", body)).status).toBe(200);
+  });
+
+  it.each(["missing", "expanded"])("rejects %s scopes during renewal before listing", async mode => {
+    const version = await connect();
+    const scope = mode === "missing" ? scopes.split(" ")[0] : scopes + " https://mail.google.com/";
+    provider.mockResolvedValueOnce(Response.json({ ...token, scope }));
+    expect((await post("/list", { version, service: "drive", query: "" })).status).toBe(409);
+    expect((await (await get()).json()).connected).toBe(false);
+    expect(provider).toHaveBeenCalledTimes(4);
+  });
+
+  function pauseProvider() {
+    let release!: (response: Response) => void;
+    let entered!: () => void;
+    const pending = new Promise<Response>(resolve => { release = resolve; });
+    const started = new Promise<void>(resolve => { entered = resolve; });
+    provider.mockImplementationOnce(async () => { entered(); return pending; });
+    return { started, release };
+  }
+
+  it("discards a late list when another tab disconnects and reconnects", async () => {
+    const version = await connect();
+    provider.mockResolvedValueOnce(Response.json(token));
+    const { started, release } = pauseProvider();
+    const list = post("/list", { version, service: "drive", query: "" });
+    await started;
+    expect((await post("/disconnect", { version })).status).toBe(200);
+    const replacement = await connect();
+    release(Response.json({ files: [{ id: "old", name: "private" }] }));
+    const response = await list;
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "RECONNECT" });
+    expect((await (await get()).json()).version).toBe(replacement);
+  });
+
+  it.each(["expired", "rotated"])("a late %s refresh cannot remove or overwrite a newer token", async mode => {
+    const version = await connect();
+    const body = { version, service: "drive", query: "" };
+    const { started, release } = pauseProvider();
+    const slow = post("/list", body);
+    await started;
+    const rotated = "unit.refresh.rotated";
+    provider.mockResolvedValueOnce(Response.json({ ...token, refresh_token: rotated }));
+    expect((await post("/list", body)).status).toBe(200);
+    release(mode === "expired"
+      ? Response.json({ error: "invalid_grant" }, { status: 400 })
+      : Response.json({ ...token, refresh_token: "unit.refresh.stale" }));
+    expect((await slow).status).toBe(409);
+    expect((await (await get()).json()).version).toBe(version);
+    provider.mockImplementationOnce(async (_url, init) => {
+      expect((init.body as URLSearchParams).get("refresh_token")).toBe(rotated);
+      return Response.json({ ...token, refresh_token: undefined });
+    });
+    expect((await post("/list", body)).status).toBe(200);
+  });
+
   it("does not turn a configuration gap into a successful connection", async () => {
     vi.stubEnv("HRB_ELIAS_GOOGLE_CLIENT_SECRET", "");
     expect(await (await get()).json()).toEqual({ configured: false, connected: false });

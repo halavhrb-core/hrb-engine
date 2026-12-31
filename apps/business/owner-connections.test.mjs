@@ -540,3 +540,24 @@ test("metadata audit contains only controlled actions and outcomes without query
   assert.doesNotMatch(JSON.stringify(audits), hidden);
   for (const s of [email, "owner-browser", "other-search", version]) assert.ok(!JSON.stringify(audits).includes(s));
 });
+
+test("a late invalid_grant cannot flag a concurrently renewed Google account as expired", async () => {
+  await linked();
+  const row = current();
+  row.grant.expiresAt = 1;
+  const binding = row.grant.bindingVersion;
+  let first = true;
+  respond = async url => {
+    if (!url.pathname.endsWith("/token")) return;
+    if (!first) return Response.json({ ...token, refresh_token: "synthetic-rotated" });
+    first = false;
+    assert.equal((await status()).state, "connected");
+    return Response.json({ error: "invalid_grant" }, { status: 400 });
+  };
+  const reply = await list("mail");
+  assert.deepEqual(reply.body, { error: "changed" });
+  assert.equal(row.grant.bindingVersion, binding);
+  assert.equal(row.grant.refreshToken, "synthetic-rotated");
+  assert.equal((await status()).state, "connected");
+  assert.equal(calls.filter(c => c.body?.get("grant_type") === "refresh_token").length, 2);
+});

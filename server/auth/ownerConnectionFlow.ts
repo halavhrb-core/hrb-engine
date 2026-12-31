@@ -189,7 +189,14 @@ async function useGrant<T>(
     grant.scopes,
     { grant_type: "refresh_token", refresh_token: grant.refreshToken },
     grant,
-  );
+  ).catch(async (error: unknown) => {
+    // A different tab may have rotated this refresh token while we waited.
+    // Recheck the private revision before treating the consent as revoked.
+    if (error instanceof ConnectionFailure && error.code === "expired" &&
+        (await store.read())?.version !== grant.version)
+      throw new ConnectionFailure("changed");
+    throw error;
+  });
   const email = await verifiedEmail(p, tokens, grant.email);
   if (!(await store.save({ ...tokens, email }, grant.version))) throw new ConnectionFailure("changed");
   const saved = await store.read();

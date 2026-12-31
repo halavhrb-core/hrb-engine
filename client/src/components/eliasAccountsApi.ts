@@ -146,3 +146,18 @@ export function consentPage(id: Provider, raw: unknown, selected: Service[]): st
     return stop();
   return url.href;
 }
+
+// Only insert when the server still recognizes the reviewed service and consent.
+export function sameConsent(previous: Account, current: Account, service: Service) {
+  return previous.state === "connected" && current.state === "connected" &&
+    !!previous.version && previous.version === current.version &&
+    !!previous.email && previous.email === current.email &&
+    previous.services?.includes(service) === true && current.services?.includes(service) === true;
+}
+
+const dedicated = new Set([
+  "eliasops", "gemini/google", "gmail", "googlegmail", "googledrive", "drive", "gmail/drive",
+]);
+export function hasDedicatedCard(id: string) {
+  return dedicated.has(id.toLowerCase().replace(/[\s_-]+/g, ""));
+}

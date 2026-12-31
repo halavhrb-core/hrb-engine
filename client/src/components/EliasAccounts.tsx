@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import { useState, useRef, useEffect } from "react";
 import { ArrowRight, Check, ChevronLeft, FileText, Mail, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import type { GoogleItem } from "./eliasGoogleAccess";
 import {
@@ -8,6 +8,7 @@ import {
   previewRows,
   providers,
   readAccount,
+  sameConsent,
   RequestFailure,
   services,
   type Account,
@@ -15,7 +16,7 @@ import {
   type Service,
 } from "./eliasAccountsApi";
 
-type Props = { onDenied: () => void; onInsert: (s: string) => void; remaining: number; fallback?: ReactNode };
+type Props = { onDenied: () => void; onInsert: (s: string) => void; remaining: number };
 const brands = {
   google: { name: "Google", mail: "Gmail", files: "Drive" },
   microsoft: { name: "Microsoft", mail: "Outlook", files: "OneDrive" },
@@ -64,14 +65,12 @@ function AccountCard({
   onInsert,
   remaining,
   result,
-  fallback,
 }: Props & { id: Provider; result: string | null }) {
   const brand = brands[id];
   const [account, setAccount] = useState<Account | null>(null);
   const [message, report] = useState("");
   const [notice, announce] = useState(result && Object.hasOwn(errors, result) ? errors[result] : "");
   const [show, view] = useState<"connect" | "disconnect" | null>(null);
-  const [fallbackOpen, toggleFallback] = useState(false);
   const [selected, select] = useState<Service[]>([]);
   const [busy, pending] = useState("");
   const [active, open] = useState<Service | null>(null);
@@ -94,7 +93,7 @@ function AccountCard({
     view(null);
     report("");
   }
-  async function run(action: "list" | "status" | "connect" | "disconnect", service?: Service) {
+  async function run(action: "insert" | "list" | "status" | "connect" | "disconnect", service?: Service) {
     if (request.current) return;
     const controller = new AbortController();
     const { signal } = controller;
@@ -104,6 +103,19 @@ function AccountCard({
     let recheck = false;
     const timeout = window.setTimeout(() => controller.abort(), 35000);
     try {
+      if (action === "insert") {
+        if (!chosen || !account || !active || !draft.trim() || draft.length > remaining) return;
+        const latest = readAccount(await accountCall(id, { action: "status" }, signal));
+        if (request.current !== controller || signal.aborted) return;
+        if (!sameConsent(account, latest, active)) {
+          reset();
+          setAccount(latest);
+          announce(errors.changed);
+          return;
+        }
+        onInsert(draft.trim());
+        return;
+      }
       const response = await accountCall(
         id,
         action === "connect"
@@ -164,7 +176,7 @@ function AccountCard({
         recheck = true;
         return;
       }
-      if (action === "status") {
+      if (action === "status" || action === "insert") {
         reset();
         announce("");
         setAccount({ state: code === "unavailable" ? "unavailable" : "temporary" });
@@ -203,25 +215,31 @@ function AccountCard({
     function refresh() {
       check.current();
     }
+    function visibility() {
+      if (document.hidden) leave();
+      else refresh();
+    }
     function leave() {
       request.current?.abort();
       request.current = null;
       reset();
       setAccount(null);
       pending("");
+      announce("");
+      select([]);
       last.current = 0;
     }
-    void run("status");
+    refresh();
     window.addEventListener("pageshow", refresh);
     window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
+    document.addEventListener("visibilitychange", visibility);
     window.addEventListener("pagehide", leave);
     return () => {
       request.current?.abort();
       request.current = null;
       window.removeEventListener("pageshow", refresh);
       window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
+      document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("pagehide", leave);
     };
   }, [id]);
@@ -230,7 +248,7 @@ function AccountCard({
   }, [active, show, chosen]);
 
   function configure() {
-    select(connected ? services : granted);
+    select(connected || (id === "google" && !granted.length) ? services : granted);
     view("connect");
     report("");
     announce("");
@@ -264,6 +282,7 @@ function AccountCard({
                 dir="auto"
                 className="mt-2 block w-full rounded-xl bg-slate-950 p-3 text-base text-white"
                 value={draft}
+                disabled={!!busy}
                 onChange={(e) => edit(e.target.value)}
               />
             </label>
@@ -274,10 +293,10 @@ function AccountCard({
             <button
               type="button"
               className={tint + " w-full"}
-              disabled={!draft.trim() || draft.length > remaining}
-              onClick={() => onInsert(draft.trim())}
+              disabled={!!busy || !draft.trim() || draft.length > remaining}
+              onClick={() => void run("insert")}
             >
-              إضافة إلى المسودة
+              {busy === "insert" ? "جارٍ التحقق من الحساب…" : "إضافة إلى المسودة"}
             </button>
           </>
         ) : (
@@ -335,7 +354,6 @@ function AccountCard({
         {note}
       </div>
     );
-  const unavailable = account?.state === "unavailable";
   const reconnect = account?.state === "expired" || account?.state === "blocked";
   return (
     <div ref={region} data-owner-account={id} className={card}>
@@ -451,12 +469,6 @@ function AccountCard({
               </button>
             )}
           </div>
-          {unavailable && id === "google" && (
-            <details className="mt-2" onToggle={(event) => toggleFallback(event.currentTarget.open)}>
-              <summary className="cursor-pointer py-3 text-teal-100">استخدام مؤقت حتى مغادرة الصفحة</summary>
-              {fallbackOpen && fallback}
-            </details>
-          )}
         </>
       )}
       {show === "connect" && (

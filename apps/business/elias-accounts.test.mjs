@@ -5,6 +5,8 @@ import {
   accountCall,
   consentPage,
   readAccount,
+  sameConsent,
+  hasDedicatedCard,
   previewRows,
   RequestFailure,
 } from "../../client/src/components/eliasAccountsApi.ts";
@@ -162,4 +164,21 @@ test("the optional server secret is pinned on the no-traffic revision only", asy
   const script = readFileSync(new URL("./release-doha.mjs", import.meta.url), "utf8");
   assert.match(script, /--no-traffic[\s\S]*?\.\.\.ownerSecrets/);
   assert.doesNotMatch(script, /secrets['"],['"]versions['"],['"]access|VITE_\w*CLIENT_SECRET/);
+});
+
+test("the service directory excludes existing cards but keeps Maps, YouTube and other providers", () => {
+  for (const name of ["Gmail", "google_drive", "Google Drive", "Drive", "Gemini/Google", "EliasOps"])
+    assert.equal(hasDedicatedCard(name), true);
+  for (const name of ["Google Maps", "youtube", "Microsoft", "OpenAI"])
+    assert.equal(hasDedicatedCard(name), false);
+});
+
+test("a reviewed draft must still belong to the same active grant and service", () => {
+  const account = { state: "connected", version, email: "owner@example.invalid", services: ["mail", "files"] };
+  assert.equal(sameConsent(account, { ...account }, "mail"), true);
+  for (const patch of [
+    { state: "disconnected" }, { state: "expired" }, { state: "blocked" }, { state: "temporary" },
+    { version: "1535a60b-8c97-421e-82c2-df0ea535c029" }, { email: "other@example.invalid" },
+    { services: ["files"] },
+  ]) assert.equal(sameConsent(account, { ...account, ...patch }, "mail"), false);
 });

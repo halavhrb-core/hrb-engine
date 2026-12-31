@@ -75,7 +75,7 @@ async function load(db: DB, owner: number, clientId: string) {
     !value.email
   )
     throw new Error("INVALID_BINDING");
-  return value;
+  return { grant: value, sealed: String(item.sealed_grant) };
 }
 const conflict = (res: Response) => res.status(409).json({ error: "RECONNECT" });
 function transactionKey(req: Request, owner: number, state: string, verifier: string) {
@@ -182,7 +182,7 @@ export function registerEliasGoogleLink(app: Express) {
       }
       if (!config) throw new Error("UNAVAILABLE");
       if (op === "status") {
-        const grant = await load(db, owner, config.id);
+        const grant = (await load(db, owner, config.id))?.grant;
         return res.json(
           grant
             ? { configured: true, connected: true, email: grant.email, version: grant.version }
@@ -202,16 +202,22 @@ export function registerEliasGoogleLink(app: Express) {
         res.cookie(cookie, verifier, { ...flags, maxAge: 600000 });
         return res.json({ url: authorizationUrl(config.id, state, verifier) });
       }
-      const grant = await load(db, owner, config.id);
-      if (!grant || grant.version !== body.version) return conflict(res);
+      const snapshot = await load(db, owner, config.id);
+      if (!snapshot || snapshot.grant.version !== body.version) return conflict(res);
+      const { grant } = snapshot;
+      // Two tabs can refresh the same link version. Only mutate the exact
+      // ciphertext we read, without holding a DB lock during Google requests.
+      let expected = snapshot.sealed;
       try {
         const { access, refresh } = await exchange(config, { refresh: grant.refresh });
         if (refresh !== grant.refresh) {
           const sealed = encryptSecret(JSON.stringify({ ...grant, refresh }));
           const updated =
             await db.execute(sql`UPDATE madar_owner_google_links SET sealed_grant=${sealed},changed_at=now()
-            WHERE owner_id=${owner} AND version=${grant.version} RETURNING owner_id`);
+            WHERE owner_id=${owner} AND version=${grant.version}
+              AND sealed_grant=${expected} RETURNING owner_id`);
           if (!updated.rows.length) return conflict(res);
+          expected = sealed;
         }
         const items = await listGoogle(access, body.service, body.query);
         // Never show the old account's data after a concurrent switch or disconnect.
@@ -223,7 +229,7 @@ export function registerEliasGoogleLink(app: Express) {
       } catch (error) {
         if (!(error instanceof GrantProblem)) throw error;
         await db.execute(sql`UPDATE madar_owner_google_links SET version=NULL,sealed_grant=NULL,changed_at=now()
-          WHERE owner_id=${owner} AND version=${grant.version}`);
+          WHERE owner_id=${owner} AND version=${grant.version} AND sealed_grant=${expected}`);
         await audit(owner, "list", "reconnect", false);
         return conflict(res);
       }

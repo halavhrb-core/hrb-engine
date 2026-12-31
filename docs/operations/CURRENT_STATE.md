@@ -1,3 +1,9 @@
+# 2026-12-31 — Madar owner consent continuity and isolation
+
+Continues MADAR-ELIAS-GOOGLE-OFFLINE-20261231 on b289759b. The owner sheet keeps a single Google card, with Gmail and Drive selected together initially and individually optional. Only server-managed consent is offered. Hiding the page cancels pending views, returning rechecks the account without opening consent, and adding a preview to a draft checks the active grant again. Stale refresh failures cannot label a newer token as expired. Legacy paired storage now conditions rotation and invalidation on the encrypted snapshot.
+
+Targeted local verification on the changed subset with synthetic provider responses and cached dependencies: 81 Node checks including workflow validation and diagnostics, 31 Vitest checks including disposable PostgreSQL, 11 separate jsdom UI checks, and a focused component type check. These do not attest to a full build or to GitHub success. Upload and CI only. No deployment, live consent or production configuration changes authorized in this review.
+
 # 2026-12-31 — Madar owner accounts release candidate
 
 Integrated the unpublished work at 0a9205f5 on top of the verified 290d57b1 production baseline. One owner accounts panel handles Google and Microsoft. The owner chooses mail, files or both. External consent stays user-driven. Read-only lists and text insertion remain manual. New encrypted records use the existing PostgreSQL integration registry with owner/client isolation, stable consent IDs, one-time PKCE and atomic refresh. No production schema migration is required for this path. Delegation drafts remain inactive.

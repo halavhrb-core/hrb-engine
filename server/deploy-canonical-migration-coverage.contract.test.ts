@@ -46,6 +46,7 @@ describe("canonical deployment migration coverage", () => {
     expect(orderedFiles).toContain("0073_otp_timestamptz.sql");
     expect(orderedFiles).toContain("0074_verified_phone_login.sql");
     expect(orderedFiles).toContain("0075_madar_elias_google.sql");
+    expect(orderedFiles).toContain("0076_customer_recognition.sql");
     expect(latestAssert).toContain("assert_eq MADAR_GOOGLE_LINK_COLUMNS 6 ");
     expect(latestAssert).toContain("assert_eq MADAR_GOOGLE_LINK_KEYS 2 ");
     expect(latestAssert).toContain("assert_eq MADAR_GOOGLE_LINK_CHECKS 4 ");

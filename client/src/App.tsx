@@ -1,10 +1,10 @@
+import { lazy, Suspense, useEffect } from "react";
 const SiteLiveLink = lazy(() => import("./pages/monitoring/SiteLiveLink"));
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
-import { lazy, Suspense, useEffect } from "react";
 import Layout from "./components/Layout";
 import LoginPage from "./pages/LoginPage";
 import { INDIVIDUAL_TERMS_AR } from "@shared/individualAccount";
@@ -24,6 +24,7 @@ const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
 const SmartCaptureReadinessPage = lazy(() => import("./pages/admin/SmartCaptureReadinessPage"));
 const OnboardingWizardV56 = lazy(() => import("./components/OnboardingWizardV56"));
 const ActivationJourneyPage = lazy(() => import("./pages/ActivationJourneyPage"));
+const CustomerRecognitionPage = lazy(() => import("./pages/CustomerRecognitionPage"));
 const ComplianceCredentialsPage = lazy(() => import("./pages/ComplianceCredentialsPage"));
 const FlexibleDataOnboardingPage = lazy(() => import("./pages/FlexibleDataOnboardingPage"));
 const OwnerSmartReadPage = lazy(() => import("./pages/OwnerSmartReadPage"));
@@ -433,6 +434,7 @@ function AppContent() {
           <Route element={<RouteGuard moduleCode="settings" />}>
             <Route path="onboarding" element={<OnboardingWizardV56 />} />
             <Route path="activation" element={<ActivationJourneyPage />} />
+            <Route path="customers/recognize" element={<CustomerRecognitionPage />} />
             <Route path="compliance/credentials" element={<ComplianceCredentialsPage />} />
             <Route path="setup/template" element={<Navigate to="/onboarding" replace />} />
             <Route path="onboarding/data" element={<FlexibleDataOnboardingPage />} />

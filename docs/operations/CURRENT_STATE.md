@@ -1,3 +1,7 @@
+# 2026-12-31 — local customer recognition, government lookup off
+
+`/customers/recognize` accepts a national id, a unified registration number, or a 10-digit commercial registration, stores only a tenant-scoped hash, and can keep a manual establishment summary plus disclosure activities and manual activities or notes that were not in the disclosure. The page states that government lookup and Wathq registration are off. Local alerts cover the missing summary and a manual activity absent from the disclosure. Migration `0076_customer_recognition.sql` is source only and is not applied on a live database by this change. No Wathq request, no secret, no payment, and no production deploy.
+
 # 2026-12-31 — Madar owner chat team summaries
 
 MADAR-ELIAS-HANDOFF-20261231 · Review only. The previous components build matched the live service at b5e31e0b2d57 (receipt 35475). The owner chat can display an Arabic team summary from an existing reply with separate contributions, evidence and follow-up. The report is informational. No approval, closure, authorization or account state is derived from generated text. The receipt identifies a message. Malformed or ambiguous text falls back to the original answer. Specialist replies and signed chat checks retain their existing layout. No new client fetches, customer data, persistent chat memory or changes to Office.

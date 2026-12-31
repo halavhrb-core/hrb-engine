@@ -172,5 +172,10 @@ assert_eq MADAR_GOOGLE_LINK_COLUMNS 6 "select count(*) from information_schema.c
 assert_eq MADAR_GOOGLE_LINK_KEYS 2 "select count(*) from pg_constraint where conrelid='public.madar_owner_google_links'::regclass and convalidated and pg_get_constraintdef(oid) in ('PRIMARY KEY (owner_id)','FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE');"
 assert_eq MADAR_GOOGLE_LINK_CHECKS 4 "select count(*) from pg_constraint where conrelid='public.madar_owner_google_links'::regclass and contype='c' and convalidated;"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0075\n'
+# 0076: local customer recognition stores identifier hashes and manual establishment records only.
+assert_eq CUSTOMER_RECOGNITION_TABLES 3 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('customer_recognitions','establishment_summaries','establishment_activities');"
+assert_eq CUSTOMER_RECOGNITION_HASH_UNIQUE 1 "select count(*) from pg_constraint where conname='customer_recognitions_tenant_hash_uq';"
+assert_eq ESTABLISHMENT_SUMMARY_UNVERIFIED 1 "select count(*) from pg_constraint where conname='establishment_summaries_unverified_chk';"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0076\n'
 

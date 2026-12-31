@@ -1,6 +1,6 @@
 import ServicePathChooser from "@/components/ServicePathChooser";
 import { getFabricService, serviceForProvider } from "@shared/integration-fabric";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { integrationShortcuts } from "@shared/integration-shortcuts";
 import { SOCIAL_SERVICE_URLS } from "@shared/social-service-urls";
 import CustomerConnectionSetup from "@/components/CustomerConnectionSetup";
@@ -203,6 +203,9 @@ export default function IntegrationsDashboard({
     );
   };
 
+  // Old saved URLs and catalog cards go straight to the first-party action.
+  if (catalogOnly && (connectorId === "snapchat" || connectorId === "google_maps"))
+    return <Navigate replace to={"/admin/agent-console?connect=" + connectorId} />;
   if (catalogOnly ? globalCatalog.isLoading : centerQuery.isLoading || fabricQuery.isLoading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
@@ -334,6 +337,16 @@ export default function IntegrationsDashboard({
           const connection = connections.get(adapter.id);
           const serviceUrl = SOCIAL_SERVICE_URLS[adapter.id];
           const readiness = operationalReadiness.get(adapter.id);
+          if (catalogOnly && (adapter.id === "snapchat" || adapter.id === "google_maps")) {
+            const snap = adapter.id === "snapchat";
+            return <Link key={adapter.id} to={"/admin/agent-console?connect=" + adapter.id}
+              data-testid={"connector-" + adapter.id}
+              className="block rounded-2xl border border-teal-200 bg-white p-5 text-slate-950">
+              <h2 className="font-bold">{adapter.nameAr}</h2>
+              <p className="mt-2 text-sm text-slate-600">{snap ? "ربط الهوية واسم العرض بإلياس" : "عرض الخريطة دون مشاركة موقعك"}</p>
+              <span className="mt-3 inline-block font-semibold text-teal-800">{snap ? "إدارة ربط سناب شات" : "خرائط مَدار"}</span>
+            </Link>;
+          }
           const persistedStatus =
             (connection?.status as ConnectionStatus | undefined) ??
             "NOT_CONFIGURED";

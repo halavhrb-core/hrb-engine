@@ -190,10 +190,10 @@ test("the optional server secret is pinned on the no-traffic revision only", asy
   assert.doesNotMatch(script, /secrets['"],['"]versions['"],['"]access|VITE_\w*CLIENT_SECRET/);
 });
 
-test("the service directory excludes existing cards but keeps Maps, YouTube and other providers", () => {
-  for (const name of ["Gmail", "google_drive", "Google Drive", "Drive", "Gemini/Google", "EliasOps"])
+test("the service directory excludes existing cards including Maps and Snapchat, but keeps other enterprise services", () => {
+  for (const name of ["Google Maps", "google_maps", "Snapchat", "Gmail", "google_drive", "Google Drive", "Drive", "Gemini/Google", "EliasOps"])
     assert.equal(hasDedicatedCard(name), true);
-  for (const name of ["Google Maps", "youtube", "Microsoft", "OpenAI"])
+  for (const name of ["youtube", "Microsoft", "OpenAI"])
     assert.equal(hasDedicatedCard(name), false);
 });
 

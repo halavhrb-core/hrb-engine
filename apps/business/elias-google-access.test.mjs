@@ -207,7 +207,7 @@ test("Madar points owners to the Google sheet instead of a project credentials c
   const panel = read("components/EliasGoogle.tsx");
   assert.doesNotMatch(dashboard, /console\.cloud\.google\.com\/apis\/credentials/);
   assert.match(dashboard, /\/admin\/agent-console\?connect=google/);
-  assert.match(owner, /get\("connect"\) === "google" \? "permissions"/);
+  assert.match(owner, /accountTarget\(window\.location\.search\) \? "permissions"/);
   assert.match(owner, /<GoogleSessionProvider>[\s\S]*?\{panel && <EliasActions/);
   assert.doesNotMatch(panel, /TemporaryGoogle|connectGoogle|loadGoogleIdentity|\/api\/auth\/owner\/google\/config/);
   assert.match(panel, /<EliasAccounts /);

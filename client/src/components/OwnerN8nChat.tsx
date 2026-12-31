@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, ChevronDown, ClipboardCheck, Layers, LoaderCircle, Mic, Play, Plus, Puzzle, ShieldCheck, Sparkles, X } from "lucide-react";
+import { accountTarget } from "./eliasAccountsApi";
 import { GoogleSessionProvider } from "./EliasGoogle";
 import EliasActions, { type Panel, ownerAccessLost } from "./EliasActions";
 import { EliasToolsContext } from "./EliasToolsContext";
@@ -22,7 +23,7 @@ export default function OwnerN8nChat() {
   const [draft, setDraft] = useState("");
   const tools = useContext(EliasToolsContext);
   const [panel, setPanel] = useState<Panel | null>(() =>
-    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("connect") === "google" ? "permissions" : null);
+    typeof window !== "undefined" && accountTarget(window.location.search) ? "permissions" : null);
   const [selected, setSelected] = useState("");
   const agent = tools?.agents.find(item => item.id === selected);
   const limit = selected ? 2000 : 8000;

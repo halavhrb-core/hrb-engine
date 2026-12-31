@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-31T06:53:45.618Z",
+  "updated_at": "2026-12-31T09:24:52.429Z",
   "tasks": [
     {
       "task_id": "MADAR-ELIAS-GOOGLE-OFFLINE-20261231",
@@ -9,7 +9,7 @@
       "assigned_executor": "Codex",
       "status": "RELEASE_CANDIDATE",
       "base_sha": "290d57b177dab804a65e68904b644bc528f01e72",
-      "updated_at": "2026-12-31T06:53:45.618Z",
+      "updated_at": "2026-12-31T09:24:52.429Z",
       "service": "hrb-engine",
       "target": "https://hrb.it.com",
       "evidence": [
@@ -29,13 +29,21 @@
         "apps/business/elias-google-access.test.mjs",
         "client/src/components/EliasGoogleSetup.tsx",
         "server/auth/ownerAiGateway.ts",
-        "server/auth/ownerGoogleConfig.test.ts"
+        "server/auth/ownerGoogleConfig.test.ts",
+        "server/auth/ownerSnap.ts",
+        "server/auth/ownerSnapFlow.ts",
+        "client/src/components/eliasSnapApi.ts",
+        "client/src/components/EliasServices.tsx",
+        "apps/business/elias-direct.test.mjs",
+        "apps/business/owner-snap-flow.test.mjs",
+        "apps/business/owner-snap.test.mjs"
       ],
       "remaining_gates": [
-        "Check GitHub job startup and obtain separate owner release approval for the new mobile choices and diagnostics",
-        "Build the merged canonical commit and verify isolated Doha revision before traffic",
-        "Verify a matching Google OAuth credential and scoped runtime mapping",
-        "Owner-initiated read and refresh verification for each consenting provider",
+        "Obtain specific release approval for the combined Madar connector changes and run the regional build, isolated preview and release checks. Inspect GitHub job startup separately.",
+        "Google offline consent needs the matching confidential web client secret. No version was available in GOOGLE_CLIENT_SECRET at the live check. Bind a confirmed pinned version only to HRB_OWNER_GOOGLE_CLIENT_SECRET.",
+        "Verify a fresh owner-initiated Drive authorization and session restore against the real service. Outlook and OneDrive were confirmed saved by the owner sheet.",
+        "Snap Login Kit needs approved production app credentials and the exact owner callback registered before owner consent. No Ads or chat access.",
+        "Verify on-demand Maps rendering on the production origin separately from any Google profile or saved places.",
         "Verify the live Gemini metadata response. A configured key or an auth rejection is not a successful model check."
       ]
     },

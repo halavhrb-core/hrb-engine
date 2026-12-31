@@ -247,3 +247,27 @@ test("a claim expires during exchange and cannot restore a disconnected owner", 
   assert.equal(await store.complete(grant, null, claim), false);
   assert.equal(records().length, 0);
 });
+
+test("Snap uses a separate encrypted app subject without making an email optional for other accounts", async () => {
+  const snap = ownerConnectionStore(7, "app", "snapchat");
+  const google = ownerConnectionStore(7, "app", "google");
+  const initial = { ...grant, email: "", subject: "app-specific-user", scopes: ["user.external_id", "user.display_name"] };
+  await assert.rejects(google.save(initial, null));
+  await assert.rejects(google.save({ ...grant, subject: initial.subject }, null));
+  await assert.rejects(snap.save(grant, null));
+  await assert.rejects(snap.save({ ...initial, subject: "" }, null));
+  const state = nonce(), claim = nonce();
+  assert.ok(await snap.issueState(state, "attempt", null));
+  assert.equal(await snap.consumeState(state, claim), "attempt");
+  assert.ok(await snap.complete(initial, null, claim));
+  const saved = await ownerConnectionStore(7, "app", "snapchat").read();
+  assert.equal(saved.subject, initial.subject);
+  assert.doesNotMatch(JSON.stringify(records()), /app-specific-user|synthetic-refresh-token/);
+  assert.equal(await ownerConnectionStore(8, "app", "snapchat").read(), null);
+  assert.equal(await google.read(), null);
+  assert.equal(await snap.save({ ...initial, subject: "different" }, saved.version), false);
+  assert.equal(await snap.save({ ...initial, accessToken: "rotated" }, saved.version), true);
+  assert.equal((await snap.read()).subject, initial.subject);
+  assert.ok(await snap.remove(saved.bindingVersion));
+  assert.equal(await snap.read(), null);
+});

@@ -561,3 +561,54 @@ test("a late invalid_grant cannot flag a concurrently renewed Google account as 
   assert.equal((await status()).state, "connected");
   assert.equal(calls.filter(c => c.body?.get("grant_type") === "refresh_token").length, 2);
 });
+
+test("the Snap action requires configuration and a verified owner, then links only the confirmed profile", async t => {
+  const name = "snapchat", path = "/api/auth/owner/snapchat/callback";
+  const send = (body, options) => post(body, options, name);
+  const keys = ["HRB_OWNER_SNAP_CLIENT_ID", "HRB_OWNER_SNAP_CLIENT_SECRET"];
+  for (const k of keys) {
+    const original = process.env[k];
+    t.after(() => original === undefined ? delete process.env[k] : process.env[k] = original);
+    delete process.env[k];
+  }
+  assert.deepEqual(await status(name), { error: "unavailable" });
+  assert.equal((await send({ action: "connect" })).cookie, undefined);
+  process.env[keys[0]] = "test-snap";
+  process.env[keys[1]] = secret;
+  assert.equal((await send({ action: "connect" }, { headers: { origin: "https://invalid.example" } })).status, 403);
+  assert.equal((await send({ action: "status" }, { headers: { host: "office.hrb.it.com" } })).status, 403);
+  actor = null;
+  assert.equal((await send({ action: "connect" })).status, 403);
+  actor = { id: 21 };
+  assert.equal((await status(name)).state, "disconnected");
+  assert.equal((await send({ action: "list", service: "files" })).status, 400);
+  assert.equal((await send({ action: "connect", services: ["mail"] })).status, 400);
+  assert.equal(calls.length, 0);
+  const begin = await send({ action: "connect" });
+  const target = new URL(begin.body.url), state = target.searchParams.get("state");
+  assert.equal(target.origin, "https://accounts.snapchat.com");
+  assert.equal(target.searchParams.get("redirect_uri"), origin + path);
+  assert.equal(begin.cookie.name, "__Host-hrb-owner-snapchat");
+  assert.equal(begin.cookie.options.httpOnly, true);
+  assert.equal(begin.cookie.options.secure, true);
+  const cookies = { [begin.cookie.name]: begin.cookie.value };
+  const query = { state, code };
+  assert.match((await request(path, { query })).location, /result=changed$/);
+  assert.equal(calls.length, 0);
+  respond = u => {
+    if (u.hostname === "accounts.snapchat.com") return Response.json({ ...token, scope: target.searchParams.get("scope") });
+    if (u.hostname === "kit.snapchat.com") return Response.json({ data:{ me:{ externalId:"private-subject", displayName:"اسم الاختبار" } } });
+    throw Error("Unexpected host");
+  };
+  const result = await request(path, { cookies, query });
+  assert.equal(result.location, "/admin/agent-console?connect=snapchat&provider=snapchat&result=linked");
+  assert.equal(result.cleared, begin.cookie.name);
+  assert.match((await request(path, { cookies, query })).location, /result=changed$/);
+  const saved = await status(name);
+  assert.deepEqual(saved, { state:"connected", version:saved.version, displayName:"اسم الاختبار" });
+  assert.equal((await status("google")).state, "disconnected");
+  assert.equal((await send({ action: "disconnect", version: randomUUID() })).status, 409);
+  assert.deepEqual((await send({ action: "disconnect", version: saved.version })).body, { state: "disconnected" });
+  assert.deepEqual(await status(name), { state: "disconnected" });
+  assert.doesNotMatch(JSON.stringify(audits), /private-subject|اسم الاختبار|synthetic-|owner-browser/);
+});

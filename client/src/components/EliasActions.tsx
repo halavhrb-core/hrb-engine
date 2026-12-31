@@ -102,6 +102,7 @@ function ServiceDirectory({ connections, canConfigureAI, onDenied }: {
   const entries = new Map<string, IntegrationCatalogEntry>();
   if (!catalog.isError) {
     for (const entry of catalog.data?.catalog ?? []) {
+      if (hasDedicatedCard(entry.id)) continue;
       if (!/^[a-z0-9_-]+$/i.test(entry.id) || entries.has(entry.id)) continue;
       entries.set(entry.id, entry);
       const group = groupName(entry);
@@ -511,7 +512,7 @@ export default function EliasActions({
             <EliasGoogle key={refresh} onInsert={onInsert} remaining={remaining} onDenied={onDenied}/>
             {tools && <details className="rounded-xl border border-slate-700 px-3"
               onToggle={event => setDirectory(event.currentTarget.open)}>
-              <summary className="min-h-11 cursor-pointer py-3 font-semibold text-teal-100">دليل خدمات المؤسسة</summary>
+              <summary className="min-h-11 cursor-pointer py-3 font-semibold text-teal-100">إعدادات المؤسسة الأخرى</summary>
               {directory && !connections && <p className="pb-3 text-slate-300" role="status">
                 {problem ? "تعذّر تحميل المكوّنات. حدّث إعدادات التنفيذ." : "جارٍ التحقق من إعدادات المالك…"}
               </p>}

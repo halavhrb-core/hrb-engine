@@ -9,9 +9,13 @@ import { ownerMicrosoft } from "./ownerMicrosoft";
 import { ConnectionFailure, type ProviderName } from "./ownerProvider";
 import { begin, finish, selection, statePrefix, status, disconnect, listItems } from "./ownerConnectionFlow";
 
+import { ownerSnap } from "./ownerSnap";
+import { beginSnap, finishSnap, snapStatus } from "./ownerSnapFlow";
+
+type Connector = ProviderName | "snapchat";
 const origin = "https://hrb.it.com";
 const endpoint = "/api/auth/owner/connections/";
-const cookie = (id: ProviderName) => "__Host-hrb-owner-" + id;
+const cookie = (id: Connector) => "__Host-hrb-owner-" + id;
 const options = { path: "/", secure: true, httpOnly: true, sameSite: "lax" } as const;
 const entry = "/admin/agent-console?connect=google";
 const isVersion = (value: unknown) =>
@@ -32,7 +36,7 @@ function ownerSession(req: Request): string | null {
 }
 
 type AuditAction = "connect" | "list" | "disconnect";
-async function audit(owner: number, id: ProviderName, action: AuditAction, outcome: string, ok = true) {
+async function audit(owner: number, id: Connector, action: AuditAction, outcome: string, ok = true) {
   try {
     await recordAuditEvent({
       tenantId: "platform",
@@ -72,6 +76,11 @@ async function resolve(actor: number, id: ProviderName) {
   if (!provider) throw new ConnectionFailure("unavailable");
   return { provider, store: ownerConnectionStore(actor, provider.clientId, id) };
 }
+function resolveSnap(actor: number) {
+  const provider = ownerSnap();
+  if (!ownerConnectionStoreReady() || !provider) throw new ConnectionFailure("unavailable");
+  return { provider, store: ownerConnectionStore(actor, provider.clientId, "snapchat") };
+}
 function errorCode(e: unknown) {
   return e instanceof ConnectionFailure ? e.code : "temporary";
 }
@@ -79,14 +88,30 @@ function errorCode(e: unknown) {
 // The two registered callback URIs also serve sign-in. Only owner-initiated transactions
 // have our namespace. Ordinary login and sign-up must fall through without cookie changes.
 export function registerOwnerConnections(app: Express) {
-  for (const id of ["google", "microsoft"] as const) {
-    const callback = id === "google" ? "/api/auth/callback/google" : "/api/auth/microsoft/callback";
+  for (const id of ["google", "microsoft", "snapchat"] as const) {
+    const callback =
+      id === "snapchat"
+        ? "/api/auth/owner/snapchat/callback"
+        : id === "google"
+          ? "/api/auth/callback/google"
+          : "/api/auth/microsoft/callback";
     app.get(callback, async (req, res, next) => {
       const state = req.query.state;
       const ownerState = (s: unknown) => typeof s === "string" && s.startsWith(statePrefix);
-      if (!ownerState(state) && !(Array.isArray(state) && state.some(ownerState))) return next();
+      if (!ownerState(state) && !(Array.isArray(state) && state.some(ownerState))) {
+        if (id === "snapchat") return void res.sendStatus(400);
+        return next();
+      }
       prepare(res);
-      const back = (result: string) => res.redirect(303, entry + "&provider=" + id + "&result=" + result);
+      const back = (result: string) =>
+        res.redirect(
+          303,
+          (id === "snapchat" ? "/admin/agent-console?connect=snapchat" : entry) +
+            "&provider=" +
+            id +
+            "&result=" +
+            result,
+        );
       if (typeof state !== "string") return void back("changed");
       const session = ownerSession(req);
       if (!session) return void back("login");
@@ -101,8 +126,24 @@ export function registerOwnerConnections(app: Express) {
         const [expected, verifier] = proof.split(".");
         if (state !== expected) throw new ConnectionFailure("changed");
         res.clearCookie(cookie(id), options);
-        const link = await resolve(actor.id, id);
-        const result = await finish(link, state, verifier, req.query.code, req.query.error, session);
+        const result =
+          id === "snapchat"
+            ? await finishSnap(
+                resolveSnap(actor.id),
+                state,
+                verifier,
+                req.query.code,
+                req.query.error,
+                session,
+              )
+            : await finish(
+                await resolve(actor.id, id),
+                state,
+                verifier,
+                req.query.code,
+                req.query.error,
+                session,
+              );
         await audit(actor.id, id, "connect", result);
         back(result);
       } catch (e) {
@@ -125,20 +166,29 @@ export function registerOwnerConnections(app: Express) {
         if (body.action === "list" || body.action === "disconnect" || body.action === "connect")
           action = body.action;
         const keys = Object.keys(body).sort().join(",");
-        const link = await resolve(actor.id, id);
-        if (body.action === "status" && keys === "action") return void res.json(await status(link));
-        if (body.action === "connect" && keys === "action,services") {
-          const { url, verifier } = await begin(link, selection(body.services), session);
+        const start = ({ url, verifier }: { url: string; verifier: string }) => {
           const state = new URL(url).searchParams.get("state");
           res.cookie(cookie(id), state + "." + verifier, { ...options, maxAge: 600000 });
-          return void res.json({ url });
+          res.json({ url });
+        };
+        if (id === "snapchat" && body.action !== "disconnect") {
+          if (keys !== "action") throw new ConnectionFailure("invalid");
+          if (body.action === "status") return void res.json(await snapStatus(resolveSnap(actor.id)));
+          if (body.action === "connect") return start(await beginSnap(resolveSnap(actor.id), session));
+          throw new ConnectionFailure("invalid");
         }
         if (body.action === "disconnect" && keys === "action,version" && isVersion(body.version)) {
+          const link = id === "snapchat" ? resolveSnap(actor.id) : await resolve(actor.id, id);
           const result = await disconnect(link, body.version);
           res.clearCookie(cookie(id), options);
           await audit(actor.id, id, "disconnect", "local");
           return void res.json(result);
         }
+        if (id === "snapchat") throw new ConnectionFailure("invalid");
+        const link = await resolve(actor.id, id);
+        if (body.action === "status" && keys === "action") return void res.json(await status(link));
+        if (body.action === "connect" && keys === "action,services")
+          return start(await begin(link, selection(body.services), session));
         if (
           body.action === "list" &&
           keys === "action,query,service,version" &&

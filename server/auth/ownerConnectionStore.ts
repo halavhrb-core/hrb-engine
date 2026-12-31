@@ -5,6 +5,8 @@ import { getDb } from "../db";
 
 export type OwnerGrant = {
   email: string;
+  // Login Kit has an app-specific subject and does not supply an email.
+  subject?: string;
   accessToken: string;
   refreshToken: string;
   scopes: string[];
@@ -33,12 +35,13 @@ export function ownerConnectionStoreReady(): boolean {
   );
 }
 
-function validGrant(grant: OwnerGrant) {
+function validGrant(grant: OwnerGrant, provider: string) {
   const token = (s: string) => typeof s === "string" && s.length > 0 && s.length <= 16384 && !/\s/.test(s);
   return (
-    typeof grant.email === "string" &&
-    grant.email.length <= 320 &&
-    /^[^\s@]+@[^\s@]+$/.test(grant.email) &&
+    (provider === "snapchat"
+      ? grant.email === "" && typeof grant.subject === "string" && /^[!-~]{1,256}$/.test(grant.subject)
+      : grant.subject === undefined && typeof grant.email === "string" &&
+        grant.email.length <= 320 && /^[^\s@]+@[^\s@]+$/.test(grant.email)) &&
     token(grant.accessToken) &&
     token(grant.refreshToken) &&
     Number.isSafeInteger(grant.expiresAt) &&
@@ -55,14 +58,14 @@ function validGrant(grant: OwnerGrant) {
 export function ownerConnectionStore(
   ownerId: number,
   clientId: string,
-  provider: "google" | "microsoft" = "google",
+  provider: "google" | "microsoft" | "snapchat" = "google",
 ) {
   if (
     !Number.isSafeInteger(ownerId) ||
     ownerId <= 0 ||
     !clientId?.trim() ||
     clientId.length > 512 ||
-    (provider !== "google" && provider !== "microsoft")
+    (provider !== "google" && provider !== "microsoft" && provider !== "snapchat")
   )
     throw unavailable();
   const binding =
@@ -79,7 +82,7 @@ export function ownerConnectionStore(
     if (
       data.binding !== binding ||
       (data.grant &&
-        (!validGrant(data.grant) ||
+        (!validGrant(data.grant, provider) ||
           !uuid.test(data.grant.version) ||
           (data.grant.bindingVersion !== undefined && !uuid.test(data.grant.bindingVersion)))) ||
       (data.pending &&
@@ -145,14 +148,15 @@ export function ownerConnectionStore(
       }
     },
     async save(grant: OwnerGrant, expectedVersion: string | null): Promise<boolean> {
-      if (!validGrant(grant)) throw unavailable();
+      if (!validGrant(grant, provider)) throw unavailable();
       return change((record) => {
         if ((record.grant?.version ?? null) !== expectedVersion) return { result: false, write: false };
         const { email, accessToken, refreshToken, scopes, expiresAt } = grant;
         const previous = record.grant;
         if (
           previous &&
-          (previous.email.toLowerCase() !== email.toLowerCase() ||
+          (previous.subject !== grant.subject ||
+            previous.email.toLowerCase() !== email.toLowerCase() ||
             previous.scopes.length !== scopes.length ||
             previous.scopes.some((scope) => !scopes.includes(scope)))
         )
@@ -160,6 +164,7 @@ export function ownerConnectionStore(
         const bindingVersion = previous?.bindingVersion ?? randomUUID();
         record.grant = {
           email,
+          ...(provider === "snapchat" ? { subject: grant.subject } : {}),
           accessToken,
           refreshToken,
           scopes,
@@ -173,9 +178,10 @@ export function ownerConnectionStore(
     // Exchange runs outside a database transaction. A newer consent attempt or
     // disconnect must also invalidate a callback already talking to the provider.
     async complete(grant: OwnerGrant, expectedBinding: string | null, claim: string): Promise<boolean> {
-      if (!validGrant(grant) || !statePattern.test(claim)) throw unavailable();
+      if (!validGrant(grant, provider) || !statePattern.test(claim)) throw unavailable();
       return change((record) => {
         if (
+          (record.grant && record.grant.subject !== grant.subject) ||
           !record.pending ||
           record.pending.claim !== claim ||
           record.pending.expiresAt <= Date.now() ||
@@ -185,6 +191,7 @@ export function ownerConnectionStore(
         const { email, accessToken, refreshToken, scopes, expiresAt } = grant;
         record.grant = {
           email,
+          ...(provider === "snapchat" ? { subject: grant.subject } : {}),
           accessToken,
           refreshToken,
           scopes,

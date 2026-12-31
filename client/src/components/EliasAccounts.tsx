@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect } from "react";
 import { ArrowRight, Check, ChevronLeft, FileText, Mail, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { MapsService, SnapAccount } from "./EliasServices";
 import EliasGoogleSetup from "./EliasGoogleSetup";
 import type { GoogleItem } from "./eliasGoogleAccess";
 import {
   accountCall,
+  accountTarget,
   consentPage,
   errors,
   previewRows,
@@ -33,15 +35,52 @@ const muted = "text-xs leading-5 text-slate-300";
 export default function EliasAccounts(props: Props) {
   const [returned] = useState(() => {
     const params = new URLSearchParams(location.search);
-    return { provider: params.get("provider"), result: params.get("result") };
+    return {
+      provider: params.get("provider"),
+      result: params.get("result"),
+      target: accountTarget(location.search),
+    };
   });
   useEffect(() => {
-    if (!returned.result || !providers.some((id) => id === returned.provider)) return;
+    if (
+      !returned.result ||
+      !(returned.provider === "snapchat" || providers.some((id) => id === returned.provider))
+    )
+      return;
     const here = new URL(location.href);
     here.searchParams.delete("result");
     here.searchParams.delete("provider");
     history.replaceState(history.state, "", here);
   }, [returned]);
+  const target = returned.target;
+  const preferred = target === "drive" ? "files" : target === "gmail" ? "mail" : undefined;
+  const cards = {
+    google: (
+      <AccountCard
+        {...props}
+        id="google"
+        preferred={preferred}
+        result={returned.provider === "google" ? returned.result : null}
+      />
+    ),
+    microsoft: (
+      <AccountCard
+        {...props}
+        id="microsoft"
+        result={returned.provider === "microsoft" ? returned.result : null}
+      />
+    ),
+    snapchat: (
+      <SnapAccount
+        onDenied={props.onDenied}
+        result={returned.provider === "snapchat" ? returned.result : null}
+      />
+    ),
+    google_maps: <MapsService />,
+  };
+  const order: Array<keyof typeof cards> = ["google", "microsoft", "snapchat", "google_maps"];
+  const first = target === "drive" || target === "gmail" ? "google" : target;
+  if (first) order.unshift(...order.splice(order.indexOf(first), 1));
   return (
     <section aria-label="حساباتي" className="space-y-2 text-sm leading-6">
       <div className="flex items-center gap-1.5">
@@ -50,11 +89,10 @@ export default function EliasAccounts(props: Props) {
         <span className="ms-auto text-xs text-teal-100">للقراءة فقط</span>
       </div>
       <p className={muted}>
-        اختر البريد والملفات معًا أو خدمة واحدة. يستمر ربط الحساب المحفوظ بعد الخروج حتى تفصله أو تطلب الجهة
-        تجديد الإذن.
+        يتحقق إلياس من الحسابات المحفوظة عند عودتك. لا تحتاج إلى ربطها من جديد ما دام الإذن ساريًا.
       </p>
-      {providers.map((id) => (
-        <AccountCard key={id} {...props} id={id} result={id === returned.provider ? returned.result : null} />
+      {order.map((id) => (
+        <div key={id}>{cards[id]}</div>
       ))}
     </section>
   );
@@ -66,7 +104,8 @@ function AccountCard({
   onInsert,
   remaining,
   result,
-}: Props & { id: Provider; result: string | null }) {
+  preferred,
+}: Props & { id: Provider; result: string | null; preferred?: Service }) {
   const brand = brands[id];
   const [account, setAccount] = useState<Account | null>(null);
   const [message, report] = useState("");
@@ -423,8 +462,8 @@ function AccountCard({
       {unavailable && (
         <>
           <p className="my-1 text-sm leading-6 text-amber-200" role="status">
-            يتطلب ربط <bdi>{brand.mail}</bdi> و<bdi>{brand.files}</bdi> إكمال الإعداد في مَدار.
-            لا يلزم تغيير حسابك.
+            يتطلب ربط <bdi>{brand.mail}</bdi> و<bdi>{brand.files}</bdi> إكمال الإعداد في مَدار. لا تكرّر
+            الموافقة. سنعرض زر الربط هنا عند اكتمال الإعداد.
           </p>
           {id === "google" && <EliasGoogleSetup />}
         </>
@@ -458,9 +497,30 @@ function AccountCard({
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
+            {account.state === "disconnected" && preferred && (
+              <>
+                <p className={muted}>
+                  تفتح موافقة Google للقراءة فقط وقد تشمل المحتوى. يحفظ مَدار الإذن مشفّرًا. لا إرسال أو تعديل أو
+                  حذف.
+                </p>
+                <button
+                  type="button"
+                  className={tint + " w-full"}
+                  disabled={!!busy}
+                  onClick={() => void run("connect", [preferred])}
+                >
+                  {busy === "connect" ? "جارٍ فتح Google…" : "ربط " + brand[preferred] + " فقط"}
+                </button>
+              </>
+            )}
             {account.state === "disconnected" && (
-              <button type="button" className={tint + " mt-2 w-full"} disabled={!!busy} onClick={configure}>
-                ربط {brand.name}
+              <button
+                type="button"
+                className={(preferred ? minor : tint) + " mt-2 w-full"}
+                disabled={!!busy}
+                onClick={configure}
+              >
+                {preferred ? "اختيار خدمات أخرى" : "ربط " + brand.name}
               </button>
             )}
             {connected && currentService && (

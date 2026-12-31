@@ -29,7 +29,11 @@ export class RequestFailure extends Error {}
 const stop = (): never => {
   throw new RequestFailure("temporary");
 };
-export async function accountCall(id: Provider, body: Action, signal: AbortSignal) {
+export async function accountCall(
+  ...[id, body, signal]:
+    | [Provider, Action, AbortSignal]
+    | ["snapchat", { action: "connect" | "status" } | { action: "disconnect"; version: string }, AbortSignal]
+) {
   const res = await fetch("/api/auth/owner/connections/" + id, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-hrb-owner": "1" },
@@ -156,8 +160,16 @@ export function sameConsent(previous: Account, current: Account, service: Servic
 }
 
 const dedicated = new Set([
-  "eliasops", "gemini/google", "gmail", "googlegmail", "googledrive", "drive", "gmail/drive",
+  "snapchat", "googlemaps", "eliasops", "gemini/google", "gmail", "googlegmail", "googledrive", "drive", "gmail/drive",
 ]);
 export function hasDedicatedCard(id: string) {
   return dedicated.has(id.toLowerCase().replace(/[\s_-]+/g, ""));
+}
+
+
+// Deep links focus an action. Visiting a URL can never begin authorization or read content.
+export const accountTargets = ["google", "gmail", "drive", "microsoft", "snapchat", "google_maps"] as const;
+export function accountTarget(search: string) {
+  const choice = new URLSearchParams(search).getAll("connect");
+  return choice.length === 1 ? accountTargets.find((id) => id === choice[0]) : undefined;
 }

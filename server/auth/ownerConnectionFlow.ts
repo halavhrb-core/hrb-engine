@@ -235,7 +235,7 @@ export async function listItems(link: Link, service: Selection, query: string, v
   return useGrant(link, grant, (current) => link.provider.list(current.accessToken, scope, query));
 }
 
-export async function disconnect(link: Link, version: string) {
+export async function disconnect(link: Pick<Link, "store">, version: string) {
   if (!(await link.store.remove(version))) throw new ConnectionFailure("changed");
   return { state: "disconnected" };
 }

@@ -1,3 +1,13 @@
+# 2026-12-31 — Direct owner actions in Madar
+
+Continues MADAR-ELIAS-GOOGLE-OFFLINE-20261231 from 1af7df9c. Live verification at intake identified b289759b in Doha with 100% traffic. The owner sheet confirmed the Microsoft grant for both services. Google offline linking remained unavailable. Gmail and Drive APIs were enabled but the Google OAuth secret had no version. Maps browser and server configuration passed readiness only. No Snap credentials were bound to the running revision.
+
+The owner sheet accepts direct targets drive, gmail, snapchat and google_maps. It checks status without opening a provider, reading content or loading maps on entry. A connected service takes precedence over a new consent prompt. The existing directory paths for Snap and Maps now lead to these actions in the owner view. Enterprise workflows are independent.
+
+Snap Login Kit uses the app-specific subject and display name only. The server requires HRB_OWNER_SNAP_CLIENT_ID and HRB_OWNER_SNAP_CLIENT_SECRET and the registered https://hrb.it.com/api/auth/owner/snapchat/callback. Grants remain isolated by owner, provider and client. The profile is verified on return before saving and on status checks. Disconnect removes the local authorization. No permission to send, manage ads or read messages. Maps requires a deliberate tap and provides an inline map from the existing Madar build. It does not request device location or personal saved places.
+
+Evidence for this candidate includes 104 focused Node checks, 42 existing Vitest checks plus three temporary integration cases with isolated PostgreSQL 17.12 and synthetic provider responses, focused TypeScript checks and local Chromium flows at widths 320, 390, 430 and 920 with simulated provider traffic. These checks are separate from the complete regional build and production consent. No production revision, IAM, secret, billing or other platform changes at this checkpoint.
+
 # 2026-12-31 — Madar mobile connector choices and provider diagnostics
 
 Continues MADAR-ELIAS-GOOGLE-OFFLINE-20261231 at 9555987b. At intake the live Doha service reported b289759b, build 35ca764a-1787-4770-b19c-56b7f9926972, revision hrb-engine-elias-hub-b289759b-35ca76 at 100%, with outbound mail held. No enabled version of the owner Google OAuth web credential was present. A rejected Gemini metadata check is separate from consent.

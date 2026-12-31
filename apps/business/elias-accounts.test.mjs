@@ -131,12 +131,18 @@ test("one explicit tap chooses paired or individual read access, and renewal doe
   const ui = readFileSync(new URL("../../client/src/components/EliasAccounts.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(ui, /type="checkbox"|!selected\.length|run\("connect"\)/);
   assert.match(ui, /run\("connect", services\)[\s\S]*ربط البريد والملفات معًا/);
-  assert.match(ui, /!granted\.length &&[\s\S]*run\("connect", \[service\]\)[\s\S]*البريد فقط[\s\S]*الملفات فقط/);
+  assert.match(ui, /!granted\.length &&[\s\S]*run\("connect", \[service\]\)[\s\S]*brand\[service\][\s\S]*فقط/);
   assert.match(ui, /reconnect \? \([\s\S]*run\("connect", granted\)/);
-  assert.match(ui, /reconnect && currentService && \([\s\S]*run\("connect", services\)[\s\S]*وإضافة/);
+  const renew = ui.slice(ui.indexOf("{reconnect ? ("), ui.indexOf(") : connected ? ("));
+  assert.match(renew, /run\("connect", granted\)/);
+  assert.doesNotMatch(renew, /run\("connect", services\)/);
+  assert.match(ui, /connected \? \([\s\S]*?run\("connect", services\)[\s\S]*?إضافة \{otherService\}/);
+  assert.match(ui, /hasDraft &&\s*!window\.confirm/);
   assert.match(ui, /action, services: selection/);
   assert.match(ui, /consentPage\(id, response\.url, selection\)/);
-  assert.match(ui, /unavailable && \([\s\S]*id === "google" && <EliasGoogleSetup \/>/);
+  const unavailable = ui.slice(ui.indexOf("if (unavailable)"), ui.indexOf("const allowLink"));
+  assert.match(unavailable, /الربط غير متاح/);
+  assert.doesNotMatch(unavailable, /<button|href=|EliasGoogleSetup/);
   assert.doesNotMatch(ui, /fallbackOpen|TemporaryGoogle|استخدام مؤقت/);
 });
 
@@ -209,8 +215,8 @@ test("a reviewed draft must still belong to the same active grant and service", 
 
 test("the connectors shortcut and the attachment menu use the same account sheet", () => {
   const ui = (name) => readFileSync(new URL("../../client/src/components/" + name + ".tsx", import.meta.url), "utf8");
-  assert.match(ui("OwnerN8nChat"), /id: "plugins", label: "الموصلات"/);
-  assert.match(ui("EliasActions"), /plugins: "الموصلات والمكونات الإضافية"/);
+  assert.match(ui("OwnerN8nChat"), /aria-label="المكوّنات والربط"/);
+  assert.match(ui("EliasActions"), /plugins: "المكوّنات والربط"/);
   assert.match(ui("EliasActions"), /return id === "plugins" \? "permissions" : id/);
   const setup = ui("EliasGoogleSetup");
   assert.match(setup, /ما المطلوب؟/);

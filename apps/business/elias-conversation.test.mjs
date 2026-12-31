@@ -103,7 +103,7 @@ test("ambiguous, incomplete or cross-workflow n8n items cannot verify the chat",
 test("the recovery action is visible without opening a disclosure and only uses authenticated settings", () => {
   const gate = panel.indexOf("!denied && configuration?.eliasUrl && !connected && !busy && (issue || !ready)");
   const link = panel.indexOf("href={configuration.eliasUrl}");
-  const retry = panel.indexOf("إعادة فحص إعدادات مَدار");
+  const retry = panel.indexOf("إعادة محاولة الاتصال");
   assert.ok(gate > 0 && link > gate && retry > link);
   assert.doesNotMatch(panel.slice(gate, retry), /<details|<summary|[\s"]hidden\b|clipboard|window\.open/);
   assert.match(panel.slice(link, retry), /target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"/);

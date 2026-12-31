@@ -1,5 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, ClipboardCheck, Layers, LoaderCircle, Mic, Play, Plus, Puzzle, ShieldCheck, Sparkles, X } from "lucide-react";
+import { ArrowUp, ChevronDown, ClipboardCheck, Layers, LoaderCircle, Mic, Play, Plus, Puzzle, Sparkles, X } from "lucide-react";
 import { accountTarget } from "./eliasAccountsApi";
 import { GoogleSessionProvider } from "./EliasGoogle";
 import EliasActions, { type Panel, ownerAccessLost } from "./EliasActions";
@@ -10,7 +10,6 @@ const destination = { webhookUrl: "/api/owner/chat" } as const;
 const quickActions = [
   { id: "skills", label: "المهارات", Icon: Layers },
   { id: "audit", label: "المهام", Icon: ClipboardCheck },
-  { id: "plugins", label: "الموصلات", Icon: Puzzle },
 ] as const;
 
 type Turn = { id: string; question: string; answer: string; report?: string; specialist?: string; details?: string };
@@ -200,6 +199,9 @@ export default function OwnerN8nChat() {
   }
 
   const showTools = !!configuration && !denied;
+  // AgentConsole has already verified the active owner. Each account endpoint
+  // enforces that independently of whether the conversation backend is up.
+  const showComponents = showTools || (!!issue && !denied && !!tools);
   return (
     <section dir="rtl" aria-label="دردشة إلياس الخاصة"
       className="mx-auto min-w-0 max-w-3xl rounded-[1.65rem] border border-[#263749] bg-[#0b1523] text-slate-100 shadow-xl [overflow-wrap:anywhere]">
@@ -211,15 +213,15 @@ export default function OwnerN8nChat() {
             <span role="status" className={connected ? "text-xs text-emerald-300" : "text-xs text-slate-300"}>
               {busy === "check" ? "جارٍ التحقق…" : connected ? "متصل بإلياس" :
                 denied ? "يلزم تسجيل الدخول" : !configuration && !issue ? "جارٍ التحميل…" :
-                !configuration ? "تعذّر الفحص" : !ready ? "غير متصل" : issue ? "لم يتأكد الاتصال" : "بانتظار التحقق"}
+                !configuration ? "تعذّر فتح المحادثة" : !ready ? "غير متصل" : issue ? "لم يتأكد الاتصال" : "جاهز للبدء"}
             </span>
           </div>
         </div>
-        {showTools && (
-          <button type="button" aria-label="الصلاحيات" aria-haspopup="dialog" disabled={!!busy}
-            className="flex min-h-11 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-teal-100 hover:bg-slate-800"
+        {showComponents && (
+          <button type="button" aria-label="المكوّنات والربط" aria-haspopup="dialog" disabled={!!busy}
+            className="flex min-h-11 items-center gap-1.5 rounded-full bg-teal-300/10 px-3 text-sm font-semibold text-teal-100 hover:bg-teal-300/20"
             onClick={event => openPanel("permissions", event.currentTarget)}>
-            <ShieldCheck size={18} aria-hidden/>الصلاحيات<ChevronDown size={15} />
+            <Puzzle size={18} aria-hidden/>المكوّنات والربط<ChevronDown size={15} />
           </button>
         )}
       </div>
@@ -257,7 +259,7 @@ export default function OwnerN8nChat() {
       </div>
       <div className="space-y-3 px-3 pb-3 sm:px-5 sm:pb-5">
         {showTools && (
-          <nav aria-label="أدوات إلياس" className="grid grid-cols-3 gap-1.5 pt-1.5 min-[560px]:grid-cols-4 [@media(max-height:660px)]:grid-cols-4">
+          <nav aria-label="أدوات إلياس" className="grid grid-cols-3 gap-1.5 pt-1.5">
             {quickActions.map(({ id, label, Icon }) => (
               <button key={id} type="button" disabled={!!busy} aria-haspopup="dialog" onClick={event => openPanel(id, event.currentTarget)}
                 className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl bg-slate-800/90 px-1 py-1.5 text-[13px] font-medium text-slate-100 hover:bg-slate-700 focus-visible:outline-teal-200 disabled:opacity-60 sm:min-h-12 sm:flex-row sm:gap-2 sm:text-sm">
@@ -265,7 +267,7 @@ export default function OwnerN8nChat() {
               </button>
             ))}
             <button type="button" disabled={!!busy} aria-haspopup="dialog" onClick={event => openPanel("ops", event.currentTarget)}
-              className="col-span-3 flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-teal-300/25 bg-teal-300/10 px-2 py-2 text-sm font-bold text-teal-100 hover:bg-teal-300/20 focus-visible:outline-teal-200 disabled:opacity-60 min-[560px]:col-span-1 [@media(max-height:660px)]:col-span-1 [@media(max-height:660px)]:px-0.5 [@media(max-height:660px)]:text-[12px] [@media(max-height:660px)]:leading-5">
+              className="flex min-h-11 flex-col items-center justify-center gap-1 sm:flex-row sm:gap-2 rounded-2xl border border-teal-300/25 bg-teal-300/10 px-2 py-2 text-sm font-bold text-teal-100 hover:bg-teal-300/20 focus-visible:outline-teal-200 disabled:opacity-60 [@media(max-height:660px)]:px-0.5 [@media(max-height:660px)]:text-[12px] [@media(max-height:660px)]:leading-5">
               <Play aria-hidden size={16} className="fill-teal-200 text-teal-200 [@media(max-height:660px)]:hidden"/>تنفيذ ومتابعة
             </button>
           </nav>
@@ -280,7 +282,7 @@ export default function OwnerN8nChat() {
             </p>
             <button type="button" disabled={!!busy} className="min-h-11 w-full rounded-2xl bg-teal-200 font-bold text-sm text-[#072d2d] hover:bg-teal-100 disabled:opacity-60"
               onClick={() => void send(true)}>
-              {busy === "check" ? "جارٍ التحقق…" : "الموافقة والتحقق من الاتصال"}
+              {busy === "check" ? "جارٍ التحقق…" : "الموافقة وبدء المحادثة"}
             </button>
           </div> : <p className="text-sm leading-6 text-amber-100">
             {configuration.configured
@@ -288,7 +290,7 @@ export default function OwnerN8nChat() {
               : "المحادثة داخل مَدار تحتاج إلى إكمال إعداد الاتصال بإلياس."}
           </p>
         )}
-        {!denied && configuration && (
+        {showComponents && (
           <>
             {selected && (
               <div className="flex items-center gap-2 rounded-2xl bg-slate-800 ps-3 pe-1 text-sm leading-6">
@@ -337,11 +339,17 @@ export default function OwnerN8nChat() {
                 </button>
               </div>
             </form>
-            <p className="text-center text-xs leading-5 text-slate-300">خاصة بالمالك · تختفي الرسائل عند مغادرة الصفحة</p>
+            <div className="flex flex-wrap items-center justify-center gap-x-3 text-xs leading-5 text-slate-300">
+              <span>خاصة بالمالك · تختفي الرسائل عند مغادرة الصفحة</span>
+              {connected && (
+                <button type="button" disabled={!!busy} onClick={disconnect}
+                  className="min-h-11 px-2 text-teal-100 underline">إنهاء اتصال المحادثة</button>
+              )}
+            </div>
             <GoogleSessionProvider>
               {panel && <EliasActions initial={panel} onClose={() => setPanel(null)} remaining={remaining} onInsert={insert}
                 selected={selected} onSelect={chooseAgent}
-                connected={connected} ready={!!ready} disconnect={disconnect} onDenied={deny}/>}
+                hasDraft={draft.length > 0} onDenied={deny}/>}
             </GoogleSessionProvider>
           </>
         )}
@@ -365,9 +373,9 @@ export default function OwnerN8nChat() {
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={() => setVersion(value => value + 1)}
               className="min-h-11 rounded-lg border border-slate-500 px-4 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-200">
-              إعادة فحص إعدادات مَدار
+              إعادة محاولة الاتصال
             </button>
-            <span className="text-sm text-slate-300">يقرأ الإعدادات فقط دون إرسال أي رسالة.</span>
+            <span className="text-sm text-slate-300">لن تُرسل أي رسالة.</span>
           </div>
         )}
       </div>

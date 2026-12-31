@@ -1,3 +1,11 @@
+# 2026-12-31 — Madar owner components and direct actions
+
+Continues MADAR-ELIAS-GOOGLE-OFFLINE-20261231. Previous approved build 9827d5d8-43ea-441e-8f0a-f80adb184ccb delivered 2d4c25f7 to Doha. Verified the baseline at 100% on hrb-engine-elias-2d4c25f7-9827d5, service generation 83. The owner approves publishing this simpler interface after successful checks.
+
+The chat header, attachment menu and /admin/agent-console?connect=components open one sheet. Authorization starts only on a selected action. Existing accounts expose granted services, preview and explicit draft insertion. Unconfigured services have no connect control. Setup and diagnostics are isolated under owner operations. The in-app map can add a manually chosen point to the draft. No device location, new permissions, messaging, changes to tenant flows or other deployments. Google offline and Snap enrollment still require their own configuration. The Gemini denial remains separate.
+
+Pre-release verification passed locally with 107 business checks, 54 isolated PostgreSQL tests and targeted TypeScript checks. A browser exercise with synthetic data at 320, 390, 430 and 920 pixels covered returning accounts, single and combined grants, the attachment menu, preview, preserving drafts on cancellation, map selection and rejection, temporary chat failure and owner denial. Awaiting verified Doha release at this checkpoint.
+
 # 2026-12-31 — Approved Madar rollout, Gemini refusal coverage
 
 The owner approved the combined release. Doha build e6ef2478-c6d7-4764-8a7b-709a344d0b89 of ec4b08c0 passed the Node suites, then stopped on a single stale assertion in madarMail.test.ts. It expected a generic authentication failure on 403 despite the gateway and its dedicated tests distinguishing 401 from 403. The new cases assert both exact outcomes, denial, receipt, corresponding failure audit and redaction. No production logic changed for this correction. All 31 local focused checks passed with synthetic provider responses. The live revision remained b289759b. The independent GitHub Actions quality job reported an account billing lock before startup. No billing settings were changed.

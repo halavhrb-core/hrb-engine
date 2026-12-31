@@ -15,11 +15,11 @@ const block = (source, start, end) => {
 test("the signed-in owner sees the skills, audit and provider shortcuts alongside operations", () => {
   assert.match(chat, /const showTools = !!configuration && !denied/);
   assert.match(chat, /showTools && \(\s*<nav aria-label="أدوات إلياس"/);
-  for (const key of ["skills", "audit", "plugins", "ops"]) {
+  for (const key of ["skills", "audit", "ops"]) {
     assert.ok(actions.includes('id: "' + key + '"'));
     assert.ok(chat.includes('"' + key + '"'));
   }
-  assert.match(actions, /panel === "ops" && <EliasOperations onDenied=\{onDenied\} onManage=\{\(\) => show\("permissions"\)\} \/>/);
+  assert.match(actions, /panel === "ops" && \([\s\S]*?<EliasOperations onDenied=\{onDenied\} onManage=\{\(\) => show\("permissions"\)\} \/>/);
   assert.doesNotMatch(actions, /approveAndDispatch|dispatchReadOnly|\.mutate\(|postMessage\(/);
 });
 
@@ -46,28 +46,25 @@ test("the two account shortcuts and the diagnostic receipt return to one sheet i
   assert.doesNotMatch(actions, /panel === "plugins"/);
   assert.match(ops, /<button type="button" onClick=\{onManage\}/);
   assert.doesNotMatch(ops, /\/admin\/integrations|\/admin\/agent-console/);
-  assert.match(actions, /item\.provider === "EliasOps"/);
+  assert.doesNotMatch(actions, /item\.provider === "EliasOps"/);
   assert.match(actions, /onClick=\{\(\) => show\("ops"\)\}/);
 });
 
-test("the owner directory groups distinct services and uses only first-party guide links", () => {
-  const directory = block(actions, "function ServiceDirectory", "export function ownerAccessLost");
-  assert.match(actions, /directory && connections &&\s*<ServiceDirectory/);
-  assert.match(directory, /trpc\.integrations\.catalog\.useQuery/);
-  assert.match(directory, /ownerAccessLost\(catalog\.error\)/);
-  assert.match(directory, /entries\.has\(entry\.id\)\) continue/);
-  assert.match(directory, /!channels\.has\(id\)/);
-  assert.match(directory, /!entries\.has\(id\) && matches/);
-  assert.match(directory, /type="search"/);
-  assert.match(directory, /groupName\(entry\)/);
-  assert.match(directory, /canConfigureAI &&/);
-  assert.equal(actions.match(/href="\/settings\/ai-providers"/g)?.length, 1);
-  assert.match(directory, /href=\{"\/admin\/integrations\?connector=" \+ encodeURIComponent\(entry\.id\)\}/);
-  assert.doesNotMatch(directory, /https?:|startUrl|beginConnection|\.mutate|window\.open/);
-  assert.doesNotMatch(actions, /href="\/admin\/integrations"/);
+test("owner components show actionable services without the catalog, operations or diagnostic controls", () => {
+  const sheet = actions.slice(actions.indexOf('{panel === "permissions"'));
+  assert.match(sheet, /<EliasGoogle onInsert=/);
+  assert.doesNotMatch(sheet, /EliasOperations|GeminiDiagnostics|EliasGoogleSetup|<details|<button|href=/);
+  assert.doesNotMatch(actions, /ServiceDirectory|integrations\.catalog|capabilities\.current/);
+  const actionsOnly = block(read("EliasGoogle"), "export default function EliasGoogle", "export function GeminiDiagnostics");
+  assert.match(actionsOnly, /<EliasAccounts /);
+  assert.doesNotMatch(actionsOnly + read("EliasAccounts"), /فحص|دليل|إعدادات المؤسسة|GoogleSetup|RefreshCw/);
+  const maintenance = block(actions, '{panel === "ops"', '{panel === "skills"');
+  assert.match(maintenance, /GeminiDiagnostics[\s\S]*EliasGoogleSetup/);
+  assert.match(maintenance, /tools\?\.canConfigureAI &&/);
+  assert.match(chat, /connected && \([\s\S]*?onClick=\{disconnect\}/);
   const dashboard = readFileSync(new URL("../../client/src/pages/integrations/IntegrationsDashboard.tsx", import.meta.url), "utf8");
-  assert.equal(dashboard.match(/to="\/admin\/agent-console\?connect=google"/g)?.length, 1);
-  assert.match(dashboard, /حساباتي في إلياس/);
+  assert.equal(dashboard.match(/to="\/admin\/agent-console\?connect=components"/g)?.length, 1);
+  assert.match(dashboard, /المكوّنات والربط في إلياس/);
   assert.match(dashboard, /!catalogOnly &&\s*adapter\.connectionMode === "OAUTH"/);
   assert.match(dashboard, /!catalogOnly && <ServicePathChooser/);
 });

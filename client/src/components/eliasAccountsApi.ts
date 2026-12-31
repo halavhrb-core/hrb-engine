@@ -168,7 +168,7 @@ export function hasDedicatedCard(id: string) {
 
 
 // Deep links focus an action. Visiting a URL can never begin authorization or read content.
-export const accountTargets = ["google", "gmail", "drive", "microsoft", "snapchat", "google_maps"] as const;
+export const accountTargets = ["components", "google", "gmail", "drive", "microsoft", "snapchat", "google_maps"] as const;
 export function accountTarget(search: string) {
   const choice = new URLSearchParams(search).getAll("connect");
   return choice.length === 1 ? accountTargets.find((id) => id === choice[0]) : undefined;

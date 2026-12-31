@@ -257,10 +257,10 @@ export default function IntegrationsDashboard({
       </header>
 
       {catalogOnly && <section aria-label="خدمات إدارة المنصة" className="space-y-3">
-        <Link to="/admin/agent-console?connect=google"
+        <Link to="/admin/agent-console?connect=components"
           className="block rounded-xl border border-teal-200 bg-teal-50 p-4 text-slate-950">
-          <strong>حساباتي في إلياس</strong>
-          <p className="mt-1 text-sm leading-6 text-slate-700">إدارة Gmail وDrive وOutlook وOneDrive للقراءة فقط، وفحص Gemini.</p>
+          <strong>المكوّنات والربط في إلياس</strong>
+          <p className="mt-1 text-sm leading-6 text-slate-700">افتح البريد والملفات، أو اختر نقطة على الخريطة لإضافتها إلى مسودة إلياس.</p>
         </Link>
         <details className="rounded-xl border bg-white px-4 text-slate-950">
           <summary className="cursor-pointer py-3 font-semibold">أدوات إدارة المنصة</summary>

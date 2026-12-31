@@ -10,7 +10,7 @@ import { snapConsentPage, snapProfile } from "../../client/src/components/eliasS
 const read = (name) => readFileSync(new URL("../../client/src/" + name + ".tsx", import.meta.url), "utf8");
 
 test("only exact Madar targets open the owner sheet, and its directory cannot duplicate them", () => {
-  for (const id of ["drive", "gmail", "google", "microsoft", "snapchat", "google_maps"])
+  for (const id of ["drive", "gmail", "google", "microsoft", "snapchat", "google_maps", "components"])
     assert.equal(accountTarget("?connect=" + id), id);
   for (const input of [
     "",
@@ -20,13 +20,12 @@ test("only exact Madar targets open the owner sheet, and its directory cannot du
   ])
     assert.equal(accountTarget(input), undefined);
   for (const id of ["Drive", "google_maps", "Snapchat"]) assert.equal(hasDedicatedCard(id), true);
-  assert.match(read("components/EliasActions"), /if \(hasDedicatedCard\(entry.id\)\) continue/);
+  assert.doesNotMatch(read("components/EliasActions"), /ServiceDirectory|integrations\.catalog/);
   const ui = read("components/EliasAccounts");
   assert.match(ui, /target === "drive" \? "files"/);
-  assert.match(
-    ui,
-    /account.state === "disconnected" && preferred && [\s\S]*?onClick=\{\(\) => void run\("connect", \[preferred\]\)/,
-  );
+  assert.match(ui, /preferred\s+\? \[preferred, \.\.\.services\.filter/);
+  assert.match(ui, /requested\.map\(\(service\)[\s\S]*?run\("connect", \[service\]\)/);
+  assert.match(ui, /granted\.includes\(service\)[\s\S]*?run\("list", service\)/);
   const dashboard = read("pages/integrations/IntegrationsDashboard");
   assert.match(dashboard, /catalogOnly && \(connectorId === "snapchat" \|\| connectorId === "google_maps"\)/);
   assert.match(dashboard, /Navigate replace to=\{"\/admin\/agent-console\?connect=" \+ connectorId/);
@@ -79,9 +78,12 @@ test("provider returns and redirects cannot manufacture a connected profile", ()
 
 test("the Maps service is opt-in, inline and independent of personal OAuth", () => {
   const all = read("components/EliasServices");
-  const maps = all.slice(all.indexOf("export function MapsService()"));
+  const maps = all.slice(all.indexOf("export function MapsService("));
   assert.match(maps, /useState\(false\)/);
   assert.match(maps, /open && <MapView|open && \(\s*<MapView/);
+  assert.match(maps, /map\.addListener\(\s*"click"[\s\S]*?Number\.isFinite\(lat\)[\s\S]*?Number\.isFinite\(lng\)/);
+  assert.match(maps, /onMapUnavailable=\{resetSelection\}/);
+  assert.match(maps, /point &&[\s\S]*?fits \? \([\s\S]*?onClick=\{\(\) => \{[\s\S]*?onInsert\(text\)/);
   assert.doesNotMatch(maps, /accountCall|location\.assign|geolocation|href=|متصل/);
   assert.doesNotMatch(
     all,

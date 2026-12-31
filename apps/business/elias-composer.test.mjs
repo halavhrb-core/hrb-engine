@@ -10,8 +10,8 @@ const voice = read("components/EliasDictation");
 const owner = read("pages/admin/AgentConsole");
 
 test("RTL composer places permissions above the input and + at the right edge", () => {
-  assert.match(chat, /aria-label="الصلاحيات"[\s\S]*?<textarea[\s\S]*?dir="rtl"[\s\S]*?aria-label="إضافة"[\s\S]*?aria-label="التحدث"[\s\S]*?aria-label="إرسال"/);
-  for (const title of ["الكاميرا","الصور","الملفات","المكونات الإضافية","الوكيل المخصص","فحص المهمة"])
+  assert.match(chat, /aria-label="المكوّنات والربط"[\s\S]*?<textarea[\s\S]*?dir="rtl"[\s\S]*?aria-label="إضافة"[\s\S]*?aria-label="التحدث"[\s\S]*?aria-label="إرسال"/);
+  for (const title of ["الكاميرا","الصور","الملفات","المكوّنات والربط","الوكيل المخصص","فحص المهمة"])
     assert.ok(actions.includes(title));
   assert.match(actions, /capture=\{id === "camera" \? "environment" : undefined\}/);
   assert.match(actions, /dialog\.showModal\(\)/);

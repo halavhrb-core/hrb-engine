@@ -100,8 +100,16 @@ async function testGemini(signal: AbortSignal): Promise<Check> {
   };
 }
 
-type Props = { onDenied: () => void; onInsert: (text: string) => void; remaining: number };
+type Props = { onDenied: () => void; onInsert: (text: string) => void; remaining: number; hasDraft: boolean };
 export default function EliasGoogle(props: Props) {
+  return (
+    <div data-testid="elias-google">
+      <EliasAccounts {...props} />
+    </div>
+  );
+}
+
+export function GeminiDiagnostics(props: Pick<Props, "onDenied">) {
   const state = useContext(GoogleContext);
   const [busy, pending] = useState(false);
   const current = useRef<AbortController | null>(null);
@@ -137,8 +145,7 @@ export default function EliasGoogle(props: Props) {
     }
   }
   return (
-    <div data-testid="elias-google" className="space-y-3">
-      <EliasAccounts {...props} />
+    <div className="space-y-3">
       <section className="rounded-2xl border border-slate-700 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-2 font-bold">

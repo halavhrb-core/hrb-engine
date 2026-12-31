@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { ArrowRight, Check, ChevronLeft, FileText, Mail, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, FileText, Mail, Search } from "lucide-react";
 import { MapsService, SnapAccount } from "./EliasServices";
-import EliasGoogleSetup from "./EliasGoogleSetup";
 import type { GoogleItem } from "./eliasGoogleAccess";
 import {
   accountCall,
@@ -19,7 +18,12 @@ import {
   type Service,
 } from "./eliasAccountsApi";
 
-type Props = { onDenied: () => void; onInsert: (s: string) => void; remaining: number };
+type Props = {
+  onDenied: () => void;
+  onInsert: (s: string) => void;
+  remaining: number;
+  hasDraft: boolean;
+};
 const brands = {
   google: { name: "Google", mail: "Gmail", files: "Drive" },
   microsoft: { name: "Microsoft", mail: "Outlook", files: "OneDrive" },
@@ -50,15 +54,24 @@ export default function EliasAccounts(props: Props) {
     const here = new URL(location.href);
     here.searchParams.delete("result");
     here.searchParams.delete("provider");
+    here.searchParams.set("connect", "components");
     history.replaceState(history.state, "", here);
   }, [returned]);
-  const target = returned.target;
+  const callback =
+    returned.result &&
+    (returned.provider === "google" || returned.provider === "microsoft" || returned.provider === "snapchat")
+      ? returned.provider
+      : null;
+  const target = callback ?? returned.target;
   const preferred = target === "drive" ? "files" : target === "gmail" ? "mail" : undefined;
+  const first =
+    target === "components" ? undefined : target === "drive" || target === "gmail" ? "google" : target;
   const cards = {
     google: (
       <AccountCard
         {...props}
         id="google"
+        priority={first === "google"}
         preferred={preferred}
         result={returned.provider === "google" ? returned.result : null}
       />
@@ -67,32 +80,28 @@ export default function EliasAccounts(props: Props) {
       <AccountCard
         {...props}
         id="microsoft"
+        priority={first === "microsoft"}
         result={returned.provider === "microsoft" ? returned.result : null}
       />
     ),
     snapchat: (
       <SnapAccount
         onDenied={props.onDenied}
+        priority={first === "snapchat"}
+        hasDraft={props.hasDraft}
         result={returned.provider === "snapchat" ? returned.result : null}
       />
     ),
-    google_maps: <MapsService />,
+    google_maps: <MapsService onInsert={props.onInsert} remaining={props.remaining} />,
   };
   const order: Array<keyof typeof cards> = ["google", "microsoft", "snapchat", "google_maps"];
-  const first = target === "drive" || target === "gmail" ? "google" : target;
   if (first) order.unshift(...order.splice(order.indexOf(first), 1));
   return (
-    <section aria-label="حساباتي" className="space-y-2 text-sm leading-6">
-      <div className="flex items-center gap-1.5">
-        <ShieldCheck className="text-teal-200" size={18} aria-hidden />
-        <h4 className="font-bold">حساباتي</h4>
-        <span className="ms-auto text-xs text-teal-100">للقراءة فقط</span>
-      </div>
-      <p className={muted}>
-        يتحقق إلياس من الحسابات المحفوظة عند عودتك. لا تحتاج إلى ربطها من جديد ما دام الإذن ساريًا.
-      </p>
+    <section aria-label="المكوّنات" className="flex flex-col gap-3 text-sm leading-6">
       {order.map((id) => (
-        <div key={id}>{cards[id]}</div>
+        <div key={id} className="contents">
+          {cards[id]}
+        </div>
       ))}
     </section>
   );
@@ -105,12 +114,19 @@ function AccountCard({
   remaining,
   result,
   preferred,
-}: Props & { id: Provider; result: string | null; preferred?: Service }) {
+  priority,
+  hasDraft,
+}: Props & {
+  id: Provider;
+  priority: boolean;
+  result: string | null;
+  preferred?: Service;
+}) {
   const brand = brands[id];
   const [account, setAccount] = useState<Account | null>(null);
   const [message, report] = useState("");
   const [notice, announce] = useState(result && Object.hasOwn(errors, result) ? errors[result] : "");
-  const [show, view] = useState<"connect" | "disconnect" | null>(null);
+  const [show, view] = useState<"disconnect" | null>(null);
   const [busy, pending] = useState("");
   const [active, open] = useState<Service | null>(null);
   const [items, rows] = useState<GoogleItem[]>([]);
@@ -137,6 +153,10 @@ function AccountCard({
       ["list", Service] | ["connect", Service[]] | ["status"] | ["disconnect"] | ["insert"]
   ) {
     if (request.current) return;
+    if (action === "connect") {
+      if (hasDraft && !window.confirm("ستغادر المحادثة وقد تفقد المسودة. هل تتابع الربط؟")) return;
+      announce("");
+    }
     const controller = new AbortController();
     const { signal } = controller;
     request.current = controller;
@@ -163,7 +183,12 @@ function AccountCard({
         action === "connect"
           ? { action, services: selection }
           : action === "list"
-            ? { action, service: selection, query: query.trim(), version: account!.version! }
+            ? {
+                action,
+                service: selection,
+                query: query.trim(),
+                version: account!.version!,
+              }
             : action === "disconnect"
               ? { action, version: account!.version! }
               : { action },
@@ -200,6 +225,8 @@ function AccountCard({
             announce("تم الربط وحُفظ في حسابك.");
           if (checked.state === "connected" && callback.current === "partial")
             announce("حُفظت الخدمات التي وافقت عليها فقط.");
+          if (checked.state === "disconnected" && (callback.current === "partial" || callback.current === "linked"))
+            announce("لم نجد إذنًا محفوظًا لهذا الحساب. يمكنك الربط مجددًا.");
           callback.current = null;
         }
       }
@@ -221,7 +248,9 @@ function AccountCard({
       if (action === "status" || action === "insert" || code === "unavailable") {
         reset();
         if (action !== "status" || !callback.current) announce("");
-        setAccount({ state: code === "unavailable" ? "unavailable" : "temporary" });
+        setAccount({
+          state: code === "unavailable" ? "unavailable" : "temporary",
+        });
       } else {
         if ((code === "expired" || code === "blocked") && granted.length) {
           reset();
@@ -293,11 +322,6 @@ function AccountCard({
     if (returning) region.current?.scrollIntoView({ block: "nearest" });
   }, [returning]);
 
-  function configure() {
-    view("connect");
-    report("");
-    announce("");
-  }
   const problem = message;
   const note = problem && (
     <p className="mt-2 text-sm text-amber-200" role="alert">
@@ -306,7 +330,7 @@ function AccountCard({
   );
   if (active && connected)
     return (
-      <div ref={region} className={card + " space-y-3"}>
+      <div ref={region} className={card + " scroll-mt-16 space-y-3"}>
         <button
           type="button"
           className={minor}
@@ -403,9 +427,23 @@ function AccountCard({
   const reconnect = account?.state === "expired" || account?.state === "blocked";
   const currentService = granted.length === 1 ? brand[granted[0]] : null;
   const otherService = granted[0] === "mail" ? brand.files : brand.mail;
+  const requested = preferred ? [preferred, ...services.filter((s) => s !== preferred)] : services;
+  if (unavailable)
+    return (
+      <div
+        ref={region}
+        data-owner-account={id}
+        className={(priority || result ? card : "order-last px-1") + " text-xs leading-5 text-slate-300"}
+      >
+        <span role="status">
+          <bdi>{brand.mail}</bdi> و<bdi>{brand.files}</bdi> · الربط غير متاح حاليًا في مَدار.
+        </span>
+      </div>
+    );
+  const allowLink = account?.state === "disconnected" || reconnect || (connected && currentService);
   return (
-    <div ref={region} data-owner-account={id} className={card}>
-      <div className="flex items-center gap-2">
+    <div ref={region} data-owner-account={id} className={card + " scroll-mt-16"}>
+      <div className="flex flex-wrap items-center gap-2">
         <span
           className="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-800 font-bold text-teal-100"
           aria-hidden
@@ -425,56 +463,57 @@ function AccountCard({
         </h5>
         {connected && (
           <span className="flex items-center gap-1 text-xs text-teal-200">
-            <Check size={15} /> متصل
+            <Check size={15} aria-hidden />
+            متصل
           </span>
         )}
-        {busy === "status" && (
-          <span role="status" className={muted}>
-            جارٍ التحقق…
-          </span>
-        )}
-        {account && (
+        {account?.email && !show && (
           <button
-            className={minor + " ms-auto flex min-w-11 items-center justify-center gap-1"}
             type="button"
-            aria-label={"تحديث " + brand.name}
+            className="ms-auto min-h-11 px-1 text-xs text-slate-300 underline underline-offset-4"
             disabled={!!busy}
             onClick={() => {
+              view("disconnect");
+              report("");
               announce("");
-              void run("status");
             }}
           >
-            <RefreshCw className="inline" size={16} aria-hidden />
-            {(unavailable || account.state === "temporary") && <span className="text-xs">تحديث</span>}
+            فصل الحساب
           </button>
         )}
       </div>
       {account?.email && (
-        <bdi dir="ltr" className="block break-all text-right text-xs leading-5 text-slate-200">
+        <bdi dir="ltr" className="block break-all text-right text-xs leading-5 text-slate-300">
           {account.email}
         </bdi>
       )}
-      {notice && !(unavailable && notice === errors.unavailable) && (
+      {!account && (
+        <p role="status" className={muted}>
+          جارٍ تحميل الحساب…
+        </p>
+      )}
+      {notice && (
         <p role="status" className="pt-1 text-teal-100">
           {notice}
         </p>
       )}
-      {unavailable && (
-        <>
-          <p className="my-1 text-sm leading-6 text-amber-200" role="status">
-            يتطلب ربط <bdi>{brand.mail}</bdi> و<bdi>{brand.files}</bdi> إكمال الإعداد في مَدار. لا تكرّر
-            الموافقة. سنعرض زر الربط هنا عند اكتمال الإعداد.
-          </p>
-          {id === "google" && <EliasGoogleSetup />}
-        </>
-      )}
-      {account && !connected && !unavailable && account.state !== "disconnected" && (
-        <p className="my-1 text-sm leading-6 text-amber-200">{errors[account.state]}</p>
-      )}
       {!show && account && (
         <>
+          {account.state === "temporary" && (
+            <div className="mt-2">
+              <p className={muted}>{errors.temporary}</p>
+              <button
+                className={minor + " bg-slate-800"}
+                type="button"
+                disabled={!!busy}
+                onClick={() => void run("status")}
+              >
+                إعادة المحاولة
+              </button>
+            </div>
+          )}
           {connected &&
-            services
+            requested
               .filter((service) => granted.includes(service))
               .map((service) => (
                 <button
@@ -482,131 +521,67 @@ function AccountCard({
                   type="button"
                   disabled={!!busy}
                   onClick={() => void run("list", service)}
-                  className="mt-2 flex min-h-12 w-full items-center gap-2 rounded-xl bg-slate-800 px-3 text-start font-semibold text-teal-100"
-                >
-                  {service === "mail" ? <Mail size={18} /> : <FileText size={18} />}
-                  <span>
-                    {service === "mail" ? "عرض البريد" : "عرض الملفات"} · <bdi>{brand[service]}</bdi>
-                  </span>
-                  <ChevronLeft size={17} className="ms-auto" />
-                </button>
-              ))}
-          {!connected && !unavailable && (
-            <p className={muted}>
-              بريد <bdi>{brand.mail}</bdi> وملفات <bdi>{brand.files}</bdi>
-            </p>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {account.state === "disconnected" && preferred && (
-              <>
-                <p className={muted}>
-                  تفتح موافقة Google للقراءة فقط وقد تشمل المحتوى. يحفظ مَدار الإذن مشفّرًا. لا إرسال أو تعديل أو
-                  حذف.
-                </p>
-                <button
-                  type="button"
-                  className={tint + " w-full"}
-                  disabled={!!busy}
-                  onClick={() => void run("connect", [preferred])}
-                >
-                  {busy === "connect" ? "جارٍ فتح Google…" : "ربط " + brand[preferred] + " فقط"}
-                </button>
-              </>
-            )}
-            {account.state === "disconnected" && (
-              <button
-                type="button"
-                className={(preferred ? minor : tint) + " mt-2 w-full"}
-                disabled={!!busy}
-                onClick={configure}
-              >
-                {preferred ? "اختيار خدمات أخرى" : "ربط " + brand.name}
-              </button>
-            )}
-            {connected && currentService && (
-              <button type="button" className={minor} disabled={!!busy} onClick={configure}>
-                إضافة {otherService}
-              </button>
-            )}
-            {reconnect && (
-              <button type="button" className={minor} disabled={!!busy} onClick={configure}>
-                تجديد الموافقة
-              </button>
-            )}
-            {account.email && (
-              <button
-                type="button"
-                className="min-h-11 text-xs text-slate-300 underline"
-                disabled={!!busy}
-                onClick={() => {
-                  view("disconnect");
-                  report("");
-                  announce("");
-                }}
-              >
-                فصل الحساب
-              </button>
-            )}
-          </div>
-        </>
-      )}
-      {show === "connect" && (
-        <fieldset disabled={!!busy} className="mt-2 min-w-0">
-          <legend className="font-bold">
-            {reconnect ? "تجديد إذن القراءة" : currentService ? "إضافة " + otherService : "ماذا تريد ربطه؟"}
-          </legend>
-          <p className="mt-1 text-sm text-slate-100">
-            {granted.length
-              ? "اضغط للمتابعة مع " + brand.name + ". اختر الحساب الظاهر أعلاه ووافق على القراءة."
-              : "اضغط خيارًا لفتح " + brand.name + ". اختر حسابك ووافق على القراءة، ثم ستعود إلى إلياس."}
-          </p>
-          <p className={"my-2 " + muted}>
-            يعرض إلياس عناوين بريد {brand.mail} والمرسلين أو أسماء ملفات {brand.files} وروابطها حسب اختيارك.
-            قد يشمل الإذن قراءة المحتوى. يحفظ مَدار الإذن مشفّرًا ويجدّده عند الحاجة. لا إرسال أو تعديل أو حذف.
-            احفظ مسودتك قبل المتابعة.
-          </p>
-          <div className="grid gap-2">
-            {reconnect ? (
-              <button type="button" className={tint} onClick={() => void run("connect", granted)}>
-                {currentService ? "تجديد " + currentService + " فقط" : "تجديد البريد والملفات معًا"}
-              </button>
-            ) : (
-              <button type="button" className={tint} onClick={() => void run("connect", services)}>
-                {currentService
-                  ? "ربط " + currentService + " و" + otherService + " معًا"
-                  : "ربط البريد والملفات معًا"}
-              </button>
-            )}
-            {reconnect && currentService && (
-              <button
-                type="button"
-                className={minor + " bg-slate-800"}
-                onClick={() => void run("connect", services)}
-              >
-                تجديد {currentService} وإضافة {otherService}
-              </button>
-            )}
-            {!granted.length &&
-              services.map((service) => (
-                <button
-                  key={service}
-                  type="button"
-                  className={minor + " flex items-center gap-2 bg-slate-800 text-start"}
-                  onClick={() => void run("connect", [service])}
+                  className="mt-2 flex min-h-12 w-full items-center gap-2 rounded-xl bg-slate-800 px-3 text-start font-semibold text-teal-100 hover:bg-slate-700"
                 >
                   {service === "mail" ? <Mail size={18} aria-hidden /> : <FileText size={18} aria-hidden />}
                   <span>
-                    {service === "mail" ? "البريد فقط" : "الملفات فقط"} · <bdi>{brand[service]}</bdi>
+                    {service === "mail" ? "عرض البريد" : "عرض الملفات"} · <bdi>{brand[service]}</bdi>
                   </span>
                   <ChevronLeft size={17} className="ms-auto" aria-hidden />
                 </button>
               ))}
-            {busy === "connect" && <p role="status">جارٍ فتح {brand.name}…</p>}
-            <button type="button" className={minor} onClick={reset}>
-              إلغاء
-            </button>
-          </div>
-        </fieldset>
+          {allowLink && (
+            <fieldset disabled={!!busy} className="mt-2 grid min-w-0 gap-2">
+              {reconnect && <p className="text-amber-200">{errors[account.state]}</p>}
+              <p className={muted}>
+                للقراءة فقط، وقد يشمل الإذن المحتوى. يحفظ مَدار الإذن مشفّرًا ويجدّده تلقائيًا. لا إرسال أو تعديل
+                أو حذف.
+              </p>
+              {reconnect ? (
+                <button type="button" className={tint} onClick={() => void run("connect", granted)}>
+                  {currentService ? "تجديد " + currentService + " فقط" : "تجديد البريد والملفات معًا"}
+                </button>
+              ) : connected ? (
+                <button type="button" className={tint} onClick={() => void run("connect", services)}>
+                  إضافة {otherService} إلى الحساب
+                </button>
+              ) : (
+                <>
+                  {!granted.length &&
+                    requested.map((service) => (
+                      <button
+                        key={service}
+                        type="button"
+                        className={
+                          (preferred === service ? tint : minor + " bg-slate-800") +
+                          " flex w-full items-center gap-2 px-3 text-start"
+                        }
+                        onClick={() => void run("connect", [service])}
+                      >
+                        {service === "mail" ? (
+                          <Mail size={18} aria-hidden />
+                        ) : (
+                          <FileText size={18} aria-hidden />
+                        )}
+                        <span>
+                          ربط <bdi>{brand[service]}</bdi> فقط
+                        </span>
+                        <ChevronLeft size={17} className="ms-auto" aria-hidden />
+                      </button>
+                    ))}
+                  <button
+                    type="button"
+                    className={preferred ? minor + " border border-teal-200/30" : tint}
+                    onClick={() => void run("connect", services)}
+                  >
+                    ربط البريد والملفات معًا
+                  </button>
+                </>
+              )}
+              {busy === "connect" && <p role="status">جارٍ فتح {brand.name}…</p>}
+            </fieldset>
+          )}
+        </>
       )}
       {show === "disconnect" && (
         <>

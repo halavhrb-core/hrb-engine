@@ -3,7 +3,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import express from "express";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { registerOwnerAiGateway } from "./ownerAiGateway";
+import { geminiRejection, registerOwnerAiGateway } from "./ownerAiGateway";
 
 // Test the real businessOwner and identityClientId checks with synthetic inputs.
 const fixture = vi.hoisted(() => ({
@@ -77,5 +77,50 @@ describe("Madar owner Google connection configuration", () => {
     vi.stubEnv("HRB_GOOGLE_IDENTITY_ENABLED", "true");
     fixture.googleOAuth.loginOrigin = "https://example.invalid";
     expect(await read(200)).toEqual({ configured: false, clientId: null });
+  });
+});
+
+describe("Madar setup does not disclose keys or infer consent", () => {
+  const setup = () => fetch(url.replace("/config", "/setup"), { redirect: "error" });
+  it("requires the owner and returns a single setup step only for the correct client", async () => {
+    vi.stubEnv("HRB_OWNER_GOOGLE_CLIENT_SECRET", "");
+    vi.stubEnv("HRB_ELIAS_GOOGLE_CLIENT_SECRET", "");
+    expect(await (await setup()).json()).toEqual({ step: "review" });
+    fixture.googleOAuth.identityClientId = "933480943206-jpip-test.apps.googleusercontent.com";
+    const result = await setup();
+    expect(result.headers.get("cache-control")).toContain("no-store");
+    expect(result.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(await result.json()).toEqual({ step: "configure_madar" });
+    vi.stubEnv("HRB_OWNER_GOOGLE_CLIENT_SECRET", "fixture-credential");
+    expect(await (await setup()).json()).toEqual({ step: "review" });
+    fixture.authenticateRequest.mockResolvedValueOnce({ ...owner, id: 22 });
+    expect((await setup()).status).toBe(403);
+    vi.stubEnv("HRB_APP_SCOPE", "office");
+    expect((await setup()).status).toBe(403);
+  });
+
+  it.each([
+    ["SERVICE_DISABLED", "SERVICE_DISABLED"],
+    ["API_KEY_INVALID", "KEY_REJECTED"],
+    ["API_KEY_SERVICE_BLOCKED", "KEY_SCOPE"],
+    ["API_KEY_HTTP_REFERRER_BLOCKED", "KEY_SOURCE"],
+    ["API_KEY_IP_ADDRESS_BLOCKED", "KEY_SOURCE"],
+    ["BILLING_DISABLED", "PROJECT_BILLING"],
+    ["CONSUMER_SUSPENDED", "PROJECT_RESTRICTED"],
+    ["FREE_TIER_VERIFICATION_REQUIRED", "PROJECT_VERIFICATION"],
+    ["fixture-credential", "ACCESS_DENIED"],
+  ])("returns only allowed failure codes for %s", (reason, code) => {
+    const info = { "@type": "type.googleapis.com/google.rpc.ErrorInfo", reason, metadata: { key: "fixture-credential" } };
+    expect(geminiRejection(403, { error: { details: [info], message: "fixture-credential" } })).toBe(code);
+  });
+
+  it("distinguishes 401 and 403 without inferring billing or exposing raw payloads", () => {
+    expect(geminiRejection(403, null)).toBe("ACCESS_DENIED");
+    expect(geminiRejection(401, {})).toBe("AUTH_FAILED");
+    expect(geminiRejection(403, { error: { message: "Your API key was reported as leaked; fixture" } })).toBe("KEY_REPORTED");
+    expect(geminiRejection(400, { error: { message: "User location is not supported" } })).toBe("LOCATION_UNAVAILABLE");
+    expect(geminiRejection(429, {})).toBe("RATE_LIMITED");
+    expect(geminiRejection(404, {})).toBe("MODEL_UNAVAILABLE");
+    expect(geminiRejection(502, { error: { message: "something else" } })).toBe("UNAVAILABLE");
   });
 });

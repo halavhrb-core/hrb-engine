@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { ArrowRight, Check, ChevronLeft, FileText, Mail, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import EliasGoogleSetup from "./EliasGoogleSetup";
 import type { GoogleItem } from "./eliasGoogleAccess";
 import {
   accountCall,
@@ -71,7 +72,6 @@ function AccountCard({
   const [message, report] = useState("");
   const [notice, announce] = useState(result && Object.hasOwn(errors, result) ? errors[result] : "");
   const [show, view] = useState<"connect" | "disconnect" | null>(null);
-  const [selected, select] = useState<Service[]>([]);
   const [busy, pending] = useState("");
   const [active, open] = useState<Service | null>(null);
   const [items, rows] = useState<GoogleItem[]>([]);
@@ -93,7 +93,10 @@ function AccountCard({
     view(null);
     report("");
   }
-  async function run(action: "insert" | "list" | "status" | "connect" | "disconnect", service?: Service) {
+  async function run(
+    ...[action, selection]:
+      ["list", Service] | ["connect", Service[]] | ["status"] | ["disconnect"] | ["insert"]
+  ) {
     if (request.current) return;
     const controller = new AbortController();
     const { signal } = controller;
@@ -119,9 +122,9 @@ function AccountCard({
       const response = await accountCall(
         id,
         action === "connect"
-          ? { action, services: selected }
+          ? { action, services: selection }
           : action === "list"
-            ? { action, service: service!, query: query.trim(), version: account!.version! }
+            ? { action, service: selection, query: query.trim(), version: account!.version! }
             : action === "disconnect"
               ? { action, version: account!.version! }
               : { action },
@@ -129,10 +132,10 @@ function AccountCard({
       );
       if (request.current !== controller || signal.aborted) return;
       if (action === "connect") {
-        window.location.assign(consentPage(id, response.url, selected));
+        window.location.assign(consentPage(id, response.url, selection));
       } else if (action === "list") {
         rows(previewRows(response.items));
-        open(service!);
+        open(selection);
         choose(null);
       } else {
         const checked = readAccount(response);
@@ -176,12 +179,12 @@ function AccountCard({
         recheck = true;
         return;
       }
-      if (action === "status" || action === "insert") {
+      if (action === "status" || action === "insert" || code === "unavailable") {
         reset();
-        announce("");
+        if (action !== "status" || !callback.current) announce("");
         setAccount({ state: code === "unavailable" ? "unavailable" : "temporary" });
       } else {
-        if (code === "expired" || code === "blocked") {
+        if ((code === "expired" || code === "blocked") && granted.length) {
           reset();
           announce("");
           setAccount((prev) => (prev ? { ...prev, state: code } : null));
@@ -226,7 +229,6 @@ function AccountCard({
       setAccount(null);
       pending("");
       announce("");
-      select([]);
       last.current = 0;
     }
     refresh();
@@ -247,8 +249,12 @@ function AccountCard({
     if (active || show) region.current?.scrollIntoView({ block: "nearest" });
   }, [active, show, chosen]);
 
+  const returning = !!result && !!account;
+  useEffect(() => {
+    if (returning) region.current?.scrollIntoView({ block: "nearest" });
+  }, [returning]);
+
   function configure() {
-    select(connected || (id === "google" && !granted.length) ? services : granted);
     view("connect");
     report("");
     announce("");
@@ -354,7 +360,10 @@ function AccountCard({
         {note}
       </div>
     );
+  const unavailable = account?.state === "unavailable";
   const reconnect = account?.state === "expired" || account?.state === "blocked";
+  const currentService = granted.length === 1 ? brand[granted[0]] : null;
+  const otherService = granted[0] === "mail" ? brand.files : brand.mail;
   return (
     <div ref={region} data-owner-account={id} className={card}>
       <div className="flex items-center gap-2">
@@ -387,7 +396,7 @@ function AccountCard({
         )}
         {account && (
           <button
-            className={minor + " ms-auto grid min-w-11 place-items-center"}
+            className={minor + " ms-auto flex min-w-11 items-center justify-center gap-1"}
             type="button"
             aria-label={"تحديث " + brand.name}
             disabled={!!busy}
@@ -396,7 +405,8 @@ function AccountCard({
               void run("status");
             }}
           >
-            <RefreshCw size={16} />
+            <RefreshCw className="inline" size={16} aria-hidden />
+            {(unavailable || account.state === "temporary") && <span className="text-xs">تحديث</span>}
           </button>
         )}
       </div>
@@ -405,13 +415,22 @@ function AccountCard({
           {account.email}
         </bdi>
       )}
-      {notice && (
+      {notice && !(unavailable && notice === errors.unavailable) && (
         <p role="status" className="pt-1 text-teal-100">
           {notice}
         </p>
       )}
-      {account && !connected && account.state !== "disconnected" && (
-        <p className="my-1 text-xs leading-5 text-amber-200">{errors[account.state]}</p>
+      {unavailable && (
+        <>
+          <p className="my-1 text-sm leading-6 text-amber-200" role="status">
+            يتطلب ربط <bdi>{brand.mail}</bdi> و<bdi>{brand.files}</bdi> إكمال الإعداد في مَدار.
+            لا يلزم تغيير حسابك.
+          </p>
+          {id === "google" && <EliasGoogleSetup />}
+        </>
+      )}
+      {account && !connected && !unavailable && account.state !== "disconnected" && (
+        <p className="my-1 text-sm leading-6 text-amber-200">{errors[account.state]}</p>
       )}
       {!show && account && (
         <>
@@ -433,7 +452,7 @@ function AccountCard({
                   <ChevronLeft size={17} className="ms-auto" />
                 </button>
               ))}
-          {!connected && (
+          {!connected && !unavailable && (
             <p className={muted}>
               بريد <bdi>{brand.mail}</bdi> وملفات <bdi>{brand.files}</bdi>
             </p>
@@ -444,9 +463,9 @@ function AccountCard({
                 ربط {brand.name}
               </button>
             )}
-            {connected && granted.length === 1 && (
+            {connected && currentService && (
               <button type="button" className={minor} disabled={!!busy} onClick={configure}>
-                إضافة {brand[granted[0] === "mail" ? "files" : "mail"]}
+                إضافة {otherService}
               </button>
             )}
             {reconnect && (
@@ -472,53 +491,62 @@ function AccountCard({
         </>
       )}
       {show === "connect" && (
-        <>
-          <fieldset disabled={!!busy} className="mt-1">
-            <legend className="font-semibold">ماذا تريد ربطه؟</legend>
-            {services.map((service) => (
-              <label
-                key={service}
-                className="flex min-h-12 items-center gap-3 border-b border-slate-700 py-2"
-              >
-                <input
-                  type="checkbox"
-                  className="size-5 shrink-0 accent-teal-300"
-                  checked={selected.includes(service)}
-                  disabled={granted.includes(service)}
-                  onChange={(event) =>
-                    select(
-                      event.target.checked ? [...selected, service] : selected.filter((s) => s !== service),
-                    )
-                  }
-                />
-                <span>
-                  {service === "mail" ? "البريد" : "الملفات"} · <bdi>{brand[service]}</bdi>
-                  <small className={"block " + muted}>
-                    {service === "mail" ? "العناوين والمرسلون" : "الأسماء والروابط"}
-                  </small>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-          <p className={"py-2 " + muted}>
-            توافق لدى {brand.name} على القراءة، وقد يشمل الإذن المحتوى. يحفظ مَدار التفويض مشفّرًا ويجدّده عند
-            الحاجة. لا إرسال أو تعديل أو حذف.
+        <fieldset disabled={!!busy} className="mt-2 min-w-0">
+          <legend className="font-bold">
+            {reconnect ? "تجديد إذن القراءة" : currentService ? "إضافة " + otherService : "ماذا تريد ربطه؟"}
+          </legend>
+          <p className="mt-1 text-sm text-slate-100">
+            {granted.length
+              ? "اضغط للمتابعة مع " + brand.name + ". اختر الحساب الظاهر أعلاه ووافق على القراءة."
+              : "اضغط خيارًا لفتح " + brand.name + ". اختر حسابك ووافق على القراءة، ثم ستعود إلى إلياس."}
           </p>
-          <p className={muted}>احفظ مسودتك قبل المتابعة. ستعود إلى حساباتك هنا بعد الموافقة.</p>
-          <div className="mt-2 flex items-center gap-2">
-            <button
-              type="button"
-              className={tint + " flex-1"}
-              disabled={!!busy || !selected.length || (connected && selected.length === granted.length)}
-              onClick={() => void run("connect")}
-            >
-              {busy === "connect" ? "جارٍ التحويل…" : "متابعة مع " + brand.name}
-            </button>
-            <button type="button" disabled={!!busy} className={minor} onClick={reset}>
+          <p className={"my-2 " + muted}>
+            يعرض إلياس عناوين بريد {brand.mail} والمرسلين أو أسماء ملفات {brand.files} وروابطها حسب اختيارك.
+            قد يشمل الإذن قراءة المحتوى. يحفظ مَدار الإذن مشفّرًا ويجدّده عند الحاجة. لا إرسال أو تعديل أو حذف.
+            احفظ مسودتك قبل المتابعة.
+          </p>
+          <div className="grid gap-2">
+            {reconnect ? (
+              <button type="button" className={tint} onClick={() => void run("connect", granted)}>
+                {currentService ? "تجديد " + currentService + " فقط" : "تجديد البريد والملفات معًا"}
+              </button>
+            ) : (
+              <button type="button" className={tint} onClick={() => void run("connect", services)}>
+                {currentService
+                  ? "ربط " + currentService + " و" + otherService + " معًا"
+                  : "ربط البريد والملفات معًا"}
+              </button>
+            )}
+            {reconnect && currentService && (
+              <button
+                type="button"
+                className={minor + " bg-slate-800"}
+                onClick={() => void run("connect", services)}
+              >
+                تجديد {currentService} وإضافة {otherService}
+              </button>
+            )}
+            {!granted.length &&
+              services.map((service) => (
+                <button
+                  key={service}
+                  type="button"
+                  className={minor + " flex items-center gap-2 bg-slate-800 text-start"}
+                  onClick={() => void run("connect", [service])}
+                >
+                  {service === "mail" ? <Mail size={18} aria-hidden /> : <FileText size={18} aria-hidden />}
+                  <span>
+                    {service === "mail" ? "البريد فقط" : "الملفات فقط"} · <bdi>{brand[service]}</bdi>
+                  </span>
+                  <ChevronLeft size={17} className="ms-auto" aria-hidden />
+                </button>
+              ))}
+            {busy === "connect" && <p role="status">جارٍ فتح {brand.name}…</p>}
+            <button type="button" className={minor} onClick={reset}>
               إلغاء
             </button>
           </div>
-        </>
+        </fieldset>
       )}
       {show === "disconnect" && (
         <>

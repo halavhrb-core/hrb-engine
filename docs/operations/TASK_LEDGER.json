@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-31T06:39:14.786Z",
+  "updated_at": "2026-12-31T06:53:45.618Z",
   "tasks": [
     {
       "task_id": "MADAR-ELIAS-GOOGLE-OFFLINE-20261231",
@@ -9,7 +9,7 @@
       "assigned_executor": "Codex",
       "status": "RELEASE_CANDIDATE",
       "base_sha": "290d57b177dab804a65e68904b644bc528f01e72",
-      "updated_at": "2026-12-31T06:39:14.786Z",
+      "updated_at": "2026-12-31T06:53:45.618Z",
       "service": "hrb-engine",
       "target": "https://hrb.it.com",
       "evidence": [
@@ -26,13 +26,17 @@
         "apps/business/owner-microsoft.test.mjs",
         "client/src/components/eliasAccountsApi.ts",
         "server/auth/ownerConnectionFlow.ts",
-        "apps/business/elias-google-access.test.mjs"
+        "apps/business/elias-google-access.test.mjs",
+        "client/src/components/EliasGoogleSetup.tsx",
+        "server/auth/ownerAiGateway.ts",
+        "server/auth/ownerGoogleConfig.test.ts"
       ],
       "remaining_gates": [
-        "Verify six GitHub checks on the uploaded revision. Separate owner approval is required before deployment or live consent.",
+        "Check GitHub job startup and obtain separate owner release approval for the new mobile choices and diagnostics",
         "Build the merged canonical commit and verify isolated Doha revision before traffic",
         "Verify a matching Google OAuth credential and scoped runtime mapping",
-        "Owner-initiated read and refresh verification for each consenting provider"
+        "Owner-initiated read and refresh verification for each consenting provider",
+        "Verify the live Gemini metadata response. A configured key or an auth rejection is not a successful model check."
       ]
     },
     {

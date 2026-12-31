@@ -9,7 +9,7 @@ const destination = { webhookUrl: "/api/owner/chat" } as const;
 const quickActions = [
   { id: "skills", label: "المهارات", Icon: Layers },
   { id: "audit", label: "المهام", Icon: ClipboardCheck },
-  { id: "plugins", label: "المكونات", Icon: Puzzle },
+  { id: "plugins", label: "الموصلات", Icon: Puzzle },
 ] as const;
 
 type Turn = { id: string; question: string; answer: string; report?: string; specialist?: string; details?: string };

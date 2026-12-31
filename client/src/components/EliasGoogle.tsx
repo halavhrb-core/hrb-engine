@@ -2,7 +2,7 @@ import EliasAccounts from "./EliasAccounts";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 
-type Check = { ok: boolean; title: string; receipt?: string; time?: string };
+type Check = { ok: boolean; review?: boolean; title: string; receipt?: string; time?: string };
 type State = {
   check?: Check;
   saveCheck: (data?: Check) => void;
@@ -27,7 +27,18 @@ export function GoogleSessionProvider({ children }: { children: ReactNode }) {
 class Denied extends Error {}
 
 const failures: Record<string, string> = {
-  AUTH_FAILED: "رفضت Google وصول مَدار إلى Gemini. يلزم مراجعة إذن الخدمة في مشروع مَدار.",
+  AUTH_FAILED: "تعذّر التحقق من هوية خادم مَدار لدى Gemini. يلزم فحص مفتاح الخدمة.",
+  ACCESS_DENIED: "لم تمنح Google خادم مَدار إذن فحص النموذج. راجع صلاحية المشروع في استوديو Google.",
+  KEY_REJECTED: "رفضت Google مفتاح Gemini. يلزم أن يتحقق مسؤول المشروع من صلاحيته.",
+  KEY_REPORTED: "أبلغت Google عن تسرّب مفتاح Gemini. أوقف استخدامه وراجع مسؤول المشروع لاستبداله.",
+  KEY_SCOPE: "قيود مفتاح مَدار لا تسمح بخدمة Gemini. راجع الخدمة المسموح بها في إعدادات المفتاح.",
+  KEY_SOURCE: "قيود المفتاح تمنع الطلب من خادم مَدار. راجع مصدر الطلب المسموح به.",
+  SERVICE_DISABLED: "خدمة Gemini معطّلة للمشروع المستخدم. راجع حالة الخدمة في Google.",
+  PROJECT_VERIFICATION: "تطلب Google التحقق من المشروع لاستخدام الخطة المجانية. راجع استوديو Google.",
+  PROJECT_BILLING: "تطلب Google مراجعة فوترة المشروع. لم يغيّر إلياس الاشتراك أو يدفع أي مبلغ.",
+  PROJECT_RESTRICTED: "أوقفت Google الوصول من هذا المشروع. راجع إشعار المشروع في استوديو Google.",
+  LOCATION_UNAVAILABLE: "أفادت Google بأن موقع الطلب غير مدعوم. راجع إتاحة الخدمة قبل تغيير أي إعداد.",
+  UNAVAILABLE: "تعذّر فحص النموذج الآن. لا حاجة لإعادة ربط بريدك أو ملفاتك.",
   NOT_CONFIGURED: "لم يكتمل إعداد Gemini على خادم مَدار.",
   MODEL_UNAVAILABLE: "النموذج المحدّد غير متاح. راجع إعداد النموذج.",
   RATE_LIMITED: "تجاوزت الخدمة حد الطلبات. أعد المحاولة لاحقًا.",
@@ -64,6 +75,21 @@ async function testGemini(signal: AbortSignal): Promise<Check> {
   const code = String(data?.code ?? data?.error);
   return {
     ok,
+    review:
+      !ok &&
+      [
+        "AUTH_FAILED",
+        "ACCESS_DENIED",
+        "KEY_REJECTED",
+        "KEY_REPORTED",
+        "KEY_SCOPE",
+        "KEY_SOURCE",
+        "SERVICE_DISABLED",
+        "PROJECT_VERIFICATION",
+        "PROJECT_BILLING",
+        "PROJECT_RESTRICTED",
+        "LOCATION_UNAVAILABLE",
+      ].includes(code),
     receipt,
     time: receipt ? time(when) : undefined,
     title: ok
@@ -134,6 +160,17 @@ export default function EliasGoogle(props: Props) {
         {state.check && (
           <div role="status" className={state.check.ok ? "mt-2 text-teal-200" : "mt-2 text-amber-200"}>
             {state.check.title}
+            {state.check.review && (
+              <a
+                className="mt-2 inline-flex min-h-11 items-center rounded-xl bg-slate-800 px-3 text-sm font-bold text-teal-100"
+                href="https://aistudio.google.com/projects?hl=ar"
+                target="_blank"
+                rel="noopener noreferrer"
+                referrerPolicy="no-referrer"
+              >
+                مراجعة المشروع في استوديو Google
+              </a>
+            )}
             {state.check.receipt && (
               <details>
                 <summary className="cursor-pointer py-2">مرجع الفحص · {state.check.time}</summary>

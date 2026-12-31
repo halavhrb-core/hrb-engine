@@ -94,6 +94,17 @@ test("redirects stay on the selected provider and require a PKCE code flow", () 
   const both = ["mail", "files"];
   assert.equal(consentPage("google", google, both), google);
   assert.equal(consentPage("microsoft", ms, both), ms);
+  for (const [provider, address] of [["google", google], ["microsoft", ms]]) {
+    for (const [index, service] of both.entries()) {
+      const single = new URL(address);
+      const [mail, files, ...base] = single.searchParams.get("scope").split(" ");
+      single.searchParams.set("scope", [[mail, files][index], ...base].join(" "));
+      assert.equal(consentPage(provider, single.href, [service]), single.href);
+      assert.throws(() => consentPage(provider, single.href, both), RequestFailure);
+      assert.throws(() => consentPage(provider, single.href, [both[1 - index]]), RequestFailure);
+      assert.throws(() => consentPage(provider, address, [service]), RequestFailure);
+    }
+  }
   for (const url of [
     ms,
     google.replace("com/", "com.example.invalid/"),
@@ -114,6 +125,19 @@ test("redirects stay on the selected provider and require a PKCE code flow", () 
     () => consentPage("microsoft", ms.replace("Mail.ReadBasic", "Mail.ReadWrite"), both),
     RequestFailure,
   );
+});
+
+test("one explicit tap chooses paired or individual read access, and renewal does not widen access", () => {
+  const ui = readFileSync(new URL("../../client/src/components/EliasAccounts.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(ui, /type="checkbox"|!selected\.length|run\("connect"\)/);
+  assert.match(ui, /run\("connect", services\)[\s\S]*ربط البريد والملفات معًا/);
+  assert.match(ui, /!granted\.length &&[\s\S]*run\("connect", \[service\]\)[\s\S]*البريد فقط[\s\S]*الملفات فقط/);
+  assert.match(ui, /reconnect \? \([\s\S]*run\("connect", granted\)/);
+  assert.match(ui, /reconnect && currentService && \([\s\S]*run\("connect", services\)[\s\S]*وإضافة/);
+  assert.match(ui, /action, services: selection/);
+  assert.match(ui, /consentPage\(id, response\.url, selection\)/);
+  assert.match(ui, /unavailable && \([\s\S]*id === "google" && <EliasGoogleSetup \/>/);
+  assert.doesNotMatch(ui, /fallbackOpen|TemporaryGoogle|استخدام مؤقت/);
 });
 
 test("old pages and malformed status cannot reintroduce a saved account", async (t) => {
@@ -181,4 +205,15 @@ test("a reviewed draft must still belong to the same active grant and service", 
     { version: "1535a60b-8c97-421e-82c2-df0ea535c029" }, { email: "other@example.invalid" },
     { services: ["files"] },
   ]) assert.equal(sameConsent(account, { ...account, ...patch }, "mail"), false);
+});
+
+test("the connectors shortcut and the attachment menu use the same account sheet", () => {
+  const ui = (name) => readFileSync(new URL("../../client/src/components/" + name + ".tsx", import.meta.url), "utf8");
+  assert.match(ui("OwnerN8nChat"), /id: "plugins", label: "الموصلات"/);
+  assert.match(ui("EliasActions"), /plugins: "الموصلات والمكونات الإضافية"/);
+  assert.match(ui("EliasActions"), /return id === "plugins" \? "permissions" : id/);
+  const setup = ui("EliasGoogleSetup");
+  assert.match(setup, /ما المطلوب؟/);
+  assert.match(setup, /\/api\/auth\/owner\/google\/setup/);
+  assert.doesNotMatch(setup, /<input|<textarea|method: "POST"|localStorage|sessionStorage|clipboard|sendBeacon/);
 });

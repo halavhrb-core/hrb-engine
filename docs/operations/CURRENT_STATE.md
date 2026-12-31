@@ -1,3 +1,11 @@
+# 2026-12-31 — Madar mobile connector choices and provider diagnostics
+
+Continues MADAR-ELIAS-GOOGLE-OFFLINE-20261231 at 9555987b. At intake the live Doha service reported b289759b, build 35ca764a-1787-4770-b19c-56b7f9926972, revision hrb-engine-elias-hub-b289759b-35ca76 at 100%, with outbound mail held. No enabled version of the owner Google OAuth web credential was present. A rejected Gemini metadata check is separate from consent.
+
+The connectors shortcut opens the same sheet as permissions. On the reported iPhone layout zero selected services had left Continue disabled without guidance. Direct buttons now specify both or one read-only service, with separate renewal and expansion choices. Owner-only setup guidance collects no credentials. Gemini diagnostics return fixed local codes only. No new scopes, migrations, agent activation or billing changes.
+
+Local evidence includes 115 Node checks, 42 focused Vitest checks against an isolated database and test doubles, and four browser widths. Simulated consent and restart with PostgreSQL are not proof of live provider authorization. Release approval, full regional build and preview, Google credential binding and personal consent are distinct gates. GitHub workflow startup remains separately tracked.
+
 # 2026-12-31 — Madar owner consent continuity and isolation
 
 Continues MADAR-ELIAS-GOOGLE-OFFLINE-20261231 on b289759b. The owner sheet keeps a single Google card, with Gmail and Drive selected together initially and individually optional. Only server-managed consent is offered. Hiding the page cancels pending views, returning rechecks the account without opening consent, and adding a preview to a draft checks the active grant again. Stale refresh failures cannot label a newer token as expired. Legacy paired storage now conditions rotation and invalidation on the encrypted snapshot.

@@ -168,3 +168,40 @@ test("only direct secure conversation paths survive the client-side recovery bou
     assert.equal(privateAgentLink(value),undefined);
   }
 });
+
+import { teamSummary } from "../../client/src/components/eliasConversation.ts";
+
+const handoff = [
+  "لم يُغلق البلاغ.",
+  "حصيلة الفريق",
+  "المشاركة — مسؤول الاستدعاءات",
+  "الدليل — ورد بلاغان متطابقان",
+  "المتابعة — اختبر إصلاح السبب قبل الإغلاق",
+];
+
+test("team summary keeps the answer and distinguishes participation, evidence and follow-up", () => {
+  const summary = teamSummary(handoff.join("\r\n"));
+  assert.equal(summary.body, handoff[0]);
+  assert.deepEqual(summary.items.map(({label, value}) => label + " — " + value), handoff.slice(2));
+  assert.equal(teamSummary(handoff.slice(1).join("\n")).body, "");
+  assert.equal(teamSummary("فحص شات إلياس رقم 402"), undefined);
+});
+
+test("ambiguous, clipped, reordered or misleading summaries stay ordinary text", () => {
+  for (const lines of [handoff.slice(0, -1), [...handoff, "إضافة"], [...handoff, ...handoff],
+    handoff.toSpliced(2, 1, "المشاركة —  "), handoff.toSpliced(2, 1, handoff[3]),
+    handoff.toSpliced(3, 1, "الدليل — " + "س".repeat(601)),
+    handoff.toSpliced(3, 1, "الدليل — مثال\u202e")]) {
+    assert.equal(teamSummary(lines.join("\n")), undefined);
+  }
+});
+
+test("team replies are display-only and untrusted fields are escaped by React", () => {
+  const ui = panel.slice(panel.indexOf("function OwnerAnswer"), panel.indexOf("export default function OwnerN8nChat"));
+  assert.match(ui, /row.specialist === undefined && !row.report/);
+  assert.match(ui, /<dd [^>]*>\{value\}<\/dd>/);
+  assert.match(ui, /إيصال الرد يثبت وصول الرسالة فقط/);
+  assert.doesNotMatch(ui, /dangerouslySetInnerHTML|fetch\(|postMessage\(|onClick|href=|setDraft|setTurns/);
+  const input = handoff.toSpliced(3, 1, "الدليل — <b>غير متحقق</b>");
+  assert.equal(teamSummary(input.join("\n")).items[1].value, "<b>غير متحقق</b>");
+});

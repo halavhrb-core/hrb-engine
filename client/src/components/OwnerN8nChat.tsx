@@ -4,7 +4,7 @@ import { accountTarget } from "./eliasAccountsApi";
 import { GoogleSessionProvider } from "./EliasGoogle";
 import EliasActions, { type Panel, ownerAccessLost } from "./EliasActions";
 import { EliasToolsContext } from "./EliasToolsContext";
-import { ChatIssue, checkText, postMessage, privateAgentLink, readOwnerStatus } from "./eliasConversation.ts";
+import { ChatIssue, checkText, postMessage, privateAgentLink, readOwnerStatus, teamSummary } from "./eliasConversation.ts";
 
 const destination = { webhookUrl: "/api/owner/chat" } as const;
 const quickActions = [
@@ -14,6 +14,30 @@ const quickActions = [
 
 type Turn = { id: string; question: string; answer: string; report?: string; specialist?: string; details?: string };
 type Config = { configured: boolean; streaming: boolean; eliasUrl?: string };
+
+function OwnerAnswer({ row }: { row: Turn }) {
+  const team = row.specialist === undefined && !row.report ? teamSummary(row.answer) : undefined;
+  if (!team) return <p dir="auto" className="whitespace-pre-wrap">{row.answer}</p>;
+  return (
+    <>
+      {team.body && <p dir="auto" className="whitespace-pre-wrap">{team.body}</p>}
+      <section aria-label="حصيلة الفريق" className="mt-3 min-w-0 rounded-2xl border border-teal-400/25 bg-teal-950/30 p-3 sm:p-4">
+        <h3 className="flex items-center gap-2 font-bold text-teal-100">
+          <Layers size={17} aria-hidden />حصيلة الفريق
+        </h3>
+        <dl className="mt-1 divide-y divide-teal-200/10">
+          {team.items.map(({ label, value }) => (
+            <div key={label} className="grid gap-0.5 py-2 sm:grid-cols-[5rem_minmax(0,1fr)] sm:gap-2">
+              <dt className="font-medium text-teal-200">{label}</dt>
+              <dd dir="auto" className="min-w-0 whitespace-pre-wrap text-slate-100 [overflow-wrap:anywhere]">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-xs leading-5 text-slate-300">ملخص إلياس للمراجعة. إيصال الرد يثبت وصول الرسالة فقط.</p>
+      </section>
+    </>
+  );
+}
 
 export default function OwnerN8nChat() {
   const [configuration, setConfiguration] = useState<Config | null>(null);
@@ -230,7 +254,7 @@ export default function OwnerN8nChat() {
         {!turns.length && !denied && !selected && (
           <div className="mx-auto max-w-sm py-1 text-center sm:py-4">
             <p className="text-xl font-bold text-white sm:text-2xl">كيف أساعدك اليوم؟</p>
-            <p className="mt-1 text-sm leading-6 text-slate-300 max-[360px]:sr-only">تابع الاشتراكات والاستدعاءات وصلاحيات تطبيقات HRB.</p>
+            <p className="mt-1 text-sm leading-6 text-slate-300">اكتب المهمة مرة واحدة. يجمع إلياس ردود المختصين ويوضّح الدليل والخطوة التالية.</p>
           </div>
         )}
         {turns.map(row => row.report ? (
@@ -246,7 +270,7 @@ export default function OwnerN8nChat() {
             <p dir="auto" className="w-fit max-w-[90%] whitespace-pre-wrap rounded-xl bg-[#15384a] px-4 py-2">{row.question}</p>
             <div className="ms-3 border-s-2 border-teal-700 ps-3">
               <p className="font-semibold text-teal-300">{row.specialist ?? "إلياس"}</p>
-              <p dir="auto" className="whitespace-pre-wrap">{row.answer}</p>
+              <OwnerAnswer row={row} />
               {row.details && <details className="mt-2 rounded-lg bg-slate-900 p-2">
                 <summary className="cursor-pointer text-teal-100">المقتطفات والمراجع</summary>
                 <p dir="auto" className="mt-2 whitespace-pre-wrap">{row.details}</p>

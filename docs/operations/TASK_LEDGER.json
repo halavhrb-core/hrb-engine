@@ -1,7 +1,25 @@
 {
   "version": 1,
-  "updated_at": "2026-12-31T09:56:56.485Z",
+  "updated_at": "2026-12-31T12:12:40.000Z",
   "tasks": [
+    {
+      "task_id": "MADAR-ELIAS-HANDOFF-20261231",
+      "idempotency_key": "madar-elias-handoffs-b5e31e0b",
+      "objective": "Surface Elias team contributions, evidence and follow-up automatically in Madar owner chat",
+      "assigned_executor": "Codex",
+      "status": "REVIEW",
+      "base_sha": "b5e31e0b2d57ef4d797e2759b0e40e6d81ff812a",
+      "updated_at": "2026-12-31T12:12:40.000Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "client/src/components/OwnerN8nChat.tsx",
+        "client/src/components/eliasConversation.ts",
+        "apps/business/elias-conversation.test.mjs"
+      ],
+      "verification": "48 focused Node tests passed. Transformed TS/TSX and parsed three example replies from the integration. No full build, signed owner browser test or deployment for this change.",
+      "next_action": "Review the owner chat presentation on a phone and verify the signed route. Require owner approval before deploying this change."
+    },
     {
       "task_id": "MADAR-ELIAS-GOOGLE-OFFLINE-20261231",
       "idempotency_key": "madar-google-offline-290d57b1",

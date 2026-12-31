@@ -1,5 +1,23 @@
 export const checkText = "فحص الشات";
 
+// This is a display hint in an Elias reply. It never changes task status.
+export function teamSummary(answer: string) {
+  const lines = answer.trimEnd().split(/\r?\n/u);
+  if (lines.length < 4 || lines.at(-4) !== "حصيلة الفريق" ||
+      lines.filter(line => line === "حصيلة الفريق").length !== 1) return;
+  const labels = ["المشاركة", "الدليل", "المتابعة"];
+  const fields = lines.slice(-3).map((line, i) => {
+    const prefix = labels[i] + " — ";
+    return line.startsWith(prefix) ? line.slice(prefix.length).trim() : "";
+  });
+  if (fields.some(value => !value || value.length > 600 ||
+      /[\u202a-\u202e\u2066-\u2069]/u.test(value))) return;
+  return {
+    body: lines.slice(0, -4).join("\n").trimEnd(),
+    items: labels.map((label, i) => ({ label, value: fields[i] })),
+  };
+}
+
 type Message = { output: string; receipt: string; report?: string };
 
 export class ChatIssue extends Error {

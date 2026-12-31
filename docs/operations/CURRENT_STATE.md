@@ -1,3 +1,11 @@
+# 2026-12-31 — Madar owner chat team summaries
+
+MADAR-ELIAS-HANDOFF-20261231 · Review only. The previous components build matched the live service at b5e31e0b2d57 (receipt 35475). The owner chat can display an Arabic team summary from an existing reply with separate contributions, evidence and follow-up. The report is informational. No approval, closure, authorization or account state is derived from generated text. The receipt identifies a message. Malformed or ambiguous text falls back to the original answer. Specialist replies and signed chat checks retain their existing layout. No new client fetches, customer data, persistent chat memory or changes to Office.
+
+The n8n team tracks a restricted per-role status separately. Each role reports only its latest signal, not a verified history of completed tasks. A coordinator may miss an update. Always check the output and independent evidence. The current build stays assigned to Codex, with an independent reviewer. A different owner approval is needed before the site change goes live.
+
+48 focused Node tests passed. Transformed TS/TSX and parsed three example replies from the integration. No full build, signed owner browser test or deployment for this change. Revert the presentation changes together if the owner flow regresses.
+
 # 2026-12-31 — Madar owner components and direct actions
 
 Continues MADAR-ELIAS-GOOGLE-OFFLINE-20261231. Previous approved build 9827d5d8-43ea-441e-8f0a-f80adb184ccb delivered 2d4c25f7 to Doha. Verified the baseline at 100% on hrb-engine-elias-2d4c25f7-9827d5, service generation 83. The owner approves publishing this simpler interface after successful checks.

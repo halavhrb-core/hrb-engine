@@ -11,6 +11,7 @@ import { registerOAuthRoutes } from "./oauth";
 import { authRouter } from "../auth/router";
 import { integrationsRouter } from "../integrations/router";
 import { registerGoogleSignupRoutes } from "./googleSignupRoutes";
+import { registerEliasGoogleLink } from "../auth/eliasGoogleLink";
 import { registerMicrosoftOAuthRoutes } from "./microsoftOAuth";
 import { registerPasswordLoginRoutes } from "./passwordLoginRoutes";
 import { registerSubscriptionSignupRoutes } from "./subscriptionSignupRoutes";
@@ -64,6 +65,7 @@ async function startServer() {
   registerOwnerN8nChatProxyRoutes(app);
 
   app.use("/api/auth/google", express.json({ limit: "16kb" }));
+  app.use("/api/auth/owner/google/link", express.json({ limit: "4kb" }));
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   app.use(cookieParser());
@@ -74,6 +76,7 @@ async function startServer() {
   registerReleaseRoutes(app);
   registerSmartEdgeRoutes(app);
   registerOAuthRoutes(app);
+  registerEliasGoogleLink(app);
   // Google registration reuses the already-registered Google callback URI and
   // must run before the generic auth router so it can consume only signed
   // signup transactions while passing ordinary Google logins through.

@@ -8,6 +8,9 @@ import {
   type GoogleItem,
   type GoogleService,
 } from "./eliasGoogleAccess";
+import {
+  disconnectLink, LinkError, listLinkedItems, readLink, startLink, type GoogleLink,
+} from "./eliasGoogleLink";
 
 type Session = { grant: GoogleGrant; checked: number };
 type Sessions = Partial<Record<GoogleService, Session>>;
@@ -29,8 +32,7 @@ const minor =
 const time = (value: number) =>
   new Intl.DateTimeFormat("ar-SA", { hour: "numeric", minute: "2-digit" }).format(value);
 
-// Retain only the authenticated owner's current in-memory grants while the sheet is closed.
-// No persistent browser storage and no renewal or popup without a new gesture.
+// Only the explicitly temporary fallback has browser-held grants.
 export function GoogleSessionProvider({ children }: { children: ReactNode }) {
   const [sessions, show] = useState<Sessions>({});
   const [check, saveCheck] = useState<Check>();
@@ -149,16 +151,36 @@ async function testGemini(signal: AbortSignal): Promise<Check> {
 }
 
 type Props = { onDenied: () => void; onInsert: (text: string) => void; remaining: number };
+type Action = GoogleService | "ai" | "list" | "start" | "disconnect";
+
+// Never infer a successful connection from a redirect query string.
+function redirectNotice() {
+  if (typeof window === "undefined") return "";
+  switch (new URLSearchParams(window.location.search).get("googleLink")) {
+    case "denied": return "ألغيت الموافقة لدى Google.";
+    case "partial": return "لم يكتمل الربط. يلزم السماح بقراءة البريد والملفات معًا.";
+    case "expired": return "انتهت مهلة الموافقة. ابدأ الربط مجددًا.";
+    case "missing":
+    case "retry": return "تعذّر حفظ الربط. راجع أذونات حساب Google ثم أعد المحاولة.";
+    default: return "";
+  }
+}
+
+function deniedAccess(error: unknown) {
+  return error instanceof Denied || (error instanceof LinkError && [401, 403].includes(error.status));
+}
+
 export default function EliasGoogle(props: Props) {
   const context = useContext(GoogleContext);
   return context ? <GoogleControls {...props} state={context} /> : null;
 }
 function GoogleControls({ state, onDenied, onInsert, remaining }: Props & { state: State }) {
+  const [link, setLink] = useState<GoogleLink>();
   const [clientId, setClientId] = useState("");
   const [retry, update] = useState(0);
-  const [problem, report] = useState("");
+  const [problem, report] = useState(redirectNotice);
   const [configIssue, fail] = useState("");
-  const [busy, pending] = useState<GoogleService | "ai" | "list" | null>(null);
+  const [busy, pending] = useState<Action | null>(null);
   const [active, open] = useState<GoogleService | null>(null);
   const [items, results] = useState<GoogleItem[]>([]);
   const [chosen, choose] = useState<GoogleItem | null>(null);
@@ -171,13 +193,41 @@ function GoogleControls({ state, onDenied, onInsert, remaining }: Props & { stat
     denied.current = onDenied;
   });
   useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("googleLink")) {
+      url.searchParams.delete("googleLink");
+      window.history.replaceState(window.history.state, "", url);
+    }
+    // iOS may restore an old page from memory when navigating back.
+    function hide() {
+      reset();
+      setLink(undefined);
+      setClientId("");
+    }
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) update((x) => x + 1);
+    }
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", restore);
+    return () => {
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", restore);
+    };
+  }, []);
+  useEffect(() => {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 20000);
     let current = true;
     setClientId("");
     fail("");
-    ownerRead(controller.signal)
-      .then(async (id) => {
+    setLink(undefined);
+    readLink(controller.signal)
+      .then(async (status) => {
+        if (!current) return;
+        setLink(status);
+        if (status.configured) return;
+        // A network failure or rejected owner request never enables fallback.
+        const id = await ownerRead(controller.signal);
         if (!current) return;
         await loadGoogleIdentity();
         if (current && !controller.signal.aborted) setClientId(id);
@@ -185,7 +235,7 @@ function GoogleControls({ state, onDenied, onInsert, remaining }: Props & { stat
       })
       .catch((error) => {
         if (!current) return;
-        if (error instanceof Denied) denied.current();
+        if (deniedAccess(error)) denied.current();
         else fail(error instanceof GoogleAccessError ? error.message : "تعذّر تجهيز ربط Google. حاول مجددًا.");
       })
       .finally(() => clearTimeout(timeout));
@@ -209,18 +259,19 @@ function GoogleControls({ state, onDenied, onInsert, remaining }: Props & { stat
     change("");
     edit("");
   }
-  const session = active ? state.sessions[active] : undefined;
+  const temporary = link?.configured === false;
+  const email = link?.connected ? link.email : temporary && active ? state.sessions[active]?.grant.email : undefined;
   useEffect(() => {
-    if (active && !session) {
+    if (active && !email) {
       reset();
       report("انتهى الاتصال. أعد الربط مع Google.");
     }
-  }, [active, session]);
+  }, [active, email]);
   useEffect(() => {
     if (active || chosen) region.current?.scrollIntoView({ block: "nearest" });
   }, [active, chosen]);
 
-  async function run(action: GoogleService | "ai" | "list", service?: GoogleService) {
+  async function run(action: Action, service?: GoogleService) {
     if (request.current) return;
     const ctl = new AbortController();
     request.current = ctl;
@@ -229,25 +280,35 @@ function GoogleControls({ state, onDenied, onInsert, remaining }: Props & { stat
     pending(action);
     const timer = window.setTimeout(
       () => ctl.abort(),
-      action === "ai" ? 16000 : action === "list" ? 35000 : 150000,
+      action === "ai" ? 16000 : action === "gmail" || action === "drive" ? 150000 : 35000,
     );
     try {
       if (action === "ai") {
         state.saveCheck();
         const receipt = await testGemini(signal);
         if (!signal.aborted) state.saveCheck(receipt);
+      } else if (action === "start" && link?.configured && !link.connected) {
+        const url = await startLink(signal);
+        if (!signal.aborted) window.location.assign(url);
+      } else if (action === "disconnect" && link?.connected) {
+        await disconnectLink(link.version, signal);
+        if (!signal.aborted) setLink({ configured: true, connected: false });
       } else if (action === "list" && service) {
-        const existing = state.sessions[service];
-        if (!existing) return;
-        const currentId = await ownerRead(signal);
-        if (currentId !== clientId) throw new Denied();
-        const rows = await existing.grant.list(query.trim(), signal);
+        let rows: GoogleItem[];
+        if (link?.connected) {
+          rows = await listLinkedItems(service, query, link.version, signal);
+        } else {
+          const existing = temporary && state.sessions[service];
+          if (!existing) return;
+          if ((await ownerRead(signal)) !== clientId) throw new Denied();
+          rows = await existing.grant.list(query.trim(), signal);
+        }
         if (!signal.aborted) {
           open(service);
           results(rows);
           choose(null);
         }
-      } else if (action === "gmail" || action === "drive") {
+      } else if (temporary && (action === "gmail" || action === "drive")) {
         // Keep the popup attached to the original click (including iOS Safari).
         const grant = await connectGoogle(action, clientId, signal);
         try {
@@ -265,9 +326,16 @@ function GoogleControls({ state, onDenied, onInsert, remaining }: Props & { stat
       }
     } catch (error) {
       if (request.current !== ctl) return;
-      if (error instanceof Denied) {
+      if (deniedAccess(error)) {
+        reset();
+        setLink(undefined);
         denied.current();
         return;
+      }
+      if ((error instanceof LinkError && error.status === 409) || action === "disconnect") {
+        reset();
+        setLink(undefined);
+        update((x) => x + 1);
       }
       if (service && error instanceof GoogleAccessError && error.expired) {
         state.set(service);
@@ -277,7 +345,8 @@ function GoogleControls({ state, onDenied, onInsert, remaining }: Props & { stat
         edit("");
       }
       report(
-        error instanceof GoogleAccessError ? error.message : "تعذّر إتمام الفحص. تحقق من الاتصال وأعد المحاولة.",
+        error instanceof GoogleAccessError || error instanceof LinkError
+          ? error.message : "تعذّر إتمام الفحص. تحقق من الاتصال وأعد المحاولة.",
       );
     } finally {
       clearTimeout(timer);
@@ -292,14 +361,14 @@ function GoogleControls({ state, onDenied, onInsert, remaining }: Props & { stat
       {problem}
     </p>
   );
-  if (active && session)
+  if (active && email)
     return (
       <div ref={region} className="space-y-3 rounded-2xl border border-slate-600 p-3">
         <button type="button" className={minor} onClick={() => (chosen ? choose(null) : reset())}>
           <ArrowRight className="inline" size={17} /> رجوع
         </button>
         <p className="text-sm font-semibold">
-          {label[active]} · <bdi>{session.grant.email}</bdi>
+          {label[active]} · <bdi>{email}</bdi>
         </p>
         {chosen ? (
           <>
@@ -385,8 +454,40 @@ function GoogleControls({ state, onDenied, onInsert, remaining }: Props & { stat
       <div className="rounded-2xl border border-slate-700 bg-slate-950/55 px-3">
         <h4 className="pt-3 font-bold text-white">ربط حساب Google</h4>
         <p className="pb-2 text-xs leading-5 text-slate-300">
-          اختر الخدمة، ثم الحساب والموافقة لدى Google. إذن القراءة يشمل محتوى الخدمة. لا إرسال أو تعديل أو حذف.
+          يسمح الإذن بقراءة البريد والملفات، بما فيها المحتوى. يعرض إلياس العناوين والأسماء عند طلبك فقط.
+          لا إرسال أو تعديل أو حذف.
         </p>
+        {link?.configured && (link.connected ? (
+          <section className="space-y-2 border-t border-slate-700 py-3">
+            <p className="break-all text-teal-100" role="status">
+              <Check className="inline" size={16} /> الحساب المرتبط · <bdi>{link.email}</bdi>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={tint} disabled={!!busy} onClick={() => void run("list", "gmail")}>
+                <Mail className="inline" size={17} /> {browse.gmail}
+              </button>
+              <button type="button" className={tint} disabled={!!busy} onClick={() => void run("list", "drive")}>
+                <FileText className="inline" size={17} /> {browse.drive}
+              </button>
+            </div>
+            <details>
+              <summary className="cursor-pointer py-2 text-teal-200">فصل الحساب</summary>
+              <p className="text-xs text-slate-300">
+                يزيل الفصل الربط المحفوظ للخدمتين في مَدار. لإلغاء الإذن لدى Google، افتح إدارة الأذونات أدناه.
+              </p>
+              <button type="button" disabled={!!busy} className={minor} onClick={() => void run("disconnect")}>
+                تأكيد فصل الحساب عن مَدار
+              </button>
+            </details>
+          </section>
+        ) : (
+          <section className="space-y-2 border-t border-slate-700 py-3">
+            <p>اختر حسابًا واحدًا للخدمتين. يحفظ مَدار الإذن مشفّرًا ويجدّده تلقائيًا ما دامت Google تسمح بذلك.</p>
+            <button type="button" className={tint + " w-full"} disabled={!!busy} onClick={() => void run("start")}>
+              ربط Gmail وDrive للقراءة فقط
+            </button>
+          </section>
+        ))}
         {configIssue && (
           <p role="alert" className="text-amber-200">
             {configIssue}{" "}
@@ -395,81 +496,89 @@ function GoogleControls({ state, onDenied, onInsert, remaining }: Props & { stat
             </button>
           </p>
         )}
-        {!clientId && !configIssue && <p role="status">جارٍ تجهيز الربط…</p>}
-        {services.map((service) => {
-          const item = state.sessions[service];
-          const Icon = service === "gmail" ? Mail : FileText;
-          return (
-            <section key={service} className="border-t border-slate-700 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex min-w-0 flex-1 items-center gap-2">
-                  <Icon size={19} className="shrink-0 text-teal-200" aria-hidden />
-                  <div>
-                    <h5 className="font-bold">{service === "gmail" ? "البريد" : "الملفات"}</h5>
-                    <p className="text-xs text-slate-300">
-                      {service === "gmail" ? "العناوين والمرسلون" : "الأسماء والروابط"}
-                    </p>
+        {!link && !configIssue && <p role="status">جارٍ التحقق من ربط Google…</p>}
+        {temporary && (
+          <details className="mb-2 border-t border-slate-700">
+            <summary className="cursor-pointer py-3 text-amber-100">الربط المستمر غير مهيّأ. عرض الخيار المؤقت</summary>
+            <p className="mb-2 text-xs text-slate-300">اربط كل خدمة على حدة لهذه الصفحة فقط. ينتهي الاتصال عند مغادرة الصفحة أو انتهاء الإذن.</p>
+            {!clientId && !configIssue && <p role="status">جارٍ تجهيز الربط المؤقت…</p>}
+            {services.map((service) => {
+              const item = state.sessions[service];
+              const Icon = service === "gmail" ? Mail : FileText;
+              return (
+                <section key={service} className="border-t border-slate-700 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
+                      <Icon size={19} className="shrink-0 text-teal-200" aria-hidden />
+                      <div>
+                        <h5 className="font-bold">{service === "gmail" ? "البريد" : "الملفات"}</h5>
+                        <p className="text-xs text-slate-300">
+                          {service === "gmail" ? "العناوين والمرسلون" : "الأسماء والروابط"}
+                        </p>
+                      </div>
+                    </div>
+                    {item ? (
+                      <span className="flex items-center gap-1 text-teal-200">
+                        <Check size={16} />
+                        متصل
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className={tint}
+                        disabled={!!busy || !clientId}
+                        onClick={() => void run(service)}
+                      >
+                        {busy === service ? "بانتظار الموافقة…" : "ربط " + label[service]}
+                      </button>
+                    )}
                   </div>
-                </div>
-                {item ? (
-                  <span className="flex items-center gap-1 text-teal-200">
-                    <Check size={16} />
-                    متصل
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className={tint}
-                    disabled={!!busy || !clientId}
-                    onClick={() => void run(service)}
-                  >
-                    {busy === service ? "بانتظار الموافقة…" : "ربط " + label[service]}
-                  </button>
-                )}
-              </div>
-              {item && (
-                <>
-                  <p className="mt-2 text-xs text-teal-100">
-                    <bdi>{item.grant.email}</bdi> · تحقّقنا {time(item.checked)}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={!!busy || !clientId}
-                      className={tint}
-                      onClick={() => void run("list", service)}
-                    >
-                      {browse[service]}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!!busy}
-                      className={minor}
-                      onClick={() => {
-                        reset();
-                        state.set(service);
-                      }}
-                    >
-                      فصل الجلسة
-                    </button>
-                  </div>
-                </>
-              )}
-            </section>
-          );
-        })}
+                  {item && (
+                    <>
+                      <p className="mt-2 text-xs text-teal-100">
+                        <bdi>{item.grant.email}</bdi> · تحقّقنا {time(item.checked)}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={!!busy || !clientId}
+                          className={tint}
+                          onClick={() => void run("list", service)}
+                        >
+                          {browse[service]}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!!busy}
+                          className={minor}
+                          onClick={() => {
+                            reset();
+                            state.set(service);
+                          }}
+                        >
+                          فصل الجلسة
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </section>
+              );
+            })}
+          </details>
+        )}
         {busy && busy !== "ai" && (
           <div role="status" className="flex items-center gap-2 text-teal-100">
             <LoaderCircle size={17} className="animate-spin" />{" "}
-            {busy === "list" ? "جارٍ القراءة…" : "بانتظار Google…"}
-            <button type="button" className={minor} onClick={reset}>
-              إلغاء
-            </button>
+            {busy === "list" ? "جارٍ القراءة…" : busy === "disconnect" ? "جارٍ الفصل…" : "بانتظار Google…"}
+            {busy !== "disconnect" && (
+              <button type="button" className={minor} onClick={reset}>
+                إلغاء
+              </button>
+            )}
           </div>
         )}
         {note}
         <p className="pb-3 pt-1 text-xs leading-5 text-slate-300">
-          ينتهي الاتصال عند مغادرة الصفحة أو انتهاء الإذن.{" "}
           <a
             className="text-teal-200 underline"
             href="https://myaccount.google.com/connections?hl=ar"

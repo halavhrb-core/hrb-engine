@@ -1,3 +1,9 @@
+# 2026-12-31 — Madar owner integration and delegation gates
+
+The live Doha revision verified at intake served 290d57b1. The previous session-only consent remains available when the new paired path is explicitly unconfigured. See [the Madar release record](MADAR-ELIAS-RELEASE.md) for all three active ledger items, the six prior run IDs and exact verification gates.
+
+Local evidence covers 22 owner and OAuth tests using isolated PostgreSQL and simulated provider responses, 44 Node results for client, delegation, rollback, Doha release and PostgreSQL contracts, 11 migration coverage tests and four read-only diagnostics tests. Migration 0075 was applied twice to an isolated local database and the three new schema checks passed. No live Google grant, n8n execution, production deployment, expenditure, GitHub green run or Codex environment publication is asserted by this commit.
+
 # 2026-12-31 — Elias Google consent and Gemini metadata
 
 HRB-ELIAS-GOOGLE-20261231 is a Madar release candidate based on b72b818e. The permissions sheet and owner integration catalog point to /admin/agent-console?connect=google. Each Google service requests its own read-only scope from a user gesture and verifies a profile before displaying the account. Browser grants remain in memory within the signed-in owner screen. Reading the recent list and inserting reviewed text require separate choices. No send, client secret, IAM or Office changes.

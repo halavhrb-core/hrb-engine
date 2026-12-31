@@ -1,7 +1,70 @@
 {
   "version": 1,
-  "updated_at": "2026-12-30T23:53:27.000Z",
+  "updated_at": "2026-12-31T03:18:00.518Z",
   "tasks": [
+    {
+      "task_id": "MADAR-ELIAS-GOOGLE-OFFLINE-20261231",
+      "idempotency_key": "madar-google-offline-290d57b1",
+      "objective": "Extend HRB-ELIAS-GOOGLE-20261231 with a single paired owner consent, encrypted offline refresh and user-initiated read-only lists",
+      "assigned_executor": "Codex",
+      "status": "IN_PROGRESS",
+      "base_sha": "290d57b177dab804a65e68904b644bc528f01e72",
+      "updated_at": "2026-12-31T03:18:00.518Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "drizzle/0075_madar_elias_google.sql",
+        "server/auth/eliasGoogleLink.integration.test.ts",
+        "apps/business/elias-google-link.test.mjs",
+        "docs/operations/MADAR-ELIAS-RELEASE.md"
+      ],
+      "remaining_gates": [
+        "Matching OAuth secret version and scoped runtime mapping",
+        "Approved schema and Doha release",
+        "Account consent and live read/refresh proof"
+      ]
+    },
+    {
+      "task_id": "MADAR-ELIAS-DELEGATION-20261231",
+      "idempotency_key": "madar-elias-delegation-290d57b1",
+      "objective": "Stage a single signed, duplicate-resistant Madar-only planning route for Elias with an inactive n8n subworkflow",
+      "assigned_executor": "Codex",
+      "status": "IN_PROGRESS",
+      "base_sha": "290d57b177dab804a65e68904b644bc528f01e72",
+      "updated_at": "2026-12-31T03:18:00.518Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "apps/business/elias-delegation/README.md",
+        "apps/business/elias-delegation/policy.test.mjs",
+        "apps/business/elias-delegation/ledger.test.mjs"
+      ],
+      "remaining_gates": [
+        "Isolated signing and registry integration",
+        "Approved worker receipts and production activation"
+      ]
+    },
+    {
+      "task_id": "MADAR-CODEX-PREFLIGHT-20261231",
+      "idempotency_key": "madar-codex-preflight-290d57b1",
+      "objective": "Prepare the existing environment and diagnose each of the six push workflows without rerunning failed jobs",
+      "assigned_executor": "Codex",
+      "status": "IN_PROGRESS",
+      "base_sha": "290d57b177dab804a65e68904b644bc528f01e72",
+      "updated_at": "2026-12-31T03:18:00.518Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "scripts/madar-codex.sh",
+        "scripts/madar-check-diagnostics.mjs",
+        "scripts/madar-check-diagnostics.test.mjs",
+        "docs/operations/MADAR-ELIAS-RELEASE.md"
+      ],
+      "remaining_gates": [
+        "Codex publication and checkout evidence",
+        "Six successful GitHub runs on the target revision"
+      ]
+    },
     {
       "task_id": "HRB-ELIAS-GOOGLE-20261231",
       "idempotency_key": "elias-google-b72b818e",

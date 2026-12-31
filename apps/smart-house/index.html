@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b2727">
+  <title>مَلاذ | HRB Smart House</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#work">انتقل إلى المراجعة</a>
+  <header>
+    <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 22 24 6l18 16v17H6z" fill="none" stroke="#a4f0bd" stroke-width="3" stroke-linejoin="round"/><path d="M17 39V25a7 7 0 0 1 14 0v14" fill="none" stroke="#a4f0bd" stroke-width="3"/><circle cx="25" cy="31" r="2" fill="#ffcb84"/></svg>
+      <strong>مَلاذ | HRB Smart House</strong>
+    </div>
+    <button type="button" class="quiet" id="read">قراءة الواجهة</button>
+  </header>
+  <main id="work">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">مراجعة حماية المنزل</p>
+        <h1>لكل وقتٍ روتينه</h1>
+        <p>اختر الموقف ثم راجع البنود بنفسك. هذه قائمة شخصية لا تتصل بالأجهزة ولا ترصد المنزل.</p>
+      </div>
+      <svg viewBox="0 0 330 160" aria-hidden="true" class="art">
+        <circle cx="97" cy="58" r="48" fill="#ffcf8e"/>
+        <g fill="none" stroke="#a8dfcd" stroke-width="2">
+          <path d="M5 129h320M36 139h115m92 0h60"/>
+          <path d="M82 128V78l77-51 76 51v50z" fill="#164440"/><path d="M68 79 159 17l91 62M124 125V83h35v42M183 89h31v22h-31z"/>
+          <path d="M271 127V69m-18 17 18-46 19 46h-10l15 23h-48l15-23z" fill="#164440"/>
+          <path d="M55 128v-24c-13-13-24 3 0 10 21-11 14-23 0-10"/>
+        </g>
+        <path d="M188 94h21v12h-21z" fill="#ffcf8e"/>
+        <circle cx="150" cy="103" r="2.5" fill="#a8dfcd"/>
+      </svg>
+    </section>
+    <div class="desk">
+      <section class="sheet settings" aria-labelledby="choose">
+        <h2 id="choose">روتين المنزل</h2>
+        <label for="kind">وقت المراجعة</label>
+        <select id="kind"></select>
+        <label id="prompt" for="note">تذكير شخصي</label>
+        <textarea id="note" rows="3" maxlength="600" autocomplete="off"></textarea>
+        <p class="hint">تبقى الملاحظات في الصفحة حتى تحديثها أو إغلاقها. لا تكتب عناوين أو رموز دخول.</p>
+      </section>
+      <section class="sheet review" aria-labelledby="review">
+        <h2 id="review">ما الذي راجعته؟</h2>
+        <div class="progress"><progress id="bar" max="4" value="0" aria-label="تقدّم المراجعة"></progress><span id="count" role="status"></span></div>
+        <div id="list"></div>
+        <details><summary>عرض ملخص المراجعة</summary><pre id="preview"></pre></details>
+        <button type="button" id="download" class="primary">تنزيل قائمة المراجعة ↓</button>
+        <p id="feedback" role="status"></p>
+      </section>
+    </div>
+  </main>
+  <footer>إحدى منصات HRB Business Smart House</footer>
+</body>
+</html>

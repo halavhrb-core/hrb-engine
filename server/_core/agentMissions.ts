@@ -1,10 +1,22 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { listPrivateSourceBoundAgents } from "./sourceBoundAgents";
+import { listPrivateSourceBoundAgents, OWNER_COORDINATOR_NAME } from "./sourceBoundAgents";
 
 export type AgentMission = { id: string; title: string; agentId: string; scope: string; task: string; acceptance: string; preferredEngineSlot: string; sourcePaths: string[] };
 export const AGENT_MISSIONS: readonly AgentMission[] = [
+  {
+    id: "marketing-websites", title: "وكيل الاستضافة وبناء المواقع التسويقية", agentId: "showcase-hosting",
+    scope: "كتالوج الخدمات المكتبية وصفحات العروض العامة", task: "تهيئة أربعين خدمة دون مدخلات شخصية أو مرفقات",
+    acceptance: "تطابق معرّفات الكتالوج مع الصفحات والتحقق من منع المرفقات", preferredEngineSlot: "showcase",
+    sourcePaths: ["shared/office-services.mjs"]
+  },
+  {
+    id: "social-media", title: "وكيل النشر والسوشل ميديا والإعلانات", agentId: "showcase-publishing",
+    scope: "عروض عامة معتمدة", task: "تجهيز محتوى العرض دون سجلات العملاء",
+    acceptance: "الاقتصار على مادة عامة مصرح بها", preferredEngineSlot: "showcase",
+    sourcePaths: ["shared/office-services.mjs"]
+  },
   {
     "id": "homepage",
     "title": "وكيل الصفحة الرئيسية",
@@ -14,8 +26,6 @@ export const AGENT_MISSIONS: readonly AgentMission[] = [
     "acceptance": "كل خدمة تصل إلى نتيجة محفوظة؛ كل مؤشر له تعريف ومصدر وتفصيل.",
     "preferredEngineSlot": "gemini-flash-1",
     "sourcePaths": [
-      "client/src/pages/Dashboard.tsx",
-      "client/src/pages/admin/AdminDashboard.tsx",
       "client/src/index.css"
     ]
   },
@@ -200,11 +210,11 @@ export const AGENT_MISSIONS: readonly AgentMission[] = [
   },
   {
     "id": "coordinator",
-    "title": "الوكيل المنسق",
+    "title": OWNER_COORDINATOR_NAME,
     "agentId": "coordinator",
-    "scope": "الأولوية والتبعيات ومسؤول واحد لكل مهمة.",
-    "task": "وزع حسب الاختصاص؛ لا تكرر العملية؛ لا تغلق قبل المراجعة؛ أبق ملف شموخ منفصلًا.",
-    "acceptance": "مهام محددة وإيصالات ومراجعة دون تضارب.",
+    "scope": "إلياس وحده يتفاوض مع المالك ويجمع ردود المختصين في جواب واحد.",
+    "task": "رتّب الأولويات والتبعيات وعيّن مسؤولًا واحدًا لكل مهمة ضمن صلاحياته. امنع التكرار وراجع الأدلة قبل الإغلاق وأبق ملف شموخ منفصلًا.",
+    "acceptance": "عرض موحّد للمالك يميّز المنجز بدليله عن المتعذر وما ينتظر اعتماده. لا تُعدّ الإحالة موافقة على التنفيذ.",
     "preferredEngineSlot": "chatgpt-coordinator",
     "sourcePaths": [
       "server/routers/aiOrchestrator.ts",
@@ -255,4 +265,22 @@ export function runMissionSourceAudit(missionId: string) {
     acceptance: mission.acceptance,
     nextStep: "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة.",
   };
+}
+
+// The business console can request one bounded snapshot for its own fixed set
+// of source checks. Never derive paths or allowed missions from a request.
+const businessIds = new Set([
+  "homepage", "onboarding", "accounting", "cameras", "smart-capture",
+  "integrations", "manufacturing", "inventory", "maintenance", "hr",
+  "ai-automation", "suggestions", "deployment", "quality", "coordinator",
+]);
+
+export function auditBusinessSources() {
+  if (process.env.HRB_APP_SCOPE !== "business") throw new Error("BUSINESS_SCOPE_REQUIRED");
+  const selected = missionCatalog().filter(mission => businessIds.has(mission.id));
+  if (selected.length !== businessIds.size || new Set(selected.map(m => m.id)).size !== businessIds.size ||
+      selected.some(m => !m.sourceAgentRegistered || /^(?:office|showcase|agriculture)(?:-|$)/.test(m.agentId))) {
+    throw new Error("BUSINESS_CATALOG_MISMATCH");
+  }
+  return { scope: "business" as const, receipts: selected.map(mission => runMissionSourceAudit(mission.id)) };
 }

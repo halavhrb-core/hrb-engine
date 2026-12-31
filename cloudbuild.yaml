@@ -1,0 +1,49 @@
+# Submit the committed allowlist with scripts/build-hrb705-image.sh --submit-dammam PROJECT_ID.
+# Service, repository and secret names are fixed. No secret value enters a build layer.
+timeout: 1800s
+steps:
+  - id: verify-source-and-secret-versions
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
+    entrypoint: bash
+    env: ['HRB_COMMIT=${_HRB_SHA}']
+    args:
+      - -ceu
+      - |
+        [[ "$$HRB_COMMIT" =~ ^[0-9a-f]{40}$$ ]]
+        [[ "$$HRB_COMMIT" == "$$(cat hrb-source-sha)" ]]
+        [[ "$$HRB_COMMIT" == "$$(cat hrb-canonical-ref)" ]]
+        bindings=()
+        for key in DATABASE_URL JWT_SECRET HRB_ENCRYPTION_KEY HRB_SECRET_ENCRYPTION_KEY; do
+          info=$$(gcloud secrets versions describe latest --secret="$$key" \
+            --project="$PROJECT_ID" --format='value(name,state)')
+          read -r name state <<< "$$info"
+          version=$${name##*/}
+          [[ "$$state" == ENABLED && "$$version" =~ ^[1-9][0-9]*$$ ]] || exit 1
+          bindings+=("$$key=$$key:$$version")
+        done
+        (IFS=,; echo "$${bindings[*]}") > /workspace/hrb-secret-versions
+  - id: build-hrb705
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --platform=linux/amd64
+      - --file=Dockerfile.hrb705
+      - --build-arg=VITE_HRB_APP_SCOPE=business
+      - --build-arg=HRB_COMMIT=${_HRB_SHA}
+      - --tag=me-central2-docker.pkg.dev/$PROJECT_ID/hrb/hrb-engine:${_HRB_SHA}-$BUILD_ID
+      - .
+  - id: push-image
+    name: gcr.io/cloud-builders/docker
+    args: ['push', 'me-central2-docker.pkg.dev/$PROJECT_ID/hrb/hrb-engine:${_HRB_SHA}-$BUILD_ID']
+  - id: deploy-dammam
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        gcloud run deploy hrb-engine --quiet --project="$PROJECT_ID" --region=me-central2 \
+          --image="me-central2-docker.pkg.dev/$PROJECT_ID/hrb/hrb-engine:${_HRB_SHA}-$BUILD_ID" \
+          --service-account="hrb-engine@$PROJECT_ID.iam.gserviceaccount.com" \
+          --port=8080 --command="" --args="" --update-secrets="$$(cat /workspace/hrb-secret-versions)" \
+          --update-env-vars="NODE_ENV=production,TZ=Asia/Riyadh,HRB_RELEASE_COMMIT=${_HRB_SHA},HRB_RELEASE_BRANCH=hrb-phase3-orchestration,HRB_CANONICAL_BRANCH=hrb-phase3-orchestration,HRB_REPO_DIR=/opt/hrb-engine,HRB_BUILD_ID=$BUILD_ID" \
+          --startup-probe="httpGet.path=/ready,httpGet.port=8080,periodSeconds=5,timeoutSeconds=4,failureThreshold=24"

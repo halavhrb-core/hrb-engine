@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12111c">
+<title>صَوتي ستوديو | HRB Sawti</title>
+<link rel="stylesheet" href="./styles.css"><script defer src="./app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#b7a2ff"/><path d="M9 19v6m6-13v20m7-26v32m7-23v14m6-10v6" stroke="#211c34" stroke-linecap="round" stroke-width="3.5"/></svg>
+<strong>صَوتي ستوديو <span>| HRB Sawti</span></strong></div>
+<span class="local">المعالجة على جهازك</span></div></header>
+<main class="wrap">
+<div class="intro"><div><h1>مساحة تحرير الصوت</h1><p>نقِّ التسجيل وحدّد اللحظات المهمة. يبقى الملف في متصفحك.</p></div>
+<button type="button" id="pick">＋ اختيار ملف صوتي</button><input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.aac" hidden></div>
+<section class="panel studio" aria-labelledby="track">
+<div class="bar"><h2 id="track">المقطع الصوتي</h2><span id="info" dir="ltr">00:00</span></div>
+<div id="drop"><canvas id="wave" hidden aria-label="الموجة الصوتية"></canvas>
+<div id="placeholder">
+<svg viewBox="0 0 76 54" width="76" height="54" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M4 25v4m8-10v16m8-24v32m9-27v22M38 4v46m9-30v14m9-22v30m8-23v16m8-10v4"/></svg>
+<b>اسحب تسجيلك إلى هنا</b><p>WAV · MP3 · M4A</p></div></div>
+<audio id="player" controls preload="metadata" aria-label="مشغل الصوت"></audio>
+<p role="status" id="status">اختر ملفًا صوتيًا لبدء التحرير.</p>
+</section>
+<div class="columns">
+<section class="panel"><h2>معالجة الصوت</h2>
+<label for="preset">نمط المعالجة</label>
+<select id="preset"><option value="voice">وضوح الحديث</option><option value="rumble">تقليل الطنين المنخفض</option><option value="soft">تخفيف الحدّة</option></select>
+<p id="hint">يخفّف الترددات المنخفضة ويوازن جهارة الحديث.</p>
+<div class="actions"><button id="render" disabled>تطبيق المعالجة</button><button class="secondary" id="compare" disabled>استمع للأصل</button></div>
+<a id="download" hidden download="Sawti.wav">تنزيل الصوت المعالَج بصيغة WAV ↓</a>
+</section>
+<section class="panel"><div class="bar"><h2>فهرس التسجيل</h2><button id="save" class="text" disabled>تنزيل الفهرس ↓</button></div>
+<form id="marker"><input id="label" aria-label="اسم العلامة" maxlength="100" placeholder="اسم العلامة عند وقت التشغيل"><button id="mark" disabled>＋ إضافة</button></form>
+<p id="empty">أوقف التسجيل عند لحظة مهمة وأضف علامتك للعودة إليها.</p><ol id="markers"></ol></section>
+</div>
+</main>
+<footer>إحدى منصات HRB Business Smart House</footer>
+</body></html>

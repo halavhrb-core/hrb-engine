@@ -1,6 +1,6 @@
 import ServicePathChooser from "@/components/ServicePathChooser";
 import { getFabricService, serviceForProvider } from "@shared/integration-fabric";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { integrationShortcuts } from "@shared/integration-shortcuts";
 import { SOCIAL_SERVICE_URLS } from "@shared/social-service-urls";
 import CustomerConnectionSetup from "@/components/CustomerConnectionSetup";
@@ -148,9 +148,11 @@ export default function IntegrationsDashboard({
     return () => window.removeEventListener("focus", refreshWhenReturning);
   }, [centerQuery, microsoftLoginQuery, catalogOnly]);
 
-  const catalog =
-    (catalogOnly ? globalCatalog.data?.catalog : centerQuery.data?.catalog) ??
-    [];
+  // The owner directory is a setup reference. Keep every tenant-specific flow
+  // and its own authorization state unchanged.
+  const catalog = catalogOnly
+    ? [...new Map((globalCatalog.data?.catalog ?? []).map(entry => [entry.id, entry] as const)).values()]
+    : centerQuery.data?.catalog ?? [];
   const connectorId = searchParams.get("connector");
   const selected = catalog.find((entry) => entry.id === connectorId) ?? null;
   const serviceId = searchParams.get("service") ?? serviceForProvider(connectorId)?.id ?? null;
@@ -201,6 +203,9 @@ export default function IntegrationsDashboard({
     );
   };
 
+  // Old saved URLs and catalog cards go straight to the first-party action.
+  if (catalogOnly && (connectorId === "snapchat" || connectorId === "google_maps"))
+    return <Navigate replace to={"/admin/agent-console?connect=" + connectorId} />;
   if (catalogOnly ? globalCatalog.isLoading : centerQuery.isLoading || fabricQuery.isLoading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
@@ -244,29 +249,31 @@ export default function IntegrationsDashboard({
             </h1>
             <p className="mt-1 text-sm leading-6 text-slate-600">
               {catalogOnly
-                ? "راجع متطلبات الخدمات وقوالبها. تضبط كل مؤسسة حساباتها من مركز الربط الخاص بها."
+                ? "اربط بريدك وملفاتك من حسابات إلياس. ولإعداد خدمات مؤسسة، اختر الخدمة من الدليل أدناه."
                 : "اختر خدمتك، ثم اربط الموجود أو ابدأ من HRB. تبقى أعمال مؤسستك في مكان واحد."}
             </p>
           </div>
         </div>
       </header>
 
-      {catalogOnly && <section
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
-        aria-label={catalogOnly ? "خدمات إدارة المنصة" : "ربط قدرات المؤسسة"}
-      >
-        {integrationShortcuts(catalogOnly).map((shortcut) => (
-          <Link
-            key={shortcut.path}
-            to={shortcut.path}
-            className="rounded-xl border bg-white p-4"
-          >
-            <strong>{shortcut.title}</strong>
-            <p className="mt-2 text-sm text-slate-600">
-              {shortcut.description}
-            </p>
-          </Link>
-        ))}
+      {catalogOnly && <section aria-label="خدمات إدارة المنصة" className="space-y-3">
+        <Link to="/admin/agent-console?connect=components"
+          className="block rounded-xl border border-teal-200 bg-teal-50 p-4 text-slate-950">
+          <strong>المكوّنات والربط في إلياس</strong>
+          <p className="mt-1 text-sm leading-6 text-slate-700">افتح البريد والملفات، أو اختر نقطة على الخريطة لإضافتها إلى مسودة إلياس.</p>
+        </Link>
+        <details className="rounded-xl border bg-white px-4 text-slate-950">
+          <summary className="cursor-pointer py-3 font-semibold">أدوات إدارة المنصة</summary>
+          <div className="grid gap-3 pb-3 sm:grid-cols-2 lg:grid-cols-5">
+            {integrationShortcuts(catalogOnly).map(shortcut => (
+              <Link key={shortcut.path} to={shortcut.path} className="rounded-xl border p-4">
+                <strong>{shortcut.title}</strong>
+                <p className="mt-2 text-sm text-slate-600">{shortcut.description}</p>
+              </Link>
+            ))}
+          </div>
+        </details>
+        <h2 className="pt-2 text-lg font-bold">دليل خدمات المؤسسة</h2>
       </section>}
       {!catalogOnly && <ServicePathChooser key={selectedService?.id ?? "all"} services={fabricQuery.data ?? []}
         selectedId={serviceId} catalog={catalog}
@@ -315,8 +322,9 @@ export default function IntegrationsDashboard({
         </div>
       )}
 
+      {!(catalogOnly && selected) && <>
       {(catalogOnly || selectedService || connectorId || supporting) && <label className="block text-sm font-bold">
-        البحث عن مصدر داخل الخدمة
+        {catalogOnly ? "ابحث عن جهة أو خدمة" : "البحث عن مصدر داخل الخدمة"}
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -329,6 +337,16 @@ export default function IntegrationsDashboard({
           const connection = connections.get(adapter.id);
           const serviceUrl = SOCIAL_SERVICE_URLS[adapter.id];
           const readiness = operationalReadiness.get(adapter.id);
+          if (catalogOnly && (adapter.id === "snapchat" || adapter.id === "google_maps")) {
+            const snap = adapter.id === "snapchat";
+            return <Link key={adapter.id} to={"/admin/agent-console?connect=" + adapter.id}
+              data-testid={"connector-" + adapter.id}
+              className="block rounded-2xl border border-teal-200 bg-white p-5 text-slate-950">
+              <h2 className="font-bold">{adapter.nameAr}</h2>
+              <p className="mt-2 text-sm text-slate-600">{snap ? "ربط الهوية واسم العرض بإلياس" : "عرض الخريطة دون مشاركة موقعك"}</p>
+              <span className="mt-3 inline-block font-semibold text-teal-800">{snap ? "إدارة ربط سناب شات" : "خرائط مَدار"}</span>
+            </Link>;
+          }
           const persistedStatus =
             (connection?.status as ConnectionStatus | undefined) ??
             "NOT_CONFIGURED";
@@ -403,7 +421,7 @@ export default function IntegrationsDashboard({
                     className="inline-flex items-center gap-2 rounded-xl bg-[#0052FF] px-4 py-2.5 text-sm font-bold text-white"
                   >
                     <ExternalLink className="h-4 w-4" />
-                    فتح {adapter.nameAr}
+                    فتح موقع {adapter.nameAr} (ليس تفويضًا)
                   </a>
                 )}
                 <button
@@ -431,7 +449,7 @@ export default function IntegrationsDashboard({
                     : serviceUrl
                       ? "إعداد الربط مع HRB"
                       : catalogOnly
-                        ? "عرض خطوات الربط"
+                        ? "عرض دليل الإعداد"
                         : actionLabel}
                 </button>
               </div>
@@ -454,6 +472,7 @@ export default function IntegrationsDashboard({
           </button>
         </div>
       )}
+      </>}
     </div>
   );
 }

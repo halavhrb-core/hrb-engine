@@ -31,12 +31,11 @@ describe("enterprise production guards", () => {
     expect(layout).not.toContain("const navGroups:");
   });
 
-  it("keeps sector routes independent with legacy redirects", () => {
+  it("keeps the factory redirect in Business and excludes the independent Farms routes", () => {
     const app = source("client/src/App.tsx");
-    expect(app).toContain('path="sectors/manufacturing"');
-    expect(app).toContain('path="sectors/agriculture"');
-    expect(app).toContain('path="locations/factories" element={<Navigate to="/sectors/manufacturing"');
-    expect(app).toContain('path="locations/farms" element={<Navigate to="/sectors/agriculture"');
+    expect(app).toContain('path="sectors/manufacturing" element={<Factories />}');
+    expect(app).toContain('path="locations/factories" element={<Navigate to="/sectors/manufacturing" replace />}');
+    expect(app).not.toMatch(/sectors\/agriculture|locations\/farms|path="agri"|<Farms\b/i);
   });
 
   it("does not silently assign customer 1 when creating a shipment", () => {

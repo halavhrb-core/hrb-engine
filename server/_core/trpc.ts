@@ -218,6 +218,24 @@ export const protectedProcedure = t.procedure
   .use(requireUser)
   .use(requireTenant)
   .use(requireProtectedRealDataAdmission);
+
+// Bootstrapping the navigation is the only shared read for platform and
+// tenant sessions. Never use a customer's tenant id for the platform shell.
+export const navigationProcedure = t.procedure.use(requireUser).use(
+  t.middleware(async ({ ctx, path, type, next }) => {
+    const user = ctx.user;
+    if (!user || user.status !== "active" || type !== "query" ||
+        (path !== "modules.current" && path !== "modules.canAccessRoute")) {
+      throw new TRPCError({ code: "FORBIDDEN" });
+    }
+    if (isPlatformOwnerIdentity(user)) {
+      if (user.tenantId !== "platform") throw new TRPCError({ code: "FORBIDDEN" });
+    } else {
+      resolveTenantId(user);
+    }
+    return next({ ctx: { ...ctx, user } });
+  }),
+);
 export const tenantProcedure = t.procedure.use(requireUser).use(requireTenant);
 export const admittedTenantProcedure = t.procedure
   .use(requireUser)

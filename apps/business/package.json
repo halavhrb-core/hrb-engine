@@ -1,0 +1,11 @@
+{
+  "name": "@hrb/business",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node run.mjs",
+    "test": "node --test *.test.mjs",
+    "deploy": "node promote.mjs"
+  }
+}

@@ -1,3 +1,4 @@
+import { socialProbeTarget, socialProofMatches } from "./socialCredentialProbe";
 import type { ConnectionCredentials } from "../../shared/connection-setup";
 
 export async function probeCustomerCredential(
@@ -6,7 +7,11 @@ export async function probeCustomerCredential(
 ) {
   let url: string;
   let headers: Record<string, string> = { Accept: "application/json" };
-  if (input.integrationId === "telegram") {
+  const social = socialProbeTarget(input);
+  if (social) {
+    url = social;
+    headers.Authorization = "Bearer " + input.accessToken;
+  } else if (input.integrationId === "telegram") {
     url = "https://api.telegram.org/bot" + input.accessToken + "/getMe";
   } else if (input.integrationId === "salla") {
     url = "https://accounts.salla.sa/oauth2/user/info";
@@ -19,10 +24,12 @@ export async function probeCustomerCredential(
       input.phoneNumberId +
       "?fields=id";
     headers.Authorization = "Bearer " + input.accessToken;
-  } else {
+  } else if (input.integrationId === "zid") {
     url = "https://api.zid.sa/v1/managers/account/profile";
     headers.Authorization = "Bearer " + input.authorizationToken;
     headers["X-Manager-Token"] = input.accessToken;
+  } else {
+    return { verified: false, code: "UNSUPPORTED_OR_INCOMPLETE_AUTH" };
   }
   try {
     const response = await request(url, {
@@ -46,7 +53,7 @@ export async function probeCustomerCredential(
     const data = body.data as Record<string, unknown> | undefined;
     const user = body.user as Record<string, unknown> | undefined;
     const valid =
-      input.integrationId === "telegram"
+      social ? socialProofMatches(input, body) : input.integrationId === "telegram"
         ? body.ok === true &&
           result?.is_bot === true &&
           typeof result?.id === "number"

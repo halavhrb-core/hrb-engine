@@ -1,17 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AGENT_MISSIONS, missionCatalog, runMissionSourceAudit } from "./agentMissions";
+import { AGENT_MISSIONS, missionCatalog, runMissionSourceAudit, auditBusinessSources } from "./agentMissions";
 import { listPrivateSourceBoundAgents } from "./sourceBoundAgents";
 
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe("bounded owner agent missions", () => {
   it("preserves every existing registered source agent and assigns every mission to one", () => {
     const agents = listPrivateSourceBoundAgents();
     const ids = new Set(agents.map(agent => agent.id));
     for (const id of ["accounting", "integrations", "manufacturing", "tenant-context", "logistics-dispatch", "agriculture-irrigation-readiness"]) expect(ids.has(id)).toBe(true);
-    expect(new Set(AGENT_MISSIONS.map(mission => mission.id)).size).toBe(15);
+    expect(new Set(AGENT_MISSIONS.map(mission => mission.id)).size).toBe(17);
     for (const mission of AGENT_MISSIONS) expect(ids.has(mission.agentId)).toBe(true);
   });
   it("limits new mission profiles to their dedicated source paths", () => {
@@ -64,5 +64,33 @@ describe("bounded owner agent missions", () => {
     expect(roles.find(role => role.id === "quality")?.preferredEngineSlot).toBe("gemini-flash-2");
     expect(roles.find(role => role.id === "coordinator")?.preferredEngineSlot).toBe("chatgpt-coordinator");
     expect(roles.find(role => role.id === "homepage")?.agentId).not.toBe(roles.find(role => role.id === "quality")?.agentId);
+  });
+});
+
+describe("business-only source receipt batch", () => {
+  it.each([undefined,"","office","house","farm"])("rejects scope %s before reading any files",scope=>{
+    vi.stubEnv("HRB_APP_SCOPE",scope);
+    const read=vi.spyOn(fs,"readFileSync");
+    expect(()=>auditBusinessSources()).toThrow("BUSINESS_SCOPE_REQUIRED");
+    expect(read).not.toHaveBeenCalled();
+  });
+  it("uses distinct read-only receipts for all and only Madar tasks",()=>{
+    vi.stubEnv("HRB_APP_SCOPE","business");
+    const fetch=vi.fn();vi.stubGlobal("fetch",fetch);
+    const batch=auditBusinessSources();
+    expect(batch.scope).toBe("business");
+    expect(batch.receipts).toHaveLength(15);
+    expect(new Set(batch.receipts.map(r=>r.runId)).size).toBe(15);
+    expect(batch.receipts.every(r=>r.status==="SOURCE_AUDITED" && r.businessWrites===0 &&
+      r.externalCalls===0 && r.scheduling==="NOT_STARTED" && r.modelBinding==="UNVERIFIED" &&
+      r.evidence.every(file=>file.status==="PRESENT" && !("content" in file)))).toBe(true);
+    expect(batch.receipts.some(r=>r.evidence.some(file=>file.path.includes("office-services")))).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("propagates incomplete evidence for the exact affected task",()=>{
+    vi.stubEnv("HRB_APP_SCOPE","business");
+    const real=fs.existsSync;
+    vi.spyOn(fs,"existsSync").mockImplementation(p=>String(p).endsWith("AccountingDashboard.tsx")?false:real(p));
+    expect(auditBusinessSources().receipts.filter(r=>r.status==="BLOCKED_MISSING_SOURCE").map(r=>r.missionId)).toEqual(["accounting"]);
   });
 });

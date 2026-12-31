@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { INDIVIDUAL_TERMS_VERSION, isProfession } from "@shared/individualAccount";
 
 const emailField = z.string().trim().max(320, "البريد الإلكتروني طويل جدًا").email("أدخل بريدًا إلكترونيًا صحيحًا");
 const codeField = z.string().trim().regex(/^\d{6}$/, "أدخل الرمز المكوّن من 6 أرقام");
@@ -18,6 +19,23 @@ export const signupStartSchema = z.object({
 });
 
 export const signupVerifySchema = signupStartSchema.extend({ code: codeField });
+
+// All three providers use the same personal profile. A profession is only a
+// profile label and must never be sent as an access role.
+export function individualProfile(profession: string) {
+  if (!isProfession(profession)) return null;
+  return {
+    accountType: "individual" as const,
+    profession,
+    termsVersion: INDIVIDUAL_TERMS_VERSION,
+  };
+}
+
+export const individualSignupStartSchema = z.object({
+  ownerName: z.string().trim().min(2, "أدخل اسمك").max(120, "الاسم طويل جدًا"),
+  email: emailField,
+});
+export const individualSignupVerifySchema = individualSignupStartSchema.extend({ code: codeField });
 
 export const resetStartSchema = z.object({ email: emailField });
 export const resetVerifySchema = z
@@ -55,6 +73,12 @@ export function publicAuthError(code: unknown, status = 0): string {
   if (code === "INVALID_OR_EXPIRED_CODE") return "الرمز غير صحيح أو انتهت صلاحيته.";
   if (code === "ACCOUNT_ALREADY_EXISTS" || code === "account_already_exists") {
     return "الحساب مسجل بالفعل. استخدم تسجيل الدخول.";
+  }
+  if (code === "account_not_provisioned" || code === "ACCOUNT_NOT_PROVISIONED") {
+    return "هذا الحساب غير مسجّل في مَدار. اختر «حساب جديد» ثم «حساب فردي» للتسجيل دون منشأة.";
+  }
+  if (code === "INDIVIDUAL_TERMS_REQUIRED" || code === "individual_terms_required") {
+    return "حدّث الصفحة وراجع شروط الحساب الفردي قبل المتابعة.";
   }
   if (status >= 500 || code === "DATABASE_UNAVAILABLE") {
     return "تعذّر إكمال الطلب الآن. حاول مجددًا بعد قليل.";

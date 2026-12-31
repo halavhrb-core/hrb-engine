@@ -1,0 +1,25 @@
+{
+  "task_id": "MADAR-STORES-FOUNDATION-20261231",
+  "idempotency_key": "madar-stores-foundation-20261231",
+  "objective": "Make Madar Stores and its neighborhood market a core Madar Business requirement for seven merchant categories",
+  "assigned_executor": "Codex",
+  "status": "REVIEW",
+  "base_sha": "10e3f5ec7cfbc1861ab99fd8cfc5eede6f13ba4b",
+  "updated_at": "2026-12-31T15:27:10.311Z",
+  "service": "hrb-engine",
+  "target": "https://hrb.it.com",
+  "evidence": [
+    "platforms/madar_stores/README.md",
+    "platforms/madar_stores/platform.json",
+    "platforms/README.md",
+    "docs/PLATFORMS_GUIDE.md",
+    "docs/architecture/PLATFORMS_GUIDE.md",
+    "server/services/developmentServices.ts",
+    "server/routers/serviceDevelopment.test.ts",
+    "client/src/components/OwnerDevelopmentServices.tsx",
+    "apps/business/madar-stores.test.mjs",
+    "docs/operations/checkpoints/2026-12-31-madar-stores.md"
+  ],
+  "verification": "67 focused Node tests passed across seven business suites. Draft 2020-12 manifest validation, source text comparison, TS/TSX transforms and an isolated owner component simulation passed. Full build, router Vitest and signed browser tests were not run.",
+  "next_action": "Review the business scope in PR #7, run the owner router tests and verify the signed owner view before any approved release. Implement and test commerce separately before enabling merchants or shoppers."
+}

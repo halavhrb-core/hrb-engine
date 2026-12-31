@@ -1,12 +1,14 @@
+import { lazy, Suspense, useEffect } from "react";
 const SiteLiveLink = lazy(() => import("./pages/monitoring/SiteLiveLink"));
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
-import { lazy, Suspense, useEffect } from "react";
 import Layout from "./components/Layout";
 import LoginPage from "./pages/LoginPage";
+import { INDIVIDUAL_TERMS_AR } from "@shared/individualAccount";
+import { TRIAL_TERMS_AR } from "@shared/trialTerms";
 import LandingPage from "./pages/LandingPage";
 import RouteGuard from "./components/RouteGuard";
 import { trpc } from "@/lib/trpc";
@@ -22,6 +24,7 @@ const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
 const SmartCaptureReadinessPage = lazy(() => import("./pages/admin/SmartCaptureReadinessPage"));
 const OnboardingWizardV56 = lazy(() => import("./components/OnboardingWizardV56"));
 const ActivationJourneyPage = lazy(() => import("./pages/ActivationJourneyPage"));
+const CustomerRecognitionPage = lazy(() => import("./pages/CustomerRecognitionPage"));
 const ComplianceCredentialsPage = lazy(() => import("./pages/ComplianceCredentialsPage"));
 const FlexibleDataOnboardingPage = lazy(() => import("./pages/FlexibleDataOnboardingPage"));
 const OwnerSmartReadPage = lazy(() => import("./pages/OwnerSmartReadPage"));
@@ -48,7 +51,6 @@ const Expenses = lazy(() => import("./pages/logistics/Expenses"));
 
 const LocationsDashboard = lazy(() => import("./pages/locations/LocationsDashboard"));
 const Factories = lazy(() => import("./pages/locations/Factories"));
-const Farms = lazy(() => import("./pages/locations/Farms"));
 const Warehouses = lazy(() => import("./pages/locations/Warehouses"));
 const Branches = lazy(() => import("./pages/locations/Branches"));
 
@@ -267,6 +269,12 @@ function AppContent() {
     const authError = params.get("auth_error");
     const oauthCompleted = params.has("access_token") || params.get("auth") === "ok";
 
+    // LoginPage renders the callback message and clears it on a mode change.
+    if (authError && window.location.pathname === "/login") return;
+    if (authError === "account_not_provisioned") {
+      navigate("/login?auth_error=account_not_provisioned", { replace: true });
+      return;
+    }
     if (authError) {
       window.history.replaceState({}, "", "/");
       console.error("[OAuth Error]", authError);
@@ -281,7 +289,7 @@ function AppContent() {
       window.history.replaceState({}, "", "/");
       void sessionQuery.refetch();
     }
-  }, [sessionQuery]);
+  }, [sessionQuery, navigate]);
 
   /*
     REMOVED: the forced redirect that hid the platform from its owner.
@@ -356,6 +364,30 @@ function AppContent() {
     return <LoginPage />;
   }
 
+  // A shared signup link must not create another account in an active session.
+  if (isLoggedIn && publicPath === "/login") {
+    if (new URLSearchParams(window.location.search).get("mode") !== "signup") {
+      return <Navigate to="/" replace />;
+    }
+    return (
+      <main dir="rtl" className="min-h-screen bg-background px-4 py-14 text-foreground">
+        <section className="mx-auto max-w-xl space-y-5 rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <p className="text-sm font-semibold text-primary">مَدار الأعمال</p>
+          <h1 className="text-2xl font-bold">شروط تجربة مَدار الأعمال</h1>
+          {new URLSearchParams(window.location.search).get("accountType") === "individual"
+            ? <p className="leading-8">{INDIVIDUAL_TERMS_AR}</p>
+            : <p className="leading-8">{TRIAL_TERMS_AR}</p>}
+          <p className="rounded-xl bg-muted p-4 text-sm leading-7">
+            أنت مسجّل الدخول حاليًا. هذه معاينة فقط، ولا يترتب عليها قبول الشروط أو إنشاء حساب جديد.
+          </p>
+          <a href="/" className="inline-flex rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground">
+            العودة إلى حسابي
+          </a>
+        </section>
+      </main>
+    );
+  }
+
   if (!isLoggedIn && publicPath === "/") {
     return <LandingPage onEnter={() => navigate("/login")} />;
   }
@@ -402,6 +434,7 @@ function AppContent() {
           <Route element={<RouteGuard moduleCode="settings" />}>
             <Route path="onboarding" element={<OnboardingWizardV56 />} />
             <Route path="activation" element={<ActivationJourneyPage />} />
+            <Route path="customers/recognize" element={<CustomerRecognitionPage />} />
             <Route path="compliance/credentials" element={<ComplianceCredentialsPage />} />
             <Route path="setup/template" element={<Navigate to="/onboarding" replace />} />
             <Route path="onboarding/data" element={<FlexibleDataOnboardingPage />} />
@@ -466,12 +499,8 @@ function AppContent() {
           <Route element={<RouteGuard moduleCode="manufacturing" />}>
             <Route path="sectors/manufacturing" element={<Factories />} />
           </Route>
-          <Route element={<RouteGuard moduleCode="agriculture" />}>
-            <Route path="sectors/agriculture" element={<Farms />} />
-          </Route>
 
           <Route path="locations/factories" element={<Navigate to="/sectors/manufacturing" replace />} />
-          <Route path="locations/farms" element={<Navigate to="/sectors/agriculture" replace />} />
           <Route path="locations/stores" element={<Navigate to="/retail" replace />} />
 
           <Route element={<RouteGuard moduleCode="inventory" />}>

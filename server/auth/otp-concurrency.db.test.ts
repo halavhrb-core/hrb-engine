@@ -1,6 +1,6 @@
-import crypto, { randomUUID, createHmac } from "node:crypto";
+import { randomUUID, createHmac } from "node:crypto";
 import pg from "pg";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { verifyOtp, requestOtp } from "./otp";
 
 vi.mock("./auditRecorder", () => ({ recordAuditEvent: vi.fn(async () => undefined) }));
@@ -11,6 +11,15 @@ const prefix = `otp-concurrency-${randomUUID()}`;
 const secret = "synthetic-otp-concurrency-secret-at-least-32-characters";
 const pool = new pg.Pool({ connectionString: databaseUrl });
 const emails: string[] = [];
+const mailFetch = vi.fn<typeof fetch>();
+
+function mockResend(status: 200 | 503) {
+  vi.stubEnv("RESEND_API_KEY", "synthetic-test-key");
+  vi.stubEnv("RESEND_FROM", "otp@example.invalid");
+  mailFetch.mockImplementation(async () =>
+    new Response(status === 200 ? JSON.stringify({ id: "test-receipt" }) : null, { status })
+  );
+}
 
 suite("OTP one-time verification under concurrent requests", () => {
   beforeAll(() => {
@@ -18,13 +27,27 @@ suite("OTP one-time verification under concurrent requests", () => {
     if (!/test|verify|acceptance|e2e/.test(url.pathname.toLowerCase())) {
       throw new Error("DISPOSABLE_DATABASE_REQUIRED");
     }
+  });
+
+  beforeEach(() => {
+    // Never inherit a real provider or contact an external service.
+    vi.stubGlobal("fetch", mailFetch);
+    vi.stubEnv("SMTP_HOST", "");
+    vi.stubEnv("HRB_TEST_SMTP_CAPTURE", "false");
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("RESEND_FROM", "");
     vi.stubEnv("JWT_SECRET", secret);
+  });
+
+  afterEach(() => {
+    mailFetch.mockReset();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   afterAll(async () => {
     if (emails.length) await pool.query("DELETE FROM otp_codes WHERE email = ANY($1::text[])", [emails]);
     await pool.end();
-    vi.unstubAllEnvs();
   });
 
   async function seed(label: string, purpose = "login", expired = false) {
@@ -61,20 +84,42 @@ suite("OTP one-time verification under concurrent requests", () => {
     expect((await verifyOtp(email, "123456", "email_verify")).valid).toBe(true);
   });
 
-  it("invalidates undelivered codes with a consumption timestamp and leaves another email untouched", async () => {
+  it("preserves an outstanding proof without reserving a new code when mail is unconfigured", async () => {
+    const email = await seed("unconfigured");
+    await pool.query("UPDATE otp_codes SET created_at=now()-interval '2 minutes' WHERE email=$1", [email]);
+    expect((await requestOtp(email, "login")).success).toBe(false);
+    expect(mailFetch).not.toHaveBeenCalled();
+    const rows = (await pool.query("SELECT used,used_at,attempts FROM otp_codes WHERE email=$1", [email])).rows;
+    expect(rows).toEqual([{ used: false, used_at: null, attempts: 0 }]);
+    expect((await verifyOtp(email, "123456", "login")).valid).toBe(true);
+  });
+
+  it("invalidates both codes after a Resend 503 and leaves another email untouched", async () => {
+    mockResend(503);
     const email = await seed("delivery");
     const other = await seed("other-email");
     await pool.query("UPDATE otp_codes SET created_at=now()-interval '2 minutes' WHERE email=$1", [email]);
-    vi.stubEnv("SMTP_HOST", "");
-    const random = vi.spyOn(crypto, "randomInt").mockReturnValue(123456 as never);
-    try {
-      expect((await requestOtp(email, "login")).success).toBe(false);
-    } finally { random.mockRestore(); }
+    expect((await requestOtp(email, "login")).success).toBe(false);
+    expect(mailFetch).toHaveBeenCalledTimes(1);
+    expect(mailFetch.mock.calls[0][0]).toBe("https://api.resend.com/emails");
     const rows = (await pool.query("SELECT used,used_at FROM otp_codes WHERE email=$1", [email])).rows;
     expect(rows).toHaveLength(2);
     expect(rows.every(row => row.used && row.used_at)).toBe(true);
     const untouched = (await pool.query("SELECT used,attempts FROM otp_codes WHERE email=$1", [other])).rows[0];
     expect(untouched).toMatchObject({ used: false, attempts: 0 });
+  });
+
+  it("sends once for ten concurrent requests to the same email", async () => {
+    mockResend(200);
+    const email = `${prefix}-concurrent-send@example.invalid`;
+    emails.push(email);
+    const results = await Promise.all(Array.from({ length: 10 }, () => requestOtp(email, "login")));
+    expect(mailFetch).toHaveBeenCalledTimes(1);
+    expect(results.filter(result => result.success)).toHaveLength(1);
+    expect(results.filter(result => !result.success && result.message.includes("60"))).toHaveLength(9);
+    expect(results.every(result => result.code === undefined)).toBe(true);
+    const rows = (await pool.query("SELECT used,used_at,attempts FROM otp_codes WHERE email=$1", [email])).rows;
+    expect(rows).toEqual([{ used: false, used_at: null, attempts: 0 }]);
   });
 
   it("rejects a malformed stored hash without accepting it or throwing", async () => {

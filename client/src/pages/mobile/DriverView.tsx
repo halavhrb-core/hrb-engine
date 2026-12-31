@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { attachMapPin } from '@/components/mapPin';
 import { MapView } from '@/components/Map';
 import { trpc } from '@/lib/trpc';
 
@@ -45,12 +46,25 @@ const ACTIVE_STATUSES = ['planned', 'active', 'in_progress'];
 export default function DriverView() {
   const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null);
 
+  const [locating, setLocating] = useState(true);
+  const removePin = useRef<(() => void) | undefined>(undefined);
+
   useEffect(() => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => setCurrentLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => setCurrentLocation({ lat: 24.7136, lng: 46.6753 }),
-    );
+    let active = true;
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          if (!active) return;
+          setCurrentLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          setLocating(false);
+        },
+        () => { if (active) setLocating(false); },
+        { timeout: 10_000 },
+      );
+    } else {
+      setLocating(false);
+    }
+    return () => { active = false; removePin.current?.(); };
   }, []);
 
   const tripsQuery = trpc.trips.list.useQuery(
@@ -69,24 +83,23 @@ export default function DriverView() {
       {/* Header */}
       <header className="bg-primary text-primary-foreground p-4 flex items-center justify-between">
         <h1 className="text-lg font-bold">واجهة السائق</h1>
-        <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-          <span className="text-xs">متصل</span>
-        </div>
+        <span className="text-xs" role="status">
+          {locating ? 'جارٍ تحديد الموقع' : currentLocation ? 'تم تحديد الموقع' : 'تعذّر تحديد موقعك'}
+        </span>
       </header>
 
       {/* Map */}
       <div className="h-[40vh]">
-        {currentLocation && (
+        {locating ? (
+          <div className="grid h-full place-items-center text-muted-foreground">جارٍ تحديد الموقع…</div>
+        ) : (
           <MapView
-            initialCenter={currentLocation}
-            initialZoom={14}
+            className="h-full"
+            initialCenter={currentLocation ?? undefined}
+            initialZoom={currentLocation ? 14 : 6}
             onMapReady={(map) => {
-              new google.maps.marker.AdvancedMarkerElement({
-                map,
-                position: currentLocation,
-                title: 'موقعي الحالي',
-              });
+              removePin.current?.();
+              if (currentLocation) removePin.current = attachMapPin(map, currentLocation, 'موقعي الحالي');
             }}
           />
         )}

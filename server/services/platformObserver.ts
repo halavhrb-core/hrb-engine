@@ -62,11 +62,81 @@ function hasMisleadingConnectionSuccess(file: string, source: string): boolean {
 }
 
 
-export function taskProgress(task: Record<string, unknown>): number {
-  if (typeof task.progress_percent === "number") return Math.max(0, Math.min(100, task.progress_percent));
+// Preserve the historical monitor's weighting. Never present a default weight as
+// a measurement, a current production result or an individual task's actual progress.
+const STATUS_PROGRESS: Record<string, number> = {
+  RECEIVED: 5,
+  VALIDATED: 10,
+  QUEUED: 15,
+  NOT_STARTED: 0,
+  RUNNING: 45,
+  IN_PROGRESS: 45,
+  RETRYING: 35,
+  WAITING_EXTERNAL: 55,
+  VERIFYING: 80,
+  COMPLETED: 100,
+  SUPERSEDED: 100,
+  BLOCKED: 25,
+  BLOCKED_CONNECTOR: 25,
+  FAILED: 20,
+  CANDIDATE_REMOVAL: 50,
+};
+
+type LedgerRow = Record<string, unknown>;
+const textList = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && !!v.trim()) : [];
+
+function progress(task: LedgerRow) {
+  if (typeof task.progress_percent === "number" && Number.isFinite(task.progress_percent))
+    return { source: "recorded", value: Math.max(0, Math.min(100, task.progress_percent)) };
   const completed = Array.isArray(task.completed_steps) ? task.completed_steps.length : 0;
   const remaining = Array.isArray(task.remaining_steps) ? task.remaining_steps.length : 0;
-  return completed + remaining ? Math.round((completed / (completed + remaining)) * 100) : 0;
+  if (completed + remaining > 0)
+    return { source: "steps", value: Math.round(completed / (completed + remaining) * 100) };
+  const status = String(task.status ?? "");
+  if (Object.hasOwn(STATUS_PROGRESS, status))
+    return { source: "status", value: STATUS_PROGRESS[status] };
+  return { source: "missing", value: 0 };
+}
+
+export function taskProgress(task: LedgerRow): number {
+  return progress(task).value;
+}
+
+function ledgerRow(task: LedgerRow) {
+  if (!task || typeof task !== "object" || Array.isArray(task)) throw new Error("INVALID_TASK_RECORD");
+  const status = String(task.status ?? "UNKNOWN");
+  const blockers = textList(task.blockers);
+  const result = progress(task);
+  return {
+    task_id: String(task.task_id ?? task.id ?? ""),
+    objective: String(task.objective ?? task.title ?? "مهمة بلا وصف"),
+    assigned_executor: typeof task.assigned_executor === "string" ? task.assigned_executor : null,
+    updated_at: typeof task.updated_at === "string" ? task.updated_at : null,
+    status, progress_percent: result.value, progress_source: result.source,
+    blockers, evidence_links: textList(task.evidence_links),
+    completed_steps: textList(task.completed_steps), remaining_steps: textList(task.remaining_steps),
+    active: ["RUNNING", "IN_PROGRESS", "VERIFYING", "WAITING_EXTERNAL", "RETRYING"].includes(status),
+    flagged: status.includes("BLOCKED") || blockers.length > 0,
+    closed: ["COMPLETED", "SUPERSEDED", "DEPLOYED_VERIFIED"].includes(status),
+  };
+}
+
+type Task = ReturnType<typeof ledgerRow>;
+
+export function summarizeTasks(tasks: Task[]) {
+  const missing = tasks.filter(t => t.progress_source === "missing").length;
+  const weighted = tasks.filter(t => t.progress_source === "status").length;
+  return {
+    total: tasks.length, missing, weighted,
+    active: tasks.filter(t => t.active).length,
+    flagged: tasks.filter(t => t.flagged).length,
+    overlap: tasks.filter(t => t.flagged && t.active).length,
+    closed_flagged: tasks.filter(t => t.flagged && t.closed).length,
+    overall_progress_percent: tasks.length > missing
+      ? Math.round(tasks.reduce((sum, t) => sum + t.progress_percent, 0) / tasks.length)
+      : null,
+  };
 }
 
 export function inspectPlatform(scope: ObserverScope, repositoryRoot = process.cwd()) {
@@ -114,10 +184,11 @@ export function inspectPlatform(scope: ObserverScope, repositoryRoot = process.c
 
 export function readObserverOverview(repositoryRoot = process.cwd()) {
   const ledger = JSON.parse(fs.readFileSync(path.join(repositoryRoot, "docs/operations/TASK_LEDGER.json"), "utf8"));
-  const tasks = (Array.isArray(ledger.tasks) ? ledger.tasks : []).map((task: Record<string, unknown>) => ({
-    task_id: task.task_id, objective: task.objective, assigned_executor: task.assigned_executor,
-    status: task.status, progress_percent: taskProgress(task),
-    blockers: Array.isArray(task.blockers) ? task.blockers : [], evidence_links: Array.isArray(task.evidence_links) ? task.evidence_links : [],
-  }));
-  return { generated_at: new Date().toISOString(), overall_progress_percent: tasks.length ? Math.round(tasks.reduce((s: number, t: {progress_percent:number}) => s + t.progress_percent, 0) / tasks.length) : 0, tasks };
+  if (!Array.isArray(ledger?.tasks)) throw new Error("INVALID_TASK_LEDGER");
+  const tasks: Task[] = ledger.tasks.map(ledgerRow);
+  return {
+    generated_at: new Date().toISOString(),
+    ledger_updated_at: typeof ledger.updated_at === "string" ? ledger.updated_at : null,
+    ...summarizeTasks(tasks), tasks,
+  };
 }

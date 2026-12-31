@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CORE_MODULES, MODULE_CODES, type ModuleCode } from "@shared/enterprise-modules";
-import { ENTERPRISE_NAVIGATION, buildEnterpriseNavigation } from "./enterpriseNavigation";
+import { serviceForProvider } from "@shared/integration-fabric";
+import { getIntegrationCatalogEntry } from "@shared/integration-catalog";
+import { ENTERPRISE_NAVIGATION, buildEnterpriseNavigation, findNavigationTitle } from "./enterpriseNavigation";
 
 function pathsFor(
   enabledModules: readonly ModuleCode[],
@@ -37,6 +39,43 @@ describe("enterprise navigation", () => {
     expect(paths.filter(path => path === "/inventory")).toHaveLength(1);
   });
 
+  it("offers one internal destination per Business capability within each tenant's grants", () => {
+    const destinations = [
+      ["dashboard", "/", "لوحة الوصول"],
+      ["monitoring", "/monitoring/cameras", "المنشآت والكاميرات التجارية"],
+      ["accounting", "/accounting", "مركز القيادة المالي"],
+    ] as const;
+
+    for (const [grant, path, label] of destinations) {
+      const items = buildEnterpriseNavigation({
+        enabledModules: MODULE_CODES,
+        permissions: [grant],
+        role: "user",
+      }).flatMap(group => group.items);
+      expect(items.filter(item => item.path === path).map(item => item.label)).toEqual([label]);
+      expect(pathsFor(MODULE_CODES, [])).not.toContain(path);
+      expect(pathsFor(MODULE_CODES.filter(code => code !== grant), ["*"])).not.toContain(path);
+      expect(pathsFor(MODULE_CODES, ["*"], "admin", true)).not.toContain(path);
+    }
+    const groups = buildEnterpriseNavigation({ enabledModules: CORE_MODULES, permissions: ["dashboard"] });
+    expect(findNavigationTitle(groups, "/dashboard")).toBe("لوحة الوصول");
+    expect(findNavigationTitle([], "/dashboard")).toBe("مَدار الأعمال");
+    const allPaths = pathsFor(MODULE_CODES, ["*"], "admin");
+    expect(allPaths.every(path => path.startsWith("/") && !path.startsWith("//"))).toBe(true);
+    expect(allPaths).not.toContain("/agri");
+    expect(allPaths).not.toContain("/locations/farms");
+  });
+
+  it("never brings Farms back through historical grants, role or activity metadata", () => {
+    for (const owner of [true, false]) {
+      const paths = pathsFor(MODULE_CODES, ["*"], "admin", owner, "FARM_AGRICULTURE");
+      expect(paths).not.toContain("/sectors/agriculture");
+      expect(paths).not.toContain("/locations/farms");
+      expect(paths).not.toContain("/agri");
+    }
+    expect(pathsFor(["agriculture"], ["agriculture"])).toEqual([]);
+  });
+
   it("uses enabled services as the customer presentation authority", () => {
     const enabled: ModuleCode[] = [...CORE_MODULES, "manufacturing", "retail", "monitoring"];
     const factoryClassified = pathsFor(enabled, ["*"], "admin", false, "FACTORY");
@@ -50,7 +89,6 @@ describe("enterprise navigation", () => {
 
   it("never advertises known non-operational destinations", () => {
     const paths = pathsFor(MODULE_CODES, ["*"], "admin", false);
-    expect(paths).not.toContain("/logistics/tracking");
     expect(paths).not.toContain("/insurance");
     expect(paths).not.toContain("/live");
   });
@@ -93,9 +131,27 @@ describe("enterprise navigation", () => {
     expect(pathsFor(enabled, [])).not.toContain("/logistics/shipments");
     expect(pathsFor(enabled, ["fleet"])).toContain("/logistics/shipments");
     expect(pathsFor(enabled, ["fleet"])).not.toContain("/logistics/tracking");
-    // Tracking is intentionally not advertised until it has a verified live
-    // provider and a result-producing implementation.
-    expect(pathsFor(enabled, ["fleet", "tracking"])).not.toContain("/logistics/tracking");
+    expect(pathsFor(enabled, ["tracking"])).not.toContain("/logistics/tracking");
+    expect(pathsFor(CORE_MODULES, ["fleet", "tracking"])).not.toContain("/logistics/tracking");
+    expect(pathsFor(enabled, ["fleet", "tracking"])).toContain("/logistics/tracking");
+    expect(pathsFor(enabled, ["*"], "admin", true)).not.toContain("/logistics/tracking");
+  });
+
+  it("keeps Salla and Zid with retail and the permission-gated connection center", () => {
+    const enabled: ModuleCode[] = ["retail", "integrations"];
+    const paths = pathsFor(enabled, ["retail", "integrations"]);
+    expect(paths).toContain("/integrations");
+    expect(paths).toContain("/retail");
+    expect(pathsFor(enabled, ["retail"])).not.toContain("/integrations");
+    expect(pathsFor(enabled, ["integrations"])).not.toContain("/retail");
+    for (const provider of ["salla", "zid"]) {
+      expect(serviceForProvider(provider)).toMatchObject({
+        module: "retail", permission: "retail", nativePath: "/retail",
+      });
+      expect(getIntegrationCatalogEntry(provider)).toMatchObject({
+        sector: "RETAIL", workspacePath: "/retail", requiresProviderContract: true,
+      });
+    }
   });
 
   it("uses independent optional service routes", () => {
@@ -103,7 +159,7 @@ describe("enterprise navigation", () => {
     const paths = pathsFor(enabled, ["*"], "admin");
 
     expect(paths).toContain("/sectors/manufacturing");
-    expect(paths).toContain("/sectors/agriculture");
+    expect(paths).not.toContain("/sectors/agriculture");
     expect(paths).toContain("/projects");
     expect(paths).toContain("/retail");
   });
@@ -126,7 +182,6 @@ describe("enterprise navigation", () => {
       "/admin/platform",
       "/admin/modules",
       "/admin/subscription-control",
-      "/admin/command-center",
       "/command",
       "/admin/platform-monitor",
       "/admin/readiness-overview",
@@ -138,10 +193,36 @@ describe("enterprise navigation", () => {
     }
   });
 
+  it("publishes one command center and five distinct owner tab icons", () => {
+    const items = buildEnterpriseNavigation({
+      enabledModules: MODULE_CODES, permissions: ["*"], role: "admin", isPlatformOwner: true,
+    }).flatMap(group => group.items);
+    const paths = items.map(item => item.path);
+    expect(paths).toContain("/command");
+    expect(paths).not.toContain("/admin/command-center");
+    const icons = ["platform-owner", "owner-elias", "platform-tenants", "root-command", "platform-monitor"]
+      .map(id => items.find(item => item.id === id)?.tabIcon);
+    expect(icons.every(Boolean)).toBe(true);
+    expect(new Set(icons).size).toBe(5);
+  });
+
+  it("names the private manager only in the authorized owner menu", () => {
+    const path = "/admin/agent-console";
+    const owner = buildEnterpriseNavigation({
+      enabledModules: ["admin"], permissions: ["admin"], role: "admin", isPlatformOwner: true,
+    });
+    const entries = owner.flatMap(group => group.items).filter(item => item.path === path);
+    expect(entries.map(item => item.id)).toEqual(["owner-elias"]);
+    expect(findNavigationTitle(owner, path)).toBe("إلياس");
+    expect(pathsFor(MODULE_CODES, ["*"], "admin", false)).not.toContain(path);
+    expect(pathsFor(MODULE_CODES, ["*"], "user", false)).not.toContain(path);
+    expect(pathsFor(["settings"], ["*"], "admin", true)).not.toContain(path);
+  });
+
   it("restores owner configuration entries while excluding tenant AI services", () => {
     const ownerPaths = pathsFor(MODULE_CODES, ["*"], "admin", true);
 
-    expect(ownerPaths).not.toContain("/admin/agent-console");
+    expect(ownerPaths).toContain("/admin/agent-console");
     expect(ownerPaths).toContain("/settings/ai-providers");
     expect(ownerPaths).toContain("/settings/microsoft-oauth");
     expect(ownerPaths).not.toContain("/sectors/ai");

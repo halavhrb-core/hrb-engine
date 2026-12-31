@@ -1,4 +1,5 @@
-import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import React from "react";
+import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import type { ModuleCode } from "@shared/enterprise-modules";
 import { trpc } from "@/lib/trpc";
 
@@ -9,18 +10,46 @@ interface RouteGuardProps {
   platformOwnerOnly?: boolean;
 }
 
-function StateCard({ title, message, action, actionLabel = "إعادة المحاولة" }: { title: string; message: string; action?: () => void; actionLabel?: string }) {
+// Only offer an owner destination after the server denies the tenant route.
+// Do not forward query parameters, switch tenants, or mount the denied screen.
+function ownerAlternative(pathname: string) {
+  switch (pathname.replace(/\/+$/, "")) {
+    case "/integrations":
+      return { title: "ربط حسابات المؤسسة", to: "/admin/integrations", label: "عرض دليل الربط للمالك" };
+    case "/advisor":
+      return { title: "مستشار المؤسسة", to: "/admin/agent-console", label: "فتح إلياس للمالك" };
+    case "/modules":
+      return { title: "تطبيقات المؤسسة", to: "/admin/modules", label: "إدارة حزم المؤسسات" };
+    case "/activation":
+      return { title: "تفعيل المؤسسة", to: "/admin/tenants", label: "مراجعة طلبات التفعيل" };
+    case "/onboarding/data":
+      return { title: "إدخال بيانات المؤسسة", to: "/admin/tenants", label: "مراجعة قبول المؤسسات" };
+    case "/inventory/items":
+      return { title: "مخزون المؤسسة", to: "/admin/tenants", label: "إدارة المؤسسات" };
+    case "/retail/pos":
+      return { title: "نقطة بيع المؤسسة", to: "/admin/tenants", label: "إدارة المؤسسات", cashier: true };
+    case "/workspace":
+      return { title: "مساحة عمل المؤسسة", to: "/admin/platform", label: "فتح مساحة مالك المنصة" };
+  }
+}
+
+function StateCard({ title, message, action, actionLabel = "إعادة المحاولة", to }: {
+  title: string;
+  message: string;
+  action?: () => void;
+  actionLabel?: string;
+  to?: string;
+}) {
+  const buttonClass = "mt-5 inline-flex min-h-11 items-center rounded-xl bg-[#0052FF] px-4 py-2 text-sm font-semibold text-white";
   return (
     <div className="flex min-h-[50vh] items-center justify-center p-6" dir="rtl">
       <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
         <h2 className="text-lg font-bold text-gray-900">{title}</h2>
         <p className="mt-2 text-sm leading-6 text-gray-500">{message}</p>
-        {action && (
-          <button
-            type="button"
-            onClick={action}
-            className="mt-5 rounded-xl bg-[#0052FF] px-4 py-2 text-sm font-semibold text-white"
-          >
+        {to ? (
+          <Link to={to} replace className={buttonClass}>{actionLabel}</Link>
+        ) : action && (
+          <button type="button" onClick={action} className={buttonClass}>
             {actionLabel}
           </button>
         )}
@@ -128,6 +157,22 @@ export default function RouteGuard({ children, moduleCode, accessRoute, platform
   }
 
   if (!accessQuery.data?.allowed) {
+    const owner = modulesQuery.data?.access;
+    if (accessQuery.data?.allowed === false && owner?.isPlatformOwner === true && owner.shell === "PLATFORM_OWNER") {
+      const alternative = ownerAlternative(location.pathname);
+      if (alternative) {
+        return (
+          <StateCard
+            title={alternative.title}
+            message={alternative.cashier
+              ? "أنت في حساب مالك المنصة. لإتمام عملية بيع، استخدم جلسة مستقلة بحساب كاشير مخوّل للفرع والصندوق."
+              : "أنت في حساب مالك المنصة. لاستخدام هذا القسم، افتح جلسة مستقلة بحساب عضو مخوّل في المؤسسة."}
+            to={alternative.to}
+            actionLabel={alternative.label}
+          />
+        );
+      }
+    }
     return (
       <StateCard
         title="غير مصرح بالدخول"

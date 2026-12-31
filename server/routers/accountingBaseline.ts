@@ -54,7 +54,10 @@ export const accountingBaselineRouter = router({
       WITH paid AS (
         SELECT p.invoice_id, COALESCE(SUM(p.amount::numeric),0) AS paid_amount
         FROM payments p
-        WHERE p.tenant_id=${tenantId} AND p.payment_status='PAID' AND p.invoice_id IS NOT NULL
+        JOIN invoices linked ON linked.id=p.invoice_id AND linked.tenant_id=p.tenant_id
+          AND (p.customer_id IS NULL OR p.customer_id=linked.customerid)
+        WHERE p.tenant_id=${tenantId} AND p.payment_status='PAID' AND p.currency='SAR'
+          AND p.amount > 0 AND p.amount <> 'NaN'::numeric AND p.invoice_id IS NOT NULL
           AND (to_timestamp(COALESCE(p.paid_at,p.created_at)/1000.0) AT TIME ZONE 'Asia/Riyadh')::date <= ${asOf}::date
         GROUP BY p.invoice_id
       ), base AS (
@@ -67,7 +70,7 @@ export const accountingBaselineRouter = router({
         FROM invoices i
         LEFT JOIN customers c ON c.id=i.customerid AND c.tenant_id=i.tenant_id
         LEFT JOIN paid ON paid.invoice_id=i.id
-        WHERE i.tenant_id=${tenantId} AND i.status<>'cancelled' AND i.createdat::date<=${asOf}::date
+        WHERE i.tenant_id=${tenantId} AND i.status NOT IN ('draft','cancelled') AND i.createdat::date<=${asOf}::date
       )
       SELECT invoice_id AS "invoiceId", invoice_number AS "invoiceNumber", customer_id AS "customerId",
              customer_name AS "customerName", due_date::text AS "dueDate", gross_amount AS "grossAmount",
@@ -81,26 +84,76 @@ export const accountingBaselineRouter = router({
     return { asOf, totalOutstanding, buckets, invoices: detail };
   }),
 
+  // Only evidenced, dated, SAR receipts. An import preview must never post or
+  // settle a payment. Leave duplicate references visible to the reviewer.
+  bankCandidates: accountingProcedure.input(z.object({
+    from: accountingDate, to: accountingDate,
+  }).strict()).query(async ({ ctx, input }) => {
+    assertRange(input.from, input.to);
+    if (Date.parse(input.to) - Date.parse(input.from) >= 366 * 86_400_000) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "اختر فترة لا تتجاوز 366 يومًا شاملة تاريخي البداية والنهاية" });
+    }
+    const tenantId = resolveTenantId(ctx.user);
+    const limit = 5000;
+    const result = await rows<{
+      date: string; reference: string; amount: string; invoiceNumber: string; status: "PAID";
+    }>(sql`
+      SELECT to_char(to_timestamp(p.paid_at / 1000.0) AT TIME ZONE 'Asia/Riyadh', 'YYYY-MM-DD') AS date,
+             COALESCE(NULLIF(btrim(p.reference_number), ''), btrim(p.external_id)) AS reference,
+             p.amount::text AS amount, i.invoicenumber AS "invoiceNumber", p.payment_status AS status
+      FROM payments p
+      JOIN invoices i ON i.id = p.invoice_id AND i.tenant_id = p.tenant_id
+      WHERE p.tenant_id = ${tenantId} AND p.payment_status = 'PAID'
+        AND i.status IN ('sent', 'paid', 'overdue', 'partial')
+        AND (p.customer_id IS NULL OR p.customer_id = i.customerid)
+        AND p.currency = 'SAR' AND p.amount > 0 AND p.amount <> 'NaN'::numeric
+        AND COALESCE(NULLIF(btrim(p.reference_number), ''), NULLIF(btrim(p.external_id), '')) IS NOT NULL
+        AND p.paid_at >= (EXTRACT(EPOCH FROM (${input.from}::date::timestamp AT TIME ZONE 'Asia/Riyadh')) * 1000)::bigint
+        AND p.paid_at < (EXTRACT(EPOCH FROM ((${input.to}::date + 1)::timestamp AT TIME ZONE 'Asia/Riyadh')) * 1000)::bigint
+      ORDER BY p.paid_at, p.id
+      LIMIT ${limit + 1}
+    `);
+    return { rows: result.slice(0, limit), truncated: result.length > limit, limit };
+  }),
+
   customerSubledger: accountingProcedure.input(z.object({ customerId:z.number().int().positive(), dateFrom:accountingDate.optional(), dateTo:accountingDate.optional() })).query(async ({ ctx, input }) => {
     assertRange(input.dateFrom,input.dateTo);
     const tenantId=resolveTenantId(ctx.user);
     const exists=await rows<{id:number}>(sql`SELECT id FROM customers WHERE id=${input.customerId} AND tenant_id=${tenantId} LIMIT 1`);
     if (!exists[0]) throw new TRPCError({ code:"NOT_FOUND", message:"العميل غير موجود داخل المؤسسة الحالية" });
+    // The opening line is a carry-forward only, never a second debit/credit.
+    // Return it even when the requested period has no movements.
+    const opening = input.dateFrom ? sql`
+      SELECT ${input.dateFrom}::date AS event_date, 'opening'::text AS kind, ''::text AS source_id,
+             'الرصيد الافتتاحي'::text AS reference, 0::numeric AS debit, 0::numeric AS credit,
+             COALESCE(SUM(debit-credit), 0) AS movement, 0 AS sort_key
+      FROM ledger WHERE event_date < ${input.dateFrom}::date
+      UNION ALL
+    ` : sql``;
     const fromFilter=input.dateFrom?sql`AND event_date>=${input.dateFrom}::date`:sql``;
     const toFilter=input.dateTo?sql`AND event_date<=${input.dateTo}::date`:sql``;
     return rows(sql`
       WITH ledger AS (
         SELECT i.createdat::date AS event_date,'invoice'::text AS kind,i.id::text AS source_id,i.invoicenumber::text AS reference,
                (i.amount::numeric+COALESCE(i.tax::numeric,0)) AS debit,0::numeric AS credit
-        FROM invoices i WHERE i.tenant_id=${tenantId} AND i.customerid=${input.customerId} AND i.status<>'cancelled'
+        FROM invoices i WHERE i.tenant_id=${tenantId} AND i.customerid=${input.customerId} AND i.status NOT IN ('draft','cancelled')
         UNION ALL
-        SELECT to_timestamp(COALESCE(p.paid_at,p.created_at)/1000.0)::date AS event_date,'payment'::text AS kind,p.id::text AS source_id,
+        SELECT (to_timestamp(COALESCE(p.paid_at,p.created_at)/1000.0) AT TIME ZONE 'Asia/Riyadh')::date AS event_date,'payment'::text AS kind,p.id::text AS source_id,
                COALESCE(p.reference_number,p.external_id)::text AS reference,0::numeric AS debit,p.amount::numeric AS credit
-        FROM payments p WHERE p.tenant_id=${tenantId} AND p.customer_id=${input.customerId} AND p.payment_status='PAID'
+        FROM payments p
+        LEFT JOIN invoices linked ON linked.id=p.invoice_id AND linked.tenant_id=p.tenant_id
+        WHERE p.tenant_id=${tenantId} AND p.payment_status='PAID' AND p.currency='SAR'
+          AND p.amount > 0 AND p.amount <> 'NaN'::numeric
+          AND (p.customer_id=${input.customerId} OR (p.customer_id IS NULL AND linked.customerid=${input.customerId}))
+          AND (p.invoice_id IS NULL OR (linked.customerid=${input.customerId} AND linked.status NOT IN ('draft','cancelled')))
+      ), period_rows AS (
+        ${opening}
+        SELECT event_date,kind,source_id,reference,debit,credit,debit-credit AS movement,1 AS sort_key
+        FROM ledger WHERE true ${fromFilter} ${toFilter}
       )
       SELECT event_date::text AS date,kind,source_id AS "sourceId",reference,debit,credit,
-             SUM(debit-credit) OVER (ORDER BY event_date,kind,source_id ROWS UNBOUNDED PRECEDING) AS balance
-      FROM ledger WHERE true ${fromFilter} ${toFilter} ORDER BY event_date,kind,source_id
+             SUM(movement) OVER (ORDER BY event_date,sort_key,kind,source_id ROWS UNBOUNDED PRECEDING) AS balance
+      FROM period_rows ORDER BY event_date,sort_key,kind,source_id
     `);
   }),
 

@@ -1,102 +1,34 @@
-import fs from "node:fs";
-import path from "node:path";
+import { TRPCError } from "@trpc/server";
+import { isActivePlatformObserverOwner } from "../auth/platformOwner";
+import { readObserverOverview, summarizeTasks } from "../services/platformObserver";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { platformOwnerProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { runLiveReadinessCheck } from "../platform/liveReadiness";
 
-interface LedgerTask {
-  task_id: string;
-  objective: string;
-  assigned_executor?: string;
-  status: string;
-  progress_percent?: number;
-  completed_steps?: string[];
-  remaining_steps?: string[];
-  blockers?: string[];
-  evidence_links?: string[];
-}
-interface Ledger {
-  updated_at?: string;
-  tasks?: LedgerTask[];
-}
-
-const ROOT = process.cwd();
-const LEDGER_PATH = path.join(ROOT, "docs/operations/TASK_LEDGER.json");
-const CURRENT_STATE_PATH = path.join(ROOT, "docs/operations/CURRENT_STATE.md");
-
-const STATUS_PROGRESS: Record<string, number> = {
-  RECEIVED: 5,
-  VALIDATED: 10,
-  QUEUED: 15,
-  NOT_STARTED: 0,
-  RUNNING: 45,
-  IN_PROGRESS: 45,
-  RETRYING: 35,
-  WAITING_EXTERNAL: 55,
-  VERIFYING: 80,
-  COMPLETED: 100,
-  SUPERSEDED: 100,
-  BLOCKED: 25,
-  BLOCKED_CONNECTOR: 25,
-  FAILED: 20,
-  CANDIDATE_REMOVAL: 50,
-};
-
-function readLedger(): Ledger {
-  return JSON.parse(fs.readFileSync(LEDGER_PATH, "utf8")) as Ledger;
-}
-
-function taskProgress(task: LedgerTask): number {
-  if (Number.isFinite(task.progress_percent))
-    return Math.max(0, Math.min(100, task.progress_percent!));
-  const completed = task.completed_steps?.length ?? 0;
-  const remaining = task.remaining_steps?.length ?? 0;
-  if (completed + remaining > 0)
-    return Math.round((completed / (completed + remaining)) * 100);
-  return STATUS_PROGRESS[task.status] ?? 0;
-}
+const monitorProcedure = platformOwnerProcedure.use(({ ctx, next }) => {
+  if (!isActivePlatformObserverOwner(ctx.user))
+    throw new TRPCError({ code: "FORBIDDEN", message: "Owner platform scope required" });
+  return next();
+});
 
 function snapshot() {
-  const ledger = readLedger();
-  const tasks = (ledger.tasks ?? []).map((task) => ({
-    ...task,
-    progress_percent: taskProgress(task),
-  }));
-  const overall = tasks.length
-    ? Math.round(
-        tasks.reduce((sum, task) => sum + task.progress_percent, 0) /
-          tasks.length,
-      )
-    : 0;
+  const { tasks, ...summary } = readObserverOverview();
+  const compact = (task: typeof tasks[number]) => ({
+    task_id: task.task_id, objective: task.objective, status: task.status,
+    updated_at: task.updated_at, blockers: task.blockers,
+    progress_percent: task.progress_percent, progress_source: task.progress_source,
+  });
   return {
-    generated_at: new Date().toISOString(),
-    data_source: "docs/operations/TASK_LEDGER.json",
-    ledger_updated_at: ledger.updated_at ?? null,
-    overall_progress_percent: overall,
-    tasks,
-    active: tasks.filter((task) =>
-      [
-        "RUNNING",
-        "IN_PROGRESS",
-        "VERIFYING",
-        "WAITING_EXTERNAL",
-        "RETRYING",
-      ].includes(task.status),
-    ),
-    blocked: tasks.filter(
-      (task) =>
-        task.status.includes("BLOCKED") || (task.blockers?.length ?? 0) > 0,
-    ),
-    current_state: fs.existsSync(CURRENT_STATE_PATH)
-      ? fs.readFileSync(CURRENT_STATE_PATH, "utf8")
-      : "",
+    ...summary, data_source: "docs/operations/TASK_LEDGER.json",
+    active: tasks.filter(task => task.active && !task.closed).map(compact),
+    blocked: tasks.filter(task => task.flagged && !task.closed).map(compact),
   };
 }
 
 function answerQuestion(question: string) {
-  const state = snapshot();
+  const state = readObserverOverview();
   const tokens = question
     .trim()
     .toLowerCase()
@@ -120,18 +52,14 @@ function answerQuestion(question: string) {
     summary: matches.length
       ? `وجدت ${matches.length} مهمة مرتبطة بالسؤال.`
       : "أعرض الحالة المسجلة فقط دون اختلاق نتائج.",
-    progress_percent: scoped.length
-      ? Math.round(
-          scoped.reduce((sum, task) => sum + task.progress_percent, 0) /
-            scoped.length,
-        )
-      : 0,
+    progress_percent: summarizeTasks(scoped).overall_progress_percent,
     findings: scoped.map((task) => ({
       task_id: task.task_id,
       objective: task.objective,
       status: task.status,
       executor: task.assigned_executor ?? "UNASSIGNED",
-      progress_percent: task.progress_percent,
+      progress_percent: task.progress_source === "missing" ? null : task.progress_percent,
+      progress_source: task.progress_source,
       blockers: task.blockers ?? [],
       remaining: task.remaining_steps ?? [],
       evidence_links: task.evidence_links ?? [],
@@ -183,8 +111,8 @@ async function providerConfiguration(providerType: "openai" | "deepseek") {
 }
 
 export const platformMonitorRouter = router({
-  status: platformOwnerProcedure.query(() => snapshot()),
-  ask: platformOwnerProcedure
+  status: monitorProcedure.query(() => snapshot()),
+  ask: monitorProcedure
     .input(z.object({ question: z.string().trim().min(3).max(500) }))
     .mutation(({ input }) => answerQuestion(input.question)),
 

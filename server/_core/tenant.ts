@@ -16,7 +16,7 @@ export function resolveTenantId(user: User | null): string {
   }
 
   const tenantId = ((user as TenantAwareUser).tenantId ?? "").trim();
-  if (!tenantId || tenantId === "1" || tenantId.toLowerCase() === "default") {
+  if (!tenantId || tenantId === "1" || tenantId.toLowerCase() === "default" || tenantId.toLowerCase() === "platform") {
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "لا توجد مؤسسة مفعلة وآمنة مرتبطة بهذا الحساب",

@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { customers, externalCustomerAccess, invoices, shipments } from "../../drizzle/schema";
 import { tenantProcedure, enterpriseAdminProcedure, router } from "../_core/trpc";
@@ -98,6 +98,35 @@ export const externalCustomerPortalRouter = router({
     }),
 });
 
+type PortalTransaction = Pick<NonNullable<Awaited<ReturnType<typeof getDb>>>, "execute">;
+
+async function checkActivation(
+  tx: PortalTransaction, tenantId: string, userId: number, customerId: number,
+) {
+  // Acquire the same beneficiary lock for grants and resumptions, even for
+  // different customer links. Keep membership and customer stable until commit.
+  const verified = await tx.execute(sql`
+    SELECT u.id FROM users u
+    JOIN tenant_memberships tm ON tm.user_open_id = u.openid AND tm.tenant_id = u.tenant_id
+    JOIN customers c ON c.tenant_id = u.tenant_id AND c.id = ${customerId}
+    WHERE u.id = ${userId} AND u.tenant_id = ${tenantId}
+      AND u.status = 'active' AND tm.status = 'active' AND c.status = 'active'
+    FOR UPDATE OF u FOR SHARE OF tm, c
+  `);
+  if (verified.rows.length !== 1) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "تعذّر التحقق من نشاط العميل والحساب وعضويته في المؤسسة" });
+  }
+  // A separate statement after taking the lock sees a competing commit.
+  const other = await tx.execute(sql`
+    SELECT 1 FROM external_customer_access
+    WHERE tenant_id = ${tenantId} AND user_id = ${userId}
+      AND customer_id <> ${customerId} AND access_state = 'ACTIVE' LIMIT 1
+  `);
+  if (other.rows.length) {
+    throw new TRPCError({ code: "CONFLICT", message: "الحساب مرتبط بعميل آخر. راجع الرابط النشط أولًا." });
+  }
+}
+
 export const externalCustomerAccessRouter = router({
   list: enterpriseAdminProcedure("admin", "admin").query(async ({ ctx }) => {
     const db = await getDb();
@@ -108,6 +137,7 @@ export const externalCustomerAccessRouter = router({
       userId: externalCustomerAccess.userId,
       accessState: externalCustomerAccess.accessState,
       customerName: customers.name,
+      updatedAt: externalCustomerAccess.updatedAt,
       grantedAt: externalCustomerAccess.grantedAt,
       revokedAt: externalCustomerAccess.revokedAt,
     }).from(externalCustomerAccess)
@@ -116,36 +146,65 @@ export const externalCustomerAccessRouter = router({
   }),
 
   grant: enterpriseAdminProcedure("admin", "admin")
-    .input(z.object({ customerId: z.number().int().positive(), userId: z.number().int().positive() }))
+    .input(z.object({ customerId: z.number().int().positive(), userId: z.number().int().positive() }).strict())
     .mutation(async ({ ctx, input }) => {
+      if (ctx.user.id === input.userId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "لا يمكنك منح رابط لحسابك الشخصي" });
+      }
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "قاعدة البيانات غير متاحة" });
       const tenantId = ctx.user.tenantId;
-      const verified = await db.execute(sql`SELECT 1 FROM customers c
-        JOIN tenant_memberships tm ON tm.tenant_id = ${tenantId} AND tm.user_id = ${input.userId} AND tm.status = 'active'
-        WHERE c.id = ${input.customerId} AND c.tenant_id = ${tenantId} LIMIT 1`);
-      if (!verified.rows[0]) throw new TRPCError({ code: "BAD_REQUEST", message: "العميل أو الحساب لا ينتمي إلى المؤسسة الحالية" });
-      await db.execute(sql`INSERT INTO external_customer_access
-        (tenant_id, customer_id, user_id, access_state, granted_by, granted_at, updated_at)
-        VALUES (${tenantId}, ${input.customerId}, ${input.userId}, 'ACTIVE', ${ctx.user.id}, ${Date.now()}, ${Date.now()})
-        ON CONFLICT (tenant_id, customer_id, user_id) DO UPDATE SET
-          access_state = 'ACTIVE', granted_by = EXCLUDED.granted_by, granted_at = EXCLUDED.granted_at,
-          revoked_by = NULL, revoked_at = NULL, updated_at = EXCLUDED.updated_at`);
+      await db.transaction(async tx => {
+        await checkActivation(tx, tenantId, input.userId, input.customerId);
+        const now = Date.now();
+        await tx.execute(sql`INSERT INTO external_customer_access
+          (tenant_id, customer_id, user_id, access_state, granted_by, granted_at, updated_at)
+          VALUES (${tenantId}, ${input.customerId}, ${input.userId}, 'ACTIVE', ${ctx.user.id}, ${now}, ${now})
+          ON CONFLICT (tenant_id, customer_id, user_id) DO UPDATE SET
+            access_state = 'ACTIVE', granted_by = EXCLUDED.granted_by, granted_at = EXCLUDED.granted_at,
+            revoked_by = NULL, revoked_at = NULL,
+            updated_at = GREATEST(external_customer_access.updated_at + 1, EXCLUDED.updated_at)`);
+      }, { isolationLevel: "read committed" });
       return { success: true as const };
     }),
 
   setState: enterpriseAdminProcedure("admin", "admin")
-    .input(z.object({ id: z.number().int().positive(), state: accessState }))
+    .input(z.object({
+      id: z.number().int().positive().safe(), state: accessState,
+      expectedUpdatedAt: z.number().int().nonnegative().safe(),
+    }).strict())
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "قاعدة البيانات غير متاحة" });
-      const result = await db.update(externalCustomerAccess).set({
-        accessState: input.state,
-        revokedBy: input.state === "ACTIVE" ? null : ctx.user.id,
-        revokedAt: input.state === "ACTIVE" ? null : Date.now(),
-        updatedAt: Date.now(),
-      }).where(and(eq(externalCustomerAccess.id, input.id), eq(externalCustomerAccess.tenantId, ctx.user.tenantId))).returning({ id: externalCustomerAccess.id });
-      if (!result[0]) throw new TRPCError({ code: "NOT_FOUND", message: "لم يتم العثور على علاقة وصول داخل المؤسسة" });
+      const tenantId = ctx.user.tenantId;
+      const scope = and(
+        eq(externalCustomerAccess.id, input.id),
+        eq(externalCustomerAccess.tenantId, tenantId),
+        ne(externalCustomerAccess.userId, ctx.user.id),
+        eq(externalCustomerAccess.updatedAt, input.expectedUpdatedAt),
+        input.state === "REVOKED" ? ne(externalCustomerAccess.accessState, "REVOKED") :
+          eq(externalCustomerAccess.accessState, input.state === "ACTIVE" ? "SUSPENDED" : "ACTIVE"),
+      );
+      await db.transaction(async tx => {
+        // Only resumption requires current membership. A stale account must
+        // still be possible to suspend or revoke. Lock the user before updating
+        // the link, in the same order as grant, then recheck the version.
+        if (input.state === "ACTIVE") {
+          const [link] = await tx.select({
+            userId: externalCustomerAccess.userId, customerId: externalCustomerAccess.customerId,
+          }).from(externalCustomerAccess).where(scope);
+          if (!link) throw new TRPCError({ code: "NOT_FOUND", message: "الرابط غير متاح أو تغيّر. حدّث القائمة." });
+          await checkActivation(tx, tenantId, link.userId, link.customerId);
+        }
+        const now = Date.now();
+        const result = await tx.update(externalCustomerAccess).set({
+          accessState: input.state,
+          revokedBy: input.state === "ACTIVE" ? null : ctx.user.id,
+          revokedAt: input.state === "ACTIVE" ? null : now,
+          updatedAt: Math.max(now, input.expectedUpdatedAt + 1),
+        }).where(scope).returning({ id: externalCustomerAccess.id });
+        if (!result[0]) throw new TRPCError({ code: "NOT_FOUND", message: "الرابط غير متاح أو تغيّر. حدّث القائمة." });
+      }, { isolationLevel: "read committed" });
       return { success: true as const };
     }),
 });

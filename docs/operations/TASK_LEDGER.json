@@ -1,7 +1,717 @@
 {
   "version": 1,
-  "updated_at": "2026-12-15T05:29:00+03:00",
+  "updated_at": "2026-12-31T16:10:00+03:00",
   "tasks": [
+    {
+      "task_id": "HRB-CUSTOMER-RECOGNITION-20261231",
+      "idempotency_key": "hrb-customer-recognition-20261231",
+      "objective": "Recognize a customer locally by national id or unified registration, keep a manual establishment summary, and allow manual activities missing from the disclosure, without a government or Wathq call",
+      "assigned_executor": "Cursor",
+      "status": "FOCUSED_TESTS_PASS_FULL_SUITE_HAS_PREEXISTING_FAILURES",
+      "base_sha": "10e3f5ec7cfbc1861ab99fd8cfc5eede6f13ba4b",
+      "updated_at": "2026-12-31T16:10:00+03:00",
+      "completed_steps": [
+        "Added identifier classification, local summary storage, and manual activity entry.",
+        "Kept government lookup and Wathq registration off.",
+        "Added local alerts for a missing summary and a manual activity absent from the disclosure."
+      ],
+      "blockers": [
+        "Government connection remains inactive.",
+        "Migration 0076 is not applied on a live database.",
+        "Automatic Wathq registration is not implemented."
+      ],
+      "evidence_links": [
+        "shared/customerRecognition.ts",
+        "shared/customerRecognition.test.ts",
+        "server/routers/customerRecognition.ts",
+        "drizzle/0076_customer_recognition.sql",
+        "client/src/pages/CustomerRecognitionPage.tsx"
+      ],
+      "production_changed": false
+    },
+    {
+      "task_id": "MADAR-ELIAS-HANDOFF-20261231",
+      "idempotency_key": "madar-elias-handoffs-b5e31e0b",
+      "objective": "Surface Elias team contributions, evidence and follow-up automatically in Madar owner chat",
+      "assigned_executor": "Codex",
+      "status": "REVIEW",
+      "base_sha": "b5e31e0b2d57ef4d797e2759b0e40e6d81ff812a",
+      "updated_at": "2026-12-31T12:12:40.000Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "client/src/components/OwnerN8nChat.tsx",
+        "client/src/components/eliasConversation.ts",
+        "apps/business/elias-conversation.test.mjs"
+      ],
+      "verification": "48 focused Node tests passed. Transformed TS/TSX and parsed three example replies from the integration. No full build, signed owner browser test or deployment for this change.",
+      "next_action": "Review the owner chat presentation on a phone and verify the signed route. Require owner approval before deploying this change."
+    },
+    {
+      "task_id": "MADAR-ELIAS-GOOGLE-OFFLINE-20261231",
+      "idempotency_key": "madar-google-offline-290d57b1",
+      "objective": "Unify the Madar owner directory and preserve consent across visits for Google and Microsoft read-only mail and file browsing",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "290d57b177dab804a65e68904b644bc528f01e72",
+      "updated_at": "2026-12-31T09:56:56.485Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "drizzle/0075_madar_elias_google.sql",
+        "server/auth/eliasGoogleLink.integration.test.ts",
+        "apps/business/elias-google-link.test.mjs",
+        "docs/operations/MADAR-ELIAS-RELEASE.md",
+        "server/auth/ownerConnections.ts",
+        "server/auth/ownerConnectionStore.ts",
+        "client/src/components/EliasAccounts.tsx",
+        "apps/business/owner-connections.test.mjs",
+        "apps/business/owner-connection-store.test.mjs",
+        "apps/business/elias-accounts.test.mjs",
+        "apps/business/owner-microsoft.test.mjs",
+        "client/src/components/eliasAccountsApi.ts",
+        "server/auth/ownerConnectionFlow.ts",
+        "apps/business/elias-google-access.test.mjs",
+        "client/src/components/EliasGoogleSetup.tsx",
+        "server/auth/ownerAiGateway.ts",
+        "server/auth/ownerGoogleConfig.test.ts",
+        "server/auth/ownerSnap.ts",
+        "server/auth/ownerSnapFlow.ts",
+        "client/src/components/eliasSnapApi.ts",
+        "client/src/components/EliasServices.tsx",
+        "apps/business/elias-direct.test.mjs",
+        "apps/business/owner-snap-flow.test.mjs",
+        "apps/business/owner-snap.test.mjs",
+        "server/auth/madarMail.test.ts",
+        "client/src/components/EliasActions.tsx",
+        "client/src/components/EliasGoogle.tsx",
+        "client/src/components/Map.tsx",
+        "client/src/components/OwnerN8nChat.tsx",
+        "client/src/pages/integrations/IntegrationsDashboard.tsx",
+        "apps/business/elias-tools.test.mjs",
+        "apps/business/elias-conversation.test.mjs",
+        "apps/business/elias-composer.test.mjs"
+      ],
+      "remaining_gates": [
+        "Owner approved simplified components after checks. Base 2d4c25f7 served all Doha traffic on hrb-engine-elias-2d4c25f7-9827d5. Verify new candidate via Cloud Build, isolated preview and production checks. Actions was blocked before startup by GitHub billing on the previous revision.",
+        "Google offline consent needs the matching confidential web client secret. No version was available in GOOGLE_CLIENT_SECRET at the live check. Bind a confirmed pinned version only to HRB_OWNER_GOOGLE_CLIENT_SECRET.",
+        "Verify a fresh owner-initiated Drive authorization and session restore against the real service. Outlook and OneDrive were confirmed saved by the owner sheet.",
+        "Snap Login Kit needs approved production app credentials and the exact owner callback registered before owner consent. No Ads or chat access.",
+        "Maps rendering previously verified on hrb.it.com. Verify updated point selection on demand, without location capture or submission.",
+        "Verify the live Gemini metadata response. A configured key or an auth rejection is not a successful model check."
+      ]
+    },
+    {
+      "task_id": "MADAR-ELIAS-DELEGATION-20261231",
+      "idempotency_key": "madar-elias-delegation-290d57b1",
+      "objective": "Stage a single signed, duplicate-resistant Madar-only planning route for Elias with an inactive n8n subworkflow",
+      "assigned_executor": "Codex",
+      "status": "IN_PROGRESS",
+      "base_sha": "290d57b177dab804a65e68904b644bc528f01e72",
+      "updated_at": "2026-12-31T03:18:00.518Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "apps/business/elias-delegation/README.md",
+        "apps/business/elias-delegation/policy.test.mjs",
+        "apps/business/elias-delegation/ledger.test.mjs"
+      ],
+      "remaining_gates": [
+        "Isolated signing and registry integration",
+        "Approved worker receipts and production activation"
+      ]
+    },
+    {
+      "task_id": "MADAR-CODEX-PREFLIGHT-20261231",
+      "idempotency_key": "madar-codex-preflight-290d57b1",
+      "objective": "Prepare the existing environment and diagnose each of the six push workflows without rerunning failed jobs",
+      "assigned_executor": "Codex",
+      "status": "IN_PROGRESS",
+      "base_sha": "290d57b177dab804a65e68904b644bc528f01e72",
+      "updated_at": "2026-12-31T03:18:00.518Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "scripts/madar-codex.sh",
+        "scripts/madar-check-diagnostics.mjs",
+        "scripts/madar-check-diagnostics.test.mjs",
+        "docs/operations/MADAR-ELIAS-RELEASE.md"
+      ],
+      "remaining_gates": [
+        "Codex publication and checkout evidence",
+        "Six successful GitHub runs on the target revision"
+      ]
+    },
+    {
+      "task_id": "HRB-ELIAS-GOOGLE-20261231",
+      "idempotency_key": "elias-google-b72b818e",
+      "objective": "Replace the owner console's developer link with explicit, session-only read access to Gmail and Drive, and an independent Gemini model check",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "b72b818e2f6d6d3e82546550500610543e18cde8",
+      "updated_at": "2026-12-30T23:53:27.000Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "apps/business/elias-google-access.test.mjs",
+        "apps/business/vitest.config.ts",
+        "client/src/components/EliasActions.tsx",
+        "client/src/components/EliasGoogle.tsx",
+        "client/src/components/OwnerN8nChat.tsx",
+        "client/src/components/eliasGoogleAccess.ts",
+        "client/src/pages/integrations/IntegrationsDashboard.tsx",
+        "server/auth/ownerAiGateway.ts",
+        "server/auth/ownerGoogleConfig.test.ts"
+      ],
+      "tests": "47 local Node checks, 11 owner configuration cases, 12 intercepted browser scenarios at 320, 390 and 1280 px. Cloud and public rollout verification pending.",
+      "limits": "No live personal consent or data reads. Gmail and Drive APIs enabled for the project. The Gemini metadata request returned HTTP 403 ACCESS_DENIED. Configuration alone is not proof of model access. Do not enable execution or rotate credentials."
+    },
+    {
+      "task_id": "HRB-ELIAS-LINKS-20261231",
+      "idempotency_key": "elias-links-4d0df813",
+      "objective": "Expose scoped, on-demand connection evidence and prevent accidental mobile maintenance confirmation",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "4d0df813b408af99a930a241540aedcdc9656b38",
+      "updated_at": "2026-12-30T21:33:34.371Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "client/src/components/OwnerN8nChat.tsx",
+        "client/src/components/EliasActions.tsx",
+        "client/src/components/EliasOperations.tsx",
+        "server/_core/ownerEliasOps.ts",
+        "server/_core/ownerEliasOps.test.ts",
+        "apps/business/elias-tools.test.mjs"
+      ],
+      "workflow": "AsV0vK3DGsrRq2HO",
+      "published_version": "4f6c3b34-f319-4536-9166-986d74383146",
+      "tests": "42 local Node cases, 40 local Vitest cases, 19 isolated router cases, 19 synthetic workflow checks. Offline UI checked at 320, 390, 400, 768 and 1360 px. Double-taps did not confirm maintenance. The owner can read the latest receipt without reissuing a write.",
+      "limits": "A configuration probe never sends OTP or starts a deployment. Verify production and real account receipts after rollout. Do not grant roles, change account billing or treat the Office guide as a production inbox."
+    },
+    {
+      "task_id": "HRB-ELIAS-MOBILE-OPS-20261230",
+      "idempotency_key": "elias-ops-mobile-382034e4",
+      "objective": "Run scoped owner operations from the mobile conversation with separate maintenance confirmation",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "382034e4abe8b5214caa9ae20af13cf75eb50bc2",
+      "updated_at": "2026-12-30T20:43:20.375Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "server/routers/ownerExecutionBridge.ts",
+        "server/_core/ownerEliasOps.ts",
+        "server/_core/ownerEliasOps.test.ts",
+        "apps/business/vitest.config.ts",
+        "client/src/components/OwnerN8nChat.tsx",
+        "client/src/components/EliasActions.tsx",
+        "client/src/components/EliasToolsContext.ts",
+        "apps/business/elias-tools.test.mjs",
+        "client/src/components/EliasOperations.tsx",
+        "client/src/pages/admin/AgentConsole.tsx"
+      ],
+      "workflow": "AsV0vK3DGsrRq2HO",
+      "published_version": "c9c095d0-c160-48aa-a2df-0a60a9b8ff9a",
+      "tests": "40 Node, 43 Vitest and 17 isolated bridge tests with simulated dependencies passed. Four viewport checks confirmed explicit actions, retained drafts and the separate maintenance confirmation. The signed route requires end-to-end verification after release.",
+      "limits": "Two fixed operations only. No financial transactions, model chat tests, IAM or open command proxy. Do not treat configured providers as tested. Keep the draft PR open."
+    },
+    {
+      "task_id": "HRB-OWNER-BATCH-20261230",
+      "idempotency_key": "hrb-owner-receipts-c6316a7",
+      "objective": "Madar authenticated business source receipts with no polling or control-zone access",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "4ce9629a72436310800c7423bd37dcfa1e9a3dd8",
+      "updated_at": "2026-12-30T19:24:01.165Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "server/_core/agentMissions.ts",
+        "server/_core/agentMissions.test.ts",
+        "server/routers/sourceAgent.ts",
+        "client/src/pages/admin/AgentConsole.tsx",
+        "client/src/pages/admin/missionReceipt.ts",
+        "client/src/components/OwnerCoordinatorStatus.tsx",
+        "apps/business/owner-agent-console.test.mjs"
+      ],
+      "tests": "36 Node and 43 Vitest checks passed locally, including integration with 4ce9629a. Four synthetic browser widths for receipts. Batch denies unrelated scopes and reports missing evidence.",
+      "limits": "The previous deployment independently verified embedded chat. The new source audit must not be used as proof of a model, a scheduler or an external action."
+    },
+    {
+      "task_id": "HRB-ELIAS-CHAT-20261230",
+      "idempotency_key": "hrb-elias-chat-92b84cf",
+      "objective": "Owner chat with explicit check and safe fallback",
+      "assigned_executor": "Codex",
+      "status": "DEPLOYED_VERIFIED",
+      "base_sha": "92b84cfa18fa36851f824066931de552fe4f2029",
+      "updated_at": "2026-12-30T19:23:30.771Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "client/src/components/OwnerN8nChat.tsx",
+        "client/src/components/eliasConversation.ts",
+        "apps/business/elias-conversation.test.mjs"
+      ],
+      "tests": "30 Node and 36 Vitest checks across this set. Signed probe receipt 35334 and independent check 35335. Release c6316a7d6a49 passed live guest checks. Authenticated owner chat receipt 35337 with independent 35338, approved read-only reply 35339. Owner source question answered and 15 source audits completed.",
+      "limits": "Business only. No general action delegation, tenant AI, or verification of every model."
+    },
+    {
+      "task_id": "HRB-ELIAS-VISUAL-20261230",
+      "idempotency_key": "hrb-elias-visual-92b84cf",
+      "objective": "Readable specialist cards and Arabic source summaries",
+      "assigned_executor": "Codex",
+      "status": "DEPLOYED_VERIFIED",
+      "base_sha": "92b84cfa18fa36851f824066931de552fe4f2029",
+      "updated_at": "2026-12-30T19:23:30.771Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "client/src/pages/admin/AgentConsole.tsx",
+        "client/src/pages/admin/AgentConsole.css",
+        "client/src/pages/admin/agentSourceSummary.ts",
+        "apps/business/owner-agent-console.test.mjs"
+      ],
+      "tests": "30 Node and 36 Vitest checks across this set. Signed probe receipt 35334 and independent check 35335. Release c6316a7d6a49 passed live guest checks. Authenticated owner chat receipt 35337 with independent 35338, approved read-only reply 35339. Owner source question answered and 15 source audits completed.",
+      "limits": "Business only. No general action delegation, tenant AI, or verification of every model."
+    },
+    {
+      "task_id": "HRB-ELIAS-EXECUTION-20261230",
+      "idempotency_key": "hrb-elias-execution-92b84cf",
+      "objective": "Separate recording from questions and explain execution permissions",
+      "assigned_executor": "Codex",
+      "status": "DEPLOYED_VERIFIED",
+      "base_sha": "92b84cfa18fa36851f824066931de552fe4f2029",
+      "updated_at": "2026-12-30T19:23:30.771Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "client/src/components/OwnerExecutionWorkspace.tsx",
+        "apps/business/owner-execution.test.mjs"
+      ],
+      "tests": "30 Node and 36 Vitest checks across this set. Signed probe receipt 35334 and independent check 35335. Release c6316a7d6a49 passed live guest checks. Authenticated owner chat receipt 35337 with independent 35338, approved read-only reply 35339. Owner source question answered and 15 source audits completed.",
+      "limits": "Business only. No general action delegation, tenant AI, or verification of every model."
+    },
+    {
+      "task_id": "HRB-ELIAS-ROUTING-20261230",
+      "idempotency_key": "hrb-elias-routing-92b84cf",
+      "objective": "Route capability questions to verified coordinator sources",
+      "assigned_executor": "Codex",
+      "status": "DEPLOYED_VERIFIED",
+      "base_sha": "92b84cfa18fa36851f824066931de552fe4f2029",
+      "updated_at": "2026-12-30T19:23:30.771Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "server/_core/sourceBoundAgents.ts",
+        "config/source-bound-agents.json",
+        "apps/business/owner-capabilities.test.mjs"
+      ],
+      "tests": "30 Node and 36 Vitest checks across this set. Signed probe receipt 35334 and independent check 35335. Release c6316a7d6a49 passed live guest checks. Authenticated owner chat receipt 35337 with independent 35338, approved read-only reply 35339. Owner source question answered and 15 source audits completed.",
+      "limits": "Business only. No general action delegation, tenant AI, or verification of every model."
+    },
+    {
+      "task_id": "HRB-ELIAS-ENGINE-20261230",
+      "idempotency_key": "hrb-elias-engine-92b84cf",
+      "objective": "Restrict signed Elias messages to the consenting owner",
+      "assigned_executor": "Codex",
+      "status": "DEPLOYED_VERIFIED",
+      "base_sha": "92b84cfa18fa36851f824066931de552fe4f2029",
+      "updated_at": "2026-12-30T19:23:30.771Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "server/_core/ownerN8nChatProxy.ts",
+        "server/_core/ownerN8nChatProxy.test.ts",
+        "server/_core/privacyGate.ts",
+        "apps/business/vitest.config.ts"
+      ],
+      "tests": "30 Node and 36 Vitest checks across this set. Signed probe receipt 35334 and independent check 35335. Release c6316a7d6a49 passed live guest checks. Authenticated owner chat receipt 35337 with independent 35338, approved read-only reply 35339. Owner source question answered and 15 source audits completed.",
+      "limits": "Business only. No general action delegation, tenant AI, or verification of every model."
+    },
+    {
+      "task_id": "HRB-OWNER-REPLY-20261230",
+      "idempotency_key": "hrb-owner-reply-1489aec",
+      "objective": "Madar: accept a single enveloped Elias response and reject ambiguous receipts",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "1489aecdf6ca0df0e47d4268070110197907cbfe",
+      "updated_at": "2026-12-30T14:39:51.494Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "client/src/components/eliasConversation.ts",
+        "apps/business/elias-conversation.test.mjs"
+      ],
+      "tests": "91 local tests across apps/business and mail isolation.",
+      "limits": "Requires live release verification. No credentials or production data in this commit."
+    },
+    {
+      "task_id": "HRB-HEALTH-20261230",
+      "idempotency_key": "hrb-health-1489aec",
+      "objective": "Madar: compare release identity and report individual connector status",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "1489aecdf6ca0df0e47d4268070110197907cbfe",
+      "updated_at": "2026-12-30T14:39:51.494Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "client/src/lib/madarServiceStatus.ts",
+        "apps/business/madar-service-status.test.mjs"
+      ],
+      "tests": "91 local tests across apps/business and mail isolation.",
+      "limits": "Requires live release verification. No credentials or production data in this commit."
+    },
+    {
+      "task_id": "HRB-ADVISOR-20261230",
+      "idempotency_key": "hrb-advisor-1489aec",
+      "objective": "Madar: exclude local command history and stop idle advisor polling",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "1489aecdf6ca0df0e47d4268070110197907cbfe",
+      "updated_at": "2026-12-30T14:39:51.494Z",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com",
+      "evidence": [
+        "shared/tenant-agent-intent.ts",
+        "server/services/tenantAgentRouting.ts",
+        "client/src/pages/TenantAdvisorPage.tsx",
+        "apps/business/tenant-agent-routing.test.mjs"
+      ],
+      "tests": "91 local tests across apps/business and mail isolation.",
+      "limits": "Requires live release verification. No credentials or production data in this commit."
+    },
+    {
+      "task_id": "HRB-OFFICE-INBOX-20261230",
+      "idempotency_key": "hrb-office-inbox-1489aec",
+      "objective": "Diwan: add isolated inbox adapter, PostgreSQL policies and synthetic tests",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "1489aecdf6ca0df0e47d4268070110197907cbfe",
+      "updated_at": "2026-12-30T14:39:51.494Z",
+      "service": "hrb-office",
+      "target": "https://office.hrb.it.com",
+      "evidence": [
+        "backend/office/README.md",
+        "backend/office/inbox.sql",
+        "backend/office/inbox.mjs",
+        "backend/office/inbox.test.mjs"
+      ],
+      "tests": "2 synthetic PostgreSQL tests. No database changes or production sessions.",
+      "limits": "Requires live release verification. No credentials or production data in this commit."
+    },
+    {
+      "task_id": "HRB-OFFICE-GUIDE-20261230",
+      "idempotency_key": "hrb-office-guide-1489aec",
+      "objective": "Diwan: prepare 132 services, scoped search and local progress in a standalone image",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "1489aecdf6ca0df0e47d4268070110197907cbfe",
+      "updated_at": "2026-12-30T14:39:51.494Z",
+      "service": "hrb-office",
+      "target": "https://office.hrb.it.com",
+      "evidence": [
+        "apps/office/app.js",
+        "apps/office/index.html",
+        "apps/office/styles.css",
+        "apps/office/assistant.test.js",
+        "apps/office/Dockerfile",
+        "apps/office/serve.mjs"
+      ],
+      "tests": "142 Node tests, two browser sizes and a static runtime check",
+      "limits": "Requires live release verification. No credentials or production data in this commit."
+    },
+    {
+      "task_id": "HRB-MADAR-OWNER-MONITOR-20261228",
+      "idempotency_key": "madar-owner-monitor-2124cea",
+      "objective": "فصل فحص دخول العميل عن التقدم التاريخي للمهام، وربط كل قرار بسجله وإظهار وجهات مناسبة لصلاحية المالك.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "2124ceae41c28af779f93ec13fe9be7b3ad8c0e5",
+      "updated_at": "2026-12-28T13:00:22+03:00",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com/admin/platform-monitor",
+      "data_migration": false,
+      "evidence": [
+        "server/routers/platformMonitor.test.ts",
+        "server/services/platformObserver.test.ts",
+        "client/src/components/RouteGuard.test.ts",
+        "client/src/navigation/enterpriseNavigation.test.ts"
+      ],
+      "tests": "Local typecheck, build, synthetic platform owner on mobile, eight role-specific alternatives and five distinct decision links. No production changes.",
+      "limits": "Live release bcf7f52 still uses tenant-only middleware for the owner overview. Confirm the release identity and both authorized roles after deployment."
+    },
+    {
+      "task_id": "HRB-MADAR-FIRST-CUSTOMER-20261228",
+      "idempotency_key": "madar-first-customer-0ea3de71",
+      "objective": "توحيد دخول أول مشترك في مَدار من إثبات الهوية وقبول التجربة إلى مراجعة المالك وإضافة أول صنف.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "0ea3de71f5badf95f53b6848fe452c988e4ed868",
+      "updated_at": "2026-12-28T09:17:30+03:00",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com/activation",
+      "data_migration": false,
+      "schema": "No new SQL. Canonical deploy list includes existing additive 0074. Verify 0073 and 0074 before release.",
+      "tests": "149 Node, 1734 Vitest across 246 files after repairs. Separate 25,000-record volume test passed in the first run. TypeScript, build, isolated PostgreSQL 16 restore, 90 SQL assertions, local browser with separate owner and subscriber sessions.",
+      "evidence": [
+        "server/business-first-customer.db.test.ts",
+        "server/auth/otpLocalDelivery.test.ts",
+        "server/_core/subscriptionState.test.ts",
+        "client/src/lib/firstCustomerChecks.test.ts",
+        "server/deploy-canonical-migration-coverage.contract.test.ts"
+      ],
+      "limits": "Previous public SHA bcf7f52. No production deploy or database change. No external delivery, customer session, or production backup verified. Require matched runtime, verified identity and per-tenant approval before real operations."
+    },
+    {
+      "task_id": "HRB-MADAR-FINANCIAL-REVIEW-20261227",
+      "idempotency_key": "madar-financial-review-b1b1cf0",
+      "objective": "Review SAR bank statements locally, compare evidenced receipts, review POS close, carry opening balances forward, and export scoped reports.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "b1b1cf045a57ac1d69bb2443c4ae88e2a7f6889b",
+      "updated_at": "2026-12-27T17:24:43+03:00",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com/accounting/banks",
+      "data_migration": false,
+      "tests": "36 focused Node tests, 17 existing navigation tests, 18 isolated PGlite statements with synthetic data and stubbed session, Chromium file and Vite React fixture. Full CI and live tenant not verified.",
+      "limits": "No bank connectivity, payments, real-data transfer, or posting. No new user grants. Local drafts, not issued invoices. POS references are manual."
+    },
+    {
+      "task_id": "HRB-MADAR-OWNER-GATEWAYS-20261224",
+      "idempotency_key": "madar-owner-gateways-c3c62d0",
+      "objective": "Show the platform-owned Gemini gateway and local n8n chat configuration to the authenticated platform owner. Keep organization credentials and membership separate.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "c3c62d094e089ebf44f5057d1ab1689bc760aba0",
+      "updated_at": "2026-12-24T10:43:07+03:00",
+      "region": "me-central1",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com/settings/ai-providers",
+      "data_migration": false,
+      "tests": "Owner access, scope, input, redaction, cooldown, audit and upstream verification. Recheck production after promotion using the signed-in owner and the fixed Gemini model.",
+      "limits": "Metadata only. No prompts, generation, new keys, tenant writes or external chat activation."
+    },
+    {
+      "task_id": "HRB-MADAR-INDIVIDUAL-20261224",
+      "idempotency_key": "madar-individual-52f6a97b",
+      "objective": "Verified individual enrollment without an organization, separate trial consent, personal Microsoft access and owner-only WhatsApp readiness.",
+      "assigned_executor": "Codex",
+      "status": "DEPLOYED_VERIFIED",
+      "release_sha": "c3c62d094e089ebf44f5057d1ab1689bc760aba0",
+      "cloud_build": "bef96f76-bd00-427b-8bab-430caa230a07",
+      "public_readiness": "n8n 35100 verified release, PostgreSQL health, Microsoft and map readiness. Personal sign-in and email delivery still unverified.",
+      "base_sha": "52f6a97b1b9b89eb71e237d9dfe8c7361733b91a",
+      "updated_at": "2026-12-24T04:34:14+03:00",
+      "region": "me-central1",
+      "service": "hrb-engine",
+      "target": "https://hrb.it.com/login?mode=signup&accountType=individual",
+      "tests": "Business Vitest 181/181 plus 20 release checks, including session membership, consent, Google identity, email code gates, profile fields, Microsoft policy, owner-only readiness. Interactive consumer sessions and mail delivery unverified.",
+      "data_migration": false
+    },
+    {
+      "task_id": "HRB-OFFICE-GUEST-SEARCH-20261224",
+      "idempotency_key": "office-guest-fragment-b39a3c5f",
+      "objective": "Optional display-only greeting and local directory search on the existing public Office site. No account, auth changes, form submission or analytics.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "d5a9b31a9f8402b9f871b42c925e5f6a8d1ad42b",
+      "updated_at": "2026-12-24T00:32:55+03:00",
+      "region": "me-central1",
+      "service": "hrb-office",
+      "target": "https://office.hrb.it.com",
+      "office_base": "b39a3c5fa75ab5ff1cbc46e6dd3351a1be26c008",
+      "tests": "23/23 offline platform checks, guest on 375px and 1150px, fragment changes and local search; deployed independently of Business.",
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-MADAR-EMAIL-READINESS-20261223",
+      "idempotency_key": "hrb-madar-mail-5036fd86",
+      "parent_task": "HRB-MADAR-TRIAL-PREVIEW-20261223",
+      "objective": "Show email readiness accurately, serialize verification codes, limit mail tests to the owner and keep local registration checks within the active tenant.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "5036fd8616b1ffbe225a8b61daafbbf85b72105f",
+      "updated_at": "2026-12-23T22:22:42+03:00",
+      "local_tests": "148 Business tests and 17 disposable PostgreSQL/loopback SMTP checks passed. No external delivery or live subscriber sign-in assumed.",
+      "target": "https://hrb.it.com",
+      "region": "me-central1",
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-MADAR-TRIAL-PREVIEW-20261223",
+      "idempotency_key": "hrb-madar-trial-preview-71016f81",
+      "parent_task": "HRB-MADAR-TRIAL-TERMS-20261223",
+      "objective": "Avoid a missing page when an authenticated user opens the signup URL. Preview the same terms without creating another account.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "71016f8198be75db4b62bf3bf7a7713f29618c24",
+      "updated_at": "2026-12-23T17:03:02+03:00",
+      "target": "https://hrb.it.com",
+      "region": "me-central1",
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-MADAR-TRIAL-TERMS-20261223",
+      "idempotency_key": "hrb-madar-trial-terms-9b1ae0c1",
+      "parent_task": "HRB-MADAR-OWNER-NAV-20261223",
+      "objective": "Require versioned acceptance on verified subscriber creation. Add on-demand owner map check and distinguish Microsoft configuration from sign-in.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "9b1ae0c16ee5c20ec0435b72063e288f04a0175e",
+      "updated_at": "2026-12-23T16:50:29+03:00",
+      "local_tests": "Isolated PostgreSQL suites passed (14 customer, 11 Microsoft, 4 mail, 2 owner). Browser interaction tested locally with simulated providers. Live Microsoft subscriber access and external mail delivery not established.",
+      "target": "https://hrb.it.com",
+      "region": "me-central1",
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-MADAR-OWNER-NAV-20261223",
+      "idempotency_key": "hrb-madar-nav-825abb43",
+      "parent_task": "HRB-MADAR-TENANT-AUTH-20261223",
+      "objective": "Restore owner navigation without tenant membership or access to subscriber data.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "825abb431172e524ffd31f98bb1201507736160d",
+      "updated_at": "2026-12-23T12:54:00+03:00",
+      "local_tests": "3 mounted navigation tests plus 13 PostgreSQL isolation tests passed including real modules.current and canAccessRoute handlers.",
+      "target": "https://hrb.it.com",
+      "region": "me-central1",
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-MADAR-TENANT-AUTH-20261223",
+      "idempotency_key": "hrb-madar-tenant-auth-03f4435",
+      "parent_task": "HRB-MADAR-GIS-20261223",
+      "objective": "Check active account and tenant membership on authenticated requests. Match Microsoft organization accounts by verified identity only. Separate Madar platform and subscriber access.",
+      "assigned_executor": "Codex",
+      "status": "ROLLED_BACK",
+      "base_sha": "03f443595fd0f73d4079fc7f791cde2df1ebcbe4",
+      "updated_at": "2026-12-23T12:40:00+03:00",
+      "local_tests": "77 unit and 30 isolated route checks passed (13 subscriber, 2 platform, 11 Microsoft and 4 email). Local identity signing keys, disposable PostgreSQL, loopback SMTP.",
+      "target": "https://hrb.it.com",
+      "region": "me-central1",
+      "real_data_writes": 0,
+      "release_commit": "825abb431172e524ffd31f98bb1201507736160d",
+      "reason": "Owner modules.current returned 403 on refresh. Previous traffic restored."
+    },
+    {
+      "task_id": "HRB-MADAR-GIS-20261223",
+      "idempotency_key": "hrb-madar-gis-63d9205",
+      "parent_task": "HRB-MADAR-ONLY-20261223",
+      "objective": "Enable Google Identity Services sign-in and explicit subscriber registration in Madar only. Retain code flow when configured.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "63d9205d2e91dcc37c8d97744283435b4dd465ee",
+      "updated_at": "2026-12-23T11:54:25+03:00",
+      "local_tests": "51 passed including 17 identity tests and 6 link tests. Local signing keys and isolated DB fixtures.",
+      "target": "https://hrb.it.com",
+      "region": "me-central1",
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-MADAR-ONLY-20261223",
+      "idempotency_key": "hrb-madar-only-a9ea938",
+      "parent_task": "HRB-BUSINESS-UI-20261222",
+      "objective": "Isolate Madar routes, menus, build and promotion on hrb-engine only. Preserve subscription data.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "a9ea93831230a83d26312e6212c2eceecaa4c262",
+      "updated_at": "2026-12-23T10:45:37+03:00",
+      "local_tests": "19 passed in apps/business",
+      "target": "https://hrb.it.com",
+      "region": "me-central1",
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-BUSINESS-UI-20261222",
+      "idempotency_key": "hrb-business-five-apps-a186dcc",
+      "objective": "Create five isolated entry packages. Keep farms inside Business and release only Business with opt-in interface speech.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "a186dccca73b97da71879776c0cb3e716ce5c1d8",
+      "updated_at": "2026-12-22T22:43:00+03:00",
+      "production_changed": false,
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-WEB-LOGIN-20261222",
+      "idempotency_key": "hrb-web-login-dc51bda",
+      "objective": "Prepare login by Google, verified email and verified Saudi mobile, and integrate browser maps.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "base_sha": "dc51bdada4e3cb6961284792c63ffb97c5680985",
+      "updated_at": "2026-12-22T20:57:00+03:00",
+      "selected_changes": [
+        "Browser Maps loader, isolated server gate and error handling",
+        "Google callback validation, encrypted email delivery and readiness",
+        "Opt-in Taqnyat verification, recent primary sign-in requirement and 0074 SQL candidate"
+      ],
+      "production_changed": true,
+      "production_scope": "Maps JS origin restriction only as of source preparation. No database writes or changes to billing.",
+      "real_data_writes": 0,
+      "next_action": "Verify the new service revision in me-central1 before shifting traffic. Enable each credentialed provider only when its own readiness checks pass."
+    },
+    {
+      "task_id": "HRB-RETAIL-LAUNCH-20261221",
+      "idempotency_key": "hrb-retail-launch-82d0845f",
+      "objective": "Verify a grocery checkout with isolated tenants, a retry-safe receipt and a reproducible Cloud Run build.",
+      "assigned_executor": "Codex",
+      "status": "REVIEW_REQUIRED_NOT_DEPLOYED",
+      "base_sha": "82d0845f3756dff3e025afc72595809631717304",
+      "updated_at": "2026-12-21T20:50:00+03:00",
+      "selected_changes": [
+        "#80 c96d5fb7 with stock ceiling warning and in-flight cart lock",
+        "#97 d87b86bd T07 and T08 only",
+        "PostgreSQL 0073 and UTC/Riyadh OTP clock checks",
+        "Serialize sale retries and reject reuse with a different cart or payment",
+        "HRB705 build allowlist, private source checks and Cloud Run configuration"
+      ],
+      "production_changed": false,
+      "real_data_writes": 0,
+      "next_action": "Inspect PR receipts, approve migration 0073 and verify private connectivity before a separately authorized canonical rollout.",
+      "evidence": [
+        "scripts/retail-production-rehearsal.mjs",
+        "server/auth/otp-time.db.test.ts",
+        "docs/operations/dammam-cloud-run.md"
+      ],
+      "scope": "The December 15 task is a historical record from #97. Only T07 and T08 are selected here. No external service or live release changed."
+    },
+    {
+      "task_id": "HRB31-ZONES-20261218",
+      "idempotency_key": "hrb31-zones-20261218",
+      "objective": "Isolate 31 agents, monitor Saudi sectors, protect tenant comparisons and test the office gateway.",
+      "assigned_executor": "Codex",
+      "status": "SOURCE_TESTED_MONITOR_ACTIVE_GATEWAY_AUTH_REQUIRED",
+      "base_sha": "4b07e943e5fdb5e31def5df702f3eb3b378f77ff",
+      "updated_at": "2026-12-18T22:59:01+03:00",
+      "completed_steps": [
+        "Build and 90 local tests passed. Published HTTPS monitor checked 9 of 14 streams in execution 35011. Gateway returned 401. Application changes are not deployed."
+      ],
+      "evidence": [
+        "docs/operations/checkpoints/2026-12-18-hrb31-zones.md",
+        "docs/operations/evidence/HRB31-verification.json",
+        "docs/operations/evidence/HRB31-market.n8n.json"
+      ]
+    },
+    {
+      "task_id": "HRB-SOURCES-20261218",
+      "idempotency_key": "hrb705-runtime-sources-20261218",
+      "objective": "Package the governed sources for the HRB705 Node image.",
+      "assigned_executor": "Codex",
+      "status": "SOURCE_TESTS_PASS_NOT_DEPLOYED",
+      "base_sha": "8a36af89a7cc0c2043ec74b60ab9a3529435a2e0",
+      "updated_at": "2026-12-18T15:25:00+03:00",
+      "completed_steps": [
+        "Node packaging verifies 33 governed sources outside dist/public and 29 registered agents. Source tests pass on a staged runtime. Docker execution, the database restore and Cloud Run rollout remain unverified."
+      ],
+      "evidence": [
+        "scripts/package-hrb-sources.test.mjs",
+        "Dockerfile.hrb705",
+        "docs/operations/HRB705_CONTAINER.md"
+      ]
+    },
     {
       "task_id": "HRB-TEN-TASKS-20261215",
       "idempotency_key": "hrb-ten-code-tasks-20261215",

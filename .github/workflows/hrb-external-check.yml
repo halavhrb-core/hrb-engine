@@ -1,0 +1,41 @@
+name: HRB Sites anonymous access
+
+on:
+  push:
+    branches: [hrb-phase3-orchestration]
+    paths:
+      - .github/workflows/hrb-external-check.yml
+      - scripts/hrb-external-check.mjs
+      - scripts/hrb-external-check.test.mjs
+  pull_request:
+    branches: [hrb-phase3-orchestration]
+    paths:
+      - .github/workflows/hrb-external-check.yml
+      - scripts/hrb-external-check.mjs
+      - scripts/hrb-external-check.test.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hrb-sites-anonymous-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  anonymous-access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/hrb-external-check.mjs
+            scripts/hrb-external-check.test.mjs
+          sparse-checkout-cone-mode: false
+      - name: Verify anonymous response contracts offline
+        run: node --test scripts/hrb-external-check.test.mjs
+      - name: Check published Sites without signing in
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/hrb-phase3-orchestration'
+        run: node scripts/hrb-external-check.mjs

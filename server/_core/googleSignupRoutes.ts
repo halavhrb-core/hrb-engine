@@ -1,8 +1,10 @@
+import { signupWorkspaceName, captureTrialAcceptance, isTrialAcceptance, TRIAL_REQUIRED, type TrialAcceptance } from "./trialAcceptance";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { Express, NextFunction, Request, Response } from "express";
 import { jwtVerify, SignJWT } from "jose";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
-import { googleOAuth } from "../auth/oauth-adapters";
+import { identityClientId } from "../auth/googleIdentity";
+import { googleOAuth, type OAuthUserInfo } from "../auth/oauth-adapters";
 import { getSessionCookieOptions } from "./cookies";
 import { ENV } from "./env";
 import { sdk } from "./sdk";
@@ -20,6 +22,7 @@ type GoogleSignupTransaction = {
   state: string;
   codeVerifier: string;
   businessName: string;
+  trialAcceptance: TrialAcceptance;
 };
 
 const cookieName = () =>
@@ -58,6 +61,7 @@ async function verifyTransaction(value: string): Promise<GoogleSignupTransaction
   if (
     typeof transaction.state !== "string" || !transaction.state ||
     typeof transaction.codeVerifier !== "string" || !transaction.codeVerifier ||
+    !isTrialAcceptance(transaction.trialAcceptance) ||
     !normalizeSubscriberLabel(transaction.businessName, 256)
   ) {
     throw new Error("Invalid Google signup transaction");
@@ -72,6 +76,32 @@ function clearTransactionCookie(res: Response) {
     sameSite: "lax",
     path: "/",
   });
+}
+
+export async function finishGoogleSignup(
+  req: Request, res: Response, identity: OAuthUserInfo, businessName: string | null,
+  trialAcceptance?: TrialAcceptance,
+): Promise<string> {
+  if (!isTrialAcceptance(trialAcceptance)) return "/?auth_error=trial_terms_required";
+  if (!businessName) throw new Error("Missing business name");
+  const ownerName = normalizeSubscriberLabel(identity.name, 120) ?? "Google User";
+  const subscriber = await provisionVerifiedSubscriber({
+    email: identity.email,
+    ownerName,
+    businessName,
+    provider: "google",
+    trialAcceptance,
+    providerId: identity.providerId,
+  });
+  const sessionToken = await sdk.createSessionToken(subscriber.openId, {
+    name: subscriber.name,
+    expiresInMs: ONE_YEAR_MS,
+  });
+  res.cookie(COOKIE_NAME, sessionToken, {
+    ...getSessionCookieOptions(req),
+    maxAge: ONE_YEAR_MS,
+  });
+  return subscriber.redirectTo;
 }
 
 /**
@@ -96,19 +126,27 @@ export function registerGoogleSignupRoutes(app: Express) {
 
   app.get("/api/auth/signup/oauth/google", async (req: Request, res: Response) => {
     try {
+      if (identityClientId() && !googleOAuth.isConfigured()) {
+        clearTransactionCookie(res);
+        res.set("Cache-Control", "no-store").redirect(302, req.query.accountType === "individual"
+          ? "/login?mode=signup&accountType=individual" : "/login?mode=signup");
+        return;
+      }
       if (!googleOAuth.isConfigured()) {
         res.status(503).json({ error: "GOOGLE_OAUTH_NOT_READY" });
         return;
       }
-      const businessName = normalizeSubscriberLabel(req.query.businessName, 256);
+      const businessName = normalizeSubscriberLabel(signupWorkspaceName(req.query), 256);
       if (!businessName) {
         res.status(400).json({ error: "BUSINESS_NAME_REQUIRED" });
         return;
       }
 
+      const trialAcceptance = captureTrialAcceptance(req, true);
+      if (!trialAcceptance) return void res.status(400).json(TRIAL_REQUIRED);
       const state = randomBytes(32).toString("base64url");
       const codeVerifier = randomBytes(64).toString("base64url");
-      const transaction = await signTransaction({ state, codeVerifier, businessName });
+      const transaction = await signTransaction({ state, codeVerifier, businessName, trialAcceptance });
       res.cookie(cookieName(), transaction, {
         httpOnly: true,
         secure: ENV.isProduction,
@@ -131,6 +169,7 @@ export function registerGoogleSignupRoutes(app: Express) {
         return;
       }
       clearTransactionCookie(res);
+      let profile = "";
 
       try {
         if (typeof req.query.error === "string") {
@@ -145,25 +184,9 @@ export function registerGoogleSignupRoutes(app: Express) {
           throw new Error("Google OAuth state mismatch");
         }
 
+        if (transaction.trialAcceptance.accountType === "individual") profile = "&accountType=individual";
         const identity = await googleOAuth.handleCallback(code, transaction.codeVerifier);
-        const ownerName = normalizeSubscriberLabel(identity.name, 120) ?? "Google User";
-        const subscriber = await provisionVerifiedSubscriber({
-          email: identity.email,
-          ownerName,
-          businessName: transaction.businessName,
-          provider: "google",
-          providerId: identity.providerId,
-        });
-
-        const sessionToken = await sdk.createSessionToken(subscriber.openId, {
-          name: subscriber.name,
-          expiresInMs: ONE_YEAR_MS,
-        });
-        res.cookie(COOKIE_NAME, sessionToken, {
-          ...getSessionCookieOptions(req),
-          maxAge: ONE_YEAR_MS,
-        });
-        res.redirect(302, subscriber.redirectTo);
+        res.redirect(302, await finishGoogleSignup(req, res, identity, transaction.businessName, transaction.trialAcceptance));
       } catch (error) {
         if (error instanceof SubscriberProvisioningError) {
           if ((req.headers.accept ?? "").includes("application/json")) {
@@ -178,13 +201,13 @@ export function registerGoogleSignupRoutes(app: Express) {
             : "google_signup_failed";
           res.redirect(
             302,
-            `/login?mode=${code === "account_already_exists" ? "login" : "signup"}&auth_error=${code}`,
+            `/login?mode=${code === "account_already_exists" ? "login" : "signup" + profile}&auth_error=${code}`,
           );
           return;
         }
 
         console.error("[Google Signup] Callback failed; details redacted");
-        res.redirect(302, "/login?mode=signup&auth_error=google_signup_failed");
+        res.redirect(302, `/login?mode=signup${profile}&auth_error=google_signup_failed`);
       }
     },
   );

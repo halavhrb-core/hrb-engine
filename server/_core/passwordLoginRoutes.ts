@@ -1,3 +1,4 @@
+import { microsoftLoginConfigured } from "./microsoftOAuth";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
@@ -10,8 +11,9 @@ import {
   MIN_PASSWORD_LENGTH,
   setPassword,
 } from "./passwordCredential";
-import { verifyOtp } from "../auth/otp";
-import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "../auth/platformOwner";
+import { phoneReady } from "../auth/phoneLogin";
+import { verifyOtp, isSmtpConfigured } from "../auth/otp";
+import { isMadarOwnerAccount, isPlatformOwnerIdentity, postLoginPathForIdentity } from "../auth/platformOwner";
 import * as db from "../db";
 
 const ATTEMPTS_PER_IP = 20;
@@ -64,6 +66,7 @@ function activationReturnPath(req: Request): string | null {
 export function registerPasswordLoginRoutes(app: Express) {
   app.get("/api/auth/methods", async (_req: Request, res: Response) => {
     const database = await db.getDb();
+    res.set("Cache-Control", "no-store");
     let passwordUsable = false;
     if (database) {
       try {
@@ -75,8 +78,9 @@ export function registerPasswordLoginRoutes(app: Express) {
     }
     res.json({
       password: passwordUsable,
-      microsoft: true,
-      emailOtp: { configured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) },
+      microsoft: await microsoftLoginConfigured(),
+      emailOtp: { configured: isSmtpConfigured() },
+      phoneOtp: { configured: await phoneReady() },
     });
   });
 
@@ -107,8 +111,13 @@ export function registerPasswordLoginRoutes(app: Express) {
         res.status(401).json({ error: "INVALID_CREDENTIALS" });
         return;
       case "ok": {
+        if (isMadarOwnerAccount(outcome.userId)) {
+          res.status(401).json({ error: "INVALID_CREDENTIALS" });
+          return;
+        }
         const sessionToken = await sdk.createSessionToken(outcome.openId, {
           name: email,
+          primaryLogin: !outcome.mustChangePassword,
           expiresInMs: ONE_YEAR_MS,
         });
         res.cookie(COOKIE_NAME, sessionToken, {
@@ -175,6 +184,10 @@ export function registerPasswordLoginRoutes(app: Express) {
     }
 
     const user = result.rows[0] as { id: number; openid: string; role: string };
+    if (isMadarOwnerAccount(user.id)) {
+      res.status(401).json({ error: "RESET_NOT_ALLOWED" });
+      return;
+    }
     await setPassword(user.id, newPassword);
 
     const sessionToken = await sdk.createSessionToken(user.openid, {

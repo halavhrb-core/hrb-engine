@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { connectionIdSchema } from "./connection-setup";
 import type { ModuleCode } from "./enterprise-modules";
 
 /** HRB Dual-Path Integration Fabric. A path choice never proves a live adapter. */
@@ -39,7 +40,7 @@ export function serviceForProvider(id: string | null) { return FABRIC_SERVICES.f
 
 export const pathSelectionSchema = z.object({
   serviceId:z.enum(SERVICE_IDS), path:z.enum(["LINK_EXISTING","HRB_NATIVE"]),
-  providerIntegrationId:z.string().min(2).max(64).nullable().default(null),
+  providerIntegrationId:connectionIdSchema.nullable().default(null),
   completeWithHrb:z.boolean().default(false), expectedRevision:z.number().int().min(0),
   idempotencyKey:z.string().uuid(),
 }).strict().superRefine((value, ctx) => {

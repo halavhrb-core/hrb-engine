@@ -1,4 +1,4 @@
-const CACHE = "hrb-shell-v3";
+const CACHE = "hrb-shell-v4-business";
 const SHELL = ["/", "/manifest.json", "/icon.svg", "/offline.html"];
 
 self.addEventListener("install", event => {

@@ -1,9 +1,12 @@
+import OwnerMailCheck from "./OwnerMailCheck";
 import OwnerDevelopmentServices from "@/components/OwnerDevelopmentServices";
+import { MapView } from "@/components/Map";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity,
   ArrowLeft,
+  Brain,
   Building2,
   FileText,
   Layers,
@@ -98,6 +101,21 @@ const OWNER_GOALS: readonly OwnerGoal[] = [
   { id: "development", title: "الخدمات قيد التطوير", description: "الخدمات المحجوبة ومراحل اكتمالها؛ التنبؤ والصيانة والرواتب والتوليد.", icon: Layers, choices: [] },
 ];
 
+function MapCheck() {
+  const [show, setShow] = useState(false);
+  return (
+    <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4">
+      <h3 className="font-bold text-slate-900">خرائط Google</h3>
+      <p className="my-2 text-sm text-slate-600">اعرض خريطة الرياض للتحقق من تحميلها. لا نطلب موقعك ولا نستخدم بيانات المنشآت.</p>
+      <button type="button" aria-expanded={show} onClick={() => setShow(!show)}
+        className="rounded-lg border border-blue-200 px-4 py-2 text-sm font-bold text-blue-800 hover:bg-blue-50">
+        {show ? "إخفاء الخريطة" : "عرض خريطة الرياض"}
+      </button>
+      {show && <MapView className="mt-4 h-80" />}
+    </section>
+  );
+}
+
 export default function PlatformOwner() {
   const [selectedGoal, setSelectedGoal] = useState<string | null>(null);
 
@@ -150,6 +168,19 @@ export default function PlatformOwner() {
             إدارة المؤسسات والخدمات والتكاملات من واجهة واحدة، مع إبقاء التفاصيل التقنية خلف الكواليس.
           </p>
         </header>
+        <Link
+          to="/admin/agent-console"
+          className="flex min-h-20 items-center gap-4 rounded-2xl bg-blue-700 p-5 text-white shadow-sm transition hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
+        >
+          <Brain aria-hidden="true" className="h-7 w-7 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-xl font-bold">تحدّث مع إلياس</span>
+            <span className="mt-1 block text-sm leading-6 text-blue-100">
+              ناقش العروض مع مفاوضك الشخصي، وكلّفه بتوزيع المهام ومتابعة نتائجها.
+            </span>
+          </span>
+          <ArrowLeft aria-hidden="true" className="h-5 w-5 shrink-0" />
+        </Link>
         <Link to="/admin/platform/content" className="block rounded-xl border border-blue-200 bg-white p-4 font-bold text-blue-800">تجهيز محتوى HRB — تدقيق النصوص والصور والفيديوهات</Link>
         {!activeGoal && <button type="button" onClick={() => setSelectedGoal("development")} className="w-full rounded-xl border border-blue-200 bg-white p-4 text-right font-bold text-blue-800">الخدمات قيد التطوير — محجوبة عن المستخدمين</button>}
 
@@ -188,6 +219,7 @@ export default function PlatformOwner() {
             <p className="mt-2 text-sm text-slate-600">{activeGoal.description}</p>
 
             {activeGoal.id === "development" && <OwnerDevelopmentServices />}
+            {activeGoal.id === "health" && <><OwnerMailCheck /><MapCheck /></>}
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {activeGoal.choices.slice(0, 5).map(choice => (
                 <Link

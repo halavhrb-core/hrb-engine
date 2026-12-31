@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, CameraOff, Keyboard, ScanLine } from "lucide-react";
 import { decodeQrFile, decodeQrSource } from "@/lib/qrDecode";
+import { suppressRepeatedCameraFrame } from "@/lib/retailScanFlow";
 
 // Preserve the existing POS acquisition contract; image input is QR-only and has its own callback.
 export type BarcodeSource = "MOBILE_CAMERA" | "KEYBOARD_WEDGE_SCANNER" | "MANUAL";
@@ -42,8 +43,9 @@ export default function BarcodeScanner({ onScan, label, placeholder, qrOnly = fa
   const emit = (code: string, source: BarcodeSource) => {
     const normalized = code.trim(); if (!normalized || normalized.length > 4096) return;
     const now = Date.now();
-    if (lastScanRef.current?.code === normalized && now - lastScanRef.current.at < 1500) return;
-    lastScanRef.current = { code: normalized, at: now };
+    if (suppressRepeatedCameraFrame(normalized, source, lastScanRef.current, now)) return;
+    // Deliberate repeat scans from keyboard-wedge and manual entry must never be dropped.
+    if (source === "MOBILE_CAMERA") lastScanRef.current = { code: normalized, at: now };
     if (qrOnly) stopCamera();
     callbacks.current.onScan?.(normalized, source);
   };
@@ -86,13 +88,24 @@ export default function BarcodeScanner({ onScan, label, placeholder, qrOnly = fa
       // QR mode uses the same software decoder on Safari and other browsers; POS native formats stay unchanged.
       const detector = !qrOnly && Detector ? new Detector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code"] }) : null;
       let detecting = false, lastAt = 0;
+      let visibleCode = "", missingSince: number | null = null;
+      // Do not re-add a stationary barcode every 1.5s; it must leave the camera view before rescanning.
       const scanFrame = async (at: number) => {
         if (generation.current !== current || !streamRef.current || !videoRef.current) return;
         if (!detecting && at - lastAt > 180 && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
           detecting = true; lastAt = at;
           try {
             const code = qrOnly ? await decodeQrSource(video, video.videoWidth, video.videoHeight) : (await detector!.detect(video)).find(item => item.rawValue?.trim())?.rawValue;
-            if (code && mounted.current && generation.current === current) emit(code, "MOBILE_CAMERA");
+            if (code && mounted.current && generation.current === current) {
+              missingSince = null;
+              if (code !== visibleCode) {
+                visibleCode = code;
+                emit(code, "MOBILE_CAMERA");
+              }
+            } else if (!code && visibleCode) {
+              if (missingSince === null) missingSince = at;
+              else if (at - missingSince >= 650) { visibleCode = ""; missingSince = null; }
+            }
           } catch { /* A blurred frame is expected; payloads are never logged. */ }
           finally { detecting = false; }
         }

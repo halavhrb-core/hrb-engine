@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
 import type { User } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
@@ -25,6 +25,8 @@ describeDb("DECISION_PULSE + TRUST_LEDGER — live PostgreSQL", () => {
   const previousOwnerIds = process.env.PLATFORM_OWNER_USER_IDS;
 
   beforeAll(async () => {
+    vi.stubEnv("HRB_RUNTIME_ZONE","sovereign");
+    vi.stubEnv("GOOGLE_CLOUD_REGION","me-central2");
     db = await getDb();
     if (!db) throw new Error("test database unavailable");
     const suffix = `${Date.now()}${Math.floor(Math.random() * 10000)}`;
@@ -40,16 +42,19 @@ describeDb("DECISION_PULSE + TRUST_LEDGER — live PostgreSQL", () => {
     `);
     owner = user(Number((ownerResult.rows[0] as { id: number }).id), tenantId, `pulse-owner-${suffix}`, "admin");
     nonOwner = user(Number((nonOwnerResult.rows[0] as { id: number }).id), tenantId, `pulse-user-${suffix}`, "user");
+    await db.execute(sql`INSERT INTO tenant_memberships (user_open_id,tenant_id,status) VALUES (${owner.openId},${tenantId},'active')`);
     process.env.PLATFORM_OWNER_USER_IDS = String(owner.id);
   });
 
   afterAll(async () => {
+    vi.unstubAllEnvs();
     // trust_ledger_entries are intentionally append-only and the test database is disposable.
     if (db && owner && nonOwner) {
       await db.execute(sql`DELETE FROM owner_execution_requests WHERE tenant_id = ${tenantId}`);
       await db.execute(sql`DELETE FROM decision_pulse_proposals WHERE tenant_id = ${tenantId}`);
       await db.execute(sql`DELETE FROM decision_pulse_gate_runs WHERE tenant_id = ${tenantId}`);
       await db.execute(sql`DELETE FROM decision_pulse_cases WHERE tenant_id = ${tenantId}`);
+      await db.execute(sql`DELETE FROM tenant_memberships WHERE tenant_id = ${tenantId}`);
       await db.execute(sql`DELETE FROM users WHERE id IN (${owner.id}, ${nonOwner.id})`);
       await db.execute(sql`DELETE FROM tenants WHERE id = ${tenantId}`);
     }
@@ -60,11 +65,19 @@ describeDb("DECISION_PULSE + TRUST_LEDGER — live PostgreSQL", () => {
     await expect(appRouter.createCaller(context(nonOwner!)).decisionPulse.recent()).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
+  it("keeps control and showcase agents out of tenant decision writes", async () => {
+    for (const agentId of ["platform-maintenance","market-research","showcase-hosting"]) {
+      await expect(appRouter.createCaller(context(owner!)).decisionPulse.create({
+        agentId, question:"اعرض حالة المصدر المعتمد فقط دون تغيير أي إعداد."
+      })).rejects.toMatchObject({code:"FORBIDDEN"});
+    }
+  });
+
   it("creates six gates and two isolated non-executable proposals from verified HRB sources", async () => {
     const caller = appRouter.createCaller(context(owner!));
     const created = await caller.decisionPulse.create({
-      agentId: "platform-maintenance",
-      question: "اعرض حالة النشر الكنسي والعائق الحالي من المصادر المعتمدة فقط دون تغيير أي إعداد.",
+      agentId: "accounting",
+      question: "اعرض معايير integration و accounting من المصادر المعتمدة فقط دون تغيير أي إعداد.",
     });
     expect(created.status).toBe("AWAITING_OWNER");
     expect(created.evidence.length).toBeGreaterThan(0);

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#20365c">
+  <title>دِيوان الأعمال | HRB Office</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#work">انتقل إلى مساحة العمل</a>
+  <header>
+    <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#20365c"/><path d="M10 32h19a8 8 0 0 0 0-16h-6M10 24h16M10 16h6" stroke="#fff" stroke-width="3" fill="none"/><circle cx="35" cy="34" r="3" fill="#efbd70"/></svg>
+      <strong>دِيوان الأعمال | HRB Office</strong>
+    </div>
+    <button id="read" class="quiet" type="button">قراءة الواجهة</button>
+  </header>
+  <main id="work">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">مكتبة الخدمات · ١٣٢ خدمة</p>
+        <h1>كيف نساعدك اليوم؟</h1>
+        <p>صِف ما تحتاجه واختر خدمة. سيساعدك دِيوان في مراجعة النواقص وتجهيز مسودتك ومتابعتها على جهازك.</p>
+      </div>
+      <svg viewBox="0 0 270 144" aria-hidden="true" class="art">
+        <path d="M9 116h252M9 123h146" stroke="#acbaa8" />
+        <g transform="rotate(9 162 80)"><rect x="107" y="18" width="114" height="103" fill="#dfae66" rx="5"/></g>
+        <g transform="rotate(-8 127 68)"><rect x="61" y="7" width="128" height="117" rx="5" stroke="#20365c" fill="#fffef9" stroke-width="2"/>
+        <path d="M83 32h83M83 49h65M83 66h83M83 82h46" stroke="#20365c" stroke-width="4"/>
+        <circle cx="149" cy="96" r="16" fill="#20365c"/><path d="m141 95 6 6 10-11" stroke="#ffdca7" stroke-width="3" fill="none"/></g>
+      </svg>
+    </section>
+    <div class="desk">
+      <section class="sheet" aria-labelledby="choose">
+        <h2 id="choose">إعداد المسودة</h2>
+        <label for="kind">نوع العمل</label>
+        <select id="kind"></select>
+        <div id="directory">
+          <label for="query">ما الخدمة التي تحتاجها؟</label>
+          <input id="query" type="search" maxlength="100" autocomplete="off" placeholder="مثلاً، أبي أحجز اسم تجاري" aria-controls="service suggestions" spellcheck="false">
+          <div id="suggestions" class="links"></div>
+          <label for="service">الخدمة <small id="matches" role="status"></small></label>
+          <select id="service" aria-describedby="serviceHelp"></select>
+          <section id="assistant" class="guide" hidden aria-labelledby="specialist">
+            <h3 id="specialist"></h3>
+            <p id="outcome"></p>
+            <p id="steps"></p>
+            <p class="hint" id="scope"></p>
+            <div id="sources" class="links"></div>
+            <p class="hint">عند فتح محرك بحث، نستخدم عنوان الخدمة العام فقط ونحصر النتائج في موقع الجهة أو المواقع الحكومية. تحقّق من تاريخ المصدر قبل الاعتماد عليه.</p>
+          </section>
+          <details>
+            <summary>استعادة متابعة من جهازي</summary>
+            <label for="restore">ملف المتابعة الذي نزّلته من ديوان</label>
+            <input type="file" id="restore" accept=".json,application/json">
+          </details>
+          <p id="restore-status" class="hint" role="status"></p>
+          <p id="serviceHelp" class="hint">لكل خدمة مسودة مستقلة. اختر خدمة لتعبئة الموضوع، ثم عدّله حسب حاجتك. لا تُرسل المسودة إلى أي جهة.</p>
+        </div>
+        <label for="subject">الموضوع <small>اختياري</small></label>
+        <input id="subject" maxlength="120" autocomplete="off" placeholder="اكتب عنوانًا مختصرًا">
+        <label id="prompt" for="note">تفاصيل العمل</label>
+        <textarea id="note" rows="4" maxlength="1300" autocomplete="off"></textarea>
+        <p class="hint">تُحفظ المدخلات في هذه الصفحة فقط حتى إغلاقها أو تحديثها. تجنّب إدخال بيانات حساسة.</p>
+      </section>
+      <section class="sheet review" aria-labelledby="review">
+        <h2 id="review">قائمة المراجعة</h2>
+        <div class="progress"><progress id="bar" max="4" value="0" aria-label="تقدّم المراجعة"></progress><span id="count" role="status"></span></div>
+        <div id="list"></div>
+        <section id="tracking" hidden aria-label="متابعة شخصية">
+          <label for="stage">متابعة الطلب على جهازي</label>
+          <select id="stage"></select>
+          <p class="guide" id="advice" role="status"></p>
+          <p class="hint">الحالة من اختيارك. ملف المتابعة يحفظ الخدمة والمرحلة وعلامات المراجعة فقط. لا يُرسَل شيء إلى المكتب أو الجهة.</p>
+          <div class="links">
+            <button class="quiet" id="save-progress" type="button">حفظ ملف المتابعة</button>
+            <button class="quiet" id="clear-service" type="button">مسح هذه المسودة</button>
+          </div>
+        </section>
+        <details><summary>معاينة المسودة</summary><pre id="preview"></pre></details>
+        <button type="button" id="download" class="primary">تنزيل المسودة النصية ↓</button>
+        <p id="feedback" role="status"></p>
+      </section>
+    </div>
+  </main>
+  <footer>إحدى منصات HRB Business Smart House</footer>
+</body>
+</html>

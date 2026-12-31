@@ -150,7 +150,7 @@
       "path": "client/src/pages/Dashboard.tsx",
       "type": "CANONICAL_REPOSITORY_SOURCE",
       "tags": [
-        "mission-homepage"
+        "operations-dashboard-audit"
       ],
       "owner": "HRB"
     },
@@ -159,7 +159,7 @@
       "path": "client/src/pages/admin/AdminDashboard.tsx",
       "type": "CANONICAL_REPOSITORY_SOURCE",
       "tags": [
-        "mission-homepage"
+        "operations-dashboard-audit"
       ],
       "owner": "HRB"
     },
@@ -358,6 +358,25 @@
       "type": "CANONICAL_REPOSITORY_SOURCE",
       "tags": [
         "mission-coordinator"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "public-market-policy",
+      "path": "config/market-sources.json",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "market-research-public"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "public-office-catalog",
+      "path": "shared/office-services.mjs",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-showcase-hosting",
+        "mission-showcase-publishing"
       ],
       "owner": "HRB"
     }

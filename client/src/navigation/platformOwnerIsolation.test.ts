@@ -14,6 +14,7 @@ const platformOwnerSource = readFileSync(resolve(root, "server/auth/platformOwne
 
 const ownerOnlyPaths = [
   "/admin/platform",
+  "/admin/agent-console",
   "/admin/smart-capture-readiness",
   "/admin/modules",
   "/admin/subscription-control",
@@ -81,19 +82,28 @@ describe("platform owner isolation", () => {
     expect(owner).toContain("/command");
   });
 
-  it("exposes configuration only to the owner while keeping internal assistants hidden", () => {
+  it("exposes owner configuration and Elias without adding tenant AI services", () => {
     const owner = paths(true);
     for (const path of ["/settings/ai-providers", "/settings/microsoft-oauth"]) {
       expect(owner).toContain(path);
       expect(paths(false)).not.toContain(path);
       expect(isPlatformOwnerRoute(path)).toBe(true);
     }
-    for (const path of [
-      "/admin/agent-console",
-      "/sectors/ai",
-    ]) {
-      expect(owner).not.toContain(path);
-    }
+    expect(owner).toContain("/admin/agent-console");
+    expect(owner).not.toContain("/sectors/ai");
+  });
+
+  it("puts the protected Elias route first on the owner home and in mobile shortcuts", () => {
+    const guard = ownerPageSource.indexOf("if (sessionQuery.isError || !ownerScope)");
+    const entry = ownerPageSource.indexOf('to="/admin/agent-console"');
+    expect(guard).toBeGreaterThan(-1);
+    expect(entry).toBeGreaterThan(guard);
+    expect(entry).toBeLessThan(ownerPageSource.indexOf('to="/admin/platform/content"'));
+    expect(ownerPageSource).toContain("تحدّث مع إلياس");
+    expect(ownerPageSource).not.toContain("/api/owner/chat");
+    expect(layoutSource).toMatch(/preferredIds = isPlatformOwner\s*\? \["platform-owner", "owner-elias"/);
+    const groups = appSource.split('<Route element={<RouteGuard moduleCode="admin" platformOwnerOnly />}>').slice(1);
+    expect(groups.some(group => group.split("</Route>")[0].includes('path="admin/agent-console"'))).toBe(true);
   });
 
   it("wraps both owner entry surfaces in a platform-owner-only route guard", () => {
@@ -140,7 +150,8 @@ describe("platform owner isolation", () => {
     expect(layoutSource).toContain('["/", "/dashboard", "/admin"].includes(location.pathname)');
     expect(layoutSource).toContain("<Navigate to=\"/admin/platform\" replace />");
     expect(layoutSource).not.toContain("HRB ENGINE");
-    expect(layoutSource).toContain("منصة HRB");
+    expect(layoutSource).toContain("مَدار الأعمال");
+    expect(layoutSource).toContain("findNavigationTitle(navGroups, location.pathname)");
   });
 
   it("keeps owner screens functional and hides internal assistant/provider naming", () => {

@@ -10,7 +10,7 @@ const A=prefix+"-a",B=prefix+"-b";
 let db:NonNullable<Awaited<ReturnType<typeof import("../db").getDb>>>;
 let router:typeof import("./routers/aiBusinessServices").aiBusinessServicesRouter;
 const ids=new Map<string,number>();
-const context=(tenantId:string,role="admin")=>({user:{id:ids.get(tenantId)!,tenantId,role,tenantRole:"owner",status:"active",openId:prefix}}) as never;
+const context=(tenantId:string,role="admin",scope=tenantId)=>({user:{id:ids.get(tenantId)!,tenantId:scope,role,tenantRole:"owner",status:"active",openId:prefix}}) as never;
 suite("local content route permission, tenant audit and actual tool E2E",()=>{
  beforeAll(async()=>{
   if(!/test|verify|acceptance/.test(new URL(url).pathname))throw new Error("Disposable database required");
@@ -65,16 +65,21 @@ suite("local content route permission, tenant audit and actual tool E2E",()=>{
   const ownerRouter=(await import("./routers/platformContent")).platformContentRouter;
   await expect(ownerRouter.createCaller(context(B)).proofread({text:"Test",language:"en-US"})).rejects.toMatchObject({code:"FORBIDDEN"});
 
-  const modules=(await import("./routers/modules")).modulesRouter.createCaller(context(A));
+  // Mount under the real namespace so navigationProcedure sees the full path.
+  const { router: mount } = await import("./_core/trpc");
+  const api=mount({ modules:(await import("./routers/modules")).modulesRouter });
+  const platform=context(A,"admin","platform");
+  await expect(api.createCaller(context(A)).modules.current()).rejects.toMatchObject({code:"FORBIDDEN"});
+  const modules=api.createCaller(platform).modules;
   const current=await modules.current();
   expect(current.access.isPlatformOwner).toBe(true);expect(current.access.shell).toBe("PLATFORM_OWNER");
   for(const route of ["/admin/platform","/admin/tenants","/settings/ai-providers","/command","/admin/platform-monitor","/admin/platform/content"])
     expect((await modules.canAccessRoute({route})).allowed,route).toBe(true);
   const wrong=await modules.canAccessRoute({route:"/sectors/ai"});
   expect(wrong.allowed).toBe(false);expect(wrong.redirectTo).toBe("/admin/platform/content");
-  const tenantAccess=await (await import("./routers/modules")).modulesRouter.createCaller(context(B)).canAccessRoute({route:"/sectors/ai"});
+  const tenantAccess=await api.createCaller(context(B)).modules.canAccessRoute({route:"/sectors/ai"});
   expect(tenantAccess.allowed).toBe(true);expect(tenantAccess.redirectTo).toBeUndefined();
-  const caller=ownerRouter.createCaller(context(A));
+  const caller=ownerRouter.createCaller(platform);
   const text=await caller.proofread({text:"This are a test.",language:"en-US"});
   const fixtures=live?JSON.parse(readFileSync("/opt/hrb-stack/selfhosted-tools/fixtures.json","utf8")):{image:"YWJjZA==",video:"YWJjZA=="};
   const image=await caller.prepareMedia({kind:"image",data:fixtures.image,width:1080,height:1080});

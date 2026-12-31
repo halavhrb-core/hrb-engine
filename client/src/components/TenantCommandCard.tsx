@@ -133,7 +133,17 @@ export default function TenantCommandCard({
   plan: CommandPlan;
   onResult: (result: TenantCommandReply) => void;
 }) {
-  const definition = commandById(plan.id);
+  const command = commandById(plan.id);
+  // The same commercial choices drive rendering and validation of prefilled plans.
+  const definition = command?.id === "capture.start" ? {
+    ...command,
+    fields: command.fields.map(field => field.key !== "targetType" ? field : {
+      ...field,
+      options: (field.options ?? []).filter(option =>
+        ["factory", "warehouse", "store", "office", "site"].includes(option.value),
+      ),
+    }),
+  } : command;
   const [values, setValues] = useState(plan.values),
     [issues, setIssues] = useState<string[]>([]),
     [sent, setSent] = useState(false),

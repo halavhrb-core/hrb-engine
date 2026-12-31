@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
+import { PhoneLinkSettings } from "@/components/PhoneLogin";
 import { useTheme, type Theme } from "@/contexts/ThemeContext";
 import { captureNativePhotoFile, nativeRuntime } from "@/lib/nativeRuntime";
 
@@ -204,6 +205,13 @@ export default function Settings() {
           <div className="flex items-center gap-4"><div className="grid size-20 shrink-0 place-items-center rounded-full bg-primary/15 text-2xl font-black text-primary">{initials}</div><div className="min-w-0 flex-1"><h2 className="truncate text-xl font-black">{profile?.name || "حساب HRB"}</h2><p className="truncate text-sm text-muted-foreground">{profile?.email || "لا يوجد بريد معروض"}</p><div className="mt-2 flex flex-wrap gap-2"><span className="rounded-full bg-muted px-2.5 py-1 text-xs font-bold">{profile?.role}</span><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${online ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{online ? "متصل" : "دون اتصال"}</span></div></div></div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2"><button type="button" onClick={() => save({ outOfOffice: !prefs?.outOfOffice })} className={`rounded-2xl border p-4 text-right ${prefs?.outOfOffice ? "border-amber-300 bg-amber-50" : "border-border"}`}><BriefcaseBusiness className="mb-3 h-5 w-5"/><p className="font-bold">خارج المكتب</p><p className="mt-1 text-xs text-muted-foreground">{prefs?.outOfOffice ? "قيد التشغيل" : "متوقف"}</p></button><button type="button" onClick={() => save({ doNotDisturb: !prefs?.doNotDisturb })} className={`rounded-2xl border p-4 text-right ${prefs?.doNotDisturb ? "border-blue-300 bg-blue-50" : "border-border"}`}><Bell className="mb-3 h-5 w-5"/><p className="font-bold">عدم الإزعاج</p><p className="mt-1 text-xs text-muted-foreground">{prefs?.doNotDisturb ? "قيد التشغيل" : "متوقف"}</p></button></div>
         </section>
+
+        {profile?.role === "user" && modules.data?.access.shell === "TENANT_USER" &&
+          modules.data.access.isPlatformOwner === false &&
+          !["owner", "admin", "super_admin"].includes(modules.data.access.role.toLowerCase()) &&
+          !modules.data.access.permissions.includes("*") && (
+            <PhoneLinkSettings key={profile.id} />
+          )}
 
         <Section title="مساحات العمل">
           <Row icon={Building2} title={`مساحاتك (${ownWorkspaces.length})`} description={ownWorkspaces.length ? ownWorkspaces.map(item => `${item.tenant_name} · ${item.tenant_role}`).join("، ") : "لا توجد عضوية مساحة عمل مثبتة"} onClick={() => navigate("/workspace")} />

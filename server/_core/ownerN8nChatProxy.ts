@@ -1,14 +1,60 @@
 import express, { type Express, type Request, type Response } from "express";
 import cookieParser from "cookie-parser";
-import { createHmac } from "node:crypto";
+import {
+  createHmac,
+  createPrivateKey,
+  hkdfSync,
+  randomBytes,
+  sign,
+} from "node:crypto";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createContext } from "./context";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
-import { assertExternalTextAllowed } from "./privacyGate";
+import { eliasOwnerLink } from "./eliasOwnerLink.ts";
+import {
+  assertExternalTextAllowed,
+  assertOwnerChatTextAllowed,
+  ownerChatOptedIn,
+} from "./privacyGate";
 
 function configuration() {
   const raw = process.env.HRB_OWNER_CHAT_N8N_URL?.trim();
+  const key = process.env.HRB_OWNER_CHAT_SIGNING_KEY?.trim();
+  if (
+    key ||
+    process.env.HRB_OWNER_CHAT_EXTERNAL_PROCESSING_ENABLED !== undefined
+  ) {
+    if (
+      !key ||
+      !raw ||
+      !ownerChatOptedIn() ||
+      !/^https:\/\/hrb-smart-business-house\.app\.n8n\.cloud\/webhook\/madar-owner-chat-v2-[a-f0-9]{32}$/.test(
+        raw
+      )
+    )
+      return null;
+    try {
+      const material = Buffer.from(key, "base64");
+      const signingKey = createPrivateKey({
+        key: material,
+        type: "pkcs8",
+        format: "der",
+      });
+      if (signingKey.asymmetricKeyType !== "ed25519") return null;
+      const sessionKey = Buffer.from(
+        hkdfSync("sha256", material, "hrb-owner-v2", "chat-session", 32)
+      );
+      return {
+        url: new URL(raw),
+        signingKey,
+        sessionKey,
+        streaming: false as const,
+      } as const;
+    } catch {
+      return null;
+    }
+  }
   const secret = process.env.HRB_OWNER_CHAT_PROXY_SECRET?.trim();
   if (
     !raw ||
@@ -52,6 +98,7 @@ export function registerOwnerN8nChatProxyRoutes(app: Express) {
         return void res.status(403).json({ error: "PLATFORM_OWNER_ONLY" });
       const config = configuration();
       res.json({
+        ...eliasOwnerLink(process.env.HRB_OWNER_ELIAS_URL),
         configured: Boolean(config),
         streaming: config?.streaming ?? false,
       });
@@ -109,34 +156,57 @@ export function registerOwnerN8nChatProxyRoutes(app: Express) {
         return void res.status(400).json({ error: "INVALID_CHAT_INPUT" });
       }
       try {
-        assertExternalTextAllowed(chatInput, true);
+        if ("signingKey" in config && config.signingKey)
+          assertOwnerChatTextAllowed(chatInput, true);
+        else assertExternalTextAllowed(chatInput, true);
       } catch {
-        return void res
-          .status(400)
-          .json({
-            error: "CHAT_TEXT_NOT_ALLOWED",
-            message: "أزل البيانات الشخصية أو الحساسة من الرسالة.",
-          });
+        return void res.status(400).json({
+          error: "CHAT_TEXT_NOT_ALLOWED",
+          message: "أزل البيانات الشخصية أو الحساسة من الرسالة.",
+        });
       }
       // Never trust browser identity, workflow/model selection, or extra history.
-      // The secret stays in the authentication header, outside model metadata.
-      const sessionId = createHmac("sha256", config.secret)
+      const sessionId = createHmac(
+        "sha256",
+        config.sessionKey ?? config.secret!
+      )
         .update(JSON.stringify([user.id, body.sessionId]))
         .digest("hex");
+      const message = {
+        action,
+        sessionId,
+        ...(action === "sendMessage" ? { chatInput } : {}),
+        metadata: { hrbSurface: "PLATFORM_OWNER" },
+      };
+      const headers: Record<string, string> = {
+        "content-type": "application/json",
+        accept: config.streaming ? "text/plain" : "application/json",
+      };
+      let requestBody: string;
+      if (config.signingKey) {
+        const signed = JSON.stringify({
+          purpose: "hrb.it.com/owner/elias/2",
+          at: Date.now(),
+          nonce: randomBytes(16).toString("hex"),
+          message,
+        });
+        requestBody = JSON.stringify({
+          signed,
+          signature: sign(
+            null,
+            Buffer.from(signed),
+            config.signingKey
+          ).toString("base64url"),
+        });
+      } else {
+        headers["x-hrb-chat-secret"] = config.secret!;
+        requestBody = JSON.stringify(message);
+      }
       const upstream = await fetch(config.url, {
         method: "POST",
         redirect: "error",
-        headers: {
-          "content-type": "application/json",
-          accept: config.streaming ? "text/plain" : "application/json",
-          "x-hrb-chat-secret": config.secret,
-        },
-        body: JSON.stringify({
-          action,
-          sessionId,
-          ...(action === "sendMessage" ? { chatInput } : {}),
-          metadata: { hrbSurface: "PLATFORM_OWNER" },
-        }),
+        headers,
+        body: requestBody,
         signal: controller.signal,
       });
       const contentType = upstream.headers.get("content-type") ?? "";
@@ -151,6 +221,37 @@ export function registerOwnerN8nChatProxyRoutes(app: Express) {
         return void res
           .status(502)
           .json({ error: "OWNER_CHAT_UPSTREAM_UNAVAILABLE" });
+      }
+      if (config.signingKey) {
+        if (!/^application\/json(?:;|$)/i.test(contentType)) {
+          await upstream.body.cancel();
+          return void res
+            .status(502)
+            .json({ error: "OWNER_CHAT_UPSTREAM_UNAVAILABLE" });
+        }
+        const reply = await upstream.json();
+        if (action === "loadPreviousSession")
+          return void res.json({ data: [] });
+        const item =
+          Array.isArray(reply) && reply.length === 1 ? reply[0] : reply;
+        if (
+          !item ||
+          item.bridge !== "HRB_OWNER_ELIAS_V1" ||
+          typeof item.output !== "string" ||
+          !item.output.trim() ||
+          item.output.length > 20000 ||
+          typeof item.receipt !== "string" ||
+          !/^[1-9][0-9]{0,19}$/.test(item.receipt)
+        ) {
+          return void res
+            .status(502)
+            .json({ error: "OWNER_CHAT_UPSTREAM_UNAVAILABLE" });
+        }
+        return void res.json({
+          output: item.output,
+          receipt: item.receipt,
+          bridge: item.bridge,
+        });
       }
       res.status(200).setHeader("content-type", contentType);
       res.setHeader("x-accel-buffering", "no");

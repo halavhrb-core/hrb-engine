@@ -32,7 +32,7 @@ export type ContentPipelineProviderSlot =
   | "HRB_TEXT"
   | "HRB_IMAGE"
   | "EXTERNAL_VIDEO"
-  | "EXTERNAL_VOICE"
+  | "HRB_CAPTION"
   | "HRB_FFMPEG"
   | "OFFICIAL_CHANNEL";
 
@@ -52,7 +52,7 @@ export const FAST_CONTENT_PIPELINE: readonly ContentPipelineStage[] = [
   { id: "CAMPAIGN_COPY", dependsOn: ["ARTICLE"], budgetSeconds: 60, provider: "HRB_TEXT", externalEffect: false },
   { id: "SCRIPT_STORYBOARD", dependsOn: ["ARTICLE"], budgetSeconds: 120, provider: "HRB_TEXT", externalEffect: false },
   { id: "VISUAL_ASSETS", dependsOn: ["SCRIPT_STORYBOARD"], budgetSeconds: 240, provider: "HRB_IMAGE", externalEffect: false },
-  { id: "VOICE_CAPTIONS", dependsOn: ["SCRIPT_STORYBOARD"], budgetSeconds: 180, provider: "EXTERNAL_VOICE", externalEffect: false },
+  { id: "VOICE_CAPTIONS", dependsOn: ["SCRIPT_STORYBOARD"], budgetSeconds: 180, provider: "HRB_CAPTION", externalEffect: false },
   { id: "VIDEO_COMPOSE", dependsOn: ["VISUAL_ASSETS", "VOICE_CAPTIONS"], budgetSeconds: 180, provider: "HRB_FFMPEG", externalEffect: false },
   { id: "REVIEW", dependsOn: ["CAMPAIGN_COPY", "VIDEO_COMPOSE"], budgetSeconds: 60, provider: "HRB_TEXT", externalEffect: false },
   { id: "PUBLISH_DRAFT", dependsOn: ["REVIEW"], budgetSeconds: 30, provider: "OFFICIAL_CHANNEL", externalEffect: true },
@@ -76,6 +76,9 @@ export function assertFastContentPipeline(stages: readonly ContentPipelineStage[
   }
   if (stages.some(stage => stage.externalEffect && stage.id !== "PUBLISH_DRAFT")) {
     throw new Error("CONTENT_PIPELINE_EXTERNAL_EFFECT_INVALID");
+  }
+  if (stages.some(stage => stage.provider.startsWith("EXTERNAL_") && !stage.externalEffect)) {
+    throw new Error("CONTENT_PIPELINE_SILENT_EXTERNAL");
   }
   if (contentPipelineCriticalPathSeconds(stages) > CONTENT_PIPELINE_TARGET_SECONDS) {
     throw new Error("CONTENT_PIPELINE_SLA_EXCEEDED");

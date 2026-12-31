@@ -191,7 +191,7 @@ describe("Madar platform AI gateway", () => {
     expect(stub.send).not.toHaveBeenCalled();
   });
 
-  it.each([[403, "AUTH_FAILED"], [429, "RATE_LIMITED"], [500, "UNAVAILABLE"],
+  it.each([[401, "AUTH_FAILED"], [403, "ACCESS_DENIED"], [429, "RATE_LIMITED"], [500, "UNAVAILABLE"],
     [404, "MODEL_UNAVAILABLE"], [200, "MODEL_UNAVAILABLE"]] as const)("fails closed on %s", async (status, code) => {
     vi.stubEnv("GEMINI_API_KEY", "synthetic");
     const id = 1000 + status;
@@ -199,7 +199,10 @@ describe("Madar platform AI gateway", () => {
     stub.actor.mockResolvedValue({ ...owner, id });
     stub.send.mockResolvedValueOnce(Response.json({ name: "untrusted", details: "private" }, { status }));
     const result = await (await call("owner/ai/test", {})).json();
-    expect(result).toMatchObject({ verified: false, code });
+    expect(result).toMatchObject({ verified: false, code, receipt: expect.any(String) });
+    expect(stub.audit).toHaveBeenCalledWith(expect.objectContaining({
+      auditStatus: "failure", correlationId: result.receipt, metadata: expect.objectContaining({ code }),
+    }));
     expect(JSON.stringify(result)).not.toContain("private");
   });
 

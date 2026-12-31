@@ -1,3 +1,7 @@
+# 2026-12-31 — Approved Madar rollout, Gemini refusal coverage
+
+The owner approved the combined release. Doha build e6ef2478-c6d7-4764-8a7b-709a344d0b89 of ec4b08c0 passed the Node suites, then stopped on a single stale assertion in madarMail.test.ts. It expected a generic authentication failure on 403 despite the gateway and its dedicated tests distinguishing 401 from 403. The new cases assert both exact outcomes, denial, receipt, corresponding failure audit and redaction. No production logic changed for this correction. All 31 local focused checks passed with synthetic provider responses. The live revision remained b289759b. The independent GitHub Actions quality job reported an account billing lock before startup. No billing settings were changed.
+
 # 2026-12-31 — Direct owner actions in Madar
 
 Continues MADAR-ELIAS-GOOGLE-OFFLINE-20261231 from 1af7df9c. Live verification at intake identified b289759b in Doha with 100% traffic. The owner sheet confirmed the Microsoft grant for both services. Google offline linking remained unavailable. Gmail and Drive APIs were enabled but the Google OAuth secret had no version. Maps browser and server configuration passed readiness only. No Snap credentials were bound to the running revision.

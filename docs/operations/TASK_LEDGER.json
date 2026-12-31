@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-31T09:24:52.429Z",
+  "updated_at": "2026-12-31T09:32:16.991Z",
   "tasks": [
     {
       "task_id": "MADAR-ELIAS-GOOGLE-OFFLINE-20261231",
@@ -9,7 +9,7 @@
       "assigned_executor": "Codex",
       "status": "RELEASE_CANDIDATE",
       "base_sha": "290d57b177dab804a65e68904b644bc528f01e72",
-      "updated_at": "2026-12-31T09:24:52.429Z",
+      "updated_at": "2026-12-31T09:32:16.991Z",
       "service": "hrb-engine",
       "target": "https://hrb.it.com",
       "evidence": [
@@ -36,10 +36,11 @@
         "client/src/components/EliasServices.tsx",
         "apps/business/elias-direct.test.mjs",
         "apps/business/owner-snap-flow.test.mjs",
-        "apps/business/owner-snap.test.mjs"
+        "apps/business/owner-snap.test.mjs",
+        "server/auth/madarMail.test.ts"
       ],
       "remaining_gates": [
-        "Obtain specific release approval for the combined Madar connector changes and run the regional build, isolated preview and release checks. Inspect GitHub job startup separately.",
+        "Release approved. Rerun the Doha build after the first candidate failed the outdated 403 assertion. Verify the isolated candidate and live traffic. GitHub Actions is independently blocked by account billing.",
         "Google offline consent needs the matching confidential web client secret. No version was available in GOOGLE_CLIENT_SECRET at the live check. Bind a confirmed pinned version only to HRB_OWNER_GOOGLE_CLIENT_SECRET.",
         "Verify a fresh owner-initiated Drive authorization and session restore against the real service. Outlook and OneDrive were confirmed saved by the owner sheet.",
         "Snap Login Kit needs approved production app credentials and the exact owner callback registered before owner consent. No Ads or chat access.",

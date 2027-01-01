@@ -3,8 +3,14 @@ import { TRPCError } from "@trpc/server";
 const SENSITIVE_PATTERNS: Array<{ label: string; pattern: RegExp }> = [
   { label: "رقم هوية أو إقامة", pattern: /\b[12]\d{9}\b/ },
   { label: "رقم جوال سعودي", pattern: /(?:\+?966|00966|0)?5\d{8}\b/ },
-  { label: "بريد إلكتروني", pattern: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i },
-  { label: "إحداثيات موقع دقيقة", pattern: /\b-?\d{1,2}\.\d{4,}\s*[,،]\s*-?\d{1,3}\.\d{4,}\b/ },
+  {
+    label: "بريد إلكتروني",
+    pattern: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i,
+  },
+  {
+    label: "إحداثيات موقع دقيقة",
+    pattern: /\b-?\d{1,2}\.\d{4,}\s*[,،]\s*-?\d{1,3}\.\d{4,}\b/,
+  },
   { label: "بطاقة دفع", pattern: /\b(?:\d[ -]*?){13,19}\b/ },
 ];
 
@@ -17,13 +23,54 @@ export function detectSensitiveData(text: string): string[] {
   return Array.from(findings);
 }
 
-export function assertExternalTextAllowed(text: string, consent: boolean): void {
+export function assertExternalTextAllowed(
+  text: string,
+  consent: boolean
+): void {
   if (process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED !== "true") {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: "بوابة معالجة النصوص الخارجية مغلقة حتى اعتماد الخصوصية والتكامل الإنتاجي",
+      message:
+        "بوابة معالجة النصوص الخارجية مغلقة حتى اعتماد الخصوصية والتكامل الإنتاجي",
     });
   }
+  assertScreenedText(text, consent);
+}
+
+// Only the authenticated owner chat may opt in independently of tenant AI.
+// A global explicit kill switch still takes precedence.
+export function ownerChatOptedIn(): boolean {
+  return (
+    process.env.HRB_OWNER_CHAT_EXTERNAL_PROCESSING_ENABLED === "true" &&
+    (process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED === undefined ||
+      process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED === "true")
+  );
+}
+
+export function assertOwnerChatTextAllowed(
+  text: string,
+  consent: boolean
+): void {
+  if (!ownerChatOptedIn()) {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: "محادثة المالك الخارجية مغلقة",
+    });
+  }
+  if (
+    /(?:\d[\s-]?){9,}|(?:password|كلمة (?:المرور|السر)|رمز التحقق|otp|api[_ -]?key|token|client[_ -]?secret)\s*[:=]\s*\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|Bearer\s+\S+|(?:sk-|ghp_|AIza)[\w-]{15,}/i.test(
+      text.replace(/[٠-٩۰-۹]/g, "0")
+    )
+  ) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "أزل الأرقام والرموز الحساسة من المحادثة.",
+    });
+  }
+  assertScreenedText(text, consent);
+}
+
+function assertScreenedText(text: string, consent: boolean): void {
   if (!consent) {
     throw new TRPCError({
       code: "FORBIDDEN",

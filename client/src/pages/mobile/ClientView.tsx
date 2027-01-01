@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { printRows, downloadRows } from '@/finance/reportTools.mjs';
 import { trpc } from '@/lib/trpc';
 
 /**
@@ -40,6 +41,7 @@ const STATUS_LABELS: Record<string, { label: string; className: string }> = {
 };
 
 export default function ClientView() {
+  const [invoicePage, setInvoicePage] = useState(1);
   const [trackingInput, setTrackingInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
 
@@ -52,10 +54,15 @@ export default function ClientView() {
     { retry: false, refetchOnWindowFocus: false },
   );
   const invoicesQuery = trpc.externalCustomerPortal.listInvoices.useQuery(
-    { page: 1, limit: 5 },
+    { page: invoicePage, limit: 20 },
     { retry: false, refetchOnWindowFocus: false },
   );
 
+  const invoiceData = invoicesQuery.data;
+  const invoiceStatus: Record<string,string> = {paid:"مدفوعة",sent:"مرسلة",overdue:"متأخرة",draft:"مسودة",cancelled:"ملغاة",partial:"جزئية"};
+  const allowedRows = [["رقم الفاتورة","المبلغ بالريال","الضريبة","الحالة","تاريخ الاستحقاق"],
+    ...(invoiceData?.data??[]).map(item=>[item.invoiceNumber,String(item.amount),String(item.tax??0),
+        invoiceStatus[item.status]??item.status,item.dueDate?new Date(item.dueDate).toLocaleDateString('ar-SA-u-ca-gregory',{timeZone:'Asia/Riyadh'}):"—"])];
   const shipments = shipmentsQuery.data?.data ?? [];
   const loading = shipmentsQuery.isLoading;
   const failed = Boolean(shipmentsQuery.error);
@@ -167,15 +174,19 @@ export default function ClientView() {
             <span className="text-xs text-muted-foreground">{invoicesQuery.data?.total ?? 0}</span>
           ) : null}
         </div>
-        {invoicesQuery.isError ? (
+        {invoicesQuery.isFetching ? <p>جارٍ تحميل الفواتير…</p> : invoicesQuery.isError ? (
           <p className="rounded-xl bg-muted/40 p-3 text-sm text-muted-foreground">لا توجد فاتورة متاحة للعرض أو لم يُعتمد الوصول بعد.</p>
         ) : invoicesQuery.data?.data.length ? (
           <div className="space-y-2">
+            <div className="flex flex-wrap gap-3 text-sm">
+              <button className="rounded-lg border p-2" onClick={()=>downloadRows("Madar-Invoices-"+invoicePage,allowedRows)}>تنزيل الصفحة Excel</button>
+              <button className="rounded-lg border p-2" onClick={()=>printRows("فواتيري • صفحة "+invoicePage,allowedRows)}>طباعة الصفحة أو حفظ PDF</button>
+            </div>
             {invoicesQuery.data.data.map(invoice => (
               <div key={invoice.id} className="rounded-xl border border-border bg-card p-3 text-sm">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-medium">{invoice.invoiceNumber}</span>
-                  <span className="text-xs text-muted-foreground">{invoice.status}</span>
+                  <span className="text-xs text-muted-foreground">{invoiceStatus[invoice.status]??invoice.status}</span>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">المبلغ: {invoice.amount ?? "—"} ر.س</p>
               </div>
@@ -184,6 +195,11 @@ export default function ClientView() {
         ) : (
           <p className="rounded-xl bg-muted/30 p-3 text-sm text-muted-foreground">لا توجد فواتير مرتبطة بحسابك.</p>
         )}
+        <div className="mt-3 flex items-center gap-3 text-sm">
+          <button disabled={invoicePage===1||invoicesQuery.isFetching} className="rounded border p-2 disabled:opacity-40" onClick={()=>setInvoicePage(v=>Math.max(1,v-1))}>السابق</button>
+          <span>صفحة {invoicePage}</span>
+          <button disabled={invoicesQuery.isFetching||invoicesQuery.isError||invoicePage*20>=(invoiceData?.total??0)} className="rounded border p-2 disabled:opacity-40" onClick={()=>setInvoicePage(v=>v+1)}>التالي</button>
+        </div>
       </section>
     </div>
   );

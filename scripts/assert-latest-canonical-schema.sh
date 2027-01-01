@@ -153,11 +153,36 @@ assert_eq OPERATIONAL_ASSET_COLUMNS 5 "select count(*) from information_schema.c
 assert_eq OPERATIONAL_ASSET_NUMBER_UNIQUE 1 "select count(*) from pg_constraint where conname='assets_tenant_number_uq';"
 assert_eq OPERATIONAL_ASSET_MOVEMENT_APPEND_ONLY 1 "select count(*) from pg_trigger where not tgisinternal and tgname='asset_movements_append_only_guard' and tgrelid='public.asset_movements'::regclass;";
 
-# 0075: platform subscription vault. No production rows are inserted by this migration.
+# 0073: all three OTP clocks must preserve time zones, including the nullable consumption timestamp.
+assert_eq OTP_TIMESTAMPTZ_COLUMNS 3 "select count(*) from information_schema.columns where table_schema='public' and table_name='otp_codes' and data_type='timestamp with time zone' and ((column_name='created_at' and is_nullable='NO' and column_default='now()') or (column_name='expires_at' and is_nullable='NO') or (column_name='used_at' and is_nullable='YES'));"
+
+# 0074: verify the identity bindings and challenge limits, not just table existence.
+assert_eq PHONE_LOGIN_TABLES 2 "select count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE' and table_name in ('verified_phone_logins','phone_login_challenges');"
+assert_eq PHONE_LOGIN_BINDING_COLUMNS 4 "select count(*) from information_schema.columns where table_schema='public' and table_name='verified_phone_logins' and is_nullable='NO' and (column_name,udt_name) in (('user_id','int4'),('tenant_id','varchar'),('phone_hash','bpchar'),('verified_at','timestamptz'));"
+assert_eq PHONE_LOGIN_CHALLENGE_COLUMNS 9 "select count(*) from information_schema.columns where table_schema='public' and table_name='phone_login_challenges' and is_nullable='NO' and (column_name,udt_name) in (('request_id','uuid'),('purpose','varchar'),('user_id','int4'),('tenant_id','varchar'),('phone_hash','bpchar'),('ip_hash','bpchar'),('created_at','timestamptz'),('attempts','int2'),('state','varchar'));"
+assert_eq PHONE_LOGIN_HASH_WIDTHS 3 "select count(*) from information_schema.columns where table_schema='public' and character_maximum_length=64 and (table_name,column_name) in (('verified_phone_logins','phone_hash'),('phone_login_challenges','phone_hash'),('phone_login_challenges','ip_hash'));"
+assert_eq PHONE_LOGIN_KEYS 3 "select count(*) from pg_constraint where convalidated and ((conrelid='public.verified_phone_logins'::regclass and pg_get_constraintdef(oid) in ('PRIMARY KEY (user_id)','UNIQUE (phone_hash)')) or (conrelid='public.phone_login_challenges'::regclass and pg_get_constraintdef(oid)='PRIMARY KEY (request_id)'));"
+assert_eq PHONE_LOGIN_FOREIGN_KEYS 4 "select count(*) from pg_constraint where contype='f' and convalidated and (conrelid,confdeltype) in (('public.verified_phone_logins'::regclass,'r'),('public.phone_login_challenges'::regclass,'c')) and ((confrelid='public.users'::regclass and pg_get_constraintdef(oid) like 'FOREIGN KEY (user_id) REFERENCES %(id) ON DELETE %') or (confrelid='public.tenants'::regclass and pg_get_constraintdef(oid) like 'FOREIGN KEY (tenant_id) REFERENCES %(id) ON DELETE %'));"
+assert_eq PHONE_LOGIN_CHECKS 6 "select count(*) from pg_constraint where contype='c' and convalidated and ((conrelid='public.verified_phone_logins'::regclass and conname='verified_phone_logins_phone_hash_check') or (conrelid='public.phone_login_challenges'::regclass and conname in ('phone_login_challenges_purpose_check','phone_login_challenges_phone_hash_check','phone_login_challenges_ip_hash_check','phone_login_challenges_attempts_check','phone_login_challenges_state_check')));"
+assert_eq PHONE_LOGIN_RATE_INDEXES 4 "select count(*) from pg_indexes where schemaname='public' and tablename='phone_login_challenges' and ((indexname='phone_login_recent_phone' and indexdef like '%(phone_hash, created_at)') or (indexname='phone_login_recent_ip' and indexdef like '%(ip_hash, created_at)') or (indexname='phone_login_recent_user' and indexdef like '%(user_id, created_at)') or (indexname='phone_login_cleanup' and indexdef like '%(created_at)'));"
+assert_eq PHONE_LOGIN_ACTIVE_UNIQUE 2 "select count(*) from pg_index where indrelid='public.phone_login_challenges'::regclass and indisunique and indisvalid and indnkeyatts=1 and (indexrelid,pg_get_indexdef(indexrelid,1,true)) in (('public.phone_login_one_active_number'::regclass,'phone_hash'),('public.phone_login_one_active_user'::regclass,'user_id')) and translate(replace(pg_get_expr(indpred,indrelid),'::text',''),'()','')='state <> ''spent''';"
+
+# 0075: verify one sealed grant per owner and the expiring consent challenge.
+assert_eq MADAR_GOOGLE_LINK_COLUMNS 6 "select count(*) from information_schema.columns where table_schema='public' and table_name='madar_owner_google_links' and (column_name,udt_name) in (('owner_id','int4'),('version','uuid'),('sealed_grant','text'),('pending_digest','bpchar'),('pending_until','timestamptz'),('changed_at','timestamptz'));"
+assert_eq MADAR_GOOGLE_LINK_KEYS 2 "select count(*) from pg_constraint where conrelid='public.madar_owner_google_links'::regclass and convalidated and pg_get_constraintdef(oid) in ('PRIMARY KEY (owner_id)','FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE');"
+assert_eq MADAR_GOOGLE_LINK_CHECKS 4 "select count(*) from pg_constraint where conrelid='public.madar_owner_google_links'::regclass and contype='c' and convalidated;"
+
+# 0076: local customer recognition stores identifier hashes and manual establishment records only.
+assert_eq CUSTOMER_RECOGNITION_TABLES 3 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('customer_recognitions','establishment_summaries','establishment_activities');"
+assert_eq CUSTOMER_RECOGNITION_HASH_UNIQUE 1 "select count(*) from pg_constraint where conname='customer_recognitions_tenant_hash_uq';"
+assert_eq ESTABLISHMENT_SUMMARY_UNVERIFIED 1 "select count(*) from pg_constraint where conname='establishment_summaries_unverified_chk';"
+
+
+# 0077: platform subscription vault. No production rows are inserted by this migration.
 assert_eq SUBSCRIPTION_VAULT_TABLES 3 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('subscription_items','subscription_sync_receipts','subscription_spend_approvals');"
 assert_eq SUBSCRIPTION_VAULT_ITEM_UNIQUE 1 "select count(*) from pg_constraint where conname='subscription_items_slug_uq';"
 assert_eq SUBSCRIPTION_VAULT_RECEIPT_HASH_UNIQUE 1 "select count(*) from pg_constraint where conname='subscription_sync_receipts_raw_hash_uq';"
 assert_eq SUBSCRIPTION_VAULT_SPEND_KEY_UNIQUE 1 "select count(*) from pg_constraint where conname='subscription_spend_approvals_key_uq';"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0075\n'
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0077\n'
 

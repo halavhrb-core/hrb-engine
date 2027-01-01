@@ -1,3 +1,4 @@
+import { effectiveSubscription } from "./subscriptionState";
 import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { getDb } from "../db";
@@ -70,11 +71,8 @@ export async function evaluateLegalDataAdmission(tenantId: string): Promise<Lega
     if (status !== "APPROVED") reasons.push(`ADMISSION_${status}`);
     if (row.registration_status !== "VERIFIED") reasons.push("ORGANIZATION_NOT_VERIFIED");
 
-    const subscriptionStatus = String(row.subscription_status ?? "");
-    const trialEnd = row.trial_end ? new Date(row.trial_end) : null;
-    const entitlementActive = subscriptionStatus === "ACTIVE" ||
-      (subscriptionStatus === "TRIAL" && trialEnd instanceof Date && !Number.isNaN(trialEnd.getTime()) && trialEnd.getTime() > Date.now());
-    if (!entitlementActive) reasons.push("ENTITLEMENT_INACTIVE");
+    const entitlement = effectiveSubscription({status: row.subscription_status, trial_end: row.trial_end});
+    if (!entitlement.entitled) reasons.push("ENTITLEMENT_INACTIVE");
 
     if (!row.privacy_notice_version) reasons.push("PRIVACY_NOTICE_MISSING");
     if (!row.dpa_version) reasons.push("DPA_MISSING");
@@ -88,7 +86,7 @@ export async function evaluateLegalDataAdmission(tenantId: string): Promise<Lega
       allowed: reasons.length === 0,
       status,
       reasonCodes: reasons,
-      trialEndsAt: trialEnd && !Number.isNaN(trialEnd.getTime()) ? trialEnd.toISOString() : null,
+      trialEndsAt: entitlement.trialEndsAt,
     };
   } catch {
     return locked(["ADMISSION_SCHEMA_UNAVAILABLE"]);

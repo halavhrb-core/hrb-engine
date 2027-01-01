@@ -1,0 +1,65 @@
+.mrdesk{--ink:#122f42;--sub:#466474;--sea:#076b65;--edge:#d7e5e7;--paper:#fff;box-sizing:border-box;direction:rtl;color:var(--ink);font:15px/1.65 Tahoma,Arial,sans-serif;max-width:1210px;margin:0 auto;padding:20px;background:#f1f6f7;border-radius:18px;min-width:0;color-scheme:light}
+.mrdesk *{box-sizing:border-box}
+.mrdesk [hidden]{display:none!important}
+.mrdesk header,.mrdesk .mrline,.mrdesk .mrtools,.mrdesk .mrbrand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mrdesk header,.mrdesk .mrline{justify-content:space-between;gap:14px}
+.mrdesk header{padding:24px 26px;border-radius:15px;background:linear-gradient(115deg,#0c5158,#102e42 70%);color:#fff}
+.mrdesk .mrbrand{font-size:13px;color:#c4eae6}
+.mrdesk .mrbrand b{font:bold 14px Arial;letter-spacing:2px;border:1px solid #68b4ae;padding:5px 8px;border-radius:7px}
+.mrdesk h1,.mrdesk h2,.mrdesk p{margin:0}
+.mrdesk h1{font-size:29px;line-height:1.35;color:white;margin:14px 0 4px;font-weight:bold}
+.mrdesk h2{font-weight:bold;font-size:19px}
+.mrdesk p,.mrdesk summary,.mrdesk small,.mrdesk .mrbalance{color:var(--sub);font-size:13px}
+.mrdesk p{margin-top:9px}
+.mrdesk header p{color:#d8ecee}
+.mrdesk summary{cursor:pointer;color:var(--sea);font-weight:bold;margin-top:7px}
+.mrdesk section,.mrdesk article{background:#fff;border:1px solid var(--edge);border-radius:15px;margin:14px 0;padding:17px}
+.mrdesk button,.mrdesk input,.mrdesk select,.mrdesk textarea{background:white;color:var(--ink);border:1px solid #c2d5d8;border-radius:9px;font:inherit;font-size:14px;min-height:42px;padding:8px 12px;max-width:100%}
+.mrdesk button{font-weight:bold;cursor:pointer;text-align:center}
+.mrdesk button:disabled{opacity:.45;cursor:default}
+.mrdesk button:not(:disabled):hover{background:#e7f3f4;color:#124148}
+.mrdesk input:focus,.mrdesk select:focus,.mrdesk button:focus-visible,.mrdesk textarea:focus{outline:3px solid #29a99a;outline-offset:2px}
+.mrdesk header button{color:#ecffff;border-color:#74a8ac;background:#ffffff0a}
+.mrdesk header button:first-child{background:#b9f2df;color:#073b39;border-color:#b9f2df}
+.mrdesk button.mrprimary,.mrdesk [data-do=fetch]{color:#fff;background:var(--sea);border-color:var(--sea)}
+.mrdesk .mrinput label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+.mrdesk .mrinput input{width:116px}
+.mrdesk textarea{width:100%;display:block;margin:12px 0;min-height:120px}
+.mrdesk .mrinfo,.mrdesk .mrerror,.mrdesk .mrbalance{padding:11px 15px;border-radius:10px;font-size:14px;margin:12px 0;background:#e0eeef;color:#23505b;overflow-wrap:anywhere}
+.mrdesk .mrerror{background:#ffebe5;color:#983120}
+.mrdesk .mrgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.mrdesk article{margin:0;border-bottom:3px solid #b1dcd4;overflow-wrap:anywhere}
+.mrdesk article:last-child{border-color:#eaba72}
+.mrdesk article span{font-size:14px}
+.mrdesk article strong{display:block;font-size:clamp(18px,2.2vw,26px);text-align:right;font-variant-numeric:tabular-nums}
+.mrdesk .mrscroll{overflow-x:auto;margin:14px 0}
+.mrdesk table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}
+.mrdesk th,.mrdesk td{padding:11px 9px;border-bottom:1px solid #e3ecee;text-align:right;overflow-wrap:anywhere;max-width:260px}
+.mrdesk th{background:#f4f8f9;font-size:13px}
+.mrdesk td:first-child,.mrdesk td:nth-child(3){font-variant-numeric:tabular-nums}
+.mrdesk td small{display:block}
+.mrdesk .mrnumber{font-weight:bold}
+.mrdesk .mrin{color:var(--sea)}
+.mrdesk .mrtag{display:inline-block;border-radius:7px;padding:3px 9px;font-weight:bold;font-size:12px}
+.mrdesk .low{background:#def5ee;color:#145d4a}
+.mrdesk .medium{background:#fdf1d0;color:#7e5307}
+.mrdesk .high{background:#ffe4cd;color:#903a0e}
+.mrdesk .critical{background:#fcdde0;color:#971c35}
+.mrdesk .mrextra td{background:#f6f9fb;max-width:none}
+.mrdesk .mrextra b,.mrdesk .mrextra button{margin-inline-end:9px}
+.mrdesk .mrextra input{margin:10px 0 10px 8px;width:min(400px,100%)}
+.mrdesk [data-id=source]{overflow-wrap:anywhere;max-width:100%}
+@media(max-width:800px){
+.mrdesk{padding:9px;font-size:14px}.mrdesk header{padding:18px}.mrdesk h1{font-size:24px}
+.mrdesk .mrgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mrdesk article,.mrdesk section{padding:12px}
+.mrdesk .mrtools{gap:7px}.mrdesk .mrinput label{width:100%;justify-content:space-between}
+.mrdesk button{padding:8px 10px;font-size:13px}
+.mrdesk table,.mrdesk tbody{display:block}
+.mrdesk thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mrdesk tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:center;padding:12px 0;border-top:1px solid var(--edge)}
+.mrdesk td{display:block;border:0;max-width:none;padding:1px 0}
+.mrdesk td:nth-child(even){text-align:left}
+.mrdesk td[colspan]{grid-column:1/-1;padding:9px}.mrdesk .mrextra{padding:0}
+.mrdesk .mrlist .mrtools input{width:140px;min-width:0}
+}

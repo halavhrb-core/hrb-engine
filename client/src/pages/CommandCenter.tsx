@@ -1,3 +1,4 @@
+import { ledgerArabic } from "@/lib/ledgerArabic";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -59,6 +60,9 @@ export default function CommandCenter() {
               <p className="mt-2 text-sm leading-6 text-slate-300">
                 تعرض HRB ما يحتاج قرارك فقط. التنفيذ والأدلة التقنية تبقى خلف الكواليس.
               </p>
+              <Link to="/admin/platform-monitor" className="mt-2 inline-flex min-h-11 items-center font-semibold text-blue-200 underline">
+                فحص التشغيل الآن
+              </Link>
             </div>
             <button
               type="button"
@@ -83,7 +87,7 @@ export default function CommandCenter() {
               </span>
               <h2 className="mt-4 font-black text-slate-950">ما يحتاج قرارك</h2>
               <p className="mt-2 text-sm text-slate-600">
-                {blocked.length === 0 ? "لا توجد عوائق مسجلة الآن." : `${blocked.length} حالة تحتاج مراجعة.`}
+                {blocked.length === 0 ? "لا توجد عوائق مسجلة الآن." : `${blocked.length} مهمة مسجلة تحمل ملاحظة.`}
               </p>
             </button>
 
@@ -128,7 +132,7 @@ export default function CommandCenter() {
                 <ShieldCheck className="h-5 w-5" />
               </span>
               <h2 className="mt-4 font-black text-slate-950">الجاهزية</h2>
-              <p className="mt-2 text-sm text-slate-600">نتيجة مختصرة قبل أي تغيير حساس.</p>
+              <p className="mt-2 text-sm text-slate-600">مراجعة سجل المهام وأدلة التنفيذ.</p>
             </Link>
           </section>
         ) : null}
@@ -157,17 +161,17 @@ export default function CommandCenter() {
               </div>
             ) : (
               <div className="mt-4 space-y-3">
-                {blocked.slice(0, 5).map(item => (
-                  <article key={item.task_id} className="rounded-2xl border border-slate-200 p-4">
-                    <p className="font-black text-slate-950">{item.objective}</p>
+                {blocked.slice(0, 5).map((item, index) => (
+                  <article dir="rtl" key={item.task_id + ":" + index} className="rounded-2xl border border-slate-200 p-4">
+                    <p dir="auto" className="break-words font-black text-slate-950">{ledgerArabic(item.objective)}</p>
                     {(item.blockers?.length ?? 0) > 0 ? (
-                      <p className="mt-2 text-sm leading-6 text-red-700">{item.blockers?.[0]}</p>
+                      <p className="mt-2 text-sm leading-6 text-red-700">{ledgerArabic(item.blockers[0])}</p>
                     ) : null}
                     <Link
-                      to="/admin/platform-monitor"
+                      to={item.task_id ? "/admin/readiness-overview?task=" + encodeURIComponent(item.task_id) : "/admin/readiness-overview"}
                       className="mt-3 inline-flex text-sm font-bold text-blue-700"
                     >
-                      عرض الحالة
+                      عرض تفاصيل المهمة
                     </Link>
                   </article>
                 ))}

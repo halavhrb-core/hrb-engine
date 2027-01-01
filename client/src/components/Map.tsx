@@ -168,6 +168,7 @@ interface MapViewProps {
   initialCenter?: google.maps.LatLngLiteral;
   initialZoom?: number;
   onMapReady?: (map: google.maps.Map) => void;
+  onMapUnavailable?: () => void;
 }
 
 type MapStatus = "loading" | "ready" | "not_configured" | "invalid_config" | "failed";
@@ -177,6 +178,7 @@ export function MapView({
   initialCenter = { lat: 24.7136, lng: 46.6753 },
   initialZoom = 11,
   onMapReady,
+  onMapUnavailable,
 }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<google.maps.Map | null>(null);
@@ -184,6 +186,7 @@ export function MapView({
   const [status, setStatus] = useState<MapStatus>("loading");
   const [failure, setFailure] = useState<MapFailure | null>(null);
 
+  const unavailable = usePersistFn(() => onMapUnavailable?.());
   const init = usePersistFn(async () => {
     const attempt = ++generation.current;
     setStatus("loading");
@@ -210,6 +213,7 @@ export function MapView({
       onMapReady?.(map.current);
     } catch (error) {
       if (attempt !== generation.current) return;
+      unavailable();
       const classified = classifyFailure(error);
       setFailure(classified);
       setStatus(
@@ -225,6 +229,7 @@ export function MapView({
   useEffect(() => {
     const onRejected = () => {
       generation.current++;
+      unavailable();
       setFailure("MAPS_REJECTED");
       setStatus("failed");
     };

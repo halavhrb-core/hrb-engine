@@ -7,6 +7,7 @@ import { assertExternalTextAllowed, detectSensitiveData } from "../_core/privacy
 import { recordAuditEvent } from "../auth/auditRecorder";
 import { getDb } from "../db";
 import { resolveTenantId } from "../_core/tenant";
+import { eliasOpsConfigured, eliasOpsInput, readExecutionReceipt, requireEliasOwner, runEliasOps } from "../_core/ownerEliasOps";
 
 export const PROVIDER_CAPABILITY_STATES = [
   "CONNECTED",
@@ -67,9 +68,12 @@ function capability(provider: string, status: ProviderCapabilityState, detail: s
 function providerCapabilities() {
   const ownerN8nUrl = process.env.HRB_OWNER_EXECUTION_N8N_URL?.trim();
   const ownerN8nToken = process.env.HRB_OWNER_EXECUTION_N8N_TOKEN?.trim();
-  const ownerExecutionEnabled = process.env.HRB_OWNER_EXECUTION_ENABLED === "true";
+  const ownerExecutionEnabled = process.env.HRB_OWNER_EXECUTION_ENABLED === "true" &&
+    process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED === "true";
 
   return [
+    capability("EliasOps", eliasOpsConfigured() ? "CONNECTED" : "AUTH_REQUIRED",
+      "Separate, fixed owner checks and maintenance receipts only. Configuration is not proof of execution."),
     capability("n8n", ownerN8nUrl && ownerN8nToken && ownerExecutionEnabled ? "EXECUTION_READY" : ownerN8nUrl ? "READ_ONLY" : "AUTH_REQUIRED", ownerN8nUrl ? "Server-side endpoint configured; dispatch remains policy-gated." : "Owner execution endpoint is not configured."),
     capability("OpenAI", configured("OPENAI_API_KEY") ? "CONNECTED" : "UNAVAILABLE", configured("OPENAI_API_KEY") ? "Credential is present server-side; policy decides use." : "No runtime credential detected."),
     capability("Anthropic", configured("ANTHROPIC_API_KEY") ? "CONNECTED" : "UNAVAILABLE", configured("ANTHROPIC_API_KEY") ? "Credential is present server-side; policy decides use." : "No runtime credential detected."),
@@ -135,12 +139,13 @@ async function loadRequest(requestId: string, ownerUserId: number, tenantId: str
 async function dispatchRequest(row: RequestRow, ownerUserId: number): Promise<RequestRow> {
   const endpoint = process.env.HRB_OWNER_EXECUTION_N8N_URL?.trim();
   const token = process.env.HRB_OWNER_EXECUTION_N8N_TOKEN?.trim();
-  const enabled = process.env.HRB_OWNER_EXECUTION_ENABLED === "true";
+  const enabled = process.env.HRB_OWNER_EXECUTION_ENABLED === "true" &&
+    process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED === "true";
   const db = await requireDb();
 
   // Linked decisions require a separate execution-bridge confirmation; approval of
   // Decision Pulse alone can only create this request, never dispatch it.
-  if (row.decision_id && !row.independent_approval_at) {
+  if ((row.decision_id || row.operation_class === "EXECUTION") && !row.independent_approval_at) {
     await db.execute(sql`
       UPDATE owner_execution_requests
       SET status = 'BLOCKED', error_code = 'INDEPENDENT_EXECUTION_APPROVAL_REQUIRED',
@@ -166,16 +171,24 @@ async function dispatchRequest(row: RequestRow, ownerUserId: number): Promise<Re
   // switch. The bridge never passes a tenant id, an owner id, a credential, or
   // browser-supplied provider metadata to n8n.
   assertExternalTextAllowed(row.task_text, true);
-  await db.execute(sql`
+  const claimed = await db.execute(sql`
     UPDATE owner_execution_requests
     SET status = 'RUNNING', provider = 'n8n', attempt_count = attempt_count + 1,
         dispatched_at = now(), updated_at = now(), recovery_state = 'DISPATCHED'
     WHERE request_id = ${row.request_id} AND owner_user_id = ${ownerUserId}
+      AND tenant_id = ${row.tenant_id} AND status IN ('QUEUED', 'RETRYING')
+      AND attempt_count = ${row.attempt_count} AND attempt_count < max_attempts
+      AND task_sha256 = ${row.task_sha256} AND task_text = ${row.task_text}
+      AND operation_class = ${row.operation_class}
+      AND ((operation_class = 'READ_ONLY' AND decision_id IS NULL) OR independent_approval_at IS NOT NULL)
+    RETURNING request_id
   `);
+  if (!claimed.rows.length) throw new TRPCError({ code: "CONFLICT", message: "تغيّرت حالة الطلب. راجع الإيصال قبل المحاولة." });
 
   try {
     const response = await fetch(endpoint, {
       method: "POST",
+      redirect: "error",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         request_id: row.request_id,
@@ -186,16 +199,21 @@ async function dispatchRequest(row: RequestRow, ownerUserId: number): Promise<Re
       }),
       signal: AbortSignal.timeout(90_000),
     });
-    const body = await response.text();
-    let payload: Record<string, unknown> = {};
-    try { payload = JSON.parse(body) as Record<string, unknown>; } catch { payload = { response_status: response.status }; }
-    const externalJobId = typeof payload.job_id === "string" ? payload.job_id : typeof payload.execution_id === "string" ? payload.execution_id : null;
-    const succeeded = response.ok && !["FAILED", "BLOCKED"].includes(String(payload.status ?? ""));
+    const job = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
+    const parsed = z.object({
+      status: z.literal("SUCCEEDED"),
+      request_id: z.literal(row.request_id).optional(),
+      job_id: job.optional(),
+      execution_id: job.optional(),
+    }).safeParse(await readExecutionReceipt(response, 32_768));
+    const externalJobId = parsed.data?.job_id ?? parsed.data?.execution_id ?? null;
+    const succeeded = externalJobId !== null;
+    const payload = succeeded ? parsed.data : { status: "UNVERIFIED" };
     await db.execute(sql`
       UPDATE owner_execution_requests
       SET status = ${succeeded ? "SUCCEEDED" : "FAILED"}, external_job_id = ${externalJobId},
           completed_at = now(), updated_at = now(), recovery_state = ${succeeded ? "NONE" : "RECOVERY_ELIGIBLE"},
-          error_code = ${succeeded ? null : `N8N_HTTP_${response.status}`},
+          error_code = ${succeeded ? null : response.ok ? "N8N_UNVERIFIED_RECEIPT" : `N8N_HTTP_${response.status}`},
           receipt = ${JSON.stringify({ provider: "n8n", http_status: response.status, result: payload })}::jsonb
       WHERE request_id = ${row.request_id} AND owner_user_id = ${ownerUserId}
     `);
@@ -216,6 +234,26 @@ export const ownerExecutionBridgeRouter = router({
     policy: "HRB_OWNER_EXECUTION_V1",
     capabilities: providerCapabilities(),
   })),
+
+  runElias: platformOwnerProcedure.input(eliasOpsInput).mutation(async ({ ctx, input }) => {
+    requireEliasOwner(ctx.user, ctx.req.headers);
+    const event = {
+      entityType: "elias_ops", entityId: randomUUID(), tenantId: "platform",
+      userId: ctx.user.id, metadata: { operation: input.action },
+    };
+    await recordAuditEvent({ ...event, action: "elias_ops_requested" });
+    try {
+      const evidence = await runEliasOps(input.action);
+      await recordAuditEvent({
+        ...event, action: "elias_ops_receipt",
+        metadata: { ...event.metadata, jobId: evidence.jobId, ticket: evidence.ticket, release: evidence.release },
+      });
+      return evidence;
+    } catch (error) {
+      await recordAuditEvent({ ...event, action: "elias_ops_unconfirmed" });
+      throw error;
+    }
+  }),
 
   submit: platformOwnerProcedure.input(taskInput).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user as any);
@@ -261,11 +299,14 @@ export const ownerExecutionBridgeRouter = router({
       throw new TRPCError({ code: "PRECONDITION_FAILED", message: "لا يوجد طلب مرتبط أو تنفيذي بانتظار موافقة مستقلة من المالك" });
     }
     const db = await requireDb();
-    await db.execute(sql`
+    const approval = await db.execute(sql`
       UPDATE owner_execution_requests
       SET status = 'QUEUED', approved_at = now(), independent_approval_at = now(), updated_at = now(), recovery_state = 'OWNER_SECOND_APPROVAL_GRANTED'
       WHERE request_id = ${row.request_id} AND owner_user_id = ${Number(ctx.user.id)} AND tenant_id = ${tenantId}
+        AND status = 'AWAITING_APPROVAL'
+      RETURNING request_id
     `);
+    if (!approval.rows.length) throw new TRPCError({ code: "CONFLICT", message: "تغيّرت حالة الموافقة. راجع الإيصال." });
     const queued = await loadRequest(row.request_id, Number(ctx.user.id), tenantId);
     const receipt = safeReceipt(await dispatchRequest(queued, Number(ctx.user.id)));
     await recordAuditEvent({ action: "owner_execution_approved_and_dispatched", entityType: "owner_execution_request", entityId: row.request_id, userId: ctx.user.id, metadata: { status: receipt.status } });
@@ -275,15 +316,19 @@ export const ownerExecutionBridgeRouter = router({
   retry: platformOwnerProcedure.input(requestInput).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user as any);
     const row = await loadRequest(input.requestId, Number(ctx.user.id), tenantId);
-    if (!['FAILED', 'BLOCKED'].includes(row.status) || row.attempt_count >= row.max_attempts) {
+    if (!['FAILED', 'BLOCKED'].includes(row.status) || row.attempt_count >= row.max_attempts ||
+        ((row.operation_class === "EXECUTION" || row.decision_id) && !row.independent_approval_at)) {
       throw new TRPCError({ code: "PRECONDITION_FAILED", message: "لا يسمح مسار الاسترداد بإعادة محاولة هذا الطلب" });
     }
     const db = await requireDb();
-    await db.execute(sql`
+    const retry = await db.execute(sql`
       UPDATE owner_execution_requests
       SET status = 'RETRYING', updated_at = now(), recovery_state = 'RETRY_REQUESTED'
-      WHERE request_id = ${row.request_id} AND owner_user_id = ${Number(ctx.user.id)}
+      WHERE request_id = ${row.request_id} AND owner_user_id = ${Number(ctx.user.id)} AND tenant_id = ${tenantId}
+        AND status = ${row.status} AND attempt_count = ${row.attempt_count} AND attempt_count < max_attempts
+      RETURNING request_id
     `);
+    if (!retry.rows.length) throw new TRPCError({ code: "CONFLICT", message: "تغيّرت حالة الطلب. راجع الإيصال." });
     const retried = await loadRequest(row.request_id, Number(ctx.user.id), tenantId);
     return safeReceipt(await dispatchRequest(retried, Number(ctx.user.id)));
   }),

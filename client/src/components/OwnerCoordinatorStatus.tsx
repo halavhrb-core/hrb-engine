@@ -2,13 +2,17 @@ import { trpc } from '@/lib/trpc';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function OwnerCoordinatorStatus() {
-  const query=trpc.sourceAgent.coordinatorStatus.useQuery(undefined,{retry:false,refetchInterval:60_000});
+  const query=trpc.sourceAgent.coordinatorStatus.useQuery(undefined,{enabled:false,retry:false,refetchOnWindowFocus:false,refetchOnReconnect:false});
   const data=query.data;
+  const refresh = <button type="button" className="min-h-11 rounded-lg border border-slate-600 px-3 text-sm text-white" disabled={query.isFetching} onClick={() => void query.refetch()}>
+    {query.isFetching ? "جارٍ قراءة إيصال المنسق…" : "قراءة إيصال المنسق"}
+  </button>;
   return <Card className="border-cyan-900/60 bg-[oklch(0.12_0.02_255)]" dir="rtl">
-    <CardHeader><CardTitle>المنظم والمنسق والمفكر</CardTitle></CardHeader>
+    <CardHeader><CardTitle>متابعة إلياس · فحص مصادر المختصين</CardTitle></CardHeader>
     <CardContent className="space-y-3">
-      <p className="text-sm text-gray-300">ينظم فحص مصادر المختصين، ويقترح تعليماتهم وملفات معرفتهم ومواعيد مراجعتها. الاقتراحات لا تثبت تنفيذ أعمال المنشأة.</p>
-      {query.isLoading ? <p>جارٍ قراءة إيصال المنسق…</p> : query.error ? <p className="text-amber-300">تعذر قراءة حالة المنسق.</p> : !data?.available ? <p className="text-amber-300">لا يوجد إيصال تشغيل متاح.</p> : <>
+      <p className="text-sm text-gray-300">تعرض هذه اللوحة آخر فحص محلي للمصادر ومقترحات تطوير الوكلاء. راجع إيصال كل مهمة للتأكد من تنفيذها.</p>
+      {refresh}
+      {!query.isFetched || query.isFetching ? null : query.error ? <p className="text-amber-300">تعذّرت قراءة الإيصال. يمكنك إعادة المحاولة أو فحص ملفات المهام أدناه.</p> : !data?.available ? <p className="text-amber-300">لا يوجد إيصال تشغيل متاح.</p> : <>
         <p className={data.fresh?'text-green-300':'text-amber-300'}>{data.fresh?'وصل إيصال حديث':'آخر إيصال قديم؛ الحالة الحالية غير مؤكدة'} — {data.observedAt && new Date(data.observedAt).toLocaleString('ar-SA')}</p>
         <p className="text-sm">التخطيط المحلي: {data.modelStatus==='VERIFIED_LOCAL_RESPONSE'?'نجح آخر طلب':data.modelStatus==='NOT_DUE'?'لا توجد مراجعة مستحقة الآن':'لم يثبت نجاحه في آخر دورة'} · المختصون: {data.specialists.length}</p>
         <div className="grid gap-3 md:grid-cols-2">

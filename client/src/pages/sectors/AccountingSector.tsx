@@ -80,7 +80,7 @@ export default function AccountingSector({ initialView = 'home' }: AccountingSec
     onError: (e) => alert(e.message),
   });
   const postEntry = trpc.accounting.postJournalEntry.useMutation({
-    onSuccess: () => { journalEntries.refetch(); summary.refetch(); filteredEntries.refetch(); },
+    onSuccess: () => { journalEntries.refetch(); summary.refetch(); filteredEntries.refetch(); ledger.refetch(); },
     onError: (e) => alert(e.message),
   });
   const createExpense = trpc.accounting.createExpense.useMutation({
@@ -154,6 +154,14 @@ export default function AccountingSector({ initialView = 'home' }: AccountingSec
           </div>
         </section>
 
+        <button type="button" onClick={() => navigate('/accounting/banks')}
+          className="mx-4 mt-4 flex w-[calc(100%-2rem)] items-center gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-right text-indigo-950">
+          <Search className="h-6 w-6 shrink-0 text-indigo-700" />
+          <span><strong className="block">المحقق المالي</strong>
+            <span className="mt-1 block text-xs text-indigo-800">مراجعة كشف البنك ومقارنة التحصيلات بالفواتير</span>
+          </span>
+        </button>
+
         <LedgerWorkAgentPanel />
 
         {/* KPIs */}
@@ -207,7 +215,7 @@ export default function AccountingSector({ initialView = 'home' }: AccountingSec
         <div className="px-4 grid grid-cols-2 gap-3">
           {[
             { Icon: FileText, label: 'القيود اليومية', sub: `${journalEntries.data?.length ?? 0} قيد`, color: 'bg-purple-50 border-purple-200', iconColor: 'text-purple-600', view: 'journal' as AccountingView },
-            { Icon: BookOpen, label: 'دفتر الأستاذ', sub: `${ledger.data?.length ?? 0} حركة`, color: 'bg-indigo-50 border-indigo-200', iconColor: 'text-indigo-600', view: 'ledger' as AccountingView },
+            { Icon: BookOpen, label: 'دفتر الأستاذ', sub: 'معاينة آخر 100 سطر وتصدير فترة', color: 'bg-indigo-50 border-indigo-200', iconColor: 'text-indigo-600', view: 'ledger' as AccountingView },
             { Icon: Fuel, label: 'مصروفات المخزون', sub: 'وقود · صيانة · قطع غيار', color: 'bg-orange-50 border-orange-200', iconColor: 'text-orange-600', view: 'expenses-inventory' as AccountingView },
             { Icon: Building2, label: 'المصاريف الإدارية', sub: 'رواتب · إيجار · مكتبية', color: 'bg-teal-50 border-teal-200', iconColor: 'text-teal-600', view: 'expenses-admin' as AccountingView },
             { Icon: BarChart2, label: 'الرسوم البيانية', sub: 'إيرادات · مصروفات · ربح', color: 'bg-pink-50 border-pink-200', iconColor: 'text-pink-600', view: 'charts' as AccountingView },
@@ -489,6 +497,11 @@ export default function AccountingSector({ initialView = 'home' }: AccountingSec
           <ExportButtons ledgerData={ledger.data ?? []} journalData={journalEntries.data ?? []} expensesData={expenses.data ?? []} summary={summary.data} />
         </div>
         <div className="p-4 space-y-2">
+          <p className="rounded-xl border border-indigo-100 bg-indigo-50 p-3 text-sm text-indigo-900">
+            تعرض الشاشة آخر 100 سطر مرحّل كحد أقصى. اختر «تصدير الدفتر» للحصول على الفترة كاملة.
+          </p>
+          {ledger.isLoading && <p role="status">جارٍ تحميل الدفتر…</p>}
+          {ledger.isError && <p role="alert">تعذّر تحميل معاينة الدفتر.</p>}
           {(ledger.data ?? []).map((line: any, idx: number) => (
             <div key={idx} className="bg-white rounded-xl border p-3">
               <div className="flex items-center justify-between">
@@ -504,7 +517,7 @@ export default function AccountingSector({ initialView = 'home' }: AccountingSec
               </div>
             </div>
           ))}
-          {!ledger.data?.length && (
+          {ledger.isSuccess && !ledger.data?.length && (
             <div className="text-center py-12 text-gray-400">
               <BookOpen className="w-12 h-12 mx-auto mb-3 opacity-30" />
               <p>لا توجد حركات مرحّلة بعد</p>

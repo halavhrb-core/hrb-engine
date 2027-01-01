@@ -33,18 +33,23 @@ const migration63 = readFileSync(
 );
 
 const post36Migrations = readdirSync(resolve(root, "drizzle"))
-  .filter(file => /^00(?:3[7-9]|[4-9]\d)_.*\.sql$/.test(file))
+  .filter(file => /^\d{4}_.*\.sql$/.test(file) && Number(file.slice(0, 4)) > 36)
   .sort();
 
 describe("canonical deployment migration coverage", () => {
   it("cannot leave a sequential migration after 0036 outside the canonical deploy array", () => {
-    expect(post36Migrations.length).toBeGreaterThanOrEqual(17);
-    for (const file of post36Migrations) {
-      expect(
-        deploy,
-        `${file} is not covered by deploy-canonical-safe.sh`
-      ).toContain(`drizzle/${file}`);
-    }
+    const array = deploy.match(/^MIGRATIONS=\(\n([\s\S]*?)^\)$/m)?.[1] ?? "";
+    const orderedFiles = [...array.matchAll(/^\s*drizzle\/(\d{4}_\S+\.sql)\s*$/gm)]
+      .map(match => match[1])
+      .filter(file => Number(file.slice(0, 4)) > 36);
+    expect(orderedFiles).toEqual(post36Migrations);
+    expect(orderedFiles).toContain("0073_otp_timestamptz.sql");
+    expect(orderedFiles).toContain("0074_verified_phone_login.sql");
+    expect(orderedFiles).toContain("0075_madar_elias_google.sql");
+    expect(orderedFiles).toContain("0076_customer_recognition.sql");
+    expect(latestAssert).toContain("assert_eq MADAR_GOOGLE_LINK_COLUMNS 6 ");
+    expect(latestAssert).toContain("assert_eq MADAR_GOOGLE_LINK_KEYS 2 ");
+    expect(latestAssert).toContain("assert_eq MADAR_GOOGLE_LINK_CHECKS 4 ");
     expect(deploy).toContain("drizzle/0060_ai_business_service_actions.sql");
     expect(deploy).toContain("drizzle/0061_smart_capture.sql");
     expect(deploy).toContain(
@@ -65,10 +70,32 @@ describe("canonical deployment migration coverage", () => {
       'bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$DB_NAME"'
     );
     expect(deploy).toContain("LATEST_CANONICAL_MIGRATIONS=PASS");
-    expect(latestAssert).toContain("LATEST_SCHEMA_THROUGH=0075");
+    const latest = post36Migrations.at(-1)!.slice(0, 4);
+    const receipt = `LATEST_SCHEMA_THROUGH=${latest}`;
+    expect(latestAssert.match(/LATEST_SCHEMA_THROUGH=\d{4}/g)).toEqual([receipt]);
+    expect(deploy.match(/LATEST_SCHEMA_THROUGH=\d{4}/g)).toEqual([receipt, receipt]);
     expect(latestAssert).toContain("SUBSCRIPTION_VAULT_TABLES");
     expect(latestAssert).toContain("AI_BUSINESS_SERVICES_SCHEMA=PASS");
     expect(deploy).toContain("RETAIL_CLOSURE_SCHEMA=PASS");
+  });
+
+  it("checks OTP time zones, phone identity and challenge integrity before reporting success", () => {
+    const gates = latestAssert.split("printf 'LATEST_CANONICAL_MIGRATIONS=PASS")[0];
+    for (const [marker, count, detail] of [
+      ["OTP_TIMESTAMPTZ_COLUMNS", 3, "data_type='timestamp with time zone'"],
+      ["PHONE_LOGIN_TABLES", 2, "'verified_phone_logins','phone_login_challenges'"],
+      ["PHONE_LOGIN_BINDING_COLUMNS", 4, "('verified_at','timestamptz')"],
+      ["PHONE_LOGIN_CHALLENGE_COLUMNS", 9, "('request_id','uuid')"],
+      ["PHONE_LOGIN_HASH_WIDTHS", 3, "character_maximum_length=64"],
+      ["PHONE_LOGIN_KEYS", 3, "UNIQUE (phone_hash)"],
+      ["PHONE_LOGIN_FOREIGN_KEYS", 4, "FOREIGN KEY (tenant_id)"],
+      ["PHONE_LOGIN_CHECKS", 6, "phone_login_challenges_attempts_check"],
+      ["PHONE_LOGIN_RATE_INDEXES", 4, "phone_login_recent_ip"],
+      ["PHONE_LOGIN_ACTIVE_UNIQUE", 2, "indisunique and indisvalid"],
+    ] as const) {
+      const gate = gates.split("\n").find(line => line.startsWith(`assert_eq ${marker} ${count} `));
+      expect(gate, marker).toContain(detail);
+    }
   });
 
   it("asserts the post-0036 domains by named tables, columns, constraints and triggers", () => {
@@ -164,9 +191,7 @@ describe("canonical deployment migration coverage", () => {
       'wait_for_service_active "hrb-frontend.service" "HRB_FRONTEND"'
     );
     expect(deploy).toContain("FAIL=${marker}_SERVICE_STATE:${state:-unknown}");
-    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0075");
     expect(deploy).not.toContain("LATEST_SCHEMA_THROUGH=0059");
-    expect(deploy).not.toContain("LATEST_SCHEMA_THROUGH=0072");
   });
 
   it("waits for public HTTP and the exact frontend bundle before accepting cutover", () => {

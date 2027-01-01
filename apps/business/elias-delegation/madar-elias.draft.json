@@ -1,0 +1,53 @@
+{
+  "name": "Madar | Elias delegation planner | DRAFT v1",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Riyadh",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveExecutionProgress": false,
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "id": "c23bf6ba-01ce-4a2d-b52d-c7d11b5ccebd",
+      "name": "Internal owner request",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5272bff3-6462-42d7-acb8-2f12cc6de4bf",
+      "name": "Plan only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function planDelegation(envelope, pinnedPublicKey, crypto, now = Date.now()) {\n  const receipt = (status, data = {}) => ({\n    policy: \"madar.elias.plan.v1\", stage: \"DRAFT\", executed: false, status, ...data,\n  });\n  const exact = (obj, keys) => obj !== null && typeof obj === \"object\" &&\n    !Array.isArray(obj) && Object.keys(obj).length === keys.length &&\n    keys.every(k => Object.hasOwn(obj, k));\n  const uuid = value => typeof value === \"string\" &&\n    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);\n  if (!pinnedPublicKey || !crypto) return receipt(\"BLOCKED_UNCONFIGURED\");\n  if (!exact(envelope, [\"signed\", \"signature\"]) || typeof envelope.signed !== \"string\" ||\n      envelope.signed.length > 2048 || typeof envelope.signature !== \"string\" ||\n      !/^[A-Za-z0-9_-]{86}$/.test(envelope.signature)) return receipt(\"DENIED\");\n  let job;\n  try {\n    const key = crypto.createPublicKey(pinnedPublicKey);\n    const signature = Buffer.from(envelope.signature, \"base64url\");\n    if (key.asymmetricKeyType !== \"ed25519\" ||\n        signature.toString(\"base64url\") !== envelope.signature ||\n        !crypto.verify(null, Buffer.from(envelope.signed), key, signature)) return receipt(\"DENIED\");\n    job = JSON.parse(envelope.signed);\n  } catch {\n    return receipt(\"DENIED\");\n  }\n  if (!exact(job, [\"purpose\", \"scope\", \"principal\", \"coordinator\", \"requestId\",\n    \"artifactSha256\", \"operation\", \"lease\", \"approvalId\", \"noProgress\",\n    \"issuedAt\", \"expiresAt\", \"availableAgents\"]) ||\n    job.purpose !== \"madar.elias.plan.v1\" || job.scope !== \"business\" ||\n    job.principal !== \"active-platform-owner\" || job.coordinator !== \"coordinator\" ||\n    !uuid(job.requestId) || typeof job.artifactSha256 !== \"string\" ||\n    !/^[a-f0-9]{64}$/.test(job.artifactSha256) ||\n    !Number.isSafeInteger(job.noProgress) || job.noProgress < 0 ||\n    !Number.isSafeInteger(job.issuedAt) || !Number.isSafeInteger(job.expiresAt) ||\n    !Number.isSafeInteger(now) || job.issuedAt > now || now >= job.expiresAt ||\n    job.expiresAt - job.issuedAt > 60000 ||\n    (job.approvalId !== null && !uuid(job.approvalId)) ||\n    !exact(job.lease, [\"state\", \"id\"]) || !uuid(job.lease.id) ||\n    !Array.isArray(job.availableAgents) || job.availableAgents.length > 4 ||\n    new Set(job.availableAgents).size !== job.availableAgents.length ||\n    job.availableAgents.some(id => ![\"platform-maintenance\", \"quality-review\",\n      \"integrations\", \"ai-automation\"].includes(id))) return receipt(\"DENIED\");\n\n  // Allow-list only. Google data remains in Madar. No connector tokens or\n  // mailbox/Drive content can be sent in this protocol.\n  const routes = new Map([\n    [\"gmail.connection.read\", \"integrations\"],\n    [\"drive.connection.read\", \"integrations\"],\n    [\"build.verify\", \"platform-maintenance\"],\n    [\"quality.review\", \"quality-review\"],\n    [\"automation.review\", \"ai-automation\"],\n    [\"web.design\", null], [\"video.create\", null], [\"image.create\", null],\n    [\"asset.3d\", null], [\"grok.brief\", null], [\"build.create\", null],\n    [\"release.public\", null], [\"budget.spend\", null],\n  ]);\n  if (!routes.has(job.operation)) return receipt(\"DENIED\");\n  const task = { requestId: job.requestId, operation: job.operation };\n  if (job.noProgress >= 2) return receipt(\"STOPPED\", task);\n  if (job.lease.state === \"DUPLICATE\") return receipt(\"DUPLICATE\", task);\n  if (job.lease.state !== \"RESERVED\") return receipt(\"BLOCKED_LEDGER\", task);\n  if ([\"release.public\", \"budget.spend\"].includes(job.operation) && !job.approvalId)\n    return receipt(\"AWAITING_OWNER_APPROVAL\", task);\n  const agentId = routes.get(job.operation);\n  if (!agentId || !job.availableAgents.includes(agentId))\n    return receipt(\"QUEUE_MISSING_CAPABILITY\", task);\n  // A proposal cannot be consumed without an atomic ledger transition by\n  // the trusted parent. No writes, agent calls, or claims of execution here.\n  return receipt(\"NEEDS_LEDGER_COMMIT\", {\n    ...task, agentId, permission: job.operation, leaseId: job.lease.id,\n    artifactSha256: job.artifactSha256, expiresAt: job.expiresAt,\n  });\n}\nconst pin = null;\nconst items = $input.all();\nconst input = items.length === 1 ? items[0].json : null;\nreturn [{ json: planDelegation(input, pin, pin ? require('crypto') : null) }];"
+      }
+    }
+  ],
+  "connections": {
+    "Internal owner request": {
+      "main": [
+        [
+          {
+            "node": "Plan only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

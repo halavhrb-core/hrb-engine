@@ -124,13 +124,56 @@ function extractExcerpts(content: string, questionTokens: string[], maxExcerpts 
   return selected;
 }
 
+// Display and invocation aliases only. The verified private principal stays "coordinator".
+export const OWNER_COORDINATOR_NAME = "إلياس — مدير وكلاء المالك ومفاوضه الشخصي";
+
+function addressesOwnerCoordinator(question: string): boolean {
+  const normalized = question.normalize("NFKC")
+    .replace(/[\u0640\u064B-\u065F\u0670]/gu, "")
+    .trim();
+  return /^(?:يا\s+)?(?:[إا]لياس|وكيل\s+المالك|المفاوض\s+الشخصي)(?=$|[\s،,:؛؟.!—-])/u.test(normalized);
+}
+
 export function listPrivateSourceBoundAgents(): AgentDefinition[] {
   const registry = loadJson<AgentRegistry>(AGENTS_PATH);
   if (registry.policy !== "HRB_SOURCE_BOUND_V1" || registry.external_web !== "DENY" || registry.external_knowledge !== "DENY") {
     throw new Error("SOURCE_AGENT_POLICY_INVALID");
   }
   validateZones(registry.agents);
-  return registry.agents.filter(agent => agent.enabled && agent.private_owner_only);
+  return registry.agents
+    .filter(agent => agent.enabled && agent.private_owner_only)
+    .map(agent => agent.id === "coordinator" ? { ...agent, name_ar: OWNER_COORDINATOR_NAME } : agent);
+}
+
+// Only short explanatory questions about the owner's coordinator qualify.
+// A grant request, a second instruction or a tenant role is a different task.
+function asksOwnerCapabilities(question: string): boolean {
+  const key = question.normalize("NFKC")
+    .replace(/[\u0640\u064B-\u065F\u0670]/gu, "")
+    .replace(/[أإآ]/gu, "ا").replace(/ة/gu, "ه")
+    .replace(/[،,:؟?!.]+/gu, " ").replace(/\s+/gu, " ").trim()
+    .replace(/^(?:يا )?(?:الياس|وكيل المالك|المفاوض الشخصي) /u, "")
+    .replace(/ (?:داخل|في) (?:المنصه|مدار)$/u, "");
+  return /^(?:اشرح(?: لي)?|وضح(?: لي)?|ما(?: هي)?|ماهي|وش(?: هي)?) (?:حدود )?(?:صلاحياتك|ادواتك|قدراتك|(?:الادوات|الصلاحيات|الموصلات)(?: التي| اللي)? (?:تنقصك|تحتاجها|تحتاجها انت)(?: للحصول على (?:كامل )?الصلاحيات(?: والقدره)?)?)$/u.test(key)
+    || /^(?:ما الذي|ماذا|وش|ايش) (?:ينقصك|تحتاج) من (?:ال)?(?:صلاحيات|ادوات|موصلات)$/u.test(key);
+}
+
+// These are verbatim, descriptive registry excerpts. They are not runtime
+// measurements, an instruction to dispatch, or a new credential source.
+function ownerCapabilityExcerpts(content: string): string[] {
+  const registry = JSON.parse(content);
+  const control = registry.zones?.control;
+  const coordinator = registry.agents?.find((item: AgentDefinition) => item.id === "coordinator");
+  const lines: unknown = registry.owner_capabilities_ar;
+  if (registry.external_provider_auto_call !== "DENY" || registry.default_mode !== "SOURCE_ONLY" ||
+      control?.tenant_access !== "DENY" || control.mcp !== "DENY" ||
+      !Array.isArray(control.runtime) || !["GitHub", "n8n", "TASK_LEDGER"].every(tool => control.runtime.includes(tool)) ||
+      !Array.isArray(control.allowed) || !["monitor", "source-audit", "dispatch"].every(action => control.allowed.includes(action)) ||
+      coordinator?.zone !== "control" || !coordinator.responsibilities?.includes("dispatch") ||
+      !Array.isArray(lines) || lines.length !== 4 ||
+      !lines.every(line => typeof line === "string" && line.length <= 400 && /[ء-ي]/u.test(line) && !/[{}\r\n]/u.test(line))) return [];
+  const guide = lines.join(" ");
+  return ["تنسيق", "GitHub", "n8n", "غير متحققة", "لا يمنح"].every(term => guide.includes(term)) ? lines : [];
 }
 
 export function routePrivateAgent(question: string): AgentDefinition {
@@ -151,6 +194,8 @@ export function routePrivateAgent(question: string): AgentDefinition {
     if (id === "inventory" && !/فواتير|فاتور|مشتريات|الشراء/.test(question)) continue;
     if (pattern.test(question)) return agents.find(agent => agent.id === id)!;
   }
+  // Explicit domain and evidence rules above still apply when the owner addresses Elias.
+  if (asksOwnerCapabilities(question) || addressesOwnerCoordinator(question)) return agents.find(agent => agent.id === "coordinator")!;
   const q = tokens(question);
   let best = agents[0];
   let bestScore = -1;
@@ -167,7 +212,7 @@ export function routePrivateAgent(question: string): AgentDefinition {
   return best;
 }
 
-function verifySource(source: SourceDefinition, question: string): VerifiedSourceEvidence | null {
+function verifySource(source: SourceDefinition, question: string, ownerGuide = false): VerifiedSourceEvidence | null {
   const readAt = new Date();
   const gates: VerifiedSourceEvidence["gates"] = [];
   const absolute = safeAbsolutePath(source.path);
@@ -201,7 +246,11 @@ function verifySource(source: SourceDefinition, question: string): VerifiedSourc
   const questionTokens = tokens(question).filter(word => !["في", "من", "ما", "على", "عن", "هل", "the", "of"].includes(word));
   // A public index describes movements, never an individual contract or invoice.
   if (source.id === "public-market-policy" && /عقد|فاتور|فواتير|هوية|\d{8,}/.test(question)) return null;
-  const excerpts = extractExcerpts(content, questionTokens);
+  const excerpts = ownerGuide
+    ? ownerCapabilityExcerpts(content)
+    : extractExcerpts(source.id === "mission-source-32"
+        ? content.split("\n").filter(line => !line.trimStart().startsWith('"owner_capabilities_ar"')).join("\n")
+        : content, questionTokens);
 
   gates.push({
     id: "G4_CONSISTENCY",
@@ -281,13 +330,17 @@ export function answerFromPrivateSources(question: string, explicitAgentId?: str
     };
   }
 
+  const ownerGuide = agent.id === "coordinator" && asksOwnerCapabilities(question);
   const priority = new Map(governance.source_priority.map((type, index) => [type, index]));
   const sources = governance.canonical_sources
     .filter(source => source.tags.some(tag => agent.source_tags.includes(tag)))
+    .filter(source => !ownerGuide || (source.id === "mission-source-32" &&
+      source.path === "config/source-bound-agents.json" && source.type === "CANONICAL_REPOSITORY_SOURCE" &&
+      source.owner === "HRB" && source.tags.includes("mission-coordinator")))
     .sort((a, b) => (priority.get(a.type) ?? 999) - (priority.get(b.type) ?? 999));
 
   const evidence = sources
-    .map(source => verifySource(source, question))
+    .map(source => verifySource(source, question, ownerGuide))
     .filter((item): item is VerifiedSourceEvidence => item !== null)
     .slice(0, 5);
 
@@ -309,7 +362,7 @@ export function answerFromPrivateSources(question: string, explicitAgentId?: str
     agent_id: agent.id,
     agent_name_ar: agent.name_ar,
     status: "ANSWERABLE",
-    answer: lines.join("\n"),
+    answer: ownerGuide ? evidence[0].excerpts.join("\n") : lines.join("\n"),
     evidence,
     restrictions: { external_web: "DENY", external_knowledge: "DENY", model_synthesis: "NOT_USED" },
   };

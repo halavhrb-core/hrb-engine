@@ -11,6 +11,8 @@ import { registerOAuthRoutes } from "./oauth";
 import { authRouter } from "../auth/router";
 import { integrationsRouter } from "../integrations/router";
 import { registerGoogleSignupRoutes } from "./googleSignupRoutes";
+import { registerOwnerConnections } from "../auth/ownerConnections";
+import { registerEliasGoogleLink } from "../auth/eliasGoogleLink";
 import { registerMicrosoftOAuthRoutes } from "./microsoftOAuth";
 import { registerPasswordLoginRoutes } from "./passwordLoginRoutes";
 import { registerSubscriptionSignupRoutes } from "./subscriptionSignupRoutes";
@@ -66,6 +68,8 @@ async function startServer() {
   registerOwnerN8nChatProxyRoutes(app);
 
   app.use("/api/auth/google", express.json({ limit: "16kb" }));
+  app.use("/api/auth/owner/connections", express.json({ limit: "4kb" }));
+  app.use("/api/auth/owner/google/link", express.json({ limit: "4kb" }));
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   app.use(cookieParser());
@@ -76,6 +80,10 @@ async function startServer() {
   registerReleaseRoutes(app);
   registerSmartEdgeRoutes(app);
   registerOAuthRoutes(app);
+  registerOwnerConnections(app);
+  // Only an explicitly provisioned legacy installation may serve the paired endpoint.
+  if (!process.env.HRB_OWNER_GOOGLE_CLIENT_SECRET?.trim() && process.env.HRB_ELIAS_GOOGLE_CLIENT_SECRET?.trim())
+    registerEliasGoogleLink(app);
   // Google registration reuses the already-registered Google callback URI and
   // must run before the generic auth router so it can consume only signed
   // signup transactions while passing ordinary Google logins through.

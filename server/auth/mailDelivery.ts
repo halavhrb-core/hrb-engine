@@ -1,6 +1,18 @@
 const mailbox = /^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:"]+$/;
 
+// Both SMTP and Resend are reachable from the owner test as well as OTP.
+// A held release must make neither path usable, even with valid credentials.
+function mailAllowed() {
+  const env = process.env;
+  if (env.HRB_MADAR_MAIL_MODE !== undefined && env.HRB_MADAR_MAIL_MODE !== "enabled") return false;
+  if (env.VITE_HRB_APP_SCOPE !== undefined && env.VITE_HRB_APP_SCOPE !== "business") return false;
+  if (env.HRB_APP_SCOPE !== "business") return false;
+  if (env.K_SERVICE && env.K_SERVICE !== "hrb-engine") return false;
+  return true;
+}
+
 function smtpConfig(recipient?: string) {
+  if (!mailAllowed()) return null;
   const host = process.env.SMTP_HOST?.trim();
   const portText = process.env.SMTP_PORT?.trim() || "587";
   const port = Number(portText);
@@ -27,9 +39,15 @@ function smtpConfig(recipient?: string) {
 
 
 function resendConfig() {
+  if (!mailAllowed()) return null;
   const key = process.env.RESEND_API_KEY?.trim();
   const from = process.env.RESEND_FROM?.trim();
   if (!key || /\s/.test(key) || !from || !mailbox.test(from)) return null;
+  if (process.env.NODE_ENV === "production" || process.env.K_SERVICE ||
+      from.toLowerCase().endsWith("@madar.hrb.it.com")) {
+    if (process.env.HRB_MADAR_MAIL_MODE !== "enabled" ||
+        from !== "no-reply@madar.hrb.it.com") return null;
+  }
   return { key, from };
 }
 

@@ -19,9 +19,9 @@
   <main id="work">
     <section class="intro">
       <div>
-        <p class="eyebrow">مكتب التحضير</p>
-        <h1>من الفكرة إلى ملفّ جاهز</h1>
-        <p>اختر نوع العمل، وراجع المتطلبات، ثم نزّل المسودة لتشاركها بنفسك.</p>
+        <p class="eyebrow">مكتبة الخدمات · ١٣٢ خدمة</p>
+        <h1>كيف نساعدك اليوم؟</h1>
+        <p>صِف ما تحتاجه واختر خدمة. سيساعدك دِيوان في مراجعة النواقص وتجهيز مسودتك ومتابعتها على جهازك.</p>
       </div>
       <svg viewBox="0 0 270 144" aria-hidden="true" class="art">
         <path d="M9 116h252M9 123h146" stroke="#acbaa8" />
@@ -37,10 +37,25 @@
         <label for="kind">نوع العمل</label>
         <select id="kind"></select>
         <div id="directory">
-          <label for="query">البحث في دليل الخدمات</label>
-          <input id="query" type="search" maxlength="100" autocomplete="off" placeholder="ابحث باسم الخدمة أو الجهة" aria-controls="service">
+          <label for="query">ما الخدمة التي تحتاجها؟</label>
+          <input id="query" type="search" maxlength="100" autocomplete="off" placeholder="مثلاً، أبي أحجز اسم تجاري" aria-controls="service suggestions" spellcheck="false">
+          <div id="suggestions" class="links"></div>
           <label for="service">الخدمة <small id="matches" role="status"></small></label>
           <select id="service" aria-describedby="serviceHelp"></select>
+          <section id="assistant" class="guide" hidden aria-labelledby="specialist">
+            <h3 id="specialist"></h3>
+            <p id="outcome"></p>
+            <p id="steps"></p>
+            <p class="hint" id="scope"></p>
+            <div id="sources" class="links"></div>
+            <p class="hint">عند فتح محرك بحث، نستخدم عنوان الخدمة العام فقط ونحصر النتائج في موقع الجهة أو المواقع الحكومية. تحقّق من تاريخ المصدر قبل الاعتماد عليه.</p>
+          </section>
+          <details>
+            <summary>استعادة متابعة من جهازي</summary>
+            <label for="restore">ملف المتابعة الذي نزّلته من ديوان</label>
+            <input type="file" id="restore" accept=".json,application/json">
+          </details>
+          <p id="restore-status" class="hint" role="status"></p>
           <p id="serviceHelp" class="hint">لكل خدمة مسودة مستقلة. اختر خدمة لتعبئة الموضوع، ثم عدّله حسب حاجتك. لا تُرسل المسودة إلى أي جهة.</p>
         </div>
         <label for="subject">الموضوع <small>اختياري</small></label>
@@ -53,6 +68,16 @@
         <h2 id="review">قائمة المراجعة</h2>
         <div class="progress"><progress id="bar" max="4" value="0" aria-label="تقدّم المراجعة"></progress><span id="count" role="status"></span></div>
         <div id="list"></div>
+        <section id="tracking" hidden aria-label="متابعة شخصية">
+          <label for="stage">متابعة الطلب على جهازي</label>
+          <select id="stage"></select>
+          <p class="guide" id="advice" role="status"></p>
+          <p class="hint">الحالة من اختيارك. ملف المتابعة يحفظ الخدمة والمرحلة وعلامات المراجعة فقط. لا يُرسَل شيء إلى المكتب أو الجهة.</p>
+          <div class="links">
+            <button class="quiet" id="save-progress" type="button">حفظ ملف المتابعة</button>
+            <button class="quiet" id="clear-service" type="button">مسح هذه المسودة</button>
+          </div>
+        </section>
         <details><summary>معاينة المسودة</summary><pre id="preview"></pre></details>
         <button type="button" id="download" class="primary">تنزيل المسودة النصية ↓</button>
         <p id="feedback" role="status"></p>

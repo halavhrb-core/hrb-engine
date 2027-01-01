@@ -90,9 +90,14 @@ describe("HRB indexable public homepage", () => {
   });
 
   it("inserts first-response content before static SPA fallback and avoids PWA cache poisoning", () => {
-    expect(serverMount.indexOf('app.get("/")')).toBeLessThan(serverMount.indexOf("app.use(express.static(distPath))"));
+    const root = serverMount.indexOf('app.get("/",');
+    const assets = serverMount.indexOf("app.use(express.static(distPath))");
+    expect(root).toBeGreaterThanOrEqual(0);
+    expect(root).toBeLessThan(assets);
+    expect(serverMount.slice(root, assets)).toContain("renderPublicHomepageHtml(template, url)");
     expect(serverMount).toContain("renderPublicHomepageHtml(page, url)");
     expect(sw).toContain('url.pathname === "/" && url.search === ""');
-    expect(sw).toContain('const CACHE = "hrb-shell-v3";');
+    expect(sw).toContain('const CACHE = "hrb-shell-v4-business";');
+    expect(sw).toContain('key.startsWith("hrb-shell-") && key !== CACHE');
   });
 });

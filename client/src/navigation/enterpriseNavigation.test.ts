@@ -182,7 +182,6 @@ describe("enterprise navigation", () => {
       "/admin/platform",
       "/admin/modules",
       "/admin/subscription-control",
-      "/admin/command-center",
       "/command",
       "/admin/platform-monitor",
       "/admin/readiness-overview",
@@ -194,10 +193,36 @@ describe("enterprise navigation", () => {
     }
   });
 
+  it("publishes one command center and five distinct owner tab icons", () => {
+    const items = buildEnterpriseNavigation({
+      enabledModules: MODULE_CODES, permissions: ["*"], role: "admin", isPlatformOwner: true,
+    }).flatMap(group => group.items);
+    const paths = items.map(item => item.path);
+    expect(paths).toContain("/command");
+    expect(paths).not.toContain("/admin/command-center");
+    const icons = ["platform-owner", "owner-elias", "platform-tenants", "root-command", "platform-monitor"]
+      .map(id => items.find(item => item.id === id)?.tabIcon);
+    expect(icons.every(Boolean)).toBe(true);
+    expect(new Set(icons).size).toBe(5);
+  });
+
+  it("names the private manager only in the authorized owner menu", () => {
+    const path = "/admin/agent-console";
+    const owner = buildEnterpriseNavigation({
+      enabledModules: ["admin"], permissions: ["admin"], role: "admin", isPlatformOwner: true,
+    });
+    const entries = owner.flatMap(group => group.items).filter(item => item.path === path);
+    expect(entries.map(item => item.id)).toEqual(["owner-elias"]);
+    expect(findNavigationTitle(owner, path)).toBe("إلياس");
+    expect(pathsFor(MODULE_CODES, ["*"], "admin", false)).not.toContain(path);
+    expect(pathsFor(MODULE_CODES, ["*"], "user", false)).not.toContain(path);
+    expect(pathsFor(["settings"], ["*"], "admin", true)).not.toContain(path);
+  });
+
   it("restores owner configuration entries while excluding tenant AI services", () => {
     const ownerPaths = pathsFor(MODULE_CODES, ["*"], "admin", true);
 
-    expect(ownerPaths).not.toContain("/admin/agent-console");
+    expect(ownerPaths).toContain("/admin/agent-console");
     expect(ownerPaths).toContain("/settings/ai-providers");
     expect(ownerPaths).toContain("/settings/microsoft-oauth");
     expect(ownerPaths).not.toContain("/sectors/ai");

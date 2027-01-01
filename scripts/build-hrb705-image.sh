@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Default: local Docker build. Only --submit-dammam calls Google Cloud.
+# Default: local Docker build. Only explicit submission modes call Google Cloud.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 branch=hrb-phase3-orchestration
@@ -7,6 +7,15 @@ branch=hrb-phase3-orchestration
 case "${1:-}" in
   "") mode=local ;;
   --verify-archive) mode=verify ;;
+  --publish-doha)
+    mode=doha
+    [[ $# == 2 && "$2" =~ ^[a-f0-9]{40}$ ]] || {
+      echo "Expected --publish-doha APPROVED_COMMIT_SHA" >&2; exit 2;
+    }
+    [[ "$(git remote get-url origin)" =~ ^(https://github\.com/|git@github\.com:)halavhrb-core/hrb-engine(\.git)?$ ]] || exit 1
+    [[ "$(git rev-parse HEAD)" == "$2" && "$(git symbolic-ref --short HEAD)" == "$branch" ]] || exit 1
+    [[ -z "$(git status --porcelain --untracked-files=no)" ]] || { echo "Tracked changes present"; exit 1; }
+    ;;
   --submit-dammam)
     mode=submit
     [[ $# == 2 && "$2" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]] || {
@@ -16,7 +25,7 @@ case "${1:-}" in
       echo "Expected the canonical hrb-engine origin" >&2; exit 1;
     }
     ;;
-  *) echo "Usage: $0 [--verify-archive | --submit-dammam PROJECT_ID]" >&2; exit 2 ;;
+  *) echo "Usage: $0 [--verify-archive | --submit-dammam PROJECT_ID | --publish-doha APPROVED_COMMIT_SHA]" >&2; exit 2 ;;
 esac
 sha=$(git rev-parse --verify 'HEAD^{commit}')
 tracking=$(git rev-parse --verify "refs/remotes/origin/$branch^{commit}")
@@ -55,7 +64,10 @@ if [[ "$mode" == verify ]]; then
 fi
 upstream=$(git ls-remote --exit-code origin "refs/heads/$branch" | cut -f1)
 [[ "$upstream" == "$tracking" ]] || { echo "Refresh the canonical tracking ref first" >&2; exit 1; }
-if [[ "$mode" == submit ]]; then
+if [[ "$mode" == doha ]]; then
+  [[ "$sha" == "$upstream" && "$sha" == "$2" ]] || exit 1
+  node "$tmp/apps/business/release-doha.mjs" "$tmp" "$sha"
+elif [[ "$mode" == submit ]]; then
   [[ "$sha" == "$upstream" && "$(git symbolic-ref --short HEAD)" == "$branch" ]] || {
     echo "Only the current canonical branch head may be submitted" >&2; exit 1;
   }

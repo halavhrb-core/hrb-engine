@@ -13,9 +13,16 @@ export const CONNECTION_METADATA_PATHS = [
   "integrations.saveTemplate",
 ] as const;
 
+// X's provider ID is the only single-character ID in the catalog.
+export const connectionIdSchema = z.union([z.literal("x"), z.string().min(2).max(64)]);
+export const beginConnectionSchema = z.object({
+  integrationId: z.string().trim().pipe(connectionIdSchema),
+});
+export const getSetupSchema = z.object({ integrationId: connectionIdSchema }).strict();
+
 export const setupSchema = z
   .object({
-    integrationId: z.string().min(2).max(64),
+    integrationId: connectionIdSchema,
     sourceAlias: z
       .string()
       .trim()
@@ -37,15 +44,18 @@ export const setupSchema = z
   })
   .strict();
 
+export const SOCIAL_CREDENTIAL_IDS = ["facebook", "instagram", "tiktok", "snapchat", "linkedin", "youtube", "x"] as const;
+export const CREDENTIAL_IDS = ["telegram", "salla", "zid", "whatsapp", ...SOCIAL_CREDENTIAL_IDS] as const;
+
 export const credentialSchema = z
   .object({
-    integrationId: z.enum(["telegram", "salla", "zid", "whatsapp"]),
+    integrationId: z.enum(CREDENTIAL_IDS),
     accessToken: z
       .string()
       .trim()
       .min(16)
       .max(2048)
-      .regex(/^[A-Za-z0-9_.:-]+$/),
+      .regex(/^[A-Za-z0-9_.:~+\/=-]+$/),
     authorizationToken: z
       .string()
       .trim()
@@ -53,6 +63,7 @@ export const credentialSchema = z
       .max(2048)
       .regex(/^[A-Za-z0-9_.:-]+$/)
       .optional(),
+    providerAccountId: z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/).optional(),
     phoneNumberId: z
       .string()
       .regex(/^\d{5,30}$/)
@@ -64,6 +75,10 @@ export const credentialSchema = z
   })
   .strict()
   .superRefine((v, ctx) => {
+    if (SOCIAL_CREDENTIAL_IDS.some(id => id === v.integrationId) && !v.providerAccountId)
+      ctx.addIssue({code: "custom", path: ["providerAccountId"], message: "أدخل معرف الحساب أو القناة المطلوب التحقق منه"});
+    if (["facebook", "instagram"].includes(v.integrationId) && !v.graphVersion)
+      ctx.addIssue({code: "custom", path: ["graphVersion"], message: "أدخل إصدار Meta المعتمد في حسابك"});
     if (v.integrationId === "whatsapp" && (!v.phoneNumberId || !v.graphVersion))
       ctx.addIssue({
         code: "custom",

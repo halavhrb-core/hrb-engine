@@ -51,50 +51,121 @@ async function ensureWarehouse(db: any, tenantId: string, actorId: number, name?
 export const flexibleOnboardingRouter = router({
   /** The only user-facing choice: create, guided fill, or migration. */
   start: admittedEnterpriseProcedure("inventory", "inventory").input(z.object({ mode, sector, idempotencyKey: z.string().trim().min(16).max(128) })).mutation(async ({ ctx, input }) => {
-    const actor = requireAdmin(ctx); const db = await dbOrThrow();
-    const previous = await db.execute(sql`SELECT run_id, intake_batch_id, state FROM flexible_onboarding_runs WHERE tenant_id=${ctx.tenantId} AND idempotency_key=${sha256(input.idempotencyKey)} LIMIT 1`);
-    if (previous.rows[0]) {
-      const row = previous.rows[0] as { run_id: string; intake_batch_id: string; state: string };
-      return { runId: row.run_id, intakeBatchId: row.intake_batch_id, state: row.state, idempotent: true as const };
-    }
-    const runId = randomUUID(); const batchId = `FLEX-${runId}`.slice(0, 96); const sourceId = `FLEX-${input.mode}`;
-    await db.transaction(async (tx: any) => {
+    const actor = requireAdmin(ctx);
+    const db = await dbOrThrow();
+    const key = sha256(input.idempotencyKey);
+    return db.transaction(async tx => {
+      // A row lock cannot protect a key that does not exist yet. Serialize the
+      // lookup and both inserts for this tenant/key, including the audit receipt.
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${"hrb:flex:start:" + ctx.tenantId + ":" + key}, 0))`);
+      const previous = await tx.execute(sql`
+        SELECT r.run_id, r.intake_batch_id, r.mode, r.sector_code, r.state, r.archived_at, b.status AS batch_status
+        FROM flexible_onboarding_runs r
+        JOIN intake_batches b ON b.tenant_id=r.tenant_id AND b.batch_id=r.intake_batch_id
+        WHERE r.tenant_id=${ctx.tenantId} AND r.idempotency_key=${key}
+        FOR UPDATE OF r, b`);
+      const row = previous.rows[0] as {
+        run_id: string; intake_batch_id: string; mode: string; sector_code: string;
+        state: string; archived_at: Date | null; batch_status: string;
+      } | undefined;
+      if (row) {
+        if (row.mode !== input.mode || row.sector_code !== input.sector) {
+          throw new TRPCError({ code: "CONFLICT", message: "FLEXIBLE_IDEMPOTENCY_CONFLICT" });
+        }
+        if (row.archived_at || !["DRAFT", "STAGING", "REVIEW_REQUIRED"].includes(row.state)
+            || !["DISCOVERED", "STAGED", "DRY_RUN_COMPLETE"].includes(row.batch_status)) {
+          throw new TRPCError({ code: "CONFLICT", message: "FLEXIBLE_RUN_CLOSED" });
+        }
+        return { runId: row.run_id, intakeBatchId: row.intake_batch_id, state: row.state, idempotent: true as const };
+      }
+
+      // Migration 0033 does not admit UNIVERSAL_ENTERPRISE intake batches.
+      // Never mislabel generic inventory as a different business sector.
+      if (input.sector === "GENERIC_INVENTORY") {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "FLEXIBLE_SECTOR_UNAVAILABLE" });
+      }
+      const runId = randomUUID();
+      const batchId = `FLEX-${runId}`;
+      const sourceId = `FLEX-${input.mode}`;
       await tx.execute(sql`INSERT INTO intake_batches (batch_id,tenant_id,source_id,sector_code,status,source_checksum,checkpoint,created_by)
         VALUES (${batchId},${ctx.tenantId},${sourceId},${intakeSector(input.sector)},'DISCOVERED',${sha256({ runId, mode: input.mode, sector: input.sector })},${JSON.stringify({ state: "DISCOVERED", lastOrdinal: 0, mode: input.mode })}::jsonb,${actor.id})`);
       await tx.execute(sql`INSERT INTO flexible_onboarding_runs (run_id,tenant_id,mode,sector_code,state,intake_batch_id,idempotency_key,created_by,updated_by)
-        VALUES (${runId},${ctx.tenantId},${input.mode},${input.sector},'DRAFT',${batchId},${sha256(input.idempotencyKey)},${actor.id},${actor.id})`);
+        VALUES (${runId},${ctx.tenantId},${input.mode},${input.sector},'DRAFT',${batchId},${key},${actor.id},${actor.id})`);
       await audit(tx, ctx.tenantId, batchId, actor.id, "FLEXIBLE_ONBOARDING_STARTED", { runId, mode: input.mode, sector: input.sector });
+      return { runId, intakeBatchId: batchId, state: "DRAFT" as const, idempotent: false as const };
     });
-    return { runId, intakeBatchId: batchId, state: "DRAFT" as const, idempotent: false as const };
   }),
 
   /** Same staged landing zone for quick manual fill, barcode lookup results, paste, CSV/XLSX extraction, or migration chunks. */
   stageRows: admittedEnterpriseProcedure("inventory", "inventory").input(z.object({ runId: z.string().uuid(), rows: z.array(inputRow).min(1).max(1000) })).mutation(async ({ ctx, input }) => {
-    const actor = requireAdmin(ctx); const db = await dbOrThrow();
-    const runs = await db.execute(sql`SELECT intake_batch_id,sector_code,state FROM flexible_onboarding_runs WHERE tenant_id=${ctx.tenantId} AND run_id=${input.runId} AND archived_at IS NULL FOR UPDATE`);
-    const run = runs.rows[0] as { intake_batch_id?: string; sector_code?: z.infer<typeof sector>; state?: string } | undefined;
-    if (!run?.intake_batch_id || !run.sector_code) throw new TRPCError({ code: "NOT_FOUND", message: "FLEXIBLE_RUN_NOT_FOUND" });
-    if (["APPLIED", "ROLLED_BACK", "ARCHIVED"].includes(String(run.state))) throw new TRPCError({ code: "CONFLICT", message: "FLEXIBLE_RUN_CLOSED" });
-    const intakeBatchId = run.intake_batch_id;
-    const sectorCode = run.sector_code;
-    let staged = 0; let duplicate = 0; let quarantined = 0;
-    await db.transaction(async (tx: any) => {
-      const ordinalState = await tx.execute(sql`SELECT coalesce(max(record_ordinal), 0)::int AS last_ordinal FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId} FOR UPDATE`);
-      const lastOrdinal = Number((ordinalState.rows[0] as { last_ordinal?: number } | undefined)?.last_ordinal ?? 0);
-      for (let index = 0; index < input.rows.length; index += 1) {
-        const row = input.rows[index]!;
-        const ordinal = lastOrdinal + index + 1; const payload = { ...row, sku: row.sku || row.partNumber || row.barcode || row.externalId };
-        const checksum = sha256(payload); const invalid = row.quantity < 0;
-        const inserted = await tx.execute(sql`INSERT INTO intake_staging_records (tenant_id,batch_id,record_ordinal,external_id,entity_type,checksum,raw_payload,normalized_payload,provenance,status,validation_errors)
-          VALUES (${ctx.tenantId},${intakeBatchId},${ordinal},${row.externalId},${entityType(sectorCode)},${checksum},${JSON.stringify(payload)}::jsonb,${JSON.stringify(payload)}::jsonb,${JSON.stringify({ mode: "FLEXIBLE", runId: input.runId })}::jsonb,${invalid ? "QUARANTINED" : "VALID"},${JSON.stringify(invalid ? [{ code: "NEGATIVE_QUANTITY" }] : [])}::jsonb)
-          ON CONFLICT (tenant_id,batch_id,external_id) DO NOTHING RETURNING id`);
-        if (inserted.rows[0]) { if (invalid) quarantined += 1; else staged += 1; } else duplicate += 1;
+    const actor = requireAdmin(ctx);
+    const db = await dbOrThrow();
+    return db.transaction(async tx => {
+      // Take the same run lock as apply/rollback before allocating ordinals.
+      // Lock the linked batch too, not an aggregate or an empty set of rows.
+      const runs = await tx.execute(sql`
+        SELECT r.intake_batch_id, r.sector_code, r.state, r.archived_at, b.status AS batch_status
+        FROM flexible_onboarding_runs r
+        JOIN intake_batches b ON b.tenant_id=r.tenant_id AND b.batch_id=r.intake_batch_id
+        WHERE r.tenant_id=${ctx.tenantId} AND r.run_id=${input.runId}
+        FOR UPDATE OF r, b`);
+      const run = runs.rows[0] as {
+        intake_batch_id: string; sector_code: z.infer<typeof sector>; state: string;
+        archived_at: Date | null; batch_status: string;
+      } | undefined;
+      if (!run) throw new TRPCError({ code: "NOT_FOUND", message: "FLEXIBLE_RUN_NOT_FOUND" });
+      if (run.archived_at || !["DRAFT", "STAGING", "REVIEW_REQUIRED"].includes(run.state)
+          || !["DISCOVERED", "STAGED", "DRY_RUN_COMPLETE"].includes(run.batch_status)) {
+        throw new TRPCError({ code: "CONFLICT", message: "FLEXIBLE_RUN_CLOSED" });
       }
-      await tx.execute(sql`UPDATE intake_batches SET status='DRY_RUN_COMPLETE',staged_record_count=(SELECT count(*) FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId}),valid_record_count=(SELECT count(*) FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId} AND status='VALID'),quarantined_record_count=(SELECT count(*) FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId} AND status='QUARANTINED'),checkpoint=${JSON.stringify({ state: "DRY_RUN_COMPLETE", lastOrdinal: lastOrdinal + input.rows.length })}::jsonb,updated_at=${Date.now()} WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId}`);
-      await tx.execute(sql`UPDATE flexible_onboarding_runs SET state='REVIEW_REQUIRED',checkpoint=${JSON.stringify({ state: "REVIEW_REQUIRED", lastOrdinal: lastOrdinal + input.rows.length })}::jsonb,updated_by=${actor.id},updated_at=now() WHERE tenant_id=${ctx.tenantId} AND run_id=${input.runId}`);
+      const intakeBatchId = run.intake_batch_id;
+      const ordinalState = await tx.execute(sql`
+        SELECT coalesce(max(record_ordinal), 0)::int AS last_ordinal
+        FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId}`);
+      let lastOrdinal = Number(ordinalState.rows[0]?.last_ordinal ?? 0);
+      let staged = 0;
+      let duplicate = 0;
+      // inputRow rejects negative quantities before this transaction.
+      const quarantined = 0;
+      for (const row of input.rows) {
+        const payload = { ...row, sku: row.sku || row.partNumber || row.barcode || row.externalId };
+        const checksum = sha256(payload);
+        const inserted = await tx.execute(sql`
+          INSERT INTO intake_staging_records
+            (tenant_id,batch_id,record_ordinal,external_id,entity_type,checksum,raw_payload,normalized_payload,provenance,status,validation_errors)
+          VALUES (${ctx.tenantId},${intakeBatchId},${lastOrdinal + 1},${row.externalId},${entityType(run.sector_code)},${checksum},
+            ${JSON.stringify(payload)}::jsonb,${JSON.stringify(payload)}::jsonb,${JSON.stringify({ mode: "FLEXIBLE", runId: input.runId })}::jsonb,'VALID','[]'::jsonb)
+          ON CONFLICT (tenant_id,batch_id,external_id) DO NOTHING RETURNING id`);
+        if (inserted.rows.length) {
+          lastOrdinal += 1;
+          staged += 1;
+          continue;
+        }
+        const existing = await tx.execute(sql`
+          SELECT checksum FROM intake_staging_records
+          WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId} AND external_id=${row.externalId}
+          FOR UPDATE`);
+        if (existing.rows[0]?.checksum !== checksum) {
+          throw new TRPCError({ code: "CONFLICT", message: "FLEXIBLE_ROW_CONFLICT" });
+        }
+        duplicate += 1;
+      }
+      if (staged > 0) {
+        await tx.execute(sql`
+          UPDATE intake_batches SET status='DRY_RUN_COMPLETE',
+            staged_record_count=(SELECT count(*) FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId}),
+            valid_record_count=(SELECT count(*) FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId} AND status='VALID'),
+            quarantined_record_count=(SELECT count(*) FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId} AND status='QUARANTINED'),
+            checkpoint=${JSON.stringify({ state: "DRY_RUN_COMPLETE", lastOrdinal })}::jsonb,updated_at=${Date.now()}
+          WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId}`);
+        await tx.execute(sql`
+          UPDATE flexible_onboarding_runs SET state='REVIEW_REQUIRED',
+            checkpoint=${JSON.stringify({ state: "REVIEW_REQUIRED", lastOrdinal })}::jsonb,updated_by=${actor.id},updated_at=now()
+          WHERE tenant_id=${ctx.tenantId} AND run_id=${input.runId}`);
+      }
       await audit(tx, ctx.tenantId, intakeBatchId, actor.id, "FLEXIBLE_ROWS_STAGED", { staged, duplicate, quarantined });
+      return { staged, duplicate, quarantined, intakeBatchId };
     });
-    return { staged, duplicate, quarantined, intakeBatchId };
   }),
 
   /** Conservative global identity lookup; ambiguity is a review outcome, never an automatic merge. */

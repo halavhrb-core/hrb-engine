@@ -15,7 +15,7 @@ import { z } from "zod";
 import { isDammamRuntime, zoneOf } from "../_core/agentZones";
 import { resolveTenantId, type TenantAwareUser } from "../_core/tenant";
 import { readTenantPriceAudit } from "../_core/tenantPriceAudit";
-import { missionCatalog, runMissionSourceAudit } from "../_core/agentMissions";
+import { auditBusinessSources, missionCatalog, runMissionSourceAudit } from "../_core/agentMissions";
 import { sql } from "drizzle-orm";
 import { platformOwnerProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
@@ -238,7 +238,15 @@ export const sourceAgentRouter = router({
     }),
 
   /** List all private owner agents for the platform owner only. */
-  missions: platformOwnerProcedure.query(() => ({ missions: missionCatalog() })),
+  missions: platformOwnerProcedure.query(() => ({
+    missions: missionCatalog(),
+    coordinatorAvailable: process.env.HRB_RUNTIME_ZONE === "control",
+  })),
+
+  auditBusinessSources: platformOwnerProcedure.input(z.void()).mutation(() => {
+    if (process.env.HRB_APP_SCOPE !== "business") throw new TRPCError({ code: "FORBIDDEN" });
+    return auditBusinessSources();
+  }),
 
   runMissionAudit: platformOwnerProcedure
     .input(z.object({ missionId: z.string().min(1).max(80) }))

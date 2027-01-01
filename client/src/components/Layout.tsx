@@ -204,21 +204,21 @@ function OperationalWorkspaceShell() {
 
   const bottomTabs = useMemo(() => {
     const preferredIds = isPlatformOwner
-      ? ["platform-owner", "platform-tenants", "platform-content", "root-command", "platform-monitor"]
+      ? ["platform-owner", "owner-elias", "platform-tenants", "root-command", "platform-monitor"]
       : ["dashboard", "shipments", "inventory", "alerts", "settings"];
     const tabs: Array<{ id: string; path: string; label: string; icon: NavigationGroup["icon"] }> = [];
 
     preferredIds.forEach(id => {
       const group = navGroups.find(candidate => candidate.items.some(item => item.id === id));
       const item = group?.items.find(candidate => candidate.id === id);
-      if (group && item) tabs.push({ id: item.id, path: item.path, label: item.label, icon: group.icon });
+      if (group && item) tabs.push({ id: item.id, path: item.path, label: item.label, icon: item.tabIcon ?? group.icon });
     });
 
     if (tabs.length < 3) {
       navGroups.forEach(group => {
         group.items.forEach(item => {
           if (tabs.length >= 5 || tabs.some(tab => tab.path === item.path)) return;
-          tabs.push({ id: item.id, path: item.path, label: item.label, icon: group.icon });
+          tabs.push({ id: item.id, path: item.path, label: item.label, icon: item.tabIcon ?? group.icon });
         });
       });
     }

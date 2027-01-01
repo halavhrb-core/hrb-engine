@@ -13,7 +13,25 @@ import {
 import { evaluateLegalDataAdmission } from "../_core/legalDataAdmission";
 import { getDb } from "../db";
 
-const TRIAL_DAYS = 30;
+import { TRIAL_TERMS_AR, TRIAL_TERMS_VERSION } from "@shared/trialTerms";
+import { SUBSCRIBER_TRIAL_DAYS as TRIAL_DAYS } from "../_core/subscriberProvisioning";
+import { effectiveSubscription, type SubscriptionRow } from "../_core/subscriptionState";
+import { microsoftLoginConfigured } from "../_core/microsoftOAuth";
+import { identityClientId } from "../auth/googleIdentity";
+import { googleOAuth, appleOAuth } from "../auth/oauth-adapters";
+import { emailConfigured } from "../auth/mailDelivery";
+import { phoneReady } from "../auth/phoneLogin";
+
+function channel(provider: string, configured: boolean) {
+  return { provider, state: configured ? "CONFIGURED" as const : "EXTERNAL_GATE" as const };
+}
+
+function canStartTrial(user: { role?: string }, row: Record<string, unknown> | undefined) {
+  return user.role === "admin" && !!row && row.account_type === "business" &&
+    row.status === null && !row.trial_started_at && !row.trial_ends_at &&
+    (!row.activation_status || row.activation_status === "EXPLORING");
+}
+
 const sourceMethods = [
   "API", "READ_ONLY_DB", "CSV", "EXCEL", "SFTP", "WEBHOOK", "LOCAL_AGENT",
   "POS", "ACCOUNTING", "BACKUP", "PASSPORT", "MANUAL", "DOCUMENT", "GPS_IOT", "CAMERA_NVR",
@@ -118,15 +136,17 @@ const activationSteps = [
 export const businessOnboardingRouter = router({
   /** Truthful entry state: channel names do not mean an external identity provider is configured. */
   entryPolicy: tenantProcedure.query(async ({ ctx }) => {
-    const admission = await evaluateLegalDataAdmission(ctx.tenantId);
+    const [admission, microsoft, phone] = await Promise.all([
+      evaluateLegalDataAdmission(ctx.tenantId), microsoftLoginConfigured(), phoneReady(),
+    ]);
     return {
       levels: ["QUICK_LOGIN", "EXPLORATION", "REAL_BUSINESS_ACTIVATION"] as const,
       channels: [
-        { provider: "GOOGLE", state: "EXTERNAL_GATE" },
-        { provider: "MICROSOFT", state: "EXTERNAL_GATE" },
-        { provider: "APPLE", state: "EXTERNAL_GATE" },
-        { provider: "EMAIL", state: "AVAILABLE_FOR_EXISTING_VERIFIED_ACCOUNT" },
-        { provider: "MOBILE", state: "EXTERNAL_GATE" },
+        channel("GOOGLE", !!identityClientId() || googleOAuth.isConfigured()),
+        channel("MICROSOFT", microsoft),
+        channel("APPLE", appleOAuth.isConfigured()),
+        channel("EMAIL", emailConfigured()),
+        channel("MOBILE", phone),
       ],
       trial: { durationDays: TRIAL_DAYS, separateTrialDatabase: false, tenantMode: "LIVE" },
       legalAdmission: admission,
@@ -136,9 +156,17 @@ export const businessOnboardingRouter = router({
   journey: tenantProcedure.query(async ({ ctx }) => {
     const db = await dbOrThrow();
     const journey = await db.execute(sql`
-      SELECT entry_level, activation_status, trial_started_at, trial_ends_at, business_verified_at
-      FROM business_activation_journeys WHERE tenant_id = ${ctx.tenantId} LIMIT 1
+      SELECT j.entry_level, j.activation_status, j.trial_started_at, j.trial_ends_at,
+             j.business_verified_at, s.status, s.trial_end,
+             COALESCE(t.settings #>> '{profile,accountType}', 'business') AS account_type
+      FROM tenants t
+      LEFT JOIN business_activation_journeys j ON j.tenant_id = t.id
+      LEFT JOIN tenant_subscriptions s ON s.tenant_id = t.id
+      WHERE t.id = ${ctx.tenantId} AND t.is_active IS TRUE LIMIT 1
     `);
+    const current = journey.rows[0];
+    if (!current) throw new TRPCError({ code: "FORBIDDEN", message: "يلزم حساب منشأة نشط" });
+    const subscription = effectiveSubscription(current.status ? current as SubscriptionRow : undefined);
     const identity = await db.execute(sql`
       SELECT t.name AS tenant_name, r.legal_name, r.verification_status,
              (r.commercial_registration_hash IS NOT NULL) AS commercial_registration_on_file,
@@ -160,7 +188,9 @@ export const businessOnboardingRouter = router({
     const progressByStep = new Map((progress.rows as Array<{ step_code?: unknown; state?: unknown; summary?: unknown; evidence_ref?: unknown; updated_at?: unknown }>).map((row) => [String(row.step_code), row]));
     const admission = await evaluateLegalDataAdmission(ctx.tenantId);
     return {
-      journey: journey.rows[0] ?? null,
+      journey: current.activation_status ? current : null,
+      subscription: { ...subscription, canStart: canStartTrial(ctx.user, current) },
+      individual: current.account_type === "individual",
       identity: identity.rows[0] ?? null,
       steps: activationSteps.map((step, order) => {
         const item = progressByStep.get(step);
@@ -172,37 +202,70 @@ export const businessOnboardingRouter = router({
     };
   }),
 
-  /** Starts the same tenant's 30-day entitlement. No organisation facts are collected here. */
-  startTrialActivation: tenantProcedure.mutation(async ({ ctx }) => {
-    const actor = requireTenantAdmin(ctx);
-    const db = await dbOrThrow();
-    await db.transaction(async (tx) => {
-      await tx.execute(sql`
-        INSERT INTO business_activation_journeys
-          (tenant_id, entry_level, activation_status, trial_started_at, trial_ends_at, created_by, updated_by)
-        VALUES
-          (${ctx.tenantId}, 'REAL_BUSINESS_ACTIVATION', 'TRIAL_ACTIVE', now(), now() + interval '30 days', ${actor.id}, ${actor.id})
-        ON CONFLICT (tenant_id) DO UPDATE SET
-          entry_level = 'REAL_BUSINESS_ACTIVATION', activation_status = 'TRIAL_ACTIVE',
-          trial_started_at = COALESCE(business_activation_journeys.trial_started_at, now()),
-          trial_ends_at = GREATEST(COALESCE(business_activation_journeys.trial_ends_at, now()), now() + interval '30 days'),
-          updated_by = ${actor.id}, updated_at = now()
-      `);
-      await tx.execute(sql`
-        INSERT INTO tenant_subscriptions
-          (tenant_id, plan_code, status, trial_start, trial_end, activated_at, auto_renew)
-        VALUES
-          (${ctx.tenantId}, 'FULL_PLATFORM_TRIAL', 'TRIAL', now(), now() + interval '30 days', now(), false)
-        ON CONFLICT (tenant_id) DO UPDATE SET
-          plan_code = 'FULL_PLATFORM_TRIAL', status = 'TRIAL',
-          trial_start = COALESCE(tenant_subscriptions.trial_start, now()),
-          trial_end = GREATEST(COALESCE(tenant_subscriptions.trial_end, now()), now() + interval '30 days'),
-          activated_at = COALESCE(tenant_subscriptions.activated_at, now()), updated_at = now()
-      `);
-    });
-    await audit(ctx.tenantId, actor.id, "TRIAL_ACTIVATION_STARTED", "TENANT", ctx.tenantId, { durationDays: TRIAL_DAYS });
-    return { status: "TRIAL_ACTIVE" as const, durationDays: TRIAL_DAYS, realDataAllowed: false };
-  }),
+  // New subscribers already have a trial. This action is only for legacy
+  // business workspaces with no subscription or previous trial window.
+  startTrialActivation: tenantProcedure
+    .input(z.object({ termsAccepted: z.literal(true), termsVersion: z.literal(TRIAL_TERMS_VERSION) }).strict())
+    .mutation(async ({ ctx, input }) => {
+      const actor = requireTenantAdmin(ctx);
+      const db = await dbOrThrow();
+      const unavailable = () => new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: "لا يمكن بدء تجربة أخرى. راجع حالة الاشتراك.",
+      });
+      return db.transaction(async tx => {
+        // Serialize first requests even when there is no subscription row yet.
+        const tenant = await tx.execute(sql`
+          SELECT COALESCE(settings #>> '{profile,accountType}', 'business') AS account_type
+          FROM tenants WHERE id = ${ctx.tenantId} AND is_active IS TRUE FOR UPDATE
+        `);
+        if (!tenant.rows[0]) throw unavailable();
+        const subscription = await tx.execute(sql`
+          SELECT status, trial_end FROM tenant_subscriptions WHERE tenant_id = ${ctx.tenantId} FOR UPDATE
+        `);
+        const row = subscription.rows[0] as SubscriptionRow | undefined;
+        const current = await tx.execute(sql`
+          SELECT activation_status, trial_started_at, trial_ends_at
+          FROM business_activation_journeys WHERE tenant_id = ${ctx.tenantId} FOR UPDATE
+        `);
+        const prior = current.rows[0];
+        if (row?.status === "TRIAL" && effectiveSubscription(row).entitled &&
+            prior?.activation_status === "TRIAL_ACTIVE") {
+          return { status: "TRIAL_ACTIVE" as const, durationDays: TRIAL_DAYS, idempotent: true };
+        }
+        if (row || !canStartTrial(actor, { ...tenant.rows[0], ...prior, status: null })) throw unavailable();
+        const created = await tx.execute(sql`
+          INSERT INTO tenant_subscriptions
+            (tenant_id, plan_code, status, trial_start, trial_end, activated_at, auto_renew)
+          VALUES
+            (${ctx.tenantId}, 'FULL_PLATFORM_TRIAL', 'TRIAL', now(), now() + (${TRIAL_DAYS} * interval '1 day'), now(), false)
+          ON CONFLICT (tenant_id) DO NOTHING RETURNING tenant_id
+        `);
+        if (!created.rows.length) throw unavailable();
+        const activated = await tx.execute(sql`
+          INSERT INTO business_activation_journeys
+            (tenant_id, entry_level, activation_status, trial_started_at, trial_ends_at, created_by, updated_by)
+          SELECT tenant_id, 'REAL_BUSINESS_ACTIVATION', 'TRIAL_ACTIVE', trial_start, trial_end, ${actor.id}, ${actor.id}
+          FROM tenant_subscriptions WHERE tenant_id = ${ctx.tenantId}
+          ON CONFLICT (tenant_id) DO UPDATE SET
+            entry_level = EXCLUDED.entry_level, activation_status = EXCLUDED.activation_status,
+            trial_started_at = EXCLUDED.trial_started_at, trial_ends_at = EXCLUDED.trial_ends_at,
+            updated_by = EXCLUDED.updated_by, updated_at = now()
+          WHERE business_activation_journeys.activation_status = 'EXPLORING'
+            AND business_activation_journeys.trial_started_at IS NULL AND business_activation_journeys.trial_ends_at IS NULL
+          RETURNING tenant_id
+        `);
+        if (!activated.rows.length) throw unavailable();
+        await tx.execute(sql`
+          INSERT INTO business_onboarding_audit_log
+            (tenant_id, action, actor_id, correlation_id, subject_type, subject_ref, detail)
+          VALUES (${ctx.tenantId}, 'TRIAL_ACTIVATION_STARTED', ${actor.id}, ${randomUUID()}, 'TENANT', ${ctx.tenantId},
+            ${JSON.stringify({ durationDays: TRIAL_DAYS, trialAcceptance: { accepted: true, version: input.termsVersion,
+              acceptedAt: new Date().toISOString(), text: TRIAL_TERMS_AR } })}::jsonb)
+        `);
+        return { status: "TRIAL_ACTIVE" as const, durationDays: TRIAL_DAYS, idempotent: false };
+      });
+    }),
 
   /**
    * Records the organisation identity for verification without opening the real-data gate.
@@ -248,10 +311,14 @@ export const businessOnboardingRouter = router({
             verified_by = NULL,
             evidence = tenant_registrations.evidence || EXCLUDED.evidence,
             updated_at = now()
+          WHERE tenant_registrations.verification_status IN ('PENDING', 'REJECTED')
           RETURNING legal_name, verification_status,
                     (commercial_registration_hash IS NOT NULL) AS commercial_registration_on_file
         `);
 
+        if (!saved.rows.length) throw new TRPCError({
+          code: "PRECONDITION_FAILED", message: "BUSINESS_IDENTITY_LOCKED_AFTER_SUBMISSION",
+        });
         await tx.execute(sql`
           INSERT INTO legal_data_admissions (tenant_id, status, evidence)
           VALUES (${ctx.tenantId}, 'LOCKED', '{"identitySubmission":"PENDING"}'::jsonb)

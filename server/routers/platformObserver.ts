@@ -1,14 +1,24 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { protectedProcedure, router } from "../_core/trpc";
+import { platformOwnerProcedure, router } from "../_core/trpc";
+import type { TrpcContext } from "../_core/context";
+import { isActivePlatformObserverOwner } from "../auth/platformOwner";
 import { inspectPlatform, readObserverOverview } from "../services/platformObserver";
 
-function requireOwner(ctx: { user: { role?: string } | null | undefined }) {
-  if (!ctx.user?.role || !["owner", "admin", "super_admin"].includes(ctx.user.role))
-    throw new TRPCError({ code: "FORBIDDEN", message: "Owner access required" });
+function requireOwner(ctx: Pick<TrpcContext, "user">) {
+  if (!isActivePlatformObserverOwner(ctx.user))
+    throw new TRPCError({ code: "FORBIDDEN", message: "Owner platform scope required" });
 }
+
 export const platformObserverRouter = router({
-  overview: protectedProcedure.query(({ ctx }) => { requireOwner(ctx); return readObserverOverview(); }),
-  inspect: protectedProcedure.input(z.object({ scope: z.enum(["accounting", "settings", "microsoft", "ai", "voice", "media", "deployment", "all"]) }))
-    .mutation(({ ctx, input }) => { requireOwner(ctx); return inspectPlatform(input.scope); }),
+  overview: platformOwnerProcedure.query(({ ctx }) => {
+    requireOwner(ctx);
+    return readObserverOverview();
+  }),
+  inspect: platformOwnerProcedure
+    .input(z.object({ scope: z.enum(["accounting", "settings", "microsoft", "ai", "voice", "media", "deployment", "all"]) }))
+    .mutation(({ ctx, input }) => {
+      requireOwner(ctx);
+      return inspectPlatform(input.scope);
+    }),
 });

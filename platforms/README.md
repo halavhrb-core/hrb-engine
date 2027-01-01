@@ -13,6 +13,7 @@
 | `spare_parts` | قطع الغيار | draft |
 | `accounting` | المحاسبة | draft |
 | `grocery` | البقالات والسوبرماركات | draft |
+| `madar_stores` | [متاجر مَدار وسوق الحي](madar_stores/README.md) ضمن أساسيات مَدار الأعمال | draft |
 | `farm` | المزارع | draft |
 | `monitoring` | المراقبة | draft |
 

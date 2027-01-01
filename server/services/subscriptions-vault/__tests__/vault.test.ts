@@ -26,7 +26,7 @@ let client: PGlite;
 beforeAll(async () => {
   process.env.HRB_VAULT_SPEND_JWS_SECRET = SECRET;
   client = new PGlite();
-  const migration = readFileSync(new URL("../../../../drizzle/0075_subscriptions_vault.sql", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../../../../drizzle/0077_subscriptions_vault.sql", import.meta.url), "utf8");
   await client.exec(migration);
   db = drizzle(client) as VaultDb;
 }, 30_000);

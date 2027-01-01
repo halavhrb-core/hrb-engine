@@ -1,3 +1,4 @@
+import { CREDENTIAL_IDS, SOCIAL_CREDENTIAL_IDS, type ConnectionCredentials } from "@shared/connection-setup";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
@@ -131,10 +132,11 @@ function StandardConnectionSetup({
   const [authorizationToken, setAuthorizationToken] = useState("");
   const [phoneNumberId, setPhoneNumberId] = useState("");
   const [graphVersion, setGraphVersion] = useState("");
-  const tokenSupported = ["telegram", "salla", "zid", "whatsapp"].includes(
-    entry.id,
-  );
-  const credentialId = entry.id as "telegram" | "salla" | "zid" | "whatsapp";
+  const [providerAccountId, setProviderAccountId] = useState("");
+  const tokenSupported = CREDENTIAL_IDS.some(id => id === entry.id);
+  const isSocial = SOCIAL_CREDENTIAL_IDS.some(id => id === entry.id);
+  const isMetaSocial = ["facebook", "instagram"].includes(entry.id);
+  const credentialId = entry.id as ConnectionCredentials["integrationId"];
   useEffect(() => {
     if (setup.data?.setup) {
       setSourceAlias(setup.data.setup.sourceAlias);
@@ -302,6 +304,8 @@ function StandardConnectionSetup({
                   ...(entry.id === "whatsapp"
                     ? { phoneNumberId, graphVersion }
                     : {}),
+                  ...(isSocial ? { providerAccountId } : {}),
+                  ...(isMetaSocial ? { graphVersion } : {}),
                 });
               }}
             >
@@ -318,7 +322,7 @@ function StandardConnectionSetup({
                     ? "رمز المتجر X-Manager-Token"
                     : entry.id === "whatsapp"
                       ? "رمز تفويض واتساب"
-                      : "رمز تفويض سلة"}
+                      : entry.id === "salla" ? "رمز تفويض سلة" : "رمز التفويض من المزود"}
                 <input
                   type="password"
                   autoComplete="off"
@@ -331,6 +335,20 @@ function StandardConnectionSetup({
                   dir="ltr"
                 />
               </label>
+              {isSocial && (
+                <label className="block text-sm">
+                  {entry.id === "snapchat" ? "معرف المؤسسة في Snap Business" : entry.id === "linkedin" ? "معرف العضو (sub)" : entry.id === "tiktok" ? "معرف open_id" : entry.id === "youtube" ? "معرف قناة YouTube" : "معرف الحساب أو الصفحة"}
+                  <input required value={providerAccountId} onChange={e => setProviderAccountId(e.target.value)}
+                    pattern="[A-Za-z0-9_-]+" maxLength={128} dir="ltr" className="mt-1 block w-full rounded-xl border p-3" />
+                </label>
+              )}
+              {isMetaSocial && (
+                <label className="block text-sm">
+                  إصدار Meta المعتمد — استخدم رمز الصفحة المرتبطة
+                  <input required value={graphVersion} onChange={e => setGraphVersion(e.target.value)}
+                    placeholder="vXX.X" dir="ltr" className="mt-1 block w-full rounded-xl border p-3" />
+                </label>
+              )}
               {entry.id === "whatsapp" && (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="block text-sm">
@@ -393,12 +411,13 @@ function StandardConnectionSetup({
                     : "إعادة فحص التفويض المحفوظ"}
                 </button>
               </div>
+              {verify.data && !verify.data.verified && <p role="alert" className="text-red-700">لم ينجح فحص التفويض: {verify.data.code}</p>}
               {(credential.error || verify.error) && (
                 <p role="alert" className="text-red-700">
                   {credential.error?.message ?? verify.error?.message}
                 </p>
               )}
-              {(credential.isSuccess || verify.data?.verified) && (
+              {(verify.data ? verify.data.verified : credential.isSuccess) && (
                 <p role="status" className="text-blue-700">
                   نجح فحص التفويض. المزامنة والإرسال لم يُختبرا بعد.
                 </p>

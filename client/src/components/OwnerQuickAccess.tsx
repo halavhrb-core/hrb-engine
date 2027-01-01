@@ -11,7 +11,7 @@ export default function OwnerQuickAccess() {
 
   const links = [
     { href: "/admin/platform", label: "بوابة المالك", icon: Shield },
-    { href: "/admin/agent-console", label: "الوكلاء", icon: Brain },
+    { href: "/admin/agent-console", label: "إلياس", icon: Brain },
     { href: "/admin/source-manager", label: "المصادر", icon: Database },
     { href: "/admin/readiness-overview", label: "الجاهزية", icon: Bot },
     { href: "/admin/subscription-control", label: "الاشتراكات", icon: CreditCard },

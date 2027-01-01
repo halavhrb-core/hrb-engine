@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { validateZones, ZONES, zoneOf } from "./agentZones";
 import { listPrivateSourceBoundAgents, routePrivateAgent, answerFromPrivateSources } from "./sourceBoundAgents";
 import { inspectShowcaseMcp } from "./showcaseMcp";
+import { missionCatalog } from "./agentMissions";
 
 afterEach(() => {vi.unstubAllEnvs(); vi.unstubAllGlobals()});
 describe("agent permissions",()=>{
@@ -14,6 +15,13 @@ describe("agent permissions",()=>{
     expect(()=>zoneOf("__proto__")).toThrow();
   });
   it.each([
+    ["إلياس","coordinator","control"],
+    ["الياس، رتّب الأولويات","coordinator","control"],
+    ["يا إِلْيَاس، لخّص قرارات اليوم","coordinator","control"],
+    ["وكيل المالك","coordinator","control"],
+    ["المفاوض الشخصي","coordinator","control"],
+    ["إلياس، فحص الموصلات","integrations","control"],
+    ["إلياس، مراجعة وثائق هوية","saudi-compliance","sovereign"],
     ["رصد أسعار الجملة في حراج","market-research","control"],
     ["رصد السوق السعودي لمكتبة الخدمات المكتبية","market-research","control"],
     ["متابعة الأوامر الملكية","market-research","control"],
@@ -25,6 +33,22 @@ describe("agent permissions",()=>{
     ["تجهيز حملة إعلانات","showcase-publishing","showcase"],
     ["رفع وثائق هوية في موقع تسويقي","saudi-compliance","sovereign"],
   ])("routes %s locally",(q,id,zone)=>expect(routePrivateAgent(q)).toMatchObject({id,zone}));
+  it("uses one private coordinator identity without elevating its mission or changing its evidence",()=>{
+    const name = "إلياس — مدير وكلاء المالك ومفاوضه الشخصي";
+    const coordinator = routePrivateAgent("إلياس");
+    expect(coordinator).toMatchObject({
+      id: "coordinator", name_ar: name, private_owner_only: true, isolation: "NO_SHARED_MEMORY",
+      source_tags: ["mission-coordinator"], responsibilities: ["coordinator", "dispatch"],
+    });
+    expect(listPrivateSourceBoundAgents().filter(agent=>agent.name_ar===name)).toHaveLength(1);
+    expect(missionCatalog().find(m=>m.agentId==="coordinator")).toMatchObject({
+      title: name, executionMode: "SOURCE_AUDIT_ONLY", modelBinding: "UNVERIFIED", scheduling: "NOT_STARTED",
+    });
+    expect(answerFromPrivateSources("إلياس، DATABASE_URL")).toMatchObject({
+      agent_id: "coordinator", status: "REFUSED_NO_VERIFIED_SOURCE", evidence: [],
+    });
+    expect(answerFromPrivateSources("الياس", "tenant-context").agent_id).toBe("tenant-context");
+  });
   it("separates approved public source evidence from private code and credentials",()=>{
     expect(answerFromPrivateSources("أسعار الجملة","market-research").evidence.map(x=>x.source_path)).toEqual(["config/market-sources.json"]);
     for (const a of listPrivateSourceBoundAgents()){

@@ -667,6 +667,36 @@ export const accountingRouter = router({
       });
     }),
 
+  // Export one consistent snapshot. Reject an oversized period instead of
+  // passing a partial ledger to the file writer or using the UI preview.
+  ledgerForExport: accountingProcedure
+    .input(z.object({ from: accountingDate, to: accountingDate }).strict())
+    .query(async ({ ctx, input }) => {
+      if (input.from > input.to || Date.parse(input.to) - Date.parse(input.from) >= 366 * 86_400_000) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'اختر فترة صحيحة لا تتجاوز 366 يومًا شاملة الطرفين' });
+      }
+      const tenantId = resolveTenantId(ctx.user);
+      const limit = 10000;
+      const lines = await rows<{
+        entry_number: string; date: string; account_name: string;
+        debit: string; credit: string; entry_desc: string;
+      }>(sql`
+        SELECT je.entry_number, je.date, jl.account_name, jl.debit::text AS debit,
+               jl.credit::text AS credit, je.description AS entry_desc
+        FROM journal_lines jl
+        JOIN journal_entries je ON je.id = jl.entry_id
+        JOIN accounts a ON a.id = jl.account_id AND a.tenant_id = je.tenant_id
+        WHERE je.tenant_id = ${tenantId} AND je.status = 'posted'
+          AND je.date >= ${input.from} AND je.date <= ${input.to}
+        ORDER BY je.date, je.id, jl.id
+        LIMIT ${limit + 1}
+      `);
+      if (lines.length > limit) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'تجاوز الدفتر 10,000 سطر. اختر فترة أقصر. لم يُصدّر أي جزء من الدفتر.' });
+      }
+      return { from: input.from, to: input.to, lines };
+    }),
+
   getLedger: accountingProcedure
     .input(z.object({ accountId: z.number().int().positive().optional() }).optional())
     .query(async ({ ctx, input }) => {

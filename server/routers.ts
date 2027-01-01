@@ -4,6 +4,7 @@ import { whatsappInboxRouter } from "./routers/whatsappInbox";
 import { evidenceOperationsRouter } from "./routers/evidenceOperations";
 import { ownerMaintenanceRouter } from "./routers/ownerMaintenance";
 import { operationalAssetsRouter } from "./routers/operationalAssets";
+import { customerRecognitionRouter } from "./routers/customerRecognition";
 import { serviceDevelopmentRouter } from "./routers/serviceDevelopment";
 import { z } from "zod";
 import { COOKIE_NAME } from "@shared/const";
@@ -195,6 +196,7 @@ export const appRouter = router({
   ownerRenter: ownerRenterRouter,
   ownerMaintenance: ownerMaintenanceRouter,
   operationalAssets: operationalAssetsRouter,
+  customerRecognition: customerRecognitionRouter,
   serviceDevelopment: serviceDevelopmentRouter,
   ownerExecution: ownerExecutionBridgeRouter,
   subscriptionControl: subscriptionControlRouter,
@@ -311,61 +313,110 @@ export const appRouter = router({
 
   invoices: router({
     list: admittedEnterpriseProcedure("accounting", "accounting")
-      .input(
-        z.object({
-          page: z.number().int().min(1).default(1),
-          limit: z.number().int().min(1).max(100).default(20),
-          search: z.string().trim().max(120).default(""),
-          status: z.string().trim().max(32).default(""),
-        })
-      )
+      .input(z.object({
+        page: z.number().int().min(1).max(1_000_000).default(1),
+        limit: z.number().int().min(1).max(100).default(20),
+        search: z.string().trim().max(120).default(""),
+        status: z.string().trim().max(32).default(""),
+      }).strict())
       .query(async ({ ctx, input }) => {
         const db = await getDb();
-        if (!db)
-          throw new TRPCError({
-            code: "SERVICE_UNAVAILABLE",
-            message: "DATABASE_UNAVAILABLE",
-          });
-        const offset = (input.page - 1) * input.limit;
+        if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
+        // Preserve stored status separately. A partial payment is a derived
+        // observation, not an update to the invoice or its payment records.
         const result = await db.execute(sql`
-          SELECT i.id, i.invoicenumber AS "invoiceNumber", i.customerid AS "customerId",
-                 i.amount, i.tax, i.status, i.duedate AS "dueDate",
-                 i.paidat AS "paidAt", i.createdat AS "createdAt",
-                 c.name AS "customerName"
-          FROM invoices i
-          LEFT JOIN customers c
-            ON c.id = i.customerid
-           AND c.tenant_id = i.tenant_id
-          WHERE i.tenant_id = ${ctx.tenantId}
-            AND (
-              ${input.search} = ''
-              OR i.invoicenumber ILIKE ${`%${input.search}%`}
-              OR COALESCE(c.name, '') ILIKE ${`%${input.search}%`}
-            )
-            AND (${input.status} = '' OR i.status = ${input.status})
-          ORDER BY i.createdat DESC
-          LIMIT ${input.limit} OFFSET ${offset}
+          WITH summary AS (
+            SELECT i.id, i.invoicenumber AS "invoiceNumber", i.customerid AS "customerId",
+                   i.amount, COALESCE(i.tax,0) AS tax, i.status, i.duedate::date::text AS "dueDate",
+                   i.paidat AS "paidAt", i.createdat::date::text AS "createdAt", c.name AS "customerName",
+                   i.amount + COALESCE(i.tax,0) AS gross,
+                   COALESCE(paid.received,0) AS received
+            FROM invoices i
+            LEFT JOIN customers c ON c.id = i.customerid AND c.tenant_id = i.tenant_id
+            LEFT JOIN LATERAL (
+              SELECT SUM(p.amount) AS received FROM payments p
+              WHERE p.tenant_id = i.tenant_id AND p.invoice_id = i.id
+                AND (p.customer_id IS NULL OR p.customer_id = i.customerid)
+                AND p.payment_status = 'PAID' AND p.currency = 'SAR'
+                AND p.amount > 0 AND p.amount <> 'NaN'::numeric
+            ) paid ON true
+            WHERE i.tenant_id = ${ctx.tenantId}
+              AND (${input.search} = '' OR i.invoicenumber ILIKE ${`%${input.search}%`}
+                OR COALESCE(c.name, '') ILIKE ${`%${input.search}%`})
+          ), reviewed AS (
+            SELECT *, CASE
+              WHEN status IN ('draft','cancelled') THEN 'excluded'
+              WHEN received > gross THEN 'excess'
+              WHEN received = gross THEN 'covered'
+              WHEN received > 0 THEN 'partial'
+              ELSE 'unmatched' END AS "paymentState",
+              CASE WHEN status NOT IN ('draft','cancelled') THEN GREATEST(gross-received,0) END AS remaining,
+              GREATEST(received-gross,0) AS excess
+            FROM summary
+          )
+          SELECT *, COUNT(*) OVER()::int AS "totalRows"
+          FROM reviewed
+          WHERE ${input.status} = '' OR status = ${input.status} OR "paymentState" = ${input.status}
+          ORDER BY "createdAt" DESC, id DESC
+          LIMIT ${input.limit} OFFSET ${(input.page - 1) * input.limit}
         `);
-        const count = await db.execute(sql`
-          SELECT COUNT(*)::int AS total
-          FROM invoices i
-          LEFT JOIN customers c
-            ON c.id = i.customerid
-           AND c.tenant_id = i.tenant_id
-          WHERE i.tenant_id = ${ctx.tenantId}
-            AND (
-              ${input.search} = ''
-              OR i.invoicenumber ILIKE ${`%${input.search}%`}
-              OR COALESCE(c.name, '') ILIKE ${`%${input.search}%`}
-            )
-            AND (${input.status} = '' OR i.status = ${input.status})
+        const data = result.rows as Array<{
+          id: number; invoiceNumber: string; customerId: number | null; customerName: string | null;
+          amount: string; tax: string; gross: string; received: string; remaining: string | null; excess: string;
+          status: string; paymentState: string; dueDate: string | null; createdAt: string;
+          paidAt: string | null; totalRows: number;
+        }>;
+        return { data, total: Number(data[0]?.totalRows ?? 0) };
+      }),
+
+    details: admittedEnterpriseProcedure("accounting", "accounting")
+      .input(z.object({ invoiceId: z.number().int().positive().max(2147483647) }).strict())
+      .query(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
+        // The canonical invoice has no line table. Only show sales order
+        // evidence via actual same-tenant posted receipts, never by name or amount.
+        const limit = 2000;
+        const result = await db.execute(sql`
+          WITH invoice AS (
+            SELECT id, customerid, tenant_id FROM invoices
+            WHERE tenant_id = ${ctx.tenantId} AND id = ${input.invoiceId}
+          ), receipts AS (
+            SELECT p.id, p.tenant_id, p.sales_order_id, p.paid_at, p.amount::text AS amount,
+                   COALESCE(NULLIF(btrim(p.reference_number),''),p.external_id) AS reference,
+                   p.payment_method AS method, i.customerid
+            FROM invoice i JOIN payments p ON p.tenant_id = i.tenant_id AND p.invoice_id = i.id
+            WHERE (p.customer_id IS NULL OR p.customer_id = i.customerid)
+              AND p.payment_status = 'PAID' AND p.currency = 'SAR'
+              AND p.amount > 0 AND p.amount <> 'NaN'::numeric
+          ), orders AS (
+            SELECT DISTINCT s.id, s.tenant_id, s.sale_number
+            FROM receipts r JOIN sales_orders s ON s.tenant_id = r.tenant_id AND s.id = r.sales_order_id
+              AND s.customer_id IS NOT DISTINCT FROM r.customerid
+              AND s.status NOT IN ('draft','cancelled')
+          ), payments_view AS (
+            SELECT r.reference, r.method, r.amount, s.sale_number AS "orderNumber",
+                   to_char(to_timestamp(r.paid_at / 1000.0) AT TIME ZONE 'Asia/Riyadh', 'YYYY-MM-DD') AS date
+            FROM receipts r LEFT JOIN orders s ON s.id = r.sales_order_id AND s.tenant_id = r.tenant_id
+            ORDER BY r.paid_at NULLS LAST, r.id LIMIT ${limit + 1}
+          ), items_view AS (
+            SELECT s.sale_number AS "orderNumber", l.description, l.quantity::text, l.returned_qty::text AS returned,
+                   l.unit_price::text AS price, l.discount::text, l.vat_rate::text AS "vatRate", l.line_total::text AS total
+            FROM orders s JOIN sales_order_lines l ON l.sales_order_id = s.id AND l.tenant_id = s.tenant_id
+            ORDER BY s.id, l.id LIMIT ${limit + 1}
+          )
+          SELECT COALESCE((SELECT jsonb_agg(p) FROM payments_view p), '[]'::jsonb) AS payments,
+                 COALESCE((SELECT jsonb_agg(l) FROM items_view l), '[]'::jsonb) AS items
+          FROM invoice
         `);
-        return {
-          data: result.rows,
-          total: Number(
-            (count.rows[0] as { total?: unknown } | undefined)?.total ?? 0
-          ),
-        };
+        const detail = result.rows[0] as {
+          payments: Array<{ date: string | null; reference: string; method: string; amount: string; orderNumber: string | null }>;
+          items: Array<{ orderNumber: string; description: string; quantity: string; returned: string; price: string; discount: string; vatRate: string; total: string }>;
+        } | undefined;
+        if (!detail) throw new TRPCError({ code: "NOT_FOUND", message: "الفاتورة غير متاحة" });
+        if (detail.payments.length > limit || detail.items.length > limit)
+          throw new TRPCError({ code: "BAD_REQUEST", message: "تتجاوز التفاصيل حد عرض 2000 دفعة أو بند. لم تُعرض بيانات جزئية." });
+        return detail;
       }),
   }),
 

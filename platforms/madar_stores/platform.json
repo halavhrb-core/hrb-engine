@@ -1,0 +1,55 @@
+{
+  "platform_key": "madar_stores",
+  "name_ar": "متاجر مَدار",
+  "name_en": "Madar Stores",
+  "version": "0.1.0",
+  "status": "draft",
+  "description_ar": "وحدة أساسية في مَدار الأعمال تمنح كل تاجر متجرًا مستقلًا وتضم سوق الحي لاكتشاف المحلات القريبة والطلب منها مباشرة، مع نقاط البيع والمخزون والمحاسبة والتوصيل المحلي والشحن الداخلي والدولي.",
+  "core_dependencies": [
+    "identity", "tenant", "access", "crm", "service_requests", "approvals",
+    "accounting", "inventory", "notifications", "audit", "integrations", "compliance"
+  ],
+  "entities": [
+    "merchant_storefronts",
+    "store_catalog_listings",
+    "store_service_areas",
+    "store_fulfillment_options"
+  ],
+  "permissions": [
+    "madar_stores:manage_store",
+    "madar_stores:publish_catalog",
+    "madar_stores:browse_neighborhood",
+    "madar_stores:create_order",
+    "madar_stores:manage_fulfillment"
+  ],
+  "routes": [
+    {"path": "/retail/stores", "permission": "madar_stores:manage_store", "customer_visible": false},
+    {"path": "/customer/neighborhood", "permission": "madar_stores:browse_neighborhood", "customer_visible": false}
+  ],
+  "events_published": [
+    "madar_stores.catalog_published",
+    "madar_stores.catalog_withdrawn",
+    "madar_stores.order_submitted"
+  ],
+  "events_consumed": [
+    "grocery.sale_completed",
+    "warehouse.stock_issued",
+    "accounting.invoice_issued",
+    "accounting.payment_recorded",
+    "logistics.delivery_confirmed"
+  ],
+  "optional_connectors": ["salla", "zid", "payment", "delivery", "shipping"],
+  "required_country_packs": ["SA"],
+  "regulated_features": ["payment_collection", "zatca_e_invoicing"],
+  "tenant_seed_policy": "structure_only",
+  "acceptance_tests": [
+    "يستطيع كل تاجر تجهيز متجره دون ربط قناة بيع خارجية",
+    "يعرض سوق الحي ما نشره التاجر ضمن نطاق المدينة والحي فقط حتى عند رفض مشاركة الموقع",
+    "لا تُكشف بيانات العملاء أو عناوين المنازل أو طلبات تاجر آخر عند تغيير معرّف المتجر",
+    "تمنع إعادة التحقق من المخزون بيع آخر قطعة مرتين عبر الكاشير والمتجر",
+    "لا يؤدي تكرار الطلب إلى تكرار الخصم أو الفاتورة أو الشحنة",
+    "يبقى الاستلام المتاح مستقلًا عن تفعيل مزودي التوصيل والشحن والدفع",
+    "يسجل الإلغاء والمرتجع أثرهما في المخزون والمحاسبة وسجل التدقيق"
+  ],
+  "rollback_plan_ref": "platforms/madar_stores/README.md"
+}

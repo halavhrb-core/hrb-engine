@@ -17,10 +17,19 @@ describe("owner-only unfinished services", () => {
     const result = await caller({ id: 7, role: "admin" }).list();
     expect(result.visibility).toBe("PLATFORM_OWNER_ONLY");
     expect(result.publication).toBe("BLOCKED_UNTIL_VERIFIED_RELEASE");
-    expect(result.services.length).toBe(33);
+    expect(result.services).toHaveLength(35);
     expect(result.services.every(service => !service.customerVisible && !service.customerExecutable)).toBe(true);
     expect(new Set(result.services.map(service => service.id)).size).toBe(result.services.length);
     expect(DEVELOPMENT_SERVICES.find(service => service.id === "capability-23")?.priority).toBe("P0");
+  });
+  it.each(["madar-stores", "madar-stores-neighborhood"])("keeps %s in owner planning only", async id => {
+    vi.stubEnv("PLATFORM_OWNER_USER_IDS", "7");
+    const detail = await caller({ id: 7, role: "admin" }).detail({ id });
+    expect(detail).toMatchObject({
+      id, moduleKey: "madar_stores", priority: "P0", status: "PLANNED",
+      customerVisible: false, customerExecutable: false,
+    });
+    await expect(caller({ id: 9, role: "admin" }).detail({ id })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
   it("rejects a missing service instead of inventing readiness", async () => {
     vi.stubEnv("PLATFORM_OWNER_USER_IDS", "7");

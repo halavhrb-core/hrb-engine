@@ -172,6 +172,7 @@ const AIProvidersPage = lazy(() => import("./pages/settings/AIProvidersPage"));
 const MicrosoftOAuthPage = lazy(() => import("./pages/settings/MicrosoftOAuthPage"));
 const AgentConsole = lazy(() => import("./pages/admin/AgentConsole"));
 const SubscriptionControlCenter = lazy(() => import("./pages/admin/SubscriptionControlCenter"));
+const SubscriptionsVaultPage = lazy(() => import("./pages/admin/SubscriptionsVaultPage"));
 const SourceManager = lazy(() => import("./pages/admin/SourceManager"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AuditReadiness = lazy(() => import("./pages/sectors/AuditReadiness"));
@@ -684,6 +685,7 @@ function AppContent() {
             <Route path="command" element={<RootCommandCenter />} />
             <Route path="admin/agent-console" element={<AgentConsole />} />
             <Route path="admin/subscription-control" element={<SubscriptionControlCenter />} />
+            <Route path="subscriptions-vault" element={<SubscriptionsVaultPage />} />
             <Route path="admin/source-manager" element={<SourceManager />} />
             <Route path="admin/platform-monitor" element={<PlatformMonitorPage />} />
             <Route path="admin/readiness-overview" element={<PlatformReadiness />} />

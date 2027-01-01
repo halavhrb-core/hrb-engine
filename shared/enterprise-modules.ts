@@ -22,6 +22,7 @@ export const MODULE_CODES = [
   "retail",
   "maintenance",
   "office_services",
+  "subscriptions_vault",
 ] as const;
 
 export type ModuleCode = (typeof MODULE_CODES)[number];
@@ -59,6 +60,7 @@ export const ENTERPRISE_MODULE_CATALOG: readonly EnterpriseModuleDefinition[] = 
   { id: "retail", labelAr: "المبيعات ونقاط البيع", labelEn: "Sales & POS", descriptionAr: "المبيعات والمنتجات ونقاط البيع", kind: "sector" },
   { id: "maintenance", labelAr: "الصيانة والخدمة", labelEn: "Maintenance", descriptionAr: "أوامر الصيانة والخدمة الميدانية", kind: "sector" },
   { id: "office_services", labelAr: "الخدمات والمعاملات", labelEn: "Services & Transactions", descriptionAr: "إدارة المعاملات والخدمات والمستندات", kind: "sector" },
+  { id: "subscriptions_vault", labelAr: "خزينة الاشتراكات", labelEn: "Subscriptions Vault", descriptionAr: "قراءة التزامات الاشتراك والفحص الحي دون تنفيذ دفع", kind: "service" },
 ] as const;
 
 export const CORE_MODULES: readonly ModuleCode[] = MODULE_CODES.filter(code =>

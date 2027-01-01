@@ -193,7 +193,7 @@ importers:
         version: 17.4.2
       drizzle-orm:
         specifier: ^0.45.2
-        version: 0.45.2(@opentelemetry/api@1.9.1)(@types/pg@8.11.10)(mysql2@3.23.3(@types/node@24.13.3))(pg@8.13.1)
+        version: 0.45.2(@electric-sql/pglite@0.3.14)(@opentelemetry/api@1.9.1)(@types/pg@8.11.10)(mysql2@3.23.3(@types/node@24.13.3))(pg@8.13.1)
       embla-carousel-react:
         specifier: ^8.6.0
         version: 8.6.0(react@19.2.8)
@@ -288,6 +288,9 @@ importers:
       '@builder.io/vite-plugin-jsx-loc':
         specifier: ^0.1.1
         version: 0.1.1(vite@7.3.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.6)(yaml@2.9.1))
+      '@electric-sql/pglite':
+        specifier: 0.3.14
+        version: 0.3.14
       '@playwright/test':
         specifier: 1.64.0
         version: 1.64.0
@@ -592,6 +595,9 @@ packages:
 
   '@drizzle-team/brocli@0.10.2':
     resolution: {integrity: sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w==}
+
+  '@electric-sql/pglite@0.3.14':
+    resolution: {integrity: sha512-3DB258dhqdsArOI1fIt7cb9RpUOgcDg5hXWVgVHAeqVQ/qxtFy605QKs4gx6mFq3jWsSPqDN8TgSEsqC3OfV9Q==}
 
   '@element-plus/icons-vue@2.3.2':
     resolution: {integrity: sha512-OzIuTaIfC8QXEPmJvB4Y4kw34rSXdCJzxcD1kFStBvr8bK6X1zQAYDo0CNMjojnfTqRQCJ0I7prlErcoRiET2A==}
@@ -6103,6 +6109,8 @@ snapshots:
 
   '@drizzle-team/brocli@0.10.2': {}
 
+  '@electric-sql/pglite@0.3.14': {}
+
   '@element-plus/icons-vue@2.3.2(vue@3.5.43(typescript@5.9.3))':
     dependencies:
       vue: 3.5.43(typescript@5.9.3)
@@ -8980,8 +8988,9 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.6
 
-  drizzle-orm@0.45.2(@opentelemetry/api@1.9.1)(@types/pg@8.11.10)(mysql2@3.23.3(@types/node@24.13.3))(pg@8.13.1):
+  drizzle-orm@0.45.2(@electric-sql/pglite@0.3.14)(@opentelemetry/api@1.9.1)(@types/pg@8.11.10)(mysql2@3.23.3(@types/node@24.13.3))(pg@8.13.1):
     optionalDependencies:
+      '@electric-sql/pglite': 0.3.14
       '@opentelemetry/api': 1.9.1
       '@types/pg': 8.11.10
       mysql2: 3.23.3(@types/node@24.13.3)

@@ -74,6 +74,7 @@ describe("canonical deployment migration coverage", () => {
     const receipt = `LATEST_SCHEMA_THROUGH=${latest}`;
     expect(latestAssert.match(/LATEST_SCHEMA_THROUGH=\d{4}/g)).toEqual([receipt]);
     expect(deploy.match(/LATEST_SCHEMA_THROUGH=\d{4}/g)).toEqual([receipt, receipt]);
+    expect(latestAssert).toContain("SUBSCRIPTION_VAULT_TABLES");
     expect(latestAssert).toContain("AI_BUSINESS_SERVICES_SCHEMA=PASS");
     expect(deploy).toContain("RETAIL_CLOSURE_SCHEMA=PASS");
   });
@@ -190,6 +191,7 @@ describe("canonical deployment migration coverage", () => {
       'wait_for_service_active "hrb-frontend.service" "HRB_FRONTEND"'
     );
     expect(deploy).toContain("FAIL=${marker}_SERVICE_STATE:${state:-unknown}");
+    expect(deploy).not.toContain("LATEST_SCHEMA_THROUGH=0059");
   });
 
   it("waits for public HTTP and the exact frontend bundle before accepting cutover", () => {

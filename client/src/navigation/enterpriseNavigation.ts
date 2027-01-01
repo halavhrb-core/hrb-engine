@@ -178,6 +178,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "smart-capture-readiness", path: "/admin/smart-capture-readiness", label: "فحص المسح الذكي", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "modules", path: "/admin/modules", label: "الخدمات والحزم", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "subscription-control", path: "/admin/subscription-control", label: "الاشتراكات", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+      { id: "subscriptions-vault", path: "/subscriptions-vault", label: "خزينة الاشتراكات", requiredModule: "subscriptions_vault", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "root-command", tabIcon: LayoutDashboard, path: "/command", label: "مركز القيادة", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "platform-monitor", tabIcon: Activity, path: "/admin/platform-monitor", label: "مراقبة المنصة", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "readiness-overview", path: "/admin/readiness-overview", label: "جاهزية المنصة", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },

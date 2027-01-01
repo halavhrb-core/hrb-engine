@@ -1,3 +1,7 @@
+# 2026-12-17 — subscriptions vault candidate
+
+Owner route `/subscriptions-vault` reads subscription items, sync receipts, and spend approvals from PostgreSQL. Snapshot reads are cached and capped at 150ms. Live refresh is read-only and aborts at 4500ms. Spend execution requires a quoted row, a single-use 5-minute JWS, and an amount inside the stored ceiling. No payment connector is called. Migration `drizzle/0077_subscriptions_vault.sql` is additive and was not applied to production.
+
 # 2026-12-31 — local customer recognition, government lookup off
 
 `/customers/recognize` accepts a national id, a unified registration number, or a 10-digit commercial registration, stores only a tenant-scoped hash, and can keep a manual establishment summary plus disclosure activities and manual activities or notes that were not in the disclosure. The page states that government lookup and Wathq registration are off. Local alerts cover the missing summary and a manual activity absent from the disclosure. Migration `0076_customer_recognition.sql` is source only and is not applied on a live database by this change. No Wathq request, no secret, no payment, and no production deploy.

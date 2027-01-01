@@ -103,6 +103,17 @@ export default function CommandCenter() {
             </Link>
 
             <Link
+              to="/subscriptions-vault"
+              className="min-h-36 rounded-2xl border border-slate-200 bg-white p-5 text-right shadow-sm transition hover:border-blue-300 hover:shadow-md"
+            >
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-50 text-blue-700">
+                <Layers className="h-5 w-5" />
+              </span>
+              <h2 className="mt-4 font-black text-slate-950">خزينة الاشتراكات</h2>
+              <p className="mt-2 text-sm text-slate-600">التزام شهري وفحص قراءة فقط لمزوّدي الخدمة والنطاقات.</p>
+            </Link>
+
+            <Link
               to="/admin/subscription-control"
               className="min-h-36 rounded-2xl border border-slate-200 bg-white p-5 text-right shadow-sm transition hover:border-blue-300 hover:shadow-md"
             >

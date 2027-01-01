@@ -404,6 +404,9 @@ export const tenantAdvisorRouter = router({
         textGatewayHealthy: textAiReady,
         canUseAdvisor: admission.allowed && consent.ai_external_processing === true && canAttemptTextAi,
       },
+      privateMediaReady: canUseTeam && storageReady &&
+        !!process.env.HRB_S3_ENDPOINT?.trim().startsWith("https://") &&
+        !process.env.HRB_S3_PUBLIC_BASE_URL?.trim(),
       capture: {
         storageConfigured: storageReady,
         startAllowed: admission.allowed && storageReady,
@@ -475,6 +478,21 @@ export const tenantAdvisorRouter = router({
       const providerReady = process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED === "true"
         && (managedTextAiConfigured() || readinessContext.directTextProviderConfigured);
 
+      // New personal workspaces have no commercial registration. Keep their
+      // first questions local, without starting a provider or reading files.
+      if (process.env.HRB_APP_SCOPE === "business" && !admission.allowed) {
+        const text = input.message.normalize("NFKC").replace(/[\u064B-\u065F\u0670\u0640]/g, "").trim();
+        let help = "";
+        if (/^(?:يا )?(?:إلياس|الياس|هلا|أهلا|السلام عليكم|مرحبا|من أنت|من انت|وش تقدر تسوي)[ .!؟،]*$/u.test(text)) {
+          help = "أنا إلياس، المتحدث الرسمي لمَدار الأعمال. أساعدك في تجهيز حسابك ومعرفة الخدمات المتاحة لك. يمكنك البدء بحساب فردي دون سجل تجاري.";
+        } else if (/(?:حساب فردي|بدون منشأة|دون منشأة|ما عندي منشأة|تسجيل الدخول|رمز الدخول)/u.test(text)) {
+          help = "اختر «حساب فردي» من صفحة الدخول إذا لم يكن لديك حساب. إذا كنت مسجّلًا، استخدم طريقة دخولك السابقة. يظهر رمز البريد عند تفعيل الإرسال، والجوال وواتساب للأعضاء العاديين الذين ربطوا أرقامهم. لا تكتب رمزك في الدردشة.";
+        } else if (/(?:حفظ الصور|تعديل الصور|أرسل فيديو|إرسال الفيديو|رفع الملفات|رفع ملف|المرفقات)/u.test(text)) {
+          help = "اضغط + واختر صورة أو فيديو أو ملفًا. يمكنك تعديل الصورة وحفظ نسخة على جهازك، أو المشاركة من تطبيق يدعمها. رفع الملف إلى مَدار ينتظر اعتماد المنشأة وتجهيز التخزين الخاص.";
+        }
+        if (help) return { status: "LOCAL_READY" as const, response: help, correlationId: null, provider: "HRB Internal" };
+      }
+
       if (!businessScope(input.message)) {
         return {
           status: "OUT_OF_SCOPE" as const,
@@ -499,7 +517,7 @@ export const tenantAdvisorRouter = router({
           ? "تهيئة الخدمات لم تكتمل بعد"
           : "خدمات المؤسسة الأساسية مهيأة";
         const response = [
-          `الوضع الداخلي لـ HRB يعمل لمؤسسة ${readinessContext.tenant.name}.`,
+          `أنا إلياس. أعمل محليًا في مساحة «${readinessContext.tenant.name}».`,
           `${configured}، ${capture}.`,
           `${setup}.`,
           !admission.allowed
@@ -545,7 +563,7 @@ export const tenantAdvisorRouter = router({
           {
             role: "system",
             content: [
-              `أنت المستشار التشغيلي الداخلي لمؤسسة "${context.tenant.name}" داخل منصة HRB.`,
+              `أنت إلياس، المتحدث الرسمي لمَدار الأعمال والمستشار التشغيلي الداخلي لمؤسسة "${context.tenant.name}" داخل منصة HRB.`,
               "مهمتك الوحيدة مساعدة المستخدم في تشغيل مؤسسته واستخدام خدمات HRB المفعلة لحسابها. لا تقترح خدمة غير مفعلة أو غير مثبتة في السياق.",
               "لا تتحول إلى دردشة عامة. إذا طُلب موضوع خارج أعمال المؤسسة أو HRB فارفضه بجملة قصيرة واطلب سؤالاً تشغيلياً.",
               "لا تخترع بيانات المؤسسة أو الأرقام أو حالة ربط لم يثبتها السياق. اكتب «غير متحقق» عندما لا توجد معلومة مؤكدة.",

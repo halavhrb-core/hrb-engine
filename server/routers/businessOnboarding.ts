@@ -136,8 +136,8 @@ const activationSteps = [
 export const businessOnboardingRouter = router({
   /** Truthful entry state: channel names do not mean an external identity provider is configured. */
   entryPolicy: tenantProcedure.query(async ({ ctx }) => {
-    const [admission, microsoft, phone] = await Promise.all([
-      evaluateLegalDataAdmission(ctx.tenantId), microsoftLoginConfigured(), phoneReady(),
+    const [admission, microsoft, phone, whatsapp] = await Promise.all([
+      evaluateLegalDataAdmission(ctx.tenantId), microsoftLoginConfigured(), phoneReady(), phoneReady("whatsapp"),
     ]);
     return {
       levels: ["QUICK_LOGIN", "EXPLORATION", "REAL_BUSINESS_ACTIVATION"] as const,
@@ -147,6 +147,7 @@ export const businessOnboardingRouter = router({
         channel("APPLE", appleOAuth.isConfigured()),
         channel("EMAIL", emailConfigured()),
         channel("MOBILE", phone),
+        channel("WHATSAPP", whatsapp),
       ],
       trial: { durationDays: TRIAL_DAYS, separateTrialDatabase: false, tenantMode: "LIVE" },
       legalAdmission: admission,

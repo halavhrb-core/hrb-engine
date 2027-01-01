@@ -15,6 +15,11 @@ describe("HRB marketing destination after authentication", () => {
     expect(resolveMarketingReturnTarget("/admin/platform", "/retail", origin)).toBe("/admin/platform");
   });
 
+  it("rejects paths which normalize to a protocol-relative URL", () => {
+    expect(resolveMarketingReturnTarget("/dashboard", "/a/..//example.org", origin)).toBe("/dashboard");
+    expect(resolveMarketingReturnTarget("/a/..//example.org", null, origin)).toBe("/dashboard");
+  });
+
   it("rejects external, protocol-relative, malformed and missing return targets", () => {
     expect(resolveMarketingReturnTarget("/dashboard", "https://evil.test", origin)).toBe("/dashboard");
     expect(resolveMarketingReturnTarget("/dashboard", "//evil.test", origin)).toBe("/dashboard");

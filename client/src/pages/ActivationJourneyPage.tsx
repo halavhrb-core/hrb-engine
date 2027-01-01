@@ -38,7 +38,7 @@ const states: Record<string, string> = {
   VALIDATED: "تم التحقق", APPROVED: "معتمد", COMPLETED: "مكتمل", DRAFT: "مسودة",
   MAPPING_READY: "المطابقة جاهزة", DRY_RUN_COMPLETE: "اكتمل الاختبار",
   REVIEW_REQUIRED: "ينتظر المراجعة", SNAPSHOT_READY: "النسخة جاهزة", DISABLED: "معطّل",
-  GOOGLE: "Google", MICROSOFT: "Microsoft", EMAIL: "رمز البريد", MOBILE: "رمز الجوال", APPLE: "Apple",
+  GOOGLE: "Google", MICROSOFT: "Microsoft", EMAIL: "رمز البريد", MOBILE: "رمز الجوال", WHATSAPP: "واتساب", APPLE: "Apple",
 };
 const reasons: Record<string, string> = {
   ADMISSION_LOCKED: "بانتظار اعتماد مالك المنصة", ADMISSION_VERIFYING: "طلب القبول قيد التحقق",

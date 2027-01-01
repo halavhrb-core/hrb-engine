@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { ModuleCode } from "@shared/enterprise-modules";
 import { trpc } from "@/lib/trpc";
+import { customerChatHome } from "@/lib/eliasEntry";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
   buildEnterpriseNavigation,
@@ -163,10 +164,11 @@ function OperationalWorkspaceShell() {
   const role = serverAccess?.role ?? null;
   const isPlatformOwner = serverAccess?.isPlatformOwner === true
     && serverAccess?.shell === "PLATFORM_OWNER";
+  const chatHome = customerChatHome(import.meta.env.VITE_HRB_APP_SCOPE, modulesQuery.data);
 
   const navGroups = useMemo(
-    () => buildEnterpriseNavigation({ enabledModules, permissions, role, isPlatformOwner, activityTemplate: modulesQuery.data?.activityTemplate }),
-    [enabledModules, permissions, role, isPlatformOwner, modulesQuery.data?.activityTemplate],
+    () => buildEnterpriseNavigation({ enabledModules, permissions, role, isPlatformOwner, chatHome, activityTemplate: modulesQuery.data?.activityTemplate }),
+    [enabledModules, permissions, role, isPlatformOwner, chatHome, modulesQuery.data?.activityTemplate],
   );
 
   useEffect(() => {
@@ -205,7 +207,9 @@ function OperationalWorkspaceShell() {
   const bottomTabs = useMemo(() => {
     const preferredIds = isPlatformOwner
       ? ["platform-owner", "owner-elias", "platform-tenants", "root-command", "platform-monitor"]
-      : ["dashboard", "shipments", "inventory", "alerts", "settings"];
+      : chatHome
+        ? ["tenant-advisor", "dashboard", "inventory", "shipments", "alerts"]
+        : ["dashboard", "shipments", "inventory", "alerts", "settings"];
     const tabs: Array<{ id: string; path: string; label: string; icon: NavigationGroup["icon"] }> = [];
 
     preferredIds.forEach(id => {
@@ -224,7 +228,7 @@ function OperationalWorkspaceShell() {
     }
 
     return tabs.slice(0, 5);
-  }, [navGroups, isPlatformOwner]);
+  }, [navGroups, isPlatformOwner, chatHome]);
 
   if (modulesQuery.isLoading) {
     return <ScopeVerificationState failed={false} onRetry={() => void modulesQuery.refetch()} />;
@@ -239,6 +243,12 @@ function OperationalWorkspaceShell() {
   // before any tenant dashboard outlet can mount or issue tenant-scoped queries.
   if (isPlatformOwner && ["/", "/dashboard", "/admin"].includes(location.pathname)) {
     return <Navigate to="/admin/platform" replace />;
+  }
+
+  // Only the bare home opens chat. Preserve activation, deep links, explicit
+  // dashboard visits and any callback carrying query or fragment state.
+  if (chatHome && location.pathname === "/" && !location.search && !location.hash) {
+    return <Navigate to="/advisor" replace />;
   }
 
   return (

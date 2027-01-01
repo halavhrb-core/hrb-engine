@@ -93,10 +93,7 @@ async function setCanonicalSessionCookie(
 }
 
 function clearCanonicalSessionCookie(req: Request, res: Response): void {
-  res.clearCookie(COOKIE_NAME, {
-    ...getSessionCookieOptions(req),
-    maxAge: -1,
-  });
+  res.clearCookie(COOKIE_NAME, getSessionCookieOptions(req));
 }
 
 function normalizeEmail(value: unknown): string | null {
@@ -207,7 +204,10 @@ function phoneRoute(link: boolean, verify: boolean) {
       const appUrl = process.env.PUBLIC_APP_URL || process.env.APP_URL;
       if (!appUrl || !req.is("application/json") || req.get("origin") !== new URL(appUrl).origin)
         return res.status(403).json({ error: "ORIGIN_DENIED" });
-      if (!await phoneReady()) return res.status(503).json({ error: "PHONE_UNAVAILABLE" });
+      const channel = req.body?.channel === undefined ? "sms" : req.body.channel;
+      if (channel !== "sms" && channel !== "whatsapp")
+        return res.status(400).json({ error: "INVALID_DELIVERY_CHANNEL" });
+      if (!await phoneReady(channel)) return res.status(503).json({ error: "PHONE_UNAVAILABLE" });
       const phone = normalizeSaudiMobile(req.body?.phone);
       if (!phone) return res.status(400).json({ error: "INVALID_PHONE" });
       const db = await getDb();
@@ -223,10 +223,12 @@ function phoneRoute(link: boolean, verify: boolean) {
         linkUserId = account.id;
       }
       if (!verify) {
-        const challenge = await startPhone(phone, getIp(req), linkUserId);
+        const challenge = channel === "whatsapp"
+          ? await startPhone(phone, getIp(req), linkUserId, "whatsapp")
+          : await startPhone(phone, getIp(req), linkUserId);
         return res.status(202).json({ challenge });
       }
-      const userId = await finishPhone(phone, req.body?.challenge, req.body?.code, getIp(req), linkUserId);
+      const userId = await finishPhone(phone, req.body?.challenge, req.body?.code, getIp(req), linkUserId, channel);
       if (!userId || (link && userId !== linkUserId))
         return res.status(401).json({ error: "INVALID_CHALLENGE" });
       const [user] = await db.select().from(users).where(and(

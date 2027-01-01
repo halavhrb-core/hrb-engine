@@ -15,7 +15,7 @@ vi.mock("../db", () => ({ getDb: stub.db }));
 vi.mock("../_core/sdk", () => ({ sdk: { authenticateRequest: stub.actor, createSessionToken: async () => "unit" } }));
 vi.mock("./sessions", () => ({}));
 vi.mock("./rbac", () => ({}));
-vi.mock("./phoneLogin", () => ({}));
+vi.mock("./phoneLogin", () => ({ phoneReady: async () => false }));
 vi.mock("./auditRecorder", () => ({ recordAuditEvent: stub.audit }));
 vi.mock("./otp", () => ({ requestOtp: stub.request, verifyOtp: stub.verify }));
 vi.mock("../_core/subscriberProvisioning", async importOriginal => ({

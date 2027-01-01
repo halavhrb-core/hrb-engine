@@ -43,6 +43,7 @@ export interface NavigationGroup {
 }
 
 export interface NavigationContext {
+  chatHome?: boolean;
   activityTemplate?: string | null;
   enabledModules: readonly ModuleCode[];
   permissions: readonly string[];
@@ -233,14 +234,19 @@ export function buildEnterpriseNavigation(context: NavigationContext): Navigatio
 
       if (item.adminOnly && !isAdmin && !permissions.has("*")) return false;
       return canUsePermission(item, permissions, isAdmin);
+    }).map(item => {
+      if (!context.chatHome || isPlatformOwner) return item;
+      if (item.id === "dashboard") return { ...item, path: "/dashboard" };
+      if (item.id === "tenant-advisor") return { ...item, label: "إلياس", tabIcon: MessageCircle };
+      return item;
     }),
   })).filter(group => group.items.length > 0);
 }
 
 export function findNavigationTitle(groups: readonly NavigationGroup[], pathname: string): string {
   const items = groups.flatMap(group => group.items);
-  const canonicalPath = pathname === "/dashboard" ? "/" : pathname;
-  const exact = items.find(item => item.path === canonicalPath);
+  const exact = items.find(item => item.path === pathname)
+    ?? (pathname === "/dashboard" ? items.find(item => item.path === "/") : undefined);
   if (exact) return exact.label;
 
   const nested = items

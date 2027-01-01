@@ -12,11 +12,14 @@ import {
   onTestFinished,
   vi,
 } from "vitest";
+import { INDIVIDUAL_TERMS_VERSION } from "@shared/individualAccount";
 import { TRIAL_TERMS_VERSION } from "@shared/trialTerms";
 import { registerSubscriptionSignupRoutes } from "./_core/subscriptionSignupRoutes";
 import { attachTenantMembership } from "./_core/tenantMembership";
 import { getUserByOpenId } from "./db";
 import { appRouter } from "./routers";
+import { authRouter } from "./auth/router";
+import { COOKIE_NAME } from "@shared/const";
 import { inbox } from "./testing/otpInbox";
 import type { TrpcContext } from "./_core/context";
 
@@ -242,7 +245,12 @@ suite("Madar first business customer on disposable PostgreSQL", () => {
     15000
   );
 
-  it("enrolls via loopback SMTP, verifies the cookie, admits only after review, records a stock movement and cancels once", async () => {
+  it.each(["individual", "business"])("verifies %s signup, fresh sign-in and isolation using loopback SMTP", async kind => {
+    const individual = kind === "individual";
+    const consent = individual
+      ? { termsAccepted: true, termsVersion: INDIVIDUAL_TERMS_VERSION, accountType: kind, profession: "supervisor" }
+      : terms;
+    vi.stubEnv("HRB_APP_SCOPE","business");
     const email = randomUUID() + "@example.invalid";
     const businessName = "منشأة تجريبية";
     const receipt = await inbox(email);
@@ -262,6 +270,7 @@ suite("Madar first business customer on disposable PostgreSQL", () => {
     const server = express();
     server.use(express.json());
     registerSubscriptionSignupRoutes(server);
+    server.use("/api/auth", authRouter);
     const http = server.listen(0, "127.0.0.1");
     onTestFinished(async () => {
       await new Promise<void>(resolve => http.close(() => resolve()));
@@ -281,15 +290,15 @@ suite("Madar first business customer on disposable PostgreSQL", () => {
       });
     expect((await post("auth/subscription/start", { email })).status).toBe(400);
     expect(
-      (await post("auth/subscription/start", { email, ...terms })).status
+      (await post("auth/subscription/start", { email, ...consent })).status
     ).toBe(202);
     expect(receipt.proof.length).toBe(6);
     expect(
       (await pool.query("SELECT 1 FROM users WHERE email=$1", [email])).rowCount
     ).toBe(0);
-    const body = { email, ...terms, ownerName: "مالك تجريبي", businessName };
+    const body = { email, ...consent, ownerName: "مالك تجريبي", ...(individual ? {} : { businessName }) };
     expect(
-      (await post("auth/subscription/verify", { ...body, code: "000000" }))
+      (await post("auth/subscription/verify", { ...body, code: receipt.proof === "000000" ? "000001" : "000000" }))
         .status
     ).toBe(401);
     const signup = await post("auth/subscription/verify", {
@@ -298,8 +307,9 @@ suite("Madar first business customer on disposable PostgreSQL", () => {
     });
     expect(signup.status).toBe(201);
     const { redirectTo, tenantId } = await signup.json();
-    expect(redirectTo).toBe("/activation");
-    const cookie = signup.headers.get("set-cookie")!.split(";")[0];
+    expect(redirectTo).toBe(individual ? "/subscriber" : "/activation");
+    expect(tenantId).not.toBe("platform");
+    let cookie = signup.headers.get("set-cookie")!.split(";")[0];
     const status = async () =>
       (
         await fetch(base + "subscription/status", {
@@ -317,6 +327,25 @@ suite("Madar first business customer on disposable PostgreSQL", () => {
       (await post("auth/subscription/verify", { ...body, code: receipt.proof }))
         .status
     ).toBe(401);
+    const logout = await post("auth/logout", {}, cookie);
+    expect(logout.status).toBe(200);
+    expect(logout.headers.getSetCookie().some(c => c.startsWith(COOKIE_NAME+"=;"))).toBe(true);
+    // Model a later login from a fresh browser, without the enrolment cookie.
+    // Only age the marked, already consumed test receipt on this disposable DB.
+    await pool.query("UPDATE otp_codes SET created_at=now()-interval '2 minutes' WHERE email=$1 AND used AND purpose='email_verify'", [email]);
+    receipt.proof="";
+    expect((await post("auth/request-otp", {email})).status).toBe(202);
+    expect(receipt.proof.length).toBe(6);
+    const login = await post("auth/verify-otp", {email,code:receipt.proof});
+    expect(login.status).toBe(200);
+    expect(await login.json()).toMatchObject({success:true,user:{tenantId,isPlatformOwner:false}});
+    const fresh = login.headers.getSetCookie().find(c=>c.startsWith(COOKIE_NAME+"="))?.split(";")[0];
+    expect(Boolean(fresh)).toBe(true);
+    cookie = fresh!;
+    const session = await fetch(base+"subscription/status", { headers:{Cookie:fresh!,"x-tenant-id":"platform"} });
+    expect(await session.json()).toMatchObject({tenantId,entitled:true,autoRenew:false});
+    expect((await post("auth/verify-otp", {email,code:receipt.proof})).status).toBe(401);
+    expect((await fetch(base+"auth/owner/mail",{headers:{Cookie:fresh!}})).status).toBe(403);
     const openId = (
       await pool.query("SELECT openid FROM users WHERE email=$1", [email])
     ).rows[0].openid;
@@ -331,6 +360,28 @@ suite("Madar first business customer on disposable PostgreSQL", () => {
     expect((await client.businessOnboarding.journey()).realDataAllowed).toBe(
       false
     );
+    if (individual) {
+      expect((await client.modules.canAccessRoute({route:"/advisor"})).allowed).toBe(true);
+      const state = await client.tenantAdvisor.status();
+      expect(state.privateMediaReady).toBe(false);
+      expect(state.ai.canUseAdvisor).toBe(false);
+      for (const [message, phrase] of [
+        ["من أنت؟", "أنا إلياس"],
+        ["كيف أسجل بدون منشأة؟", "حساب فردي"],
+        ["كيف أستخدم المرفقات؟", "على جهازك"],
+        ["كيف أبدأ بالمخزون؟", "أنا إلياس"],
+      ]) {
+        const answer = await client.tenantAdvisor.ask({message,history:[]});
+        expect(answer).toMatchObject({status:"LOCAL_READY",provider:"HRB Internal"});
+        expect(answer.response).toContain(phrase);
+      }
+      const profile = await pool.query(
+        "SELECT settings->'profile' AS profile FROM tenants WHERE id=$1", [tenantId]);
+      expect(profile.rows[0].profile).toEqual({accountType:"individual",profession:"supervisor"});
+      const register = await pool.query("SELECT 1 FROM tenant_registrations WHERE tenant_id=$1 AND verification_status='VERIFIED'",[tenantId]);
+      expect(register.rowCount).toBe(0);
+      return;
+    }
     const stock = {
       sku: "FIRST",
       name: "صنف أول",

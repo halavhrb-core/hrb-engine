@@ -5,6 +5,7 @@ import GoogleIdentityButton from "./GoogleIdentityButton";
 import { TRIAL_TERMS_VERSION, TRIAL_TERMS_AR } from "@shared/trialTerms";
 import { PROFESSIONS, INDIVIDUAL_TERMS_AR } from "@shared/individualAccount";
 import { isNativeShell } from "@/lib/nativeRuntime";
+import { loginEntryPath, waitForLoginOptions } from "@/lib/loginFlow";
 import { resolveMarketingReturnTarget } from "@/lib/marketingEntry";
 import {
   passwordLoginSchema,
@@ -31,6 +32,7 @@ type MethodState = {
   microsoft: boolean;
   emailOtp?: { configured: boolean };
   phoneOtp?: { configured: boolean };
+  whatsappOtp?: { configured: boolean };
 };
 type OAuthProviderMap = {
   google?: { configured: boolean; mode: "identity" | "oauth" };
@@ -54,55 +56,39 @@ function useAuthReadiness() {
     const read = async (url: string) => {
       const response = await fetch(url, {
         credentials: "same-origin",
+        cache: "no-store",
         signal: controller.signal,
       });
       if (!response.ok) throw new Error("readiness_unavailable");
       return response.json();
     };
 
-    void Promise.allSettled([
-      read("/api/auth/methods"),
-      read("/api/auth/providers"),
-    ]).then(([methodsResult, providersResult]) => {
+    // Publish each successful probe as it arrives. A slow password/OTP
+    // check must not delay Google sign-in, or vice versa.
+    const methods = read("/api/auth/methods").then(value => {
+      if (disposed || !value || typeof value.password !== "boolean" ||
+          typeof value.emailOtp?.configured !== "boolean") return;
+      setMethods({
+        password: value.password,
+        microsoft: value.microsoft === true,
+        emailOtp: { configured: value.emailOtp.configured },
+        phoneOtp: { configured: value.phoneOtp?.configured === true },
+        whatsappOtp: { configured: value.whatsappOtp?.configured === true },
+      });
+    });
+    const providers = read("/api/auth/providers").then(value => {
+      if (disposed || !value || typeof value !== "object") return;
+      setProviders({
+        google: {
+          configured: value.google?.configured === true,
+          mode: value.google?.mode === "identity" ? "identity" : "oauth",
+        },
+        microsoft: { configured: value.microsoft?.configured === true },
+      });
+    });
+    void Promise.allSettled([methods, providers]).then(() => {
       window.clearTimeout(timeout);
-      if (disposed) return;
-
-      if (methodsResult.status === "fulfilled") {
-        const value = methodsResult.value;
-        if (
-          value &&
-          typeof value.password === "boolean" &&
-          typeof value.emailOtp?.configured === "boolean"
-        ) {
-          setMethods({
-            password: value.password,
-            microsoft: Boolean(value.microsoft),
-            emailOtp: { configured: value.emailOtp.configured },
-            phoneOtp: { configured: value.phoneOtp?.configured === true },
-          });
-        }
-      }
-
-      if (providersResult.status === "fulfilled") {
-        const value = providersResult.value;
-        if (value && typeof value === "object") {
-          setProviders({
-            google:
-              typeof value.google?.configured === "boolean"
-                ? {
-                    configured: value.google.configured,
-                    mode: value.google.mode === "identity" ? "identity" : "oauth",
-                  }
-                : undefined,
-            microsoft:
-              typeof value.microsoft?.configured === "boolean"
-                ? { configured: value.microsoft.configured }
-                : undefined,
-          });
-        }
-      }
-
-      setLoading(false);
+      if (!disposed) setLoading(false);
     });
 
     return () => {
@@ -158,7 +144,7 @@ function finishLogin(redirectTo: unknown) {
 }
 
 const inputClass =
-  "w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60";
+  "w-full rounded-xl border bg-background px-3.5 py-2.5 text-base outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60";
 const primaryButton =
   "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60";
 const secondaryButton =
@@ -466,20 +452,13 @@ function Signup({
   const [email, setEmail] = useState("");
   const flow = useEmailCode(email);
   const { code, sent, errors, setErrors, formError, pending, wait } = flow;
-  const signupReady = termsAccepted && (!individual || !!profile);
+  const signupReady = termsAccepted && (individual
+    ? !!profile
+    : signupStartSchema.shape.businessName.safeParse(businessName).success);
   const locked = pending || sent || googlePending;
 
-  function validateBusinessName() {
-    const parsed = signupStartSchema.shape.businessName.safeParse(businessName);
-    if (!parsed.success) {
-      setErrors(current => ({ ...current, businessName: parsed.error.issues[0].message }));
-      return false;
-    }
-    return true;
-  }
-
   function startFederatedSignup(provider: "google" | "microsoft") {
-    if (locked || !signupReady || (!individual && !validateBusinessName())) return;
+    if (locked || !signupReady) return;
     const base = provider === "google" ? "/api/auth/signup/oauth/google" : microsoftLoginUrl;
     if (!base) return;
     const url = new URL(base, window.location.origin);
@@ -519,9 +498,9 @@ function Signup({
   }
 
   return (
-    <div className="space-y-5">
-      <fieldset disabled={locked}>
-        <legend className="mb-1.5 text-sm font-medium">نوع الحساب</legend>
+    <div className="space-y-3">
+      <fieldset className="min-w-0" disabled={locked}>
+        <legend className="sr-only">نوع الحساب</legend>
         <div className="grid grid-cols-2 gap-2">
           {(["individual", "business"] as const).map(type => (
             <label key={type} className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold ${type === accountType ? "border-primary bg-primary/5 text-primary" : ""} ${locked ? "opacity-60" : "cursor-pointer"}`}>
@@ -551,6 +530,8 @@ function Signup({
           <label htmlFor="signup-business" className="mb-1.5 block text-sm font-medium">اسم المنشأة</label>
           <input
             id="signup-business"
+            required
+            maxLength={256}
             autoComplete="organization"
             value={businessName}
             onChange={event => {
@@ -558,6 +539,10 @@ function Signup({
               setErrors(current => ({ ...current, businessName: "" }));
             }}
             disabled={locked}
+            onBlur={() => {
+              const result = signupStartSchema.shape.businessName.safeParse(businessName);
+              if (!result.success) setErrors(current => ({ ...current, businessName: "أدخل اسم المنشأة من حرفين على الأقل." }));
+            }}
             aria-invalid={Boolean(errors.businessName)}
             aria-describedby="signup-business-error"
             className={inputClass}
@@ -567,6 +552,7 @@ function Signup({
       )}
 
       <div className="space-y-3 rounded-xl border border-border p-3 text-sm">
+        <p className="font-medium">تجربة مجانية 30 يومًا دون بطاقة أو تجديد تلقائي.</p>
         <details>
           <summary className="cursor-pointer font-semibold text-primary">
             {individual ? "شروط الحساب الفردي" : "شروط تجربة مَدار الأعمال"}
@@ -579,31 +565,27 @@ function Signup({
             required
             checked={termsAccepted}
             onChange={event => setTermsAccepted(event.target.checked)}
-            disabled={pending || googlePending}
+            disabled={locked}
             className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
           />
           <span>{individual ? "أوافق على شروط الحساب الفردي." : "أوافق على شروط التجربة لإنشاء حساب المنشأة."}</span>
         </label>
       </div>
 
-      {(googleReady || microsoftReady) && (
-        <div className="grid gap-2 sm:grid-cols-2">
+      {(googleReady || microsoftReady) && !sent && (
+        <div className="grid gap-2">
           {googleReady && googleIdentity && !pending && !sent && (
-            <div className="sm:col-span-2">
-              {signupReady && (individual || signupStartSchema.shape.businessName.safeParse(businessName).success) ? (
-                <GoogleIdentityButton
-                  intent="signup"
-                  {...(profile ? { profession: profile.profession } : { businessName })}
-                  termsAccepted={termsAccepted}
-                  onPending={setGooglePending}
-                  onSuccess={finishLogin}
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground">{individual
-                  ? "للتسجيل عبر Google، اختر مهنتك ووافق على شروط الحساب الفردي."
-                  : "للتسجيل عبر Google، أدخل اسم المنشأة ووافق على شروط التجربة."}</p>
-              )}
-            </div>
+            signupReady ? (
+              <GoogleIdentityButton
+                intent="signup"
+                {...(profile ? { profession: profile.profession } : { businessName })}
+                termsAccepted={termsAccepted}
+                onPending={setGooglePending}
+                onSuccess={finishLogin}
+              />
+            ) : (
+              <button type="button" disabled className={secondaryButton}>إنشاء حساب عبر Google</button>
+            )
           )}
           {googleReady && !googleIdentity && (
             <button type="button" onClick={() => startFederatedSignup("google")} disabled={locked || !signupReady} className={secondaryButton}>
@@ -681,17 +663,8 @@ function Signup({
           </form>
         </>
       )}
-      {individual && <WhatsAppLater />}
-    </div>
-  );
-}
 
-function WhatsAppLater() {
-  return (
-    <button type="button" disabled className={secondaryButton}>
-      <MessageCircle className="h-4 w-4" />
-      واتساب (يتوفر لاحقًا)
-    </button>
+    </div>
   );
 }
 
@@ -812,7 +785,9 @@ export default function LoginPage() {
 
   const passwordAvailable = readiness.methods?.password === true;
   const emailOtpReady = readiness.methods?.emailOtp?.configured === true;
-  const phoneReady = readiness.methods?.phoneOtp?.configured === true;
+  const smsAvailable = readiness.methods?.phoneOtp?.configured === true;
+  const whatsappAvailable = readiness.methods?.whatsappOtp?.configured === true;
+  const phoneReady = smsAvailable || whatsappAvailable;
   const googleReady = !nativeShell && readiness.providers?.google?.configured === true;
   const googleIdentity = readiness.providers?.google?.mode === "identity";
   const microsoftConfigured =
@@ -823,7 +798,13 @@ export default function LoginPage() {
 
   const anyLoginReady =
     passwordAvailable || emailOtpReady || phoneReady || googleReady || microsoftReady;
-  const busy = readiness.loading || microsoft.isLoading;
+  const checking = readiness.loading || microsoft.isLoading;
+  const busy = waitForLoginOptions(mode, {
+    checking, password: passwordAvailable, phone: phoneReady, email: emailOtpReady,
+    google: googleReady, microsoft: microsoftReady,
+  });
+  const entryPath = (next: EntryMode, type: AccountType) =>
+    loginEntryPath(next, type, window.location.search, window.location.origin);
   function retryReadiness() {
     readiness.retry();
     void microsoft.refetch();
@@ -839,86 +820,34 @@ export default function LoginPage() {
     setAccountType(type);
     setLoginMethod(null);
     setPhoneSelected(false);
-    const url = new URL(window.location.href);
-    url.searchParams.delete("auth_error");
-    url.searchParams.delete("error");
-    if (next === "login") url.searchParams.delete("mode");
-    else url.searchParams.set("mode", next);
-    if (next === "signup" && type === "individual") url.searchParams.set("accountType", "individual");
-    else url.searchParams.delete("accountType");
-    window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+    window.history.replaceState(window.history.state, "", entryPath(next, type));
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-10" dir="rtl">
-      <section className="w-full max-w-lg rounded-3xl border bg-card p-6 shadow-xl sm:p-8">
-        <div className="text-center">
-          <div className="mb-4 grid grid-cols-[1fr_auto_1fr] items-center">
-            <div className="col-start-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
-              {mode === "signup" ? (
-                accountType === "individual"
-                  ? <UserPlus className="h-7 w-7 text-primary" />
-                  : <Building2 className="h-7 w-7 text-primary" />
-              ) : (
-                <LogIn className="h-7 w-7 text-primary" />
-              )}
-            </div>
-            <InterfaceReader
-              key={`${mode}-${accountType}-${loginMethod}-${phoneSelected}`}
-              compact
-              className="min-h-11 min-w-11 justify-self-end"
-            />
-          </div>
-          <h1 className="text-2xl font-bold">
-            {mode === "signup"
-              ? "إنشاء حساب مَدار الأعمال"
-              : mode === "forgot"
-                ? "استعادة كلمة المرور"
-                : "تسجيل الدخول إلى مَدار الأعمال"}
+    <main className="grid min-h-dvh place-items-center bg-muted/40 px-2 py-3 sm:px-4 sm:py-10" dir="rtl">
+      <section className="w-full min-w-0 max-w-md rounded-3xl border bg-card p-4 shadow-sm sm:p-7">
+        <header className="flex items-center justify-between gap-2">
+          <h1 className="text-xl font-bold leading-8">
+            {mode === "signup" ? "إنشاء حساب مَدار الأعمال"
+              : mode === "forgot" ? "استعادة كلمة المرور"
+              : "تسجيل الدخول إلى مَدار الأعمال"}
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {mode === "signup"
-              ? accountType === "individual"
-                ? "أنشئ مساحتك الشخصية دون الحاجة إلى منشأة أو سجل تجاري."
-                : "اختر حسابًا فرديًا أو أنشئ حسابًا لإدارة منشأتك."
-              : mode === "forgot"
-                ? "تحقق من بريدك ثم عيّن كلمة مرور جديدة."
-                : "اختر طريقة الدخول المتاحة لحسابك."}
-          </p>
-        </div>
-
-        {mode !== "forgot" && (
-          <nav aria-label="الدخول والتسجيل" className="mt-6 grid grid-cols-2 gap-1 rounded-2xl border bg-muted/30 p-1">
-            <button
-              type="button"
-              aria-current={mode === "login" ? "page" : undefined}
-              onClick={() => selectMode("login")}
-              className={`min-h-10 rounded-xl px-3 py-2 text-sm font-semibold ${mode === "login" ? "bg-background text-primary shadow-sm" : "text-muted-foreground"}`}
-            >
-              تسجيل دخول
+          <InterfaceReader
+            key={`${mode}-${accountType}-${loginMethod}-${phoneSelected}`}
+            compact
+            className="min-h-11 min-w-11"
+          />
+        </header>
+        {mode === "signup" && (
+          <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm">
+            <p className="text-muted-foreground">{accountType === "individual"
+              ? "مساحة شخصية دون سجل تجاري." : "أنشئ حسابًا لإدارة منشأتك."}</p>
+            <button type="button" onClick={() => selectMode("login")}
+              className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary hover:underline">
+              <LogIn aria-hidden="true" className="h-4 w-4" />
+              لدي حساب، تسجيل دخول
             </button>
-            <button
-              type="button"
-              aria-current={mode === "signup" ? "page" : undefined}
-              onClick={() => selectMode("signup")}
-              className={`min-h-10 rounded-xl px-3 py-2 text-sm font-semibold ${mode === "signup" ? "bg-background text-primary shadow-sm" : "text-muted-foreground"}`}
-            >
-              حساب جديد
-            </button>
-          </nav>
-        )}
-
-        {mode === "login" && (
-          <a href="/login?mode=signup&accountType=individual"
-            onClick={event => {
-              if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-              event.preventDefault();
-              selectMode("signup", "individual");
-            }}
-            className="mt-3 flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-primary hover:underline">
-            <UserPlus className="h-4 w-4" />
-            إنشاء حساب فردي بدون منشأة
-          </a>
+          </div>
         )}
 
         {callbackError && (
@@ -938,7 +867,7 @@ export default function LoginPage() {
             جارٍ تحميل طرق الدخول…
           </div>
         ) : (
-          <div className="mt-7">
+          <div className="mt-4">
             {mode !== "forgot" && microsoftReady && microsoft.data?.accountMode === "organization" && (
               <p className="mb-4 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">
                 دخول Microsoft متاح لحسابات العمل في الدليل المؤسسي المعتمد فقط.
@@ -1006,11 +935,12 @@ export default function LoginPage() {
                     )}
                     {phoneReady && (
                       <button type="button" onClick={() => setPhoneSelected(true)} className={secondaryButton}>
-                        <Smartphone className="h-4 w-4 text-primary" />
-                        الدخول برقم الجوال
+                        {whatsappAvailable && !smsAvailable
+                          ? <MessageCircle className="h-4 w-4 text-primary" />
+                          : <Smartphone className="h-4 w-4 text-primary" />}
+                        {whatsappAvailable ? smsAvailable ? "الدخول بالجوال أو واتساب" : "الدخول عبر واتساب" : "الدخول برقم الجوال"}
                       </button>
                     )}
-                    <WhatsAppLater />
 
                     {!anyLoginReady && (
                       <div className="space-y-3">
@@ -1035,7 +965,8 @@ export default function LoginPage() {
                       />
                     )}
                     {loginMethod === "otp" && emailOtpReady && <EmailOtpLogin />}
-                    {phoneSelected && phoneReady && <PhoneLogin mode="login" onLogin={finishLogin} />}
+                    {phoneSelected && phoneReady && <PhoneLogin mode="login" onLogin={finishLogin}
+                      smsAvailable={smsAvailable} whatsappAvailable={whatsappAvailable} />}
                     <button
                       type="button"
                       onClick={() => { setLoginMethod(null); setPhoneSelected(false); }}
@@ -1050,11 +981,43 @@ export default function LoginPage() {
           </div>
         )}
 
-        {!busy && !emailOtpReady && mode !== "forgot" && !loginMethod && !phoneSelected && (
-          <div className="mt-4 space-y-2 text-center text-sm leading-6 text-muted-foreground">
-            {(mode === "signup" ? googleReady || microsoftReady : anyLoginReady) && (
-              <p>رمز البريد غير متاح حاليًا. اختر إحدى الطرق المتاحة أعلاه.</p>
+        {mode === "login" && !loginMethod && !phoneSelected && (
+          <nav aria-label="حساب جديد" className="mt-5 border-t pt-4">
+            <h2 className="mb-2 text-sm font-semibold">حساب جديد</h2>
+            <div className="grid grid-cols-2 gap-2">
+              {(["individual", "business"] as const).map(type => (
+                <a key={type} href={entryPath("signup", type)}
+                  onClick={event => {
+                    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    selectMode("signup", type);
+                  }}
+                  className="flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-primary/10 px-1 text-sm font-semibold text-primary hover:bg-primary/15">
+                  {type === "individual"
+                    ? <><UserPlus aria-hidden="true" className="h-4 w-4" />حساب فردي</>
+                    : <><Building2 aria-hidden="true" className="h-4 w-4" />حساب منشأة</>}
+                </a>
+              ))}
+            </div>
+          </nav>
+        )}
+
+        {!checking && !loginMethod && !phoneSelected && mode !== "forgot" &&
+          (!emailOtpReady || (mode === "login" && (!smsAvailable || !whatsappAvailable))) && (
+          <details className="mt-4 text-sm leading-6 text-muted-foreground">
+            <summary className="cursor-pointer py-2">طرق غير متاحة حاليًا</summary>
+            {!readiness.methods ? <p>تعذّر التحقق من طرق الدخول بالرمز.</p> : (
+              <>
+                {!emailOtpReady && <p>رمز البريد غير متاح حاليًا.</p>}
+                {mode === "login" && !smsAvailable && <p>الرسائل النصية غير متاحة حاليًا.</p>}
+                {mode === "login" && !whatsappAvailable && <p>الدخول عبر واتساب غير متاح حاليًا.</p>}
+              </>
             )}
+          </details>
+        )}
+
+        {!busy && !emailOtpReady && mode !== "forgot" && !loginMethod && !phoneSelected && (
+          <div className="mt-3 space-y-2 text-center text-sm leading-6 text-muted-foreground">
             {mode === "signup" && !googleReady && !microsoftReady && (
               <button type="button" onClick={retryReadiness} className={secondaryButton}>
                 إعادة التحقق من طرق التسجيل
@@ -1073,7 +1036,7 @@ export default function LoginPage() {
           </div>
         )}
 
-        <a href="/" className="mt-6 block text-center text-sm text-muted-foreground hover:text-primary">
+        <a href="/" className="mt-2 block py-3 text-center text-sm text-muted-foreground hover:text-primary">
           العودة إلى الصفحة الرئيسية
         </a>
       </section>

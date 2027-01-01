@@ -3,7 +3,7 @@ import { TENANT_COMMANDS, type CommandPlan, type CommandReceipt, type TenantComm
 import BusinessRoomReport from "@/components/BusinessRoomReport";
 import { advisorHistory, isTenantAgentInvocation } from "@shared/tenant-agent-intent";
 import { readMadarServiceStatus } from "@/lib/madarServiceStatus";
-import { FormEvent, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   Bot,
@@ -11,16 +11,19 @@ import {
   Building2,
   Loader2,
   LockKeyhole,
-  MessageSquareText,
+  LayoutDashboard,
   RefreshCw,
   Send,
   ShieldCheck,
-  Sparkles,
+  Mic,
   TriangleAlert,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { trpc } from "@/lib/trpc";
+import PrivateMediaAccess from "@/components/PrivateMediaAccess";
+import { privateReferences } from "@/components/tenantMediaTransfer";
+import EliasMediaPicker from "@/components/EliasMediaPicker";
 import VoiceRecorder from "@/components/VoiceRecorder";
 
 type Message = {
@@ -69,6 +72,23 @@ export default function TenantAdvisorPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const transcript = useRef<HTMLDivElement>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const busy = ask.isPending || checking;
+  const admitted = status.data?.admission.allowed === true;
+  const separator = draft && !draft.endsWith("\n") ? "\n" : "";
+  const remaining = Math.max(0, 1800 - draft.length - separator.length);
+  function insertReviewedText(text: string) {
+    if (!admitted || busy || !text || text.length > remaining) return;
+    setDraft(draft + separator + text);
+    inputRef.current?.focus();
+  }
+
+  useEffect(() => {
+    const log = transcript.current;
+    if (log && messages.length) log.scrollTop = log.scrollHeight;
+  }, [messages.length, busy]);
+
   const canUseExternalAi = status.data?.ai.canUseAdvisor === true;
   const commandOptions = trpc.tenantAdvisor.commandOptions.useQuery(undefined,{enabled:status.data?.admission.allowed===true,retry:1});
   const commandHistory = trpc.tenantAdvisor.commandHistory.useQuery(undefined,{enabled:status.data?.admission.allowed===true,retry:1});
@@ -90,7 +110,7 @@ export default function TenantAdvisorPage() {
     if (!status.data) return [];
     return [
       {
-        label: "المؤسسة",
+        label: "حسابك",
         ready: status.data.tenant.active,
         detail: status.data.tenant.active ? "الحساب جاهز للاستخدام" : "يحتاج إكمال التفعيل",
       },
@@ -100,7 +120,7 @@ export default function TenantAdvisorPage() {
         detail: status.data.admission.allowed ? "يمكن متابعة خدمات المؤسسة" : "تحتاج إكمال بيانات التفعيل",
       },
       {
-        label: "وكيل HRB",
+        label: "إلياس",
         ready: true,
         detail: status.data.ai.canUseAdvisor
           ? "استشارة وأوامر محددة حسب الصلاحيات"
@@ -112,9 +132,18 @@ export default function TenantAdvisorPage() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     const message = draft.trim();
-    if (!message || ask.isPending || checking) return;
+    if (!message || message.length > 1800 || busy) return;
 
     setNotice(null);
+    if (privateReferences(message).onlyReferences) {
+      if (!admitted) { setNotice("أكمل اعتماد المنشأة قبل فتح المرفقات."); return; }
+      setMessages(current => [...current,
+        { role: "user", content: message, localOnly: true },
+        { role: "assistant", content: "يمكنك فتح المرفق من رسالتك. لا أقرأ الملف من مرجعه. أضف وصفًا أو نصًا من الملف مع سؤالك.", localOnly: true },
+      ]);
+      setDraft("");
+      return;
+    }
     const localOnly = isTenantAgentInvocation(message);
     const history = localOnly || !canUseExternalAi ? [] : advisorHistory(messages.filter(turn => !turn.localOnly));
     setMessages((current) => [...current, { role: "user", content: message, localOnly }]);
@@ -141,6 +170,7 @@ export default function TenantAdvisorPage() {
       refreshAdvisor(result);
     } catch (error) {
       setNotice(messageFromError(error));
+      setDraft(current => current || message);
     }
   }
 
@@ -165,169 +195,143 @@ export default function TenantAdvisorPage() {
           >
             إعادة المحاولة
           </button>
+          <button type="button" onClick={() => navigate("/dashboard")} className="mx-2 min-h-11 px-3 underline">
+            لوحة الوصول
+          </button>
         </section>
       </main>
     );
   }
 
+  const profile = topGuidance.find(item => item.actionPath === "/onboarding");
   return (
-    <main className="min-h-screen bg-slate-50 p-4 md:p-8" dir="rtl">
-      <div className="mx-auto max-w-7xl space-y-6">
-        <header className="overflow-hidden rounded-3xl bg-slate-950 p-6 text-white shadow-sm md:p-8">
-          <div className="flex flex-wrap items-start justify-between gap-5">
-            <div className="max-w-3xl">
-              <div className="flex items-center gap-2 text-sm font-bold text-blue-300">
-                <Sparkles className="h-4 w-4" />
-                HRB — غرفة قيادة الأعمال الذكية
-              </div>
-              <h1 className="mt-2 text-2xl font-black md:text-3xl">{tenantName}</h1>
-              <p className="mt-3 text-sm leading-7 text-slate-200">
-                هذه مساحة عمل خاصة بالمؤسسة وليست دردشة عامة. HRB يراقب حالة التفعيل
-                والتصوير والإعداد ويعرض الخطوة المطلوبة تلقائياً، ثم يستخدم الذكاء
-                الاصطناعي فقط داخل نطاق تشغيل المؤسسة.
-              </p>
+    <section aria-label="محادثة إلياس" dir="rtl" className="mx-auto w-full max-w-4xl space-y-4 p-2 text-slate-950 sm:p-5">
+      <section className="min-w-0 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white">
+              <Bot aria-hidden className="h-6 w-6" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-lg font-black">إلياس</h2>
+              <p className="truncate text-xs text-slate-600" title={tenantName}>{tenantName}</p>
             </div>
-            <button
-              type="button"
-              onClick={() => void status.refetch()}
-              disabled={status.isFetching}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-4 py-2 text-sm font-bold hover:bg-white/10 disabled:opacity-60"
-            >
-              <RefreshCw className={`h-4 w-4 ${status.isFetching ? "animate-spin" : ""}`} />
-              تحديث الحالة
-            </button>
           </div>
+          <button type="button" onClick={() => navigate("/dashboard")}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-bold hover:bg-slate-50">
+            <LayoutDashboard className="size-4" aria-hidden />
+            لوحة الوصول
+          </button>
         </header>
 
-        <BusinessRoomReport enabled={status.data.admission.allowed} />
-
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {readiness.map((item) => (
-            <article key={item.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="flex items-start gap-3">
-                {item.ready ? (
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-                ) : (
-                  <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-                )}
-                <div>
-                  <p className="font-black text-slate-950">{item.label}</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-600">{item.detail}</p>
-                </div>
-              </div>
-            </article>
-          ))}
-        </section>
-
-        <section className="grid gap-5 xl:grid-cols-[0.9fr_1.1fr]">
-          <div className="space-y-4">
-            <div>
-              <h2 className="text-xl font-black text-slate-950">ما الذي تحتاجه مؤسستك الآن؟</h2>
-              <p className="mt-1 text-sm text-slate-600">
-                يعرض وكيل HRB الخطوات القابلة للتنفيذ فعلياً حسب حالة مؤسستك.
+        <div ref={transcript} role="log" aria-label="رسائل المحادثة" aria-live="polite"
+          className="max-h-[48dvh] space-y-3 overflow-y-auto bg-slate-50 p-4 sm:p-6">
+          {messages.length === 0 ? (
+            <div className="mx-auto grid min-h-36 max-w-md place-content-center gap-2 text-center sm:min-h-60">
+              <h3 className="text-xl font-black sm:text-2xl">كيف أساعدك اليوم؟</h3>
+              <p className="text-sm leading-6 text-slate-600">
+                أنا إلياس، المتحدث الرسمي لمَدار الأعمال. اسألني عن تهيئة حسابك أو اختر إجراءً من خدماتك.
               </p>
             </div>
-
-            {topGuidance.map((item) => (
-              <article
-                key={item.code}
-                className={`rounded-2xl border p-5 shadow-sm ${priorityClasses[item.priority] ?? priorityClasses.normal}`}
-              >
-                <div className="flex items-start gap-3">
-                  {item.priority === "critical" ? (
-                    <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
-                  ) : item.code.includes("CAPTURE") || item.code.includes("VISION") ? (
-                    <Building2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
-                  ) : (
-                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-slate-600" />
+          ) : (
+              messages.map((message, index) => (
+                <div
+                  key={`${message.role}-${index}`}
+                  className={`w-full rounded-2xl px-4 py-3 text-sm leading-7 ${
+                    message.role === "user"
+                      ? "mr-auto bg-blue-600 text-white"
+                      : "ml-auto border border-slate-200 bg-slate-50 text-slate-800"
+                  }`}
+                >
+                  {message.approvalDraft && (
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <span className="rounded-lg bg-amber-100 px-3 py-1 text-xs font-bold text-amber-950">للمراجعة فقط · لم يُرسل للفني</span>
+                      <button type="button" className="rounded-lg border bg-white px-3 py-1 text-xs font-bold"
+                        onClick={async event => {
+                          const button = event.currentTarget;
+                          try {
+                            await navigator.clipboard.writeText(message.content);
+                            button.textContent = "نُسخت المسودة";
+                          } catch {
+                            setNotice("تعذّر النسخ التلقائي. يمكنك تحديد نص المسودة ونسخه يدويًا.");
+                          }
+                        }}>نسخ المسودة</button>
+                    </div>
                   )}
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-black text-slate-950">{item.title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-slate-700">{item.detail}</p>
-                    {item.actionPath && item.actionLabel ? (
-                      <button
-                        type="button"
-                        onClick={() => navigate(item.actionPath!)}
-                        className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white"
-                      >
-                        {item.actionLabel}
-                        <ArrowLeft className="h-3.5 w-3.5" />
-                      </button>
-                    ) : null}
-                  </div>
+                  <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{message.receipt?null:message.content}</div>
+                  {admitted && message.role === "user" && privateReferences(message.content).refs.map(ref =>
+                    <PrivateMediaAccess key={ref} reference={ref} />)}
+                  {message.command&&<TenantCommandCard plan={message.command} onResult={acceptCommandResult}/>}
+                  {message.receipt&&<TenantCommandReceipt receipt={message.receipt}/>}
                 </div>
-              </article>
-            ))}
-
-       </div>
-
-          <section className="flex min-h-[620px] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-            <header className="border-b border-slate-200 p-5">
-              <div className="flex items-start gap-3">
-                <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-blue-50">
-                  <Bot className="h-6 w-6 text-blue-700" />
-                </div>
-                <div>
-                  <h2 className="font-black text-slate-950">وكيل تنفيذ {tenantName}</h2>
-                  <p className="mt-1 text-xs leading-5 text-slate-600">
-                    أسئلة تشغيلية فقط. لا يطلب كلمات مرور أو رموز تحقق أو مفاتيح سرية.
-                  </p>
-                </div>
+              ))
+            )}
+            {ask.isPending || checking ? (
+              <div className="ml-auto inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                معالجة الطلب والتحقق من نتيجته…
               </div>
-            </header>
+            ) : null}
+        </div>
 
-            <div className="flex-1 space-y-3 overflow-y-auto p-4 md:p-5">
-              {messages.length === 0 ? (
-                <div className="grid min-h-[360px] place-items-center text-center">
-                  <div className="max-w-sm">
-                    <MessageSquareText className="mx-auto h-10 w-10 text-slate-300" />
-                    <p className="mt-4 font-black text-slate-800">ابدأ بسؤال عملي</p>
-                    <p className="mt-2 text-sm leading-6 text-slate-500">
-                      مثال: ما أول خطوة أحتاجها اليوم؟ أو ما الخدمة المناسبة لمؤسستي الآن؟
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                messages.map((message, index) => (
-                  <div
-                    key={`${message.role}-${index}`}
-                    className={`w-full rounded-2xl px-4 py-3 text-sm leading-7 ${
-                      message.role === "user"
-                        ? "mr-auto bg-blue-600 text-white"
-                        : "ml-auto border border-slate-200 bg-slate-50 text-slate-800"
-                    }`}
-                  >
-                    {message.approvalDraft && (
-                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                        <span className="rounded-lg bg-amber-100 px-3 py-1 text-xs font-bold text-amber-950">للمراجعة فقط · لم يُرسل للفني</span>
-                        <button type="button" className="rounded-lg border bg-white px-3 py-1 text-xs font-bold"
-                          onClick={async event => {
-                            const button = event.currentTarget;
-                            try {
-                              await navigator.clipboard.writeText(message.content);
-                              button.textContent = "نُسخت المسودة";
-                            } catch {
-                              setNotice("تعذّر النسخ التلقائي. يمكنك تحديد نص المسودة ونسخه يدويًا.");
-                            }
-                          }}>نسخ المسودة</button>
-                      </div>
-                    )}
-                    <div className="whitespace-pre-wrap">{message.receipt?null:message.content}</div>
-                    {message.command&&<TenantCommandCard plan={message.command} onResult={acceptCommandResult}/>}
-                    {message.receipt&&<TenantCommandReceipt receipt={message.receipt}/>}
-                  </div>
-                ))
-              )}
-              {ask.isPending || checking ? (
-                <div className="ml-auto inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  معالجة الطلب والتحقق من نتيجته…
-                </div>
-              ) : null}
+        <div className="space-y-3 p-3 sm:p-4">
+          {profile && (
+            <button type="button" onClick={() => navigate("/onboarding")}
+              className="min-h-11 rounded-xl bg-blue-50 px-3 text-sm font-bold text-blue-900">
+              {profile.actionLabel || "إكمال بيانات المؤسسة"}
+            </button>
+          )}
+          {!admitted ? (
+            <div className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950">
+              اسأل عن تجهيز حسابك، أو استخدم زر + لتعديل الصور وحفظها على جهازك. رفع الملفات وبيانات المنشآت يتطلب الاعتماد.
+              <button type="button" className="mr-2 font-bold underline" onClick={() => navigate("/activation#data-admission")}>
+                متابعة التفعيل
+              </button>
             </div>
-
-            <div className="border-t border-slate-200 p-4">
-              {status.data.team?.available && (
+          ) : (
+            <p className="text-xs leading-5 text-slate-600">
+              {canUseExternalAi
+                ? "قد يُرسل نص سؤالك إلى مزوّد الذكاء وفق موافقتك."
+                : "إلياس يعمل الآن داخل مَدار. المعالجة الخارجية غير متاحة."}
+              <button type="button" className="mr-2 font-bold text-blue-700 underline" onClick={() => navigate("/privacy")}>
+                الخصوصية
+              </button>
+            </p>
+          )}
+          {notice && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{notice}</p>}
+          <div className="flex min-w-0 items-end gap-2">
+            <EliasMediaPicker remaining={remaining} disabled={busy} admitted={admitted}
+              storageReady={status.data?.privateMediaReady === true} onInsert={insertReviewedText} />
+            <form onSubmit={submit} className="flex min-w-0 flex-1 items-end gap-2">
+              <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)}
+                rows={2} maxLength={1800} disabled={busy} aria-label="رسالتك إلى إلياس"
+                placeholder="اسأل إلياس…"
+                className="min-h-12 min-w-0 flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100" />
+              <button type="submit" disabled={!draft.trim() || busy || draft.length > 1800}
+                className="grid size-12 shrink-0 place-items-center rounded-xl bg-blue-600 text-white disabled:bg-slate-300" aria-label="إرسال">
+                <Send aria-hidden className="size-5 -scale-x-100" />
+              </button>
+            </form>
+          </div>
+          <p className="text-xs leading-5 text-slate-500">لا تشارك كلمة مرور أو رمز تحقق. راجع نص الرسالة قبل إرسالها.</p>
+          {admitted && (
+            <details>
+              <summary className="cursor-pointer py-2 text-sm font-bold text-slate-700">
+                <Mic aria-hidden className="ml-1 inline size-4" /> التحويل الصوتي إلى نص
+              </summary>
+              <p className="mb-2 text-xs leading-5 text-slate-600">
+                عند بدء التسجيل يُحفظ الصوت ويُعالج خارجيًا وفق موافقتك. راجع النص قبل الإرسال.
+              </p>
+              <VoiceRecorder sessionId="tenant-advisor" onTranscript={text => {
+                if (text.length > remaining || busy) setNotice("تعذّر إدراج التسجيل. راجع طول المسودة ثم أعد المحاولة.");
+                else insertReviewedText(text);
+              }} />
+            </details>
+          )}
+          {admitted && (
+            <details className="rounded-xl border border-slate-200 px-3">
+              <summary className="cursor-pointer py-3 text-sm font-bold">الخدمات والوكلاء وسجل العمليات</summary>
+              {admitted && status.data.team?.available && (
                 <fieldset className="mb-4 rounded-xl border border-blue-100 bg-blue-50/60 p-3">
                   <legend className="px-1 text-sm font-bold text-blue-950">وكلاء المنشأة</legend>
                   <div className="flex flex-wrap gap-2">
@@ -346,61 +350,76 @@ export default function TenantAdvisorPage() {
                   </p>
                 </fieldset>
               )}
-              <div className="mb-3 flex flex-wrap gap-2" aria-label="أوامر التنفيذ المتاحة">{TENANT_COMMANDS.filter(command=>commandOptions.data?.available.includes(command.id)).map(command=><button key={command.id} type="button" disabled={ask.isPending || checking} className="rounded-lg border px-3 py-2 text-xs" onClick={()=>setDraft(command.label)}>{command.label}</button>)}</div>
-              {commandHistory.data&&commandHistory.data.length>0&&<details className="mb-3 rounded-xl border p-3"><summary>آخر عملياتك المحفوظة ({commandHistory.data.length})</summary><div className="max-h-96 overflow-y-auto">{commandHistory.data.map(receipt=><TenantCommandReceipt key={receipt.actionId} receipt={receipt}/>)}</div></details>}
-              {!canUseExternalAi ? (
-                <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
-                  المستشار يعمل الآن بالوضع الداخلي من بيانات HRB. التحليل الخارجي المتقدم يبقى مقفلاً حتى اكتمال بوابة البيانات والموافقة.
-                  <button
-                    type="button"
-                    onClick={() => navigate(status.data?.admission.allowed ? "/privacy" : "/activation#data-admission")}
-                    className="mr-2 font-black underline"
-                  >
-                    عرض حالة التفعيل
-                  </button>
-                </div>
-              ) : null}
+              <div className="mb-3 flex flex-wrap gap-2" aria-label="أوامر التنفيذ المتاحة">{admitted && TENANT_COMMANDS.filter(command=>commandOptions.data?.available.includes(command.id)).map(command=><button key={command.id} type="button" disabled={busy || !!draft.trim()} className="rounded-lg border px-3 py-2 text-xs" onClick={()=>setDraft(command.label)}>{command.label}</button>)}</div>
+              {admitted&&commandHistory.data&&commandHistory.data.length>0&&<details className="mb-3 rounded-xl border p-3"><summary>آخر عملياتك المحفوظة ({commandHistory.data.length})</summary><div className="max-h-96 overflow-y-auto">{commandHistory.data.map(receipt=><TenantCommandReceipt key={receipt.actionId} receipt={receipt}/>)}</div></details>}
+            </details>
+          )}
+        </div>
+      </section>
 
-              {notice ? (
-                <div className="mb-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-800">
-                  {notice}
+      <details className="rounded-2xl border border-slate-200 bg-white p-4">
+        <summary className="cursor-pointer font-bold">حالة الحساب وخطوات التجهيز</summary>
+        <button type="button" onClick={() => void status.refetch()} disabled={status.isFetching}
+          className="my-2 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-blue-700">
+          <RefreshCw className={`h-4 w-4 ${status.isFetching ? "animate-spin" : ""}`} />
+          تحديث الحالة
+        </button>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {readiness.map((item) => (
+            <article key={item.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="flex items-start gap-3">
+                {item.ready ? (
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                ) : (
+                  <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+                )}
+                <div>
+                  <p className="font-black text-slate-950">{item.label}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">{item.detail}</p>
                 </div>
-              ) : null}
-
-              <div className="mb-3">
-                <VoiceRecorder
-                  sessionId="tenant-advisor"
-                  onTranscript={(text) => setDraft(text)}
-                />
-                <p className="mt-2 text-xs leading-5 text-slate-500">
-                  يمكنك التحدث بدلاً من الكتابة؛ بعد تحويل الصوت إلى نص راجعه ثم اضغط إرسال.
-                </p>
               </div>
-
-              <form onSubmit={submit} className="flex gap-2">
-                <textarea
-                  ref={inputRef}
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  rows={2}
-                  maxLength={1800}
-                  disabled={ask.isPending || checking}
-                  placeholder="اكتب طلبًا: أضف صنف، أنشئ مستودع، اربط بث الهاتف…"
-                  className="min-h-12 flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-blue-500 disabled:bg-slate-100"
-                />
-                <button
-                  type="submit"
-                  disabled={!draft.trim() || ask.isPending || checking}
-                  className="grid min-w-12 place-items-center rounded-xl bg-blue-600 text-white disabled:cursor-not-allowed disabled:opacity-40"
-                  aria-label="إرسال"
-                >
-                  <Send className="h-5 w-5" />
-                </button>
-              </form>
-            </div>
-          </section>
-        </section>
-      </div>
-    </main>
+            </article>
+          ))}
+        </div>
+        <div className="mt-4 space-y-3">
+          {topGuidance.map((item) => (
+            <article
+              key={item.code}
+              className={`rounded-2xl border p-5 shadow-sm ${priorityClasses[item.priority] ?? priorityClasses.normal}`}
+            >
+              <div className="flex items-start gap-3">
+                {item.priority === "critical" ? (
+                  <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+                ) : item.code.includes("CAPTURE") || item.code.includes("VISION") ? (
+                  <Building2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
+                ) : (
+                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-slate-600" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-black text-slate-950">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-700">{item.detail}</p>
+                  {item.actionPath && item.actionLabel ? (
+                    <button
+                      type="button"
+                      onClick={() => navigate(item.actionPath!)}
+                      className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white"
+                    >
+                      {item.actionLabel}
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </details>
+      {admitted && (
+        <details className="rounded-2xl border border-slate-200 bg-white p-4" onToggle={event => setReportOpen(event.currentTarget.open)}>
+          <summary className="cursor-pointer font-bold">تقرير أعمال المؤسسة</summary>
+          {reportOpen && <BusinessRoomReport enabled={admitted} />}
+        </details>
+      )}
+    </section>
   );
 }

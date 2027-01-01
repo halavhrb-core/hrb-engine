@@ -81,6 +81,7 @@ export function registerPasswordLoginRoutes(app: Express) {
       microsoft: await microsoftLoginConfigured(),
       emailOtp: { configured: isSmtpConfigured() },
       phoneOtp: { configured: await phoneReady() },
+      whatsappOtp: { configured: await phoneReady("whatsapp") },
     });
   });
 

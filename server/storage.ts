@@ -242,6 +242,8 @@ export interface PresignedUploadRequest {
   contentType: string;
   /** Declared byte length, checked against the stored object afterwards. */
   contentLength?: number;
+  /** Private advisor media only: bind this exact SHA-256 and reject overwrites. */
+  privateChecksum?: string;
 }
 
 export interface PresignedUploadResult {
@@ -284,6 +286,11 @@ export async function createPresignedUpload(
     Bucket: bucket,
     Key: key,
     ContentType: request.contentType,
+    ...(request.privateChecksum ? {
+      ChecksumSHA256: request.privateChecksum,
+      IfNoneMatch: "*",
+      ContentDisposition: "attachment",
+    } : {}),
     ...(request.contentLength != null
       ? { ContentLength: request.contentLength }
       : {}),
@@ -291,11 +298,20 @@ export async function createPresignedUpload(
 
   const uploadUrl = await getSignedUrl(client, command, {
     expiresIn: PRESIGNED_UPLOAD_TTL_SECONDS,
+    ...(request.privateChecksum ? {
+      signableHeaders: new Set(["content-type", "content-length", "if-none-match", "content-disposition"]),
+      unhoistableHeaders: new Set(["x-amz-checksum-sha256"]),
+    } : {}),
   });
 
   const requiredHeaders: Record<string, string> = {
     "Content-Type": request.contentType,
   };
+  if (request.privateChecksum) {
+    requiredHeaders["x-amz-checksum-sha256"] = request.privateChecksum;
+    requiredHeaders["If-None-Match"] = "*";
+    requiredHeaders["Content-Disposition"] = "attachment";
+  }
   if (request.contentLength != null) {
     requiredHeaders["Content-Length"] = String(request.contentLength);
   }
@@ -345,6 +361,8 @@ export interface StoredObjectExpectation {
   expectedSize?: number | null;
   /** Tolerance for the size comparison; storage may report differently. */
   sizeToleranceBytes?: number;
+  /** Require the storage service to return the digest for protected media. */
+  expectedChecksum?: string;
 }
 
 /**
@@ -366,7 +384,9 @@ export async function verifyStoredObject(
   let head;
   try {
     head = await client.send(
-      new HeadObjectCommand({ Bucket: bucket, Key: key }),
+      new HeadObjectCommand({ Bucket: bucket, Key: key,
+        ...(expectation.expectedChecksum ? { ChecksumMode: "ENABLED" } : {}),
+      }),
     );
   } catch (error) {
     throw new Error(
@@ -376,6 +396,9 @@ export async function verifyStoredObject(
     );
   }
 
+  if (expectation.expectedChecksum && head.ChecksumSHA256 !== expectation.expectedChecksum) {
+    throw new Error("STORED_CHECKSUM_MISMATCH");
+  }
   const contentType = head.ContentType ?? null;
   const size = head.ContentLength ?? null;
 

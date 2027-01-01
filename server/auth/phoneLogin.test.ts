@@ -50,6 +50,19 @@ afterEach(() => {
 });
 
 describe("verified phone login", () => {
+  it("withholds production methods when the required Madar origin cannot match", async () => {
+    vi.stubEnv("HRB_APP_SCOPE", "business");
+    vi.stubEnv("NODE_ENV","production");
+    vi.stubEnv("APP_URL","");
+    for (const origin of ["", "http://hrb.it.com", "https://example.invalid", "invalid"]) {
+      vi.stubEnv("PUBLIC_APP_URL",origin);
+      expect(await phoneReady()).toBe(false);
+    }
+    expect(mock.execute).not.toHaveBeenCalled();
+    vi.stubEnv("PUBLIC_APP_URL","https://hrb.it.com/");
+    queue([{ready:true}]);
+    expect(await phoneReady()).toBe(true);
+  });
   it("fails closed without provisioning or schema", async () => {
     mock.configured.mockReturnValueOnce(false);
     expect(await phoneReady()).toBe(false);

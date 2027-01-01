@@ -35,11 +35,11 @@ type ActionGroup = {
 const TENANT_ACTIONS: readonly ActionGroup[] = [
   {
     id: "assistant",
-    title: "وكيل HRB",
+    title: "إلياس",
     description: "اطلب ما تريد تنفيذه أو اسأل عن الخطوة التالية.",
     icon: MessageSquareText,
     choices: [
-      { path: "/advisor", title: "فتح وكيل المؤسسة", requiredModule: "dashboard", requiredPermission: "dashboard" },
+      { path: "/advisor", title: "تحدّث مع إلياس", requiredModule: "dashboard", requiredPermission: "dashboard" },
       { path: "/tasks", title: "متابعة المهام والنتائج", requiredModule: "dashboard", requiredPermission: "dashboard" },
       { path: "/automation-center", title: "تشغيل أعمالي", requiredModule: "dashboard", requiredPermission: "dashboard" },
     ],

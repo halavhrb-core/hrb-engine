@@ -1,7 +1,39 @@
 {
   "version": 1,
-  "updated_at": "2027-01-01T03:30:00+03:00",
+  "updated_at": "2027-01-01T09:53:45+03:00",
   "tasks": [
+    {
+      "task_id": "MADAR-CUSTOMER-VERIFICATION-20270101",
+      "idempotency_key": "madar-customer-verification-20270101",
+      "objective": "Verify independent customer access in Madar, improve Elias media, and isolate provider activation from simulated verification.",
+      "assigned_executor": "Codex",
+      "status": "PARTIAL_NOT_DEPLOYED",
+      "base_sha": "749e14520a54fef2d3347214dc5c5faf905616b0",
+      "updated_at": "2027-01-01T09:53:45+03:00",
+      "completed_steps": [
+        "Checked owner and unauthenticated surfaces, provider availability and live build through read-only diagnostics.",
+        "Verified signup, logout, independent login, owner isolation, individual chat, member WhatsApp and channel separation on disposable PostgreSQL.",
+        "Added local photo, video and document review, personal-only device controls and private media operations for admitted workspaces.",
+        "Added isolated bank, ZATCA and Wathq clients. Verified 631 Vitest and 304 Node checks, typecheck, local bundles and simulated browser flows."
+      ],
+      "blockers": [
+        "Live provider configuration, owner Google consent, Gemini access and private storage remain unverified.",
+        "Bank selection and account consent, a registered and admitted organization for enterprise functions, and provider credentials are pending.",
+        "No production release or live database migration authorization for this revision."
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2027-01-01-madar-customer-verification.md",
+        "server/business-first-customer.db.test.ts",
+        "server/auth/whatsappLogin.db.test.ts",
+        "server/routers/advisorMedia.test.ts",
+        "apps/business/madar-delivery.test.mjs",
+        "drizzle/0078_madar_whatsapp_login.sql"
+      ],
+      "production_changed": false,
+      "real_data_writes": 0,
+      "outbound_messages": 0,
+      "next_action": "Verify deployment permissions and provider metadata without reading secrets, then obtain release-specific approval and test each enabled channel with an authorized independent customer."
+    },
     {
       "task_id": "HRB-VAULT-20261217",
       "idempotency_key": "hrb-subscriptions-vault-20261217",

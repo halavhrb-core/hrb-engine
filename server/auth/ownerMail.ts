@@ -1,3 +1,4 @@
+import { phoneReady } from "./phoneLogin";
 import { randomUUID } from "node:crypto";
 import type { Router } from "express";
 import { businessOwner as owner } from "./businessOwner";
@@ -6,10 +7,10 @@ import { deliverMail, emailReadiness } from "./mailDelivery";
 
 // A local inventory only. Never return credentials, identifiers or destinations.
 // Meta test settings cannot activate subscriber sign-in.
-function whatsappReadiness() {
+async function whatsappReadiness() {
   const env = process.env;
   return {
-    enabled: false,
+    enabled: await phoneReady("whatsapp"),
     testMode: env.WHATSAPP_MODE === "test",
     sender: !!env.WHATSAPP_API_TOKEN?.trim() &&
       /^\d+$/.test(env.WHATSAPP_PHONE_ID ?? "") &&
@@ -33,7 +34,7 @@ export function registerOwnerMail(router: Router) {
     res.json({
       ...ready,
       canTest: !!ready.provider && actor.oauthProvider === "google" && !!actor.email,
-      whatsapp: whatsappReadiness(),
+      whatsapp: await whatsappReadiness(),
     });
   });
 

@@ -1,11 +1,16 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { FileText, ImageIcon, LoaderCircle, ScanText, ShieldCheck } from "lucide-react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { FileText, ImageIcon, LoaderCircle, ScanText, ShieldCheck, Video } from "lucide-react";
+
+import { reviewInfo } from "./eliasMedia.ts";
+import { DeviceShare, PhotoTools } from "./EliasPhotoTools";
 
 type Props = {
   file: File;
   remaining: number;
   onInsert: (text: string) => void;
   onDiscard: () => void;
+  localOnly?: boolean;
+  renderUpload?: (file: File, key: string) => ReactNode;
 };
 type Detector = new () => {
   detect(image: HTMLImageElement): Promise<Array<{ rawValue: string }>>;
@@ -15,19 +20,6 @@ const previewLimit = 32000;
 const format = new Intl.NumberFormat("ar-SA");
 const button =
   "min-h-11 rounded-xl px-4 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:opacity-50";
-
-function fileKind(file: File) {
-  const type = file.type.toLowerCase();
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (
-    /^image\/(jpeg|png|webp|gif|avif|heic|heif)$/.test(type) ||
-    (!type && /^(jpe?g|png|webp|gif|avif|heic|heif)$/.test(ext))
-  )
-    return "image";
-  if (type === "application/pdf" || ext === "pdf") return "pdf";
-  if (/^text\/(plain|csv|markdown)$/.test(type) || /^(txt|csv|md)$/.test(ext)) return "text";
-  return null;
-}
 
 function prefix(text: string, length: number) {
   return text.slice(0, length).replace(/[\uD800-\uDBFF]$/, "");
@@ -93,22 +85,15 @@ async function readText(file: File) {
   return raw.replace(/\r\n?/g, "\n");
 }
 
-export default function EliasAttachment({ file, remaining, onInsert, onDiscard }: Props) {
-  const kind = fileKind(file);
-  const maxMB = kind === "image" ? 8 : kind === "pdf" ? 5 : 1;
-  const invalid = !kind
-    ? "اختر صورة أو ملف PDF أو TXT أو CSV أو MD."
-    : !file.size
-      ? "الملف فارغ. اختر ملفًا آخر."
-      : file.size > maxMB * 1024 * 1024
-        ? `يتجاوز حجم الملف الحد المسموح وهو ${format.format(maxMB)} م.ب.`
-        : "";
+export default function EliasAttachment({ file, remaining, onInsert, onDiscard, renderUpload, localOnly = false }: Props) {
+  const { kind, invalid } = reviewInfo(file);
+  const media = kind === "image" || kind === "video";
   const Detector = typeof window !== "undefined" && (window as Window & { TextDetector?: Detector }).TextDetector;
   const image = useRef<HTMLImageElement>(null);
   const id = useId();
   const [url, setUrl] = useState("");
-  const [loaded, setLoaded] = useState(false);
-  const [busy, setBusy] = useState(!invalid && kind !== "image");
+  const [loaded, setLoaded] = useState<HTMLImageElement | null>(null);
+  const [busy, setBusy] = useState(!invalid && !media);
   const [notice, setNotice] = useState("");
   const [text, setText] = useState("");
   const value = text.trim();
@@ -128,7 +113,7 @@ export default function EliasAttachment({ file, remaining, onInsert, onDiscard }
 
   useEffect(() => {
     if (invalid || !kind) return;
-    if (kind === "image") {
+    if (media) {
       const src = URL.createObjectURL(file);
       setUrl(src);
       return () => URL.revokeObjectURL(src);
@@ -154,7 +139,7 @@ export default function EliasAttachment({ file, remaining, onInsert, onDiscard }
         if (!signal.aborted) setBusy(false);
       });
     return () => controller.abort();
-  }, [file, invalid, kind]);
+  }, [file, invalid, kind, media]);
 
   async function scan() {
     const source = image.current;
@@ -177,7 +162,7 @@ export default function EliasAttachment({ file, remaining, onInsert, onDiscard }
     }
   }
 
-  const Icon = kind === "image" ? ImageIcon : FileText;
+  const Icon = kind === "image" ? ImageIcon : kind === "video" ? Video : FileText;
   return (
     <div dir="rtl" className="min-w-0 space-y-3 text-sm text-slate-100">
       <div className="flex items-center gap-3 rounded-2xl border border-slate-700 bg-slate-900 p-3">
@@ -189,7 +174,8 @@ export default function EliasAttachment({ file, remaining, onInsert, onDiscard }
       </div>
       <p className="flex gap-2 leading-6 text-slate-300">
         <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-cyan-300" />
-        يبقى الملف على جهازك. ستُضاف إلى المسودة الكلمات التي تراجعها فقط.
+        {localOnly ? "المعاينة والتعديل على جهازك فقط. يمكنك المشاركة عبر تطبيق تختاره. لن تُرسل محتويات الملف إلى مَدار." :
+          "المعاينة على جهازك. يمكنك إضافة النص فقط لمسودة إلياس، أو مشاركة الملف عبر تطبيق تختاره."}
       </p>
       {invalid ? (
         <p role="alert" className="text-amber-200">
@@ -197,28 +183,39 @@ export default function EliasAttachment({ file, remaining, onInsert, onDiscard }
         </p>
       ) : (
         <>
-          {url && (
+          {kind === "video" && url && (
+            <video src={url} controls playsInline muted preload="metadata"
+              aria-label="معاينة الفيديو المختار"
+              className="max-h-[32dvh] w-full rounded-xl bg-slate-950"
+              onError={() => {
+                setUrl("");
+                setNotice("لا يدعم المتصفح معاينة هذا الفيديو. يمكنك وصفه أو مشاركته من جهازك.");
+              }} />
+          )}
+          {kind !== "image" && <DeviceShare file={file} />}
+          {kind === "image" && url && (
             <div className="space-y-2">
               <img
                 ref={image}
                 src={url}
                 alt="معاينة الصورة المختارة"
-                onLoad={() => setLoaded(true)}
+                onLoad={event => setLoaded(event.currentTarget)}
                 onError={() => {
-                  setLoaded(false);
+                  setLoaded(null);
                   setUrl("");
                   setNotice("تعذّر عرض الصورة. يمكنك وصفها أو اختيار صورة أخرى.");
                 }}
                 className="max-h-[25dvh] w-full rounded-xl bg-slate-950 object-contain"
               />
-              {loaded && Detector && (
+              {loaded && <PhotoTools file={file} source={loaded} renderUpload={renderUpload} />}
+              {!localOnly && loaded && Detector && (
                 <button
                   type="button"
                   disabled={busy}
                   onClick={scan}
                   className={`${button} inline-flex items-center gap-2 bg-cyan-300/10 text-cyan-300`}
                 >
-                  <ScanText aria-hidden className="size-4" /> استخراج النص من الصورة
+                  <ScanText aria-hidden className="size-4" /> استخراج النص من الصورة الأصلية
                 </button>
               )}
             </div>
@@ -232,21 +229,23 @@ export default function EliasAttachment({ file, remaining, onInsert, onDiscard }
               notice
             )}
           </div>
-          <div className="space-y-2">
+          {localOnly ? (
+            !media && text ? <p dir="auto" className="max-h-52 overflow-auto whitespace-pre-wrap">{text}</p> : null
+          ) : <div className="space-y-2">
             <label htmlFor={id} className="block font-medium">
-              {kind === "image" ? "وصف الصورة أو النص المستخرج" : "راجع النص وعدّله"}
+              {kind === "image" ? "وصف الصورة أو النص المستخرج" : kind === "video" ? "وصف الفيديو لإلياس" : "راجع النص وعدّله"}
             </label>
             <textarea
               id={id}
               dir={text ? "auto" : "rtl"}
-              rows={kind === "image" ? 3 : 5}
+              rows={media ? 3 : 5}
               value={text}
               disabled={busy}
               aria-describedby={id + "-count"}
               aria-invalid={over}
               onChange={(event) => setText(event.target.value)}
               placeholder={
-                kind === "image" ? "ما الذي تريد أن يعرفه إلياس عن الصورة؟" : "اكتب أو الصق الجزء الذي تحتاجه…"
+                kind === "image" ? "ما الذي تريد أن يعرفه إلياس عن الصورة؟" : kind === "video" ? "ما الذي تريد أن يعرفه إلياس عن الفيديو؟" : "اكتب أو الصق الجزء الذي تحتاجه…"
               }
               className="block w-full resize-y rounded-xl border border-slate-600 bg-slate-900 p-3 text-base leading-7 text-white placeholder:text-slate-400 focus:border-cyan-300 focus:outline-none focus:ring-1 focus:ring-cyan-300"
             />
@@ -267,11 +266,11 @@ export default function EliasAttachment({ file, remaining, onInsert, onDiscard }
                 الاحتفاظ بأول {format.format(available)} حرفًا
               </button>
             )}
-          </div>
+          </div>}
         </>
       )}
       <div className="flex flex-wrap gap-2">
-        {!invalid && (
+        {!invalid && !localOnly && (
           <button
             type="button"
             disabled={busy || !value || over}

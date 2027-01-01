@@ -487,7 +487,10 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
           tenantId: user.tenantId,
           identityKey,
         });
-        res.redirect(302, postLoginPathForIdentity(identity));
+        // Enter the guarded customer home. Keep the owner console and new-signup
+        // activation redirects separate, including when a user is a tenant admin.
+        const target = postLoginPathForIdentity(identity);
+        res.redirect(302, process.env.HRB_APP_SCOPE === "business" && !platformOwner ? "/" : target);
       } catch (error) {
         if (error instanceof SubscriberProvisioningError) {
           await recordAudit("microsoft_oauth_signup", "failure", req, {

@@ -8,6 +8,7 @@ import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promote, verify } from './promote.mjs';
+import { deliveryPlan, verifyDeliveryMethods } from './madar-delivery.mjs';
 
 const project = 'halavhrb';
 const region = 'me-central1';
@@ -156,6 +157,18 @@ async function run(dir,sha) {
       '--project='+project,'--format=value(state)');
     assert.equal(status,'ENABLED','Pinned Google client secret is unavailable');
   }
+  const delivery = deliveryPlan(process.env.HRB_MADAR_PROVIDER_VERSIONS,sha);
+  if (delivery.pins.length) {
+    const bindings = [];
+    for (const {name,version} of delivery.pins) {
+      const status=cli('gcloud','secrets','versions','describe',version,'--secret='+name,
+        '--project='+project,'--format=value(state)');
+      assert.equal(status,'ENABLED','Selected provider version is unavailable');
+      bindings.push(name+'='+name+':'+version);
+    }
+    ownerSecrets[0]=(ownerSecrets.length ? ownerSecrets[0]+',' : '--update-secrets=')+bindings.join(',');
+    Object.assign(ownerEnv,delivery.env);
+  }
   const before = describe();
   const current = currentRevision(before);
   const live = await readVersion(origin);
@@ -204,6 +217,10 @@ async function run(dir,sha) {
     assert.equal(deployed,repo+'@'+digest);
     console.log('Candidate',target,'No traffic. Rollback revision',current);
     const receipt=await publish({sha,buildId,current,target,url,state:describe,head:upstream,
+      probe: async (address,expected) => {
+        await verify(address,expected);
+        await verifyDeliveryMethods(address,delivery.methods);
+      },
       switchTo:revision=>{
         gcloud('run','services','update-traffic',service,'--to-revisions='+revision+'=100');
         if(revision===current) assert.equal(currentRevision(describe()),current,'Verify rollback immediately');

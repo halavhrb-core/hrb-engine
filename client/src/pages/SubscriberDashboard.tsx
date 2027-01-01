@@ -31,7 +31,7 @@ export default function SubscriberDashboard() {
   });
 
   const tenantName =
-    modules.data?.tenant.name ?? advisor.data?.tenant.name ?? "مؤسستك";
+    modules.data?.tenant.name ?? advisor.data?.tenant.name ?? "مساحة العمل";
   const isFactory = advisor.data?.template.id === "FACTORY";
   const capture = advisor.data?.capture.latest;
   const primaryGuidance = advisor.data?.guidance?.[0] ?? null;
@@ -51,7 +51,7 @@ export default function SubscriberDashboard() {
     }
   }
 
-  const advisorAction = { path: "/advisor", title: "افتح مستشار المؤسسة" } as const;
+  const advisorAction = { path: "/advisor", title: "تحدّث مع إلياس" } as const;
   const actions = [
     {title:"مواقع المؤسسة",description:"إضافة الموقع ثم المسح والأجهزة والمخزون.",path:"/locations/branches",icon:Factory,className:"bg-blue-700"},
     {
@@ -130,15 +130,13 @@ export default function SubscriberDashboard() {
             <div className="max-w-3xl">
               <p className="flex items-center gap-2 text-sm font-bold text-blue-300">
                 <Sparkles className="h-4 w-4" />
-                مساحة المؤسسة في HRB
+                مساحتك في مَدار الأعمال
               </p>
               <h1 className="mt-2 text-2xl font-black md:text-3xl">
                 {tenantName}
               </h1>
               <p className="mt-3 text-sm leading-7 text-slate-200">
-                لا توجد لوحة عامة ثابتة لكل الأنشطة. HRB يقرأ حالة مؤسستك ويظهر
-                الخطوات والخدمات المناسبة لها فقط، مع فصل بيانات كل مؤسسة عن
-                غيرها.
+                اسأل إلياس عن تجهيز حسابك، أو افتح إحدى الخدمات المتاحة لك أدناه.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -161,8 +159,7 @@ export default function SubscriberDashboard() {
             <div className="flex items-start gap-3">
               <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" />
               <p>
-                تعذر تحديث التوجيه التلقائي الآن؛ بقية شاشات المؤسسة ما زالت
-                متاحة.
+                تعذّر تحديث التوجيه الآن. يمكنك متابعة العمل في بقية الشاشات.
               </p>
             </div>
           </section>
@@ -205,7 +202,7 @@ export default function SubscriberDashboard() {
                 <LockKeyhole className="mt-0.5 h-5 w-5 text-amber-600" />
               )}
               <div>
-                <p className="font-black text-slate-950">حساب المؤسسة</p>
+                <p className="font-black text-slate-950">حالة الحساب</p>
                 <p className="mt-1 text-xs text-slate-600">
                   {advisor.data?.tenant.active ? "نشط" : "ينتظر التفعيل"}
                 </p>
@@ -251,10 +248,10 @@ export default function SubscriberDashboard() {
             <div className="flex items-start gap-3">
               <Gauge className="mt-0.5 h-5 w-5 text-indigo-600" />
               <div>
-                <p className="font-black text-slate-950">المستشار التشغيلي</p>
+                <p className="font-black text-slate-950">إلياس</p>
                 <p className="mt-1 text-xs text-slate-600">
                   {advisor.data?.ai.canUseAdvisor
-                    ? "جاهز للعمل داخل نطاق المؤسسة"
+                    ? "جاهز ضمن صلاحيات حسابك"
                     : "ينتظر المتطلبات أو الموافقة"}
                 </p>
               </div>

@@ -12,6 +12,7 @@ import {
   Play,
   ExternalLink,
   Puzzle,
+  Video,
   X,
 } from "lucide-react";
 import { captureNativePhotoFile, hasNativeCamera } from "@/lib/nativeRuntime";
@@ -37,6 +38,7 @@ export type Panel = keyof typeof titles;
 const sources = [
   { id: "camera", title: "الكاميرا", Icon: Camera },
   { id: "photos", title: "الصور", Icon: Images },
+  { id: "video", title: "الفيديو", Icon: Video },
   { id: "file", title: "الملفات", Icon: FileText },
 ] as const;
 const actions = [
@@ -209,7 +211,7 @@ export default function EliasActions({
         )}
         {panel === "add" && (
           <>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-4">
               {sources.map(({ id, title, Icon }) => (
                 <div key={id}>
                   <button
@@ -228,7 +230,7 @@ export default function EliasActions({
                     id={"elias-" + id}
                     type="file"
                     aria-label={title}
-                    accept={id === "file" ? ".pdf,.txt,.csv,.md,image/*" : "image/*"}
+                    accept={id === "file" ? ".pdf,.txt,.csv,.md,image/*,video/*" : id === "video" ? "video/*" : "image/*"}
                     capture={id === "camera" ? "environment" : undefined}
                     onChange={(event) => {
                       const value = event.target.files?.[0];
@@ -239,7 +241,7 @@ export default function EliasActions({
                 </div>
               ))}
             </div>
-            <p className="my-3 text-xs leading-5 text-slate-300">للمعاينة على جهازك. يُرسل النص الذي تختاره فقط.</p>
+            <p className="my-3 text-xs leading-5 text-slate-300">عدّل الصور وشارك الملفات من جهازك. يصل إلى إلياس فقط النص الذي تختاره وترسله.</p>
             <div className="divide-y divide-slate-800 border-t border-slate-800">
               {actions.map(({ id, Icon }) => (
                 <button type="button" key={id} className={row} onClick={() => show(id)}>

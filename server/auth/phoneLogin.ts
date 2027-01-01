@@ -1,3 +1,4 @@
+import { deliverWhatsAppCode, matchesWhatsApp, newWhatsAppChallenge, whatsappConfigured } from "./whatsappChallenge";
 import { createHmac, randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { getDb } from "../db";
@@ -7,6 +8,7 @@ import {
   phoneProviderConfigured, sendPhoneChallenge, verifyPhoneChallenge, normalizeSaudiMobile,
 } from "./phoneProvider";
 
+type Delivery = "sms" | "whatsapp";
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Identity = { id: number; tenant_id: string };
@@ -16,14 +18,14 @@ const responseFloor = () => new Promise<void>(resolve => setTimeout(resolve, 510
 const validId = (n: unknown): n is number =>
   typeof n === "number" && Number.isSafeInteger(n) && n > 0 && n <= 2147483647;
 
-function lookupKey() {
+function lookupKey(channel: Delivery) {
   const hex = process.env.HRB_ENCRYPTION_KEY ?? "";
-  if (!phoneProviderConfigured() || !/^[0-9a-f]{64}$/i.test(hex)) return null;
+  if (!(channel === "whatsapp" ? whatsappConfigured() : phoneProviderConfigured()) || !/^[0-9a-f]{64}$/i.test(hex)) return null;
   return createHmac("sha256", Buffer.from(hex, "hex")).update("HRB.phone-login.v1").digest();
 }
 
-function context(value: unknown, ip: string, linkUserId?: number) {
-  const key = lookupKey();
+function context(value: unknown, ip: string, linkUserId: number | undefined, channel: Delivery) {
+  const key = lookupKey(channel);
   const phone = normalizeSaudiMobile(value);
   if (!key || !phone || !ip || ip.length > 64 || (linkUserId !== undefined && !validId(linkUserId))) return null;
   const digest = (kind: string, input: string) =>
@@ -34,9 +36,13 @@ function context(value: unknown, ip: string, linkUserId?: number) {
 
 type Context = NonNullable<ReturnType<typeof context>>;
 
-export async function phoneReady(): Promise<boolean> {
+export async function phoneReady(channel: Delivery = "sms"): Promise<boolean> {
   try {
-    if (!lookupKey()) return false;
+    if (!lookupKey(channel)) return false;
+    if (process.env.HRB_APP_SCOPE === "business" && process.env.NODE_ENV === "production") {
+      const appUrl = process.env.PUBLIC_APP_URL || process.env.APP_URL;
+      if (!appUrl || new URL(appUrl).origin !== "https://hrb.it.com") return false;
+    }
     const db = await getDb();
     if (!db) return false;
     // Resolve the columns and each required grant as the actual application
@@ -54,7 +60,7 @@ export async function phoneReady(): Promise<boolean> {
         AND has_any_column_privilege('tenants', 'UPDATE')
         AND NOT EXISTS (
           SELECT v.user_id, v.phone_hash, v.tenant_id, c.user_id, c.tenant_id, c.phone_hash,
-            c.ip_hash, c.purpose, c.request_id, c.attempts, c.created_at, c.state,
+            ${channel === "whatsapp" ? sql`c.whatsapp_mac,` : sql``} c.ip_hash, c.purpose, c.request_id, c.attempts, c.created_at, c.state,
             u.id, u.openid, u.tenant_id, u.status, u.role, m.user_open_id, m.tenant_id,
             m.status, m.tenant_role, t.id, t.is_active
           FROM verified_phone_logins v, phone_login_challenges c, users u,
@@ -93,7 +99,7 @@ async function eligible(tx: Tx, ctx: Context): Promise<Identity | null> {
   return row;
 }
 
-async function reserve(tx: Tx, ctx: Context, requestId: string): Promise<boolean> {
+async function reserve(tx: Tx, ctx: Context, requestId: string, mac?: string): Promise<boolean> {
   const user = await eligible(tx, ctx);
   if (!user) return false;
   // Three transaction-scoped locks in fixed order. Limits include failed sends.
@@ -116,8 +122,8 @@ async function reserve(tx: Tx, ctx: Context, requestId: string): Promise<boolean
     WHERE (phone_hash = ${ctx.phoneHash} OR user_id = ${user.id}) AND state <> 'spent'
   `);
   await tx.execute(sql`
-    INSERT INTO phone_login_challenges (request_id, user_id, tenant_id, purpose, phone_hash, ip_hash)
-    VALUES (${requestId}, ${user.id}, ${user.tenant_id}, ${ctx.purpose}, ${ctx.phoneHash}, ${ctx.ipHash})
+    INSERT INTO phone_login_challenges (request_id, user_id, tenant_id, purpose, phone_hash, ip_hash${mac ? sql`, whatsapp_mac` : sql``})
+    VALUES (${requestId}, ${user.id}, ${user.tenant_id}, ${ctx.purpose}, ${ctx.phoneHash}, ${ctx.ipHash}${mac ? sql`, ${mac}` : sql``})
   `);
   // Only expired temporary reservations are eligible for cleanup.
   await tx.execute(sql`
@@ -131,15 +137,16 @@ async function reserve(tx: Tx, ctx: Context, requestId: string): Promise<boolean
 
 // The same opaque response and minimum response time apply to unbound, throttled
 // and accepted destinations. Never hold a database connection during provider I/O.
-export async function startPhone(phone: unknown, ip: string, linkUserId?: number): Promise<string> {
+export async function startPhone(phone: unknown, ip: string, linkUserId?: number, channel: Delivery = "sms"): Promise<string> {
   const requestId = randomUUID();
-  const ctx = context(phone, ip, linkUserId);
+  const ctx = context(phone, ip, linkUserId, channel);
   if (!ctx) return requestId;
   const padding = responseFloor();
   try {
     const db = await getDb();
-    if (!db || !await db.transaction(tx => reserve(tx, ctx, requestId))) return requestId;
-    const sent = await sendPhoneChallenge(ctx.phone, requestId);
+    const auth = channel === "whatsapp" ? newWhatsAppChallenge(requestId) : null;
+    if (!db || !await db.transaction(tx => reserve(tx, ctx, requestId, auth?.mac))) return requestId;
+    const sent = auth ? await deliverWhatsAppCode(ctx.phone, auth.code) : await sendPhoneChallenge(ctx.phone, requestId);
     await db.execute(sql`
       UPDATE phone_login_challenges SET state = ${sent ? "sent" : "spent"}
       WHERE request_id = ${requestId} AND state = 'sending'
@@ -154,9 +161,9 @@ export async function startPhone(phone: unknown, ip: string, linkUserId?: number
 }
 
 export async function finishPhone(
-  phone: unknown, challenge: unknown, code: unknown, ip: string, linkUserId?: number,
+  phone: unknown, challenge: unknown, code: unknown, ip: string, linkUserId?: number, channel: Delivery = "sms",
 ): Promise<number | null> {
-  const ctx = context(phone, ip, linkUserId);
+  const ctx = context(phone, ip, linkUserId, channel);
   if (!ctx || typeof challenge !== "string" ||
       !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(challenge) ||
       typeof code !== "string" || !/^[0-9]{4,8}$/.test(code)) return null;
@@ -173,10 +180,14 @@ export async function finishPhone(
         AND purpose = ${ctx.purpose} AND phone_hash = ${ctx.phoneHash} AND ip_hash = ${ctx.ipHash}
         AND created_at > clock_timestamp() - interval '5 minutes'
         ${ctx.linkUserId === undefined ? sql`` : sql`AND user_id = ${ctx.linkUserId}`}
-      RETURNING user_id
+      AND (to_jsonb(phone_login_challenges)->>'whatsapp_mac' IS NOT NULL) = ${channel === "whatsapp"}
+      RETURNING user_id${channel === "whatsapp" ? sql`, whatsapp_mac` : sql``}
     `);
     if (claim.rows.length !== 1) return null;
-    if (!await verifyPhoneChallenge(ctx.phone, challenge, code)) {
+    const matches = channel === "whatsapp"
+      ? matchesWhatsApp(challenge, code, claim.rows[0].whatsapp_mac)
+      : await verifyPhoneChallenge(ctx.phone, challenge, code);
+    if (!matches) {
       await db.execute(sql`
         UPDATE phone_login_challenges SET state = CASE WHEN attempts < 5 THEN 'sent' ELSE 'spent' END
         WHERE request_id = ${challenge} AND state = 'checking'

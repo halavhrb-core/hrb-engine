@@ -1,3 +1,11 @@
+# 2027-01-01 — Madar individual access and Elias
+
+MADAR-CUSTOMER-VERIFICATION-20270101 · Development review only. [Arabic verification record](checkpoints/2027-01-01-madar-customer-verification.md). Live intake showed b5e31e0b2d57 and no registered tenant in the owner view. Sign-in was configured for Google and Microsoft. Mail and SMS were unavailable. Gmail and Drive had no usable connection and Google declined the Gemini model metadata request. No real customer, secrets, billing, release, or production database changes.
+
+Local checks passed for a personal trial with no commercial registration, fresh OTP sign-in, owner isolation and an internal Elias conversation. The + menu supports local editing, saving and device sharing. Approved private uploads were exercised with mocked storage. WhatsApp OTP is opt-in for bound regular members, with migration 0078 applied only on isolated PostgreSQL. The optional Doha delivery manifest accepts version numbers for an exact candidate and checks selected authentication methods before promotion. Payment, tax and registry providers remain disconnected. Standalone development checks used synthetic data only.
+
+631 Vitest checks and 304 Node checks passed on the selected suites, plus typecheck, local client build, server bundle and mobile browser simulations. Review the accumulated branch delta and await release-specific owner approval before any live change.
+
 # 2026-12-17 — subscriptions vault candidate
 
 Owner route `/subscriptions-vault` reads subscription items, sync receipts, and spend approvals from PostgreSQL. Snapshot reads are cached and capped at 150ms. Live refresh is read-only and aborts at 4500ms. Spend execution requires a quoted row, a single-use 5-minute JWS, and an amount inside the stored ceiling. No payment connector is called. Migration `drizzle/0077_subscriptions_vault.sql` is additive and was not applied to production.

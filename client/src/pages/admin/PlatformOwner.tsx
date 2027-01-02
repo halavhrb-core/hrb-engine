@@ -2,7 +2,8 @@ import OwnerMailCheck from "./OwnerMailCheck";
 import OwnerDevelopmentServices from "@/components/OwnerDevelopmentServices";
 import { MapView } from "@/components/Map";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { madarBusiness, OwnerEssentials } from "@/components/MadarEntry";
 import {
   Activity,
   ArrowLeft,
@@ -117,6 +118,7 @@ function MapCheck() {
 }
 
 export default function PlatformOwner() {
+  const [search] = useSearchParams();
   const [selectedGoal, setSelectedGoal] = useState<string | null>(null);
 
   // التحقق من هوية مالك المنصة هو الطلب الوحيد اللازم لواجهة الدخول.
@@ -148,6 +150,8 @@ export default function PlatformOwner() {
       </div>
     );
   }
+
+  if (madarBusiness && search.get("view") === "essentials") return <OwnerEssentials />;
 
   const activeGoal = OWNER_GOALS.find(goal => goal.id === selectedGoal) ?? null;
 

@@ -1,3 +1,4 @@
+import { customerEssentials, madarBusiness, MadarEntry, ownerEssentials, OwnerNavigation } from "./MadarEntry";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -190,8 +191,21 @@ function OperationalWorkspaceShell() {
     setMobileExpandedGroup(current => current === id ? null : id);
   };
 
-  const currentTitle = findNavigationTitle(navGroups, location.pathname);
+  const canOpenEssentials = madarBusiness && navGroups.some(group => group.items.some(
+    item => item.id === (isPlatformOwner ? "platform-owner" : "tasks"),
+  ));
+  const isEssentials = canOpenEssentials
+    && location.pathname === (isPlatformOwner ? "/admin/platform" : "/tasks")
+    && new URLSearchParams(location.search).get("view") === "essentials";
+  const onHome = isPlatformOwner ? location.pathname === "/admin/platform"
+    : ["/", "/dashboard", "/advisor", "/subscriber"].includes(location.pathname);
+  const currentTitle = isEssentials ? "مَدار الأعمال" : findNavigationTitle(navGroups, location.pathname);
   const homePath = isPlatformOwner ? "/admin/platform" : "/";
+
+  useEffect(() => {
+    if (!madarBusiness || location.hash) return;
+    document.getElementById("madar-view")?.scrollTo(0, 0);
+  }, [location.pathname, isEssentials, location.hash]);
 
   const handleLogout = async () => {
     if (isLoggingOut) return;
@@ -241,6 +255,9 @@ function OperationalWorkspaceShell() {
   // A global owner session is never a customer workspace. Refreshing the bare
   // domain or /dashboard always returns the owner to the platform control plane
   // before any tenant dashboard outlet can mount or issue tenant-scoped queries.
+  if (isPlatformOwner && canOpenEssentials && location.pathname + location.search === customerEssentials) {
+    return <Navigate to={ownerEssentials} replace />;
+  }
   if (isPlatformOwner && ["/", "/dashboard", "/admin"].includes(location.pathname)) {
     return <Navigate to="/admin/platform" replace />;
   }
@@ -267,7 +284,8 @@ function OperationalWorkspaceShell() {
           <Menu className="w-5 h-5 text-white" />
         </button>
         <h1 id="workspace-title" className="min-w-0 truncate pl-2 text-sm font-bold text-white" title={currentTitle}>{currentTitle}</h1>
-        <div className="mr-auto flex shrink-0 items-center gap-1">
+        <div className="mr-auto flex shrink-0 items-center gap-1 madar-tools">
+          {canOpenEssentials && !isEssentials && !onHome && <MadarEntry owner={isPlatformOwner} compact />}
           <NavLink
             to={homePath}
             className="hidden size-11 place-items-center rounded-xl active:bg-white/10 sm:grid"
@@ -284,7 +302,7 @@ function OperationalWorkspaceShell() {
           <div className="[&>div>button]:min-h-11 [&>div>button]:min-w-11 [&>div>button]:justify-center [&>div>button>span]:hidden sm:[&>div>button>span]:inline">
             <LanguageSwitcher />
           </div>
-          {!isPlatformOwner && (
+          {!isPlatformOwner && (!madarBusiness || navGroups.some(group => group.items.some(item => item.id === "alerts"))) && (
             <NavLink to="/alerts" className="relative grid size-11 place-items-center rounded-xl active:bg-white/10" aria-label="التنبيهات">
               <Bell className="w-5 h-5 text-white/70" />
             </NavLink>
@@ -375,8 +393,11 @@ function OperationalWorkspaceShell() {
           </div>
         </aside>
 
-        <main className="app-content flex-1 hide-scrollbar" aria-labelledby="workspace-title">
-          <Outlet />
+        <main id="madar-view" className="app-content flex-1 hide-scrollbar" aria-labelledby="workspace-title">
+          {canOpenEssentials && onHome && !isEssentials && <MadarEntry owner={isPlatformOwner} />}
+          <OwnerNavigation.Provider value={isPlatformOwner ? navGroups : []}>
+            <Outlet />
+          </OwnerNavigation.Provider>
         </main>
       </div>
 
@@ -427,6 +448,7 @@ function OperationalWorkspaceShell() {
               </button>
             </div>
 
+            {canOpenEssentials && <div onClick={() => setDrawerOpen(false)}><MadarEntry owner={isPlatformOwner} /></div>}
             <nav className="max-h-[calc(100dvh-7rem)] space-y-0.5 overflow-y-auto pb-4" aria-label="قائمة الجوال">
               <NavigationTree
                 groups={navGroups}

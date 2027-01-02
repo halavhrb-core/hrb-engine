@@ -6,13 +6,15 @@
  * والمسارات التي يستخدمها المستخدم يومياً.
  */
 import { useEffect, useMemo, useState, type ElementType } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 import {
   Activity,
   BarChart3,
   Building2,
   CheckCircle,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Layers,
   Package,
@@ -20,7 +22,8 @@ import {
   XCircle,
   Truck,
 } from "lucide-react";
-import { HRBSectorShell, HRBEmptyState } from "@/components/HRBSectorShell";
+import { buildEnterpriseNavigation, type NavigationContext } from "../navigation/enterpriseNavigation";
+import TaskEssentials from "./TaskEssentials";
 
 type TaskStatus = "all" | "pending" | "approved" | "rejected";
 type TaskSector = "all" | "logistics" | "hr" | "accounting" | "inventory" | "projects" | "crm" | "operations";
@@ -61,12 +64,16 @@ const SECTOR_FILTERS: { value: TaskSector; label: string; icon: ElementType }[] 
   { value: "operations", label: "الأتمتة", icon: Activity },
 ];
 
-const STATUS_FILTERS: { value: TaskStatus; label: string; color: string }[] = [
-  { value: "all", label: "الكل", color: "oklch(0.55 0.20 264)" },
-  { value: "pending", label: "معلق", color: "oklch(0.65 0.15 75)" },
-  { value: "approved", label: "مكتمل", color: "oklch(0.55 0.18 145)" },
-  { value: "rejected", label: "ملغى", color: "oklch(0.58 0.22 25)" },
+const STATUS_FILTERS: { value: TaskStatus; label: string }[] = [
+  { value: "all", label: "الكل" },
+  { value: "pending", label: "معلق" },
+  { value: "approved", label: "مكتمل" },
+  { value: "rejected", label: "ملغى" },
 ];
+
+const LEAVE_LABELS: Record<string, string> = {
+  annual: "سنوية", sick: "مرضية", emergency: "طارئة", unpaid: "بدون راتب",
+};
 
 const AUTOMATION_SECTOR: Record<AutomationTask["event"], Exclude<TaskSector, "all">> = {
   LOW_STOCK: "inventory",
@@ -91,18 +98,43 @@ function automationPriority(priority: AutomationTask["priority"]): UnifiedTask["
 }
 
 export default function TaskCenter() {
-  const navigate = useNavigate();
+  const [params] = useSearchParams();
   const modulesQuery = trpc.modules.current.useQuery(undefined, {
     retry: 1,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
+  const workspace = modulesQuery.data;
+  if (!workspace || modulesQuery.isError) {
+    return <p role="status" className="p-5">{modulesQuery.isError ? "تعذّر تحميل مساحة العمل." : "جارٍ تحميل مساحة العمل…"}</p>;
+  }
+  const { access, tenant, enabledModules, activityTemplate } = workspace;
+  const context = { enabledModules, activityTemplate, permissions: access.permissions, role: access.role, isPlatformOwner: access.isPlatformOwner };
+  const groups = buildEnterpriseNavigation(context);
+  const has = (id: string) => groups.some(group => group.items.some(item => item.id === id));
+  if (access.isPlatformOwner !== false || !["TENANT_USER", "TENANT_ADMIN"].includes(access.shell) ||
+      !tenant.id || tenant.id === "platform" || tenant.status !== "active" || !has("tasks")) {
+    return <p role="status" className="p-5">المهام متاحة في مساحة عميل نشطة فقط.</p>;
+  }
+
+  // Drop any pending response and local filters on workspace or view changes.
+  const essentials = import.meta.env.VITE_HRB_APP_SCOPE === "business" && params.get("view") === "essentials";
+  return <TaskView key={tenant.id + ":" + essentials} context={context} tenantName={tenant.name}
+    essentials={essentials} canViewLeaves={has("hr")} />;
+}
+
+function TaskView({ context, tenantName, essentials, canViewLeaves }: {
+  context: NavigationContext;
+  tenantName: string;
+  essentials: boolean;
+  canViewLeaves: boolean;
+}) {
   const [sectorFilter, setSectorFilter] = useState<TaskSector>("all");
   const [statusFilter, setStatusFilter] = useState<TaskStatus>("all");
   const [automationTasks, setAutomationTasks] = useState<AutomationTask[]>([]);
-  const [automationAvailable, setAutomationAvailable] = useState(true);
+  const [automationAvailable, setAutomationAvailable] = useState<boolean | null>(null);
 
-  const enabledModules = modulesQuery.data?.enabledModules ?? [];
+  const enabledModules = context.enabledModules;
   const visibleSectorFilters = useMemo(() => {
     const enabled = new Set(enabledModules);
     return SECTOR_FILTERS.filter((filter) => {
@@ -128,11 +160,11 @@ export default function TaskCenter() {
   }, [sectorFilter, visibleSectorFilters]);
 
   // Existing HR approval work remains part of the same center only when HR is enabled.
-  const { data: leaves } = trpc.hr.listLeaves.useQuery(
+  const leavesQuery = trpc.hr.listLeaves.useQuery(
     { status: undefined },
-    { retry: false, enabled: enabledModules.includes("hr") },
+    { retry: false, enabled: canViewLeaves },
   );
-  const leaveList = (leaves as any[] || []);
+  const leaveList = canViewLeaves && Array.isArray(leavesQuery.data) ? leavesQuery.data : [];
 
   useEffect(() => {
     let cancelled = false;
@@ -143,7 +175,8 @@ export default function TaskCenter() {
       })
       .then((payload) => {
         if (cancelled) return;
-        setAutomationTasks(Array.isArray(payload?.tasks) ? payload.tasks : []);
+        if (!payload?.ok || !Array.isArray(payload.tasks)) throw new Error("INVALID_TASK_RESPONSE");
+        setAutomationTasks(payload.tasks);
         setAutomationAvailable(true);
       })
       .catch(() => {
@@ -162,8 +195,8 @@ export default function TaskCenter() {
       status: (l.status === "approved" ? "approved" : l.status === "rejected" ? "rejected" : "pending"),
       priority: "medium",
       date: l.start_date || l.created_at,
-      description: `${l.type === "annual" ? "سنوية" : l.type === "sick" ? "مرضية" : l.type} — ${l.days || 1} أيام`,
-      action: l.status === "pending" ? "/sectors/hr" : undefined,
+      description: `${LEAVE_LABELS[l.leave_type] ?? "إجازة"} — ${l.days || 1} أيام`,
+      action: l.status === "pending" ? "/hr/leaves" : undefined,
       source: "sector",
     }));
 
@@ -174,7 +207,7 @@ export default function TaskCenter() {
       status: automationStatus(task.status),
       priority: automationPriority(task.priority),
       date: task.dueAt,
-      description: `${task.event} · ${task.entityRef}${task.status === "IN_PROGRESS" ? " · قيد التنفيذ" : ""}`,
+      description: `المرجع ${task.entityRef}${task.status === "IN_PROGRESS" ? " · قيد التنفيذ" : ""}`,
       action: task.status === "PENDING" || task.status === "IN_PROGRESS" ? task.actionTarget : undefined,
       source: "automation",
     }));
@@ -189,95 +222,81 @@ export default function TaskCenter() {
     return true;
   });
 
-  const statusIcon = (status: UnifiedTask["status"]) => {
-    switch (status) {
-      case "pending": return <Clock size={14} className="text-amber-400" />;
-      case "approved": return <CheckCircle size={14} className="text-green-400" />;
-      case "rejected": return <XCircle size={14} className="text-red-400" />;
-    }
-  };
+  const loadingTasks = automationAvailable === null || (canViewLeaves && leavesQuery.isLoading);
+  const unavailable = automationAvailable === false || (canViewLeaves && leavesQuery.isError);
+  if (essentials) {
+    const count = filtered.filter(task => task.status === "pending").length;
+    const summary = loadingTasks ? "جارٍ جلب المهام…"
+      : unavailable ? "تعذّر تحميل بعض المهام"
+      : count ? "قيد المتابعة في القائمة · " + count.toLocaleString("ar-SA")
+      : "عرض سجل المهام";
+    return <TaskEssentials context={context} tenantName={tenantName} taskSummary={summary} />;
+  }
+
+  const business = import.meta.env.VITE_HRB_APP_SCOPE === "business";
+  const pill = (active: boolean) => "flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium " +
+    (active ? "bg-blue-700 text-white" : "bg-card text-card-foreground hover:bg-accent");
 
   return (
-    <HRBSectorShell
-      title="مركز المهام والموافقات"
-      subtitle="الأعمال المعلقة للخدمات المفعلة في مؤسستك ومحرك الأتمتة"
-      backHref="/workspace"
-      backLabel="مساحة العمل"
-    >
-      <div className="px-4 pt-4 space-y-3">
-        <div className="flex gap-1 overflow-x-auto pb-1" style={{ WebkitOverflowScrolling: "touch" }}>
-          {visibleSectorFilters.map((filter) => (
-            <button
-              key={filter.value}
-              onClick={() => setSectorFilter(filter.value)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors shrink-0"
-              style={sectorFilter === filter.value
-                ? { background: "oklch(0.42 0.22 264)", color: "white" }
-                : { background: "oklch(0.13 0.03 255)", color: "oklch(0.60 0.01 240)", border: "1px solid oklch(0.22 0.04 255)" }}
-            >
-              <filter.icon size={12} />{filter.label}
+    <section dir="rtl" aria-labelledby="task-inbox" className="min-h-full bg-muted py-4 pb-24 text-foreground">
+      <div className="mx-auto max-w-xl space-y-4 px-3">
+        <Link className="inline-flex min-h-11 items-center gap-1 font-medium text-blue-700 dark:text-blue-300"
+          to={business ? "/tasks?view=essentials" : "/workspace"}>
+          <ChevronRight size={18} aria-hidden />{business ? "مهامي" : "مساحة العمل"}
+        </Link>
+        <h2 id="task-inbox" className="text-2xl font-bold">مركز المهام والموافقات</h2>
+        <div role="group" aria-label="القسم" className="flex gap-2 overflow-x-auto py-1">
+          {visibleSectorFilters.map(filter => (
+            <button key={filter.value} type="button" aria-pressed={sectorFilter === filter.value}
+              onClick={() => setSectorFilter(filter.value)} className={pill(sectorFilter === filter.value)}>
+              <filter.icon size={16} aria-hidden />{filter.label}
             </button>
           ))}
         </div>
-        <div className="flex gap-1">
-          {STATUS_FILTERS.map((filter) => (
-            <button
-              key={filter.value}
-              onClick={() => setStatusFilter(filter.value)}
-              className="px-3 py-1 rounded-lg text-xs font-medium transition-colors"
-              style={statusFilter === filter.value
-                ? { background: `${filter.color}20`, color: filter.color, border: `1px solid ${filter.color}40` }
-                : { color: "oklch(0.60 0.01 240)" }}
-            >
+        <div role="group" aria-label="حالة المهمة" className="flex flex-wrap gap-1">
+          {STATUS_FILTERS.map(filter => (
+            <button key={filter.value} type="button" aria-pressed={statusFilter === filter.value}
+              onClick={() => setStatusFilter(filter.value)} className={pill(statusFilter === filter.value)}>
               {filter.label}
             </button>
           ))}
         </div>
-        <div className="flex items-center justify-between gap-2 text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>
-          <span>{filtered.length} مهمة {statusFilter !== "all" ? `(${STATUS_FILTERS.find(f => f.value === statusFilter)?.label})` : ""}</span>
-          <span className={automationAvailable ? "text-emerald-400" : "text-amber-400"}>
-            {automationAvailable ? "الأتمتة متصلة" : "الأتمتة غير متاحة حالياً"}
-          </span>
-        </div>
-      </div>
-
-      <div className="px-4 py-4 space-y-2">
-        {filtered.length === 0 && (
-          <HRBEmptyState
-            icon="✅"
-            title="لا توجد مهام معلقة"
-            description="جميع الأعمال مكتملة — ستظهر المهام الجديدة هنا تلقائياً"
-          />
-        )}
-        {filtered.map((task) => (
-          <div
-            key={task.id}
-            onClick={() => task.action && navigate(task.action)}
-            className={`rounded-2xl border p-4 transition-all ${task.action ? "cursor-pointer hover:border-opacity-60" : ""}`}
-            style={{ background: "oklch(0.13 0.03 255)", borderColor: task.priority === "critical" ? "oklch(0.55 0.22 25)" : "oklch(0.22 0.04 255)" }}
-          >
-            <div className="flex items-start gap-3">
-              <div className="mt-0.5">{statusIcon(task.status)}</div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium text-white truncate">{task.title}</p>
-                  {task.source === "automation" && (
-                    <span className="rounded-full border border-blue-400/20 bg-blue-400/10 px-1.5 py-0.5 text-[10px] text-blue-300">آلي</span>
-                  )}
-                </div>
-                <p className="text-xs mt-1" style={{ color: "oklch(0.60 0.01 240)" }}>{task.description}</p>
-                <div className="flex items-center gap-3 mt-2 text-xs" style={{ color: "oklch(0.50 0.01 240)" }}>
-                  <span>{task.date ? new Date(task.date).toLocaleDateString("ar-SA") : "—"}</span>
-                  <span className="px-1.5 py-0.5 rounded" style={{ background: "oklch(0.42 0.22 264 / 0.15)", color: "oklch(0.55 0.20 264)" }}>
-                    {SECTOR_FILTERS.find(f => f.value === task.sector)?.label}
+        <p role="status" className="px-2 text-sm text-muted-foreground">
+          {loadingTasks ? "جارٍ جلب المهام…" : unavailable ? "تعذّر تحميل بعض المهام. أعد المحاولة لاحقًا."
+            : filtered.length ? "المهام المعروضة · " + filtered.length.toLocaleString("ar-SA")
+            : "لا توجد مهام مطابقة. جرّب تغيير القسم أو الحالة."}
+        </p>
+        <ul className="divide-y divide-border overflow-hidden rounded-3xl bg-card text-card-foreground">
+          {filtered.map(task => {
+            const Status = task.status === "pending" ? Clock : task.status === "approved" ? CheckCircle : XCircle;
+            const content = (
+              <>
+                <Status size={21} aria-hidden className={task.priority === "critical" ? "shrink-0 text-red-600 dark:text-red-400" : "shrink-0 text-blue-700 dark:text-blue-300"} />
+                <span className="min-w-0 flex-1 break-words">
+                  <span className="block font-semibold">{task.title}</span>
+                  <span className="block text-sm text-muted-foreground">{task.description}</span>
+                  <span className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                    <span>{STATUS_FILTERS.find(filter => filter.value === task.status)?.label}</span>
+                    <span>{SECTOR_FILTERS.find(filter => filter.value === task.sector)?.label}</span>
+                    <span>{task.priority === "critical" ? "حرج" : task.priority === "high" ? "عالٍ" : task.priority === "low" ? "منخفض" : "عادي"}</span>
+                    {task.source === "automation" && <span>آلي</span>}
+                    {task.date && <span>{new Date(task.date).toLocaleDateString("ar-SA")}</span>}
                   </span>
-                  <span>{task.priority === "critical" ? "حرج" : task.priority === "high" ? "عالٍ" : task.priority === "low" ? "منخفض" : "عادي"}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
+                </span>
+              </>
+            );
+            return (
+              <li key={task.id}>
+                {task.action && task.action !== "/tasks" && /^\/[a-zA-Z0-9_-][a-zA-Z0-9_/-]*$/.test(task.action)
+                  ? <Link to={task.action} className="flex items-center gap-3 p-4 hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500">
+                      {content}<ChevronLeft size={18} aria-hidden className="shrink-0 text-muted-foreground" />
+                    </Link>
+                  : <div className="flex items-center gap-3 p-4">{content}</div>}
+              </li>
+            );
+          })}
+        </ul>
       </div>
-    </HRBSectorShell>
+    </section>
   );
 }

@@ -1,3 +1,4 @@
+import { MadarEntry } from "@/components/MadarEntry";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, Boxes, Building2, Camera, ChevronDown, Factory, Link2, Loader2,
@@ -115,6 +116,7 @@ export default function LandingPage({ onEnter }: Props) {
         </div>
       </header>
       <main>
+        <MadarEntry />
         {retailClosureToken ? (
           <section data-reader-skip="" className="mx-auto max-w-6xl px-5 pt-8 sm:px-6 sm:pt-12">
             <div className={`rounded-3xl border p-6 shadow-sm ${bootstrap.isError ? "border-red-200 bg-red-50" : "border-blue-200 bg-blue-50"}`}>

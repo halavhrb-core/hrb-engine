@@ -44,6 +44,27 @@ function render(catalogOnly: boolean, url: string) {
 }
 
 describe("integration page scope and deep links", () => {
+  it("shows Madar account links to the owner only, separately from the tenant service choices", () => {
+    vi.stubEnv("VITE_HRB_APP_SCOPE", "business");
+    try {
+      const owner = render(true, "/admin/integrations");
+      const tenant = render(false, "/integrations");
+      for (const id of ["gmail", "drive", "microsoft", "components"]) {
+        expect(owner).toContain(`href="/admin/agent-console?connect=${id}"`);
+      }
+      expect(tenant).toContain("المكوّنات والربط");
+      expect(tenant).toContain('aria-expanded="false"');
+      expect(tenant).not.toContain('href="/admin/');
+      expect(tenant).not.toContain("تشغيل متحقق");
+      const supporting = render(false, "/integrations?supporting=1");
+      expect(supporting).toContain('aria-expanded="true"');
+      expect(supporting).toContain('data-testid="connector-microsoft"');
+      expect(supporting).not.toContain('data-testid="connector-salla"');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("renders useful owner destinations without forbidden tenant shortcuts or invented connection status", () => {
     const html = render(true, "/admin/integrations");
     for (const path of [

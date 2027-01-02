@@ -1,12 +1,17 @@
 import React, { useRef, useState } from "react";
+import { Calculator, ChevronLeft, MessagesSquare, ShoppingBag, Truck, Video } from "lucide-react";
 import { Link } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 import { FABRIC_STATE_LABELS, type FabricService, type FabricState, type PathReceipt, type ServiceId } from "@shared/integration-fabric";
 import type { IntegrationCatalogEntry } from "@shared/integration-catalog";
 
 export type FabricServiceView = FabricService & {receipt:PathReceipt|null;nativeAllowed:boolean;state:FabricState;operationalAcceptance:"UNVERIFIED";detectedProviderIntegrationId?:string|null};
-export default function ServicePathChooser({services,selectedId,catalog,onSelect,onOpenProvider,onRefresh,onNativeSelected}:{
+const serviceIcons = { accounting: Calculator, commerce: ShoppingBag, communications: MessagesSquare, vision: Video, fleet: Truck };
+
+export default function ServicePathChooser({services,selectedId,catalog,onSelect,onOpenProvider,onRefresh,onNativeSelected,grouped=false,selectionRef}:{
   services:readonly FabricServiceView[];selectedId:string|null;catalog:readonly IntegrationCatalogEntry[];
+  grouped?:boolean;
+  selectionRef?:React.Ref<HTMLDivElement>;
   onSelect:(id:ServiceId)=>void;onOpenProvider:(entry:IntegrationCatalogEntry)=>void;onRefresh:()=>Promise<unknown>;onNativeSelected:()=>void;
 }) {
   const selected=services.find(s=>s.id===selectedId);
@@ -33,25 +38,34 @@ export default function ServicePathChooser({services,selectedId,catalog,onSelect
     } catch {setNotice("تعذر حفظ الاختيار. أعد تحميل الحالة ثم حاول مجددًا.");}
   };
   return <section aria-label="طريقة تشغيل خدمات المؤسسة" className="space-y-4">
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-      {services.map(service=><button key={service.id} type="button" data-testid={"service-"+service.id}
+    <div className={grouped ? "divide-y divide-border overflow-hidden rounded-[22px] bg-card" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-5"}>
+      {services.map(service=>{
+        const ServiceIcon = serviceIcons[service.id];
+        const active = selected?.id === service.id;
+        return <button key={service.id} type="button" data-testid={"service-"+service.id}
         onClick={()=>{onSelect(service.id);setProvider(service.receipt?.providerIntegrationId??service.detectedProviderIntegrationId??"");setComplete(service.receipt?.executionPath==="HYBRID");setEditingExisting(false);setNotice("");}}
-        aria-pressed={selected?.id===service.id}
-        className={"rounded-2xl border p-4 text-right "+(selected?.id===service.id?"border-blue-500 bg-blue-50":"border-slate-200 bg-white")}>
-        <strong className="block text-base">{service.titleAr}</strong>
-        <span className="mt-2 block text-xs text-slate-600">{FABRIC_STATE_LABELS[service.state]}</span>
-      </button>)}
+        aria-pressed={active}
+        className={grouped
+          ? "flex w-full items-center gap-3 px-4 py-3 text-right focus-visible:outline-offset-[-3px] hover:bg-muted aria-pressed:bg-blue-50 dark:aria-pressed:bg-blue-950"
+          : "rounded-2xl border p-4 text-right "+(active?"border-blue-500 bg-blue-50":"border-slate-200 bg-white")}>
+        {grouped && <ServiceIcon aria-hidden className="size-6 shrink-0 text-blue-700 dark:text-blue-300" />}
+        <span className="min-w-0 flex-1">
+          <strong className="block text-base">{service.titleAr}</strong>
+          <span className={grouped ? "block text-sm text-muted-foreground" : "mt-2 block text-xs text-slate-600"}>{FABRIC_STATE_LABELS[service.state]}</span>
+        </span>
+        {grouped && <ChevronLeft aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+      </button>})}
     </div>
-    {selected&&<div className="rounded-2xl border border-blue-100 bg-white p-5" data-testid="service-path-panel">
+    {selected&&<div ref={selectionRef} className="scroll-mt-24 rounded-2xl border border-border bg-card p-4 sm:p-5 dark:[&_p]:text-slate-300 dark:[&_select]:bg-card dark:[&_.bg-slate-50]:bg-muted dark:[&_.text-blue-700]:text-blue-300" data-testid="service-path-panel">
       <h2 className="text-lg font-bold">كيف تريد تشغيل {selected.titleAr}؟</h2>
       <p className="mt-2 text-sm leading-7 text-slate-600">{selected.descriptionAr}</p>
       {selected.detectedProviderIntegrationId&&<p className="mt-2 text-sm text-blue-800">لديك إعداد مصدر سابق لهذه الخدمة. يمكنك متابعة ربطه واستكمال النواقص من HRB.</p>}
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <button type="button" data-testid="link-existing-path" onClick={()=>setEditingExisting(true)}
-          className="min-h-12 rounded-xl border border-blue-600 px-4 py-3 font-bold text-blue-700">اربط الموجود</button>
+          className="min-h-12 rounded-full border border-blue-600 px-4 py-3 font-bold text-blue-700">اربط الموجود</button>
         <button type="button" data-testid="start-hrb-path" disabled={save.isPending||!selected.nativeAllowed}
           onClick={()=>void choose("HRB_NATIVE")}
-          className="min-h-12 rounded-xl bg-blue-600 px-4 py-3 font-bold text-white disabled:opacity-50">ابدأ من HRB</button>
+          className="min-h-12 rounded-full bg-blue-600 px-4 py-3 font-bold text-white disabled:opacity-50">ابدأ من HRB</button>
       </div>
       {!selected.nativeAllowed&&<p role="status" className="mt-3 text-sm text-amber-800">الخدمة الداخلية تحتاج تفعيل الحزمة والصلاحية من مدير المؤسسة.</p>}
       {editingExisting&&<div className="mt-4 space-y-3 rounded-xl bg-slate-50 p-4">

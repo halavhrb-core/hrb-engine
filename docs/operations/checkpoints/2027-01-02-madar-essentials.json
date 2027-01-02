@@ -1,0 +1,20 @@
+{
+  "scope": "business",
+  "baseRelease": "b5e31e0b2d57ef4d797e2759b0e40e6d81ff812a",
+  "uiPatchParent": "113c214d1324109d552709338493d4731b904c02",
+  "uiPatch": "git diff --unified=2 <uiPatchParent> <release> -- client/src",
+  "resultSha256": {
+    "client/src/components/Layout.tsx": "0eae65420ba7df2f119e61379a28a3135e21a0e41fec300dcbf4ab7242b82ff8",
+    "client/src/components/MadarEntry.tsx": "e55b2076fefd149c0f3d06eb68d1677f601ca5bbe6e63609ddb6076f82d856b5",
+    "client/src/components/ServicePathChooser.tsx": "fc50db2035e0563a4fdbbe80658555f49190a626d9f4fcdfa7c1b6bce5c635a4",
+    "client/src/madar.css": "dfdddb1c82ddd8017dd0299e1902be240adc92eae78fe5aa5a26908a15acccb2",
+    "client/src/main.tsx": "bcc48465ca4a6cf45ee964b31ebd015436aa7e53411e14487878eac7e1778637",
+    "client/src/pages/LandingPage.tsx": "fa246206f661e281f2c8f2f6febea7726a5eec73a3ae5f15153322c2133ee130",
+    "client/src/pages/TaskCenter.tsx": "837208b7115c33c9a81ff092bb6b895b06000ed41287701fb85365b328247ed7",
+    "client/src/pages/TaskEssentials.test.ts": "be44c856728a3ca2a60ac2fe870f58d20ba886367ce161d6355ce136af091c6d",
+    "client/src/pages/TaskEssentials.tsx": "5ce9fbfd484b657494bddb240f10e3f163b319ace1f3312f7a6d42521f36b6c8",
+    "client/src/pages/admin/PlatformOwner.tsx": "23dd511f166cfbab82c76544f7119b12a20e26de03a856ae6ff6c0d8912f28d8",
+    "client/src/pages/integrations/IntegrationsDashboard.test.ts": "9e7a100d9e2b303f1169361fecf300de6e35682f84c3886c91675c84d7d26b69",
+    "client/src/pages/integrations/IntegrationsDashboard.tsx": "49ed5a621ced2f56ab0bd8ae55580651d97ab5bd23f3cdfd047dd1d1a6cae768"
+  }
+}

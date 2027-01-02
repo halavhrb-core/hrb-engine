@@ -7,6 +7,11 @@ import App from "./App";
 import { installNativeApiTransport, isNativeShell } from "./lib/nativeRuntime";
 import "./index.css";
 import "./mobile-safe-area.css";
+import "./madar.css";
+
+if (import.meta.env.VITE_HRB_APP_SCOPE === "business") {
+  document.documentElement.dataset.madar = "business";
+}
 
 installNativeApiTransport();
 

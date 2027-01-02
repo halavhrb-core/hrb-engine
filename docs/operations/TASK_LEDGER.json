@@ -1,7 +1,24 @@
 {
   "version": 1,
-  "updated_at": "2027-01-01T09:53:45+03:00",
+  "updated_at": "2027-01-02T06:32:24+03:00",
   "tasks": [
+    {
+      "task_id": "MADAR-ESSENTIALS-20270102",
+      "idempotency_key": "madar-essentials-20270102",
+      "objective": "Add the Madar daily task entry and grouped service navigation for each authorized workspace.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "updated_at": "2027-01-02T06:32:24+03:00",
+      "base_sha": "113c214d1324109d552709338493d4731b904c02",
+      "production_base": "b5e31e0b2d57ef4d797e2759b0e40e6d81ff812a",
+      "completed_steps": [
+        "Verified existing production build and single serving revision in Doha.",
+        "Added role-specific shortcuts, Arabic task search, inbox and integration rows, and shared styles within Madar.",
+        "Validated restricted module visibility, separate owner navigation, mobile routes and production-base build."
+      ],
+      "next_action": "Publish only the verified client delta over the existing runtime. Validate the tagged candidate before serving, verify public release identity and roll back on failure.",
+      "production_changed": false
+    },
     {
       "task_id": "MADAR-CUSTOMER-VERIFICATION-20270101",
       "idempotency_key": "madar-customer-verification-20270101",

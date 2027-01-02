@@ -8,15 +8,26 @@ import type { IntegrationCatalogEntry } from "@shared/integration-catalog";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
+  ChevronLeft,
   CircleAlert,
   ExternalLink,
+  Files,
+  KeyRound,
   Loader2,
+  Mail,
+  MailOpen,
   Plug,
   RefreshCw,
   ShieldCheck,
   TimerReset,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+
+const ownerAccounts = [
+  { id: "gmail", label: "جيميل", detail: "بريد جوجل", icon: Mail },
+  { id: "drive", label: "جوجل درايف", detail: "ملفات العمل", icon: Files },
+  { id: "microsoft", label: "مايكروسوفت", detail: "أوتلوك وون درايف", icon: MailOpen },
+] as const;
 
 type ConnectionStatus =
   | "AUTH_VERIFIED"
@@ -86,7 +97,9 @@ export default function IntegrationsDashboard({
   catalogOnly?: boolean;
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const madar = import.meta.env.VITE_HRB_APP_SCOPE === "business";
   const setupRef = useRef<HTMLDivElement>(null);
+  const serviceRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState("");
   const globalCatalog = trpc.integrations.catalog.useQuery(undefined, {
     enabled: catalogOnly,
@@ -146,7 +159,7 @@ export default function IntegrationsDashboard({
     };
     window.addEventListener("focus", refreshWhenReturning);
     return () => window.removeEventListener("focus", refreshWhenReturning);
-  }, [centerQuery, microsoftLoginQuery, catalogOnly]);
+  }, [centerQuery, fabricQuery, microsoftLoginQuery, catalogOnly]);
 
   // The owner directory is a setup reference. Keep every tenant-specific flow
   // and its own authorization state unchanged.
@@ -172,9 +185,14 @@ export default function IntegrationsDashboard({
   };
 
   useEffect(() => {
-    if (selected)
-      setupRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-  }, [selected?.id]);
+    setSearch("");
+  }, [serviceId, supporting]);
+
+  useEffect(() => {
+    if (selected) setupRef.current?.scrollIntoView({ block: "start" });
+    else if (madar && !catalogOnly && (selectedService || supporting))
+      serviceRef.current?.scrollIntoView({ block: "start" });
+  }, [selected?.id, selectedService?.id, supporting, catalogOnly, madar, fabricQuery.isLoading, centerQuery.isLoading]);
 
   const begin = async (integrationId: string) => {
     setNotice(null);
@@ -237,8 +255,13 @@ export default function IntegrationsDashboard({
   }
 
   return (
-    <div className="space-y-5 p-4 md:p-6" dir="rtl">
-      <header className="rounded-2xl border border-blue-100 bg-gradient-to-l from-blue-50 to-white p-5">
+    <div className={madar ? "mx-auto max-w-3xl space-y-4 rounded-3xl bg-[#f3f4f8] p-3 text-foreground sm:p-6 dark:bg-background" : "space-y-5 p-4 md:p-6"} dir="rtl">
+      {madar ? <header className="px-1">
+        <h1 className="text-2xl font-bold">المكوّنات والربط</h1>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          {catalogOnly ? "أدر حساباتك في إلياس وراجع خدمات المؤسسات." : "اختر خدمة لربط نظامك الحالي أو تشغيلها من مَدار."}
+        </p>
+      </header> : <header className="rounded-2xl border border-blue-100 bg-gradient-to-l from-blue-50 to-white p-5">
         <div className="flex items-start gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
             <Plug className="h-5 w-5" />
@@ -254,28 +277,42 @@ export default function IntegrationsDashboard({
             </p>
           </div>
         </div>
-      </header>
+      </header>}
 
       {catalogOnly && <section aria-label="خدمات إدارة المنصة" className="space-y-3">
-        <Link to="/admin/agent-console?connect=components"
-          className="block rounded-xl border border-teal-200 bg-teal-50 p-4 text-slate-950">
-          <strong>المكوّنات والربط في إلياس</strong>
-          <p className="mt-1 text-sm leading-6 text-slate-700">افتح البريد والملفات، أو اختر نقطة على الخريطة لإضافتها إلى مسودة إلياس.</p>
-        </Link>
-        <details className="rounded-xl border bg-white px-4 text-slate-950">
+        <div className="divide-y divide-border overflow-hidden rounded-[22px] bg-card">
+          {madar && ownerAccounts.map(({ id, label, detail, icon: Icon }) => (
+            <Link key={id} to={"/admin/agent-console?connect=" + id}
+              className="flex items-center gap-3 px-4 py-3 hover:bg-muted focus-visible:outline-offset-[-3px]">
+              <Icon aria-hidden className="size-6 shrink-0 text-blue-700 dark:text-blue-300" />
+              <span className="min-w-0 flex-1">
+                <strong className="block">{label}</strong>
+                <span className="block text-sm text-muted-foreground">{detail}</span>
+              </span>
+              <span className="rounded-full bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300">إدارة</span>
+            </Link>
+          ))}
+          <Link to="/admin/agent-console?connect=components"
+            className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-muted focus-visible:outline-offset-[-3px]">
+            <Plug aria-hidden className="size-6 shrink-0" />
+            <strong className="flex-1">المكوّنات والربط في إلياس</strong>
+            <ChevronLeft aria-hidden className="size-5 text-muted-foreground" />
+          </Link>
+        </div>
+        <details className="rounded-[22px] bg-card px-4">
           <summary className="cursor-pointer py-3 font-semibold">أدوات إدارة المنصة</summary>
           <div className="grid gap-3 pb-3 sm:grid-cols-2 lg:grid-cols-5">
             {integrationShortcuts(catalogOnly).map(shortcut => (
               <Link key={shortcut.path} to={shortcut.path} className="rounded-xl border p-4">
                 <strong>{shortcut.title}</strong>
-                <p className="mt-2 text-sm text-slate-600">{shortcut.description}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{shortcut.description}</p>
               </Link>
             ))}
           </div>
         </details>
         <h2 className="pt-2 text-lg font-bold">دليل خدمات المؤسسة</h2>
       </section>}
-      {!catalogOnly && <ServicePathChooser key={selectedService?.id ?? "all"} services={fabricQuery.data ?? []}
+      {!catalogOnly && <ServicePathChooser key={selectedService?.id ?? "all"} grouped={madar} selectionRef={serviceRef} services={fabricQuery.data ?? []}
         selectedId={serviceId} catalog={catalog}
         onSelect={id => { const next = new URLSearchParams(searchParams); next.set("service", id); next.delete("connector"); next.delete("supporting"); setSearchParams(next); }}
         onOpenProvider={selectConnector}
@@ -283,7 +320,12 @@ export default function IntegrationsDashboard({
         onRefresh={() => fabricQuery.refetch()} />}
       {!catalogOnly && !selectedService && !connectorId && <button type="button"
         onClick={() => { const next = new URLSearchParams(searchParams); next.set("supporting", supporting ? "0" : "1"); setSearchParams(next); }}
-        className="min-h-11 rounded-xl border px-4 text-sm font-bold text-blue-700">إعدادات الهوية والخدمات المساندة</button>}
+        aria-expanded={supporting}
+        className="flex min-h-14 w-full items-center gap-3 rounded-[22px] bg-card px-4 py-3 text-right font-semibold hover:bg-muted">
+          <KeyRound aria-hidden className="size-6 shrink-0 text-blue-700 dark:text-blue-300" />
+          <span className="flex-1">إعدادات الهوية والخدمات المساندة</span>
+          <ChevronLeft aria-hidden className={`size-5 shrink-0 text-muted-foreground ${supporting ? "-rotate-90" : ""}`} />
+      </button>}
       {!catalogOnly && serviceId && !selectedService && <p role="alert">الخدمة المطلوبة غير موجودة. اختر خدمة من القائمة.</p>}
       {connectorId && !selected && (
         <p
@@ -301,7 +343,7 @@ export default function IntegrationsDashboard({
         </p>
       )}
       {selected && (
-        <div ref={setupRef} className="scroll-mt-4">
+        <div ref={setupRef} className="scroll-mt-24 [overflow-wrap:anywhere] dark:[&_section]:bg-card dark:[&_.text-slate-600]:text-slate-300 dark:[&_.bg-blue-50]:text-slate-950 dark:[&_input]:bg-background">
           <CustomerConnectionSetup
             key={selected.id}
             entry={selected}
@@ -311,41 +353,47 @@ export default function IntegrationsDashboard({
         </div>
       )}
       {notice && (
-        <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-blue-900">
+        <div role="status" className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-blue-900">
           <ShieldCheck className="ml-2 inline h-4 w-4" />
           {notice}
         </div>
       )}
       {beginConnection.isError && (
-        <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-800">
+        <div role="alert" className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-800">
           تعذر بدء الربط. لم يتم حفظ أي سر أو تفعيل خدمة بصورة وهمية.
         </div>
       )}
 
       {!(catalogOnly && selected) && <>
-      {(catalogOnly || selectedService || connectorId || supporting) && <label className="block text-sm font-bold">
+      {(catalogOnly || selectedService || connectorId || supporting) && <div ref={supporting && !selectedService ? serviceRef : undefined} className="scroll-mt-24"><label className="block text-sm font-bold">
         {catalogOnly ? "ابحث عن جهة أو خدمة" : "البحث عن مصدر داخل الخدمة"}
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="اسم النظام أو المصدر…"
-          className="mt-2 w-full rounded-xl border p-3"
+          type="search"
+          className="mt-2 w-full rounded-2xl border border-border bg-card p-3 text-base font-normal"
         />
-      </label>}
-      <div className="grid gap-3 lg:grid-cols-2">
+      </label></div>}
+      <div className={madar ? "divide-y divide-border overflow-hidden rounded-[22px] bg-card [overflow-wrap:anywhere]" : "grid gap-3 lg:grid-cols-2"}>
         {visibleCatalog.map((adapter) => {
           const connection = connections.get(adapter.id);
           const serviceUrl = SOCIAL_SERVICE_URLS[adapter.id];
           const readiness = operationalReadiness.get(adapter.id);
           if (catalogOnly && (adapter.id === "snapchat" || adapter.id === "google_maps")) {
             const snap = adapter.id === "snapchat";
-            return <Link key={adapter.id} to={"/admin/agent-console?connect=" + adapter.id}
-              data-testid={"connector-" + adapter.id}
-              className="block rounded-2xl border border-teal-200 bg-white p-5 text-slate-950">
-              <h2 className="font-bold">{adapter.nameAr}</h2>
-              <p className="mt-2 text-sm text-slate-600">{snap ? "ربط الهوية واسم العرض بإلياس" : "عرض الخريطة دون مشاركة موقعك"}</p>
-              <span className="mt-3 inline-block font-semibold text-teal-800">{snap ? "إدارة ربط سناب شات" : "خرائط مَدار"}</span>
-            </Link>;
+            return <article key={adapter.id} data-testid={"connector-" + adapter.id} className="bg-card p-4">
+              <Link to={"/admin/agent-console?connect=" + adapter.id}
+                className="block rounded-xl hover:bg-muted">
+                <h2 className="font-bold">{adapter.nameAr}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{snap ? "ربط الهوية واسم العرض بإلياس" : "عرض الخريطة دون مشاركة موقعك"}</p>
+                <span className="mt-2 inline-block font-semibold text-blue-700 dark:text-blue-300">{snap ? "إدارة ربط سناب شات" : "خرائط مَدار"}</span>
+              </Link>
+              {snap && serviceUrl && <a href={serviceUrl} target="_blank" rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground underline">
+                <ExternalLink aria-hidden className="size-4" />فتح موقع سناب شات (ليس تفويضًا)
+              </a>}
+            </article>;
           }
           const persistedStatus =
             (connection?.status as ConnectionStatus | undefined) ??
@@ -368,25 +416,26 @@ export default function IntegrationsDashboard({
             <article
               key={adapter.id}
               data-testid={"connector-" + adapter.id}
-              className="rounded-2xl border border-slate-200 bg-white p-5"
+              className={madar ? "bg-card px-4 py-4" : "rounded-2xl border border-border bg-card p-5"}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="font-bold text-slate-950">{adapter.nameAr}</h2>
-                  <p className="mt-1 text-sm leading-6 text-slate-600">
-                    {adapter.descriptionAr}
-                  </p>
-                </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-bold">{adapter.nameAr}</h2>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${view.className}`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon aria-hidden className="h-3.5 w-3.5 shrink-0" />
                   {catalogOnly ? "دليل الإعداد" : view.label}
                 </span>
               </div>
-              <p className="mt-4 min-h-10 text-xs leading-5 text-slate-500">
-                {adapter.prerequisiteAr}
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                {adapter.descriptionAr}
               </p>
+              <details className="text-sm text-muted-foreground">
+                <summary className="cursor-pointer py-2 font-medium">
+                  متطلبات {adapter.connectionMode === "OAUTH" ? "التفويض" : "الربط"}
+                </summary>
+                <p className="pb-2 leading-6">{adapter.prerequisiteAr}</p>
+              </details>
               {readiness && (
                 <div
                   className={`mt-3 rounded-xl border p-3 text-xs leading-5 ${readiness.canAcceptOperationalData ? "border-emerald-100 bg-emerald-50 text-emerald-800" : "border-amber-100 bg-amber-50 text-amber-900"}`}
@@ -405,20 +454,13 @@ export default function IntegrationsDashboard({
                   )}
                 </div>
               )}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                <span className="text-[11px] font-medium text-slate-400">
-                  {adapter.connectionMode === "OAUTH"
-                    ? "تفويض مؤسسي"
-                    : adapter.connectionMode === "PROVIDER_PORTAL"
-                      ? "بوابة المزود"
-                      : "إعداد خادمي محمي"}
-                </span>
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
                 {serviceUrl && (
                   <a
                     href={serviceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#0052FF] px-4 py-2.5 text-sm font-bold text-white"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl px-1 text-sm font-semibold text-blue-700 dark:text-blue-300"
                   >
                     <ExternalLink className="h-4 w-4" />
                     فتح موقع {adapter.nameAr} (ليس تفويضًا)
@@ -437,12 +479,12 @@ export default function IntegrationsDashboard({
                         setNotice("تعذر بدء التفويض؛ راجع الإعداد."),
                       );
                   }}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#0052FF] px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#075fcf] px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {beginConnection.isPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <ExternalLink className="h-4 w-4" />
+                    <ChevronLeft aria-hidden className="h-4 w-4 shrink-0" />
                   )}
                   {beginConnection.isPending
                     ? "جارٍ البدء…"
@@ -460,7 +502,7 @@ export default function IntegrationsDashboard({
       {(catalogOnly || selectedService || connectorId || supporting) && visibleCatalog.length === 0 && (
         <div
           role="status"
-          className="rounded-xl border p-5 text-center text-slate-600"
+          className="rounded-xl border p-5 text-center text-muted-foreground"
         >
           لا توجد خدمات تطابق البحث.
           <button

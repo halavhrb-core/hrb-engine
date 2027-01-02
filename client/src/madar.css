@@ -1,0 +1,130 @@
+/* The business entry sets this attribute. No changes to the other HRB apps. */
+html[data-madar="business"] {
+  --md-paper: #f3f4f8;
+  --md-card: #fff;
+  --md-ink: #111c2d;
+  --md-second: #53637a;
+  --md-border: #e0e5ee;
+  --md-blue: #065fc9;
+  --md-wash: #e9f2ff;
+}
+html[data-madar="business"].dark {
+  --md-paper: #101823;
+  --md-card: #192536;
+  --md-ink: #f5f7fa;
+  --md-second: #bac9de;
+  --md-border: #33465b;
+  --md-blue: #94c6ff;
+  --md-wash: #203b5e;
+}
+[data-madar] :is(.app-shell,.app-content,main.min-h-dvh.bg-muted\/40) {
+  background: var(--md-paper);
+  color: var(--md-ink);
+}
+[data-madar] .app-content { min-width: 0; padding-bottom: 1.5rem; }
+[data-madar] .app-header, [data-madar] .app-bottom-nav {
+  background: var(--md-card);
+  border-color: var(--md-border);
+  flex: none;
+}
+[data-madar] .app-header {
+  padding: calc(.4rem + var(--hrb-safe-top)) 1rem .4rem;
+  gap: .3rem;
+}
+[data-madar] .app-header :is(h1,button,svg), [data-madar] .drawer-panel :is(button,span,a) {
+  color: var(--md-ink) !important;
+}
+[data-madar] .app-header h1 { font-size: 1rem; }
+[data-madar] .app-header :is(button,a):hover { background-color:var(--md-wash); }
+[data-madar] .app-header .madar-tools button { background-color:transparent; border-color:var(--md-border); }
+[data-madar] .app-header .madar-tools [role="menu"] { background:var(--md-card); }
+[data-madar] .app-header [role="alert"] { color:var(--md-ink); }
+[data-madar] .app-bottom-nav { gap: 2px; padding-inline: 4px; padding-top:.32rem; }
+[data-madar] .bottom-tab {
+  flex: 1; max-width: 10rem; color: var(--md-second);
+  padding: .4rem .15rem; border-radius: 15px; text-align:center;
+}
+[data-madar] .bottom-tab.active { color: var(--md-blue); background: var(--md-wash); }
+[data-madar] .bottom-tab-label { max-width:100%; line-height:1.4; font-size: .74rem; overflow-wrap:anywhere; }
+[data-madar] .drawer-panel {
+  background:var(--md-paper); color:var(--md-ink);
+  border-radius: 23px 0 0 23px; overflow:auto;
+  --color-text:var(--md-ink); --color-text-secondary:var(--md-second);
+}
+[data-madar] .drawer-panel nav {
+  max-height:none; background:var(--md-card); border-radius:20px;
+  padding:.4rem; margin-block:1rem; overflow:visible;
+}
+[data-madar] .drawer-panel nav > div + div { border-top:1px solid var(--md-border); }
+[data-madar] .drawer-panel nav :is(button,a) { min-height:44px; font-size:.93rem; }
+[data-madar] .drawer-panel [aria-current=page] { background:var(--md-wash) !important; color:var(--md-blue) !important; }
+[data-madar] .drawer-panel .text-red-600 { color:#bc2838 !important; }
+[data-madar] :is(.app-content .card,[data-slot=card],main.min-h-dvh>section.bg-card) {
+  border-color:var(--md-border); border-radius:1.35rem;
+  box-shadow:0 1px 3px rgb(32 65 104 / 4%);
+}
+[data-madar] [data-slot=dialog-content] { border-radius:1.6rem; max-height:90dvh; overflow-y:auto; }
+[data-madar] :is([data-slot=input],[data-slot=select-trigger]) { border-radius:.85rem; }
+[data-madar] [data-slot=button]:not([aria-pressed]):not([role=tab]) { border-radius:1rem; }
+[data-madar] :is(.app-content,#top) :focus-visible { outline: 2px solid var(--md-blue); outline-offset: 1px; }
+[data-madar] .madar-entry, [data-madar] .madar-shortcut {
+  display:flex; flex: none; align-items:center; gap:.8rem;
+  border-radius:1.25rem; color:var(--md-ink); background:var(--md-card);
+  border:1px solid var(--md-border); text-decoration:none; line-height:1.55;
+}
+[data-madar] .madar-entry { padding:.8rem 1rem; margin:0 auto 1rem; max-width:72rem; }
+[data-madar] .madar-entry strong { display:block; font-size:1.05rem; }
+[data-madar] .madar-entry small { display:block; font-size:.84rem; color:var(--md-second); }
+[data-madar] .madar-entry .madar-mark, [data-madar] .madar-shortcut {
+  background:var(--md-wash); color:var(--md-blue) !important;
+}
+[data-madar] .madar-entry .madar-mark { flex:none; display:grid; place-items:center; width:2.55rem;height:2.55rem; border-radius:.9rem; }
+[data-madar] .madar-entry:hover { border-color:var(--md-blue); }
+[data-madar] .madar-shortcut { gap:.35rem; padding:.4rem .8rem; min-height:44px; font-size:.88rem; border:0; }
+[data-madar] .madar-shortcut svg { color:inherit!important; }
+[data-madar] #top main { background:#f3f4f8; padding-top:.85rem; }
+[data-madar] #top main > .madar-entry { margin-inline:auto; width:min(calc(100% - 2rem),69rem); }
+[data-madar] #top #about {
+  background:#fff; color:#101f37; border-radius: 1.6rem;
+  margin:0 auto; width:min(calc(100% - 2rem),69rem);
+}
+[data-madar] #top #about #start p {color:#49617c;}
+[data-madar] #top #about #start button {background:#075fcf;color:white;border-radius:2rem;}
+[data-madar] #top #about #start a {color:#075ac3;}
+[data-madar] #top header button:not([aria-label]) {border-radius:2rem;}
+[data-madar] #top #about > div {padding-block:clamp(1.4rem,4vw,4rem);}
+[data-madar] main.min-h-dvh > section.bg-card button.w-full { border-radius:1.6rem; }
+[data-madar] .app-content :is([data-owner-account],[data-owner-service]) { border-radius:1.3rem; }
+@media (min-width:1024px) {
+  [data-madar] .app-bottom-nav { display:none; }
+}
+@media (max-width:767px) {
+  [data-madar] .app-header {padding-inline:.6rem;}
+  [data-madar] .app-content {padding:.9rem .8rem 1.1rem;}
+  [data-madar] .app-header .madar-tools {gap:0;}
+  [data-madar] .madar-shortcut {padding-inline:.6rem;}
+  [data-madar] .madar-shortcut .madar-mark {display:none;}
+  [data-madar] #top #about h1 {font-size:1.8rem;}
+  [data-madar] #top #about #start > div {gap:.8rem;}
+  [data-madar] #top #about #start a {min-height:44px;}
+}
+@media (max-width:374px) {
+  [data-madar] .app-header:has(.madar-shortcut) {flex-wrap:wrap;}
+  [data-madar] .app-header:has(.madar-shortcut) h1 {max-width:calc(100% - 3.5rem);}
+  [data-madar] .app-header:has(.madar-shortcut) .madar-tools {flex-basis:100%; justify-content:space-between;}
+}
+[data-madar] .app-header .madar-tools .absolute.top-full {background:var(--md-card);border-color:var(--md-border);color:var(--md-ink)}
+[data-madar] .app-header .madar-tools .absolute.top-full button:hover {background:var(--md-wash)}
+[data-madar] .app-content section[aria-labelledby="essentials-title"] {background:var(--md-paper)}
+[data-madar] .app-content :is([data-owner-account],[data-owner-service]) {
+  background:var(--md-card); color:var(--md-ink); border:1px solid var(--md-border);
+  padding:1rem;
+}
+[data-madar] :is([data-owner-account],[data-owner-service]) :is(.text-slate-300,.text-slate-400) {color:var(--md-second)}
+[data-madar] :is([data-owner-account],[data-owner-service]) :is(h5,.text-white) {color:var(--md-ink)}
+[data-madar] :is([data-owner-account],[data-owner-service]) :is(.bg-slate-800,.bg-slate-950) {background:var(--md-wash);color:var(--md-ink)}
+[data-madar] :is([data-owner-account],[data-owner-service]) :is(.text-teal-100,.text-teal-200) {color:var(--md-blue)}
+[data-madar] :is([data-owner-account],[data-owner-service]) button.bg-teal-200 {border-radius:1.5rem;background:#075fcf;color:white}
+[data-madar] :is([data-owner-account],[data-owner-service]) button.hover\:bg-slate-700:hover {background:var(--md-wash);color:var(--md-blue)}
+[data-madar] :is([data-owner-account],[data-owner-service]) button.bg-red-950 {background:#fff0f0;color:#a51c2d}
+[data-madar] :is([data-owner-account],[data-owner-service]) button:focus-visible {outline:2px solid var(--md-blue)}

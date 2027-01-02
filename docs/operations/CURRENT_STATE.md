@@ -1,3 +1,10 @@
+# 2027-01-02 — Madar daily tasks and unified navigation
+
+MADAR-ESSENTIALS-20270102 · Release candidate for the approved UI-only change in Doha.
+The public entry continues through sign-in to `/tasks?view=essentials`. The original inbox remains at `/tasks`. The existing owner route serves `/admin/platform?view=essentials` under its own access checks. Business-only shared styles, search, grouped service rows and live task summaries use existing permissions and providers.
+
+Reproducible release inputs are recorded in [the UI manifest](checkpoints/2027-01-02-madar-essentials.json). Apply just this commit's client diff to the approved running source b5e31e0b2d57 with the previous business build allowlist. Compare all twelve resulting file digests. No pending authentication changes, database migrations, service bindings, other scopes or illustrative prototype data enter this release. Confirm serving status separately via the rollout receipt and `/api/version`.
+
 # 2027-01-01 — Madar individual access and Elias
 
 MADAR-CUSTOMER-VERIFICATION-20270101 · Development review only. [Arabic verification record](checkpoints/2027-01-01-madar-customer-verification.md). Live intake showed b5e31e0b2d57 and no registered tenant in the owner view. Sign-in was configured for Google and Microsoft. Mail and SMS were unavailable. Gmail and Drive had no usable connection and Google declined the Gemini model metadata request. No real customer, secrets, billing, release, or production database changes.

@@ -1,3 +1,4 @@
+import { TenantEliasLinks } from "@/components/TenantEliasLinks";
 import TenantCommandCard, { TenantCommandReceipt } from "@/components/TenantCommandCard";
 import { TENANT_COMMANDS, type CommandPlan, type CommandReceipt, type TenantCommandReply } from "@shared/tenant-commands";
 import BusinessRoomReport from "@/components/BusinessRoomReport";
@@ -261,6 +262,7 @@ export default function TenantAdvisorPage() {
                   <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{message.receipt?null:message.content}</div>
                   {admitted && message.role === "user" && privateReferences(message.content).refs.map(ref =>
                     <PrivateMediaAccess key={ref} reference={ref} />)}
+                  {message.role === "user" && <TenantEliasLinks question={message.content} />}
                   {message.command&&<TenantCommandCard plan={message.command} onResult={acceptCommandResult}/>}
                   {message.receipt&&<TenantCommandReceipt receipt={message.receipt}/>}
                 </div>

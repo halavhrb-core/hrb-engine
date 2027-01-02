@@ -1,3 +1,9 @@
+# 2027-01-02 — Madar direct Elias actions
+
+MADAR-ELIAS-LINKS-20270102 · Owner approved publishing both updates after tests. The existing signed chat and owner's Gemini server key are independent. The signed chat checks exact text and a workflow receipt, while direct Gemini checks an independent generation response. Both checks use short synthetic text after an explicit click. No customer text, uploaded file or credentials enter these checks. Model output cannot open accounts or initiate actions. Existing provider consent, role, admission and publishing gates remain in force.
+
+Release recipe for the [Elias manifest](checkpoints/2027-01-02-madar-elias-links.json). Recreate the previous verified UI overlay first. Apply only the new commit's `git diff -U2 HEAD^ HEAD -- client/src server ':!client/src/pages/TenantAdvisorPage.tsx'` followed by the manifest's tenantPatch for the older customer chat layout. Verify all 14 resulting SHA-256 values. Do not include pending sign-in, media or schema changes. Confirm live delivery separately from the Cloud Run traffic and public release/readiness endpoints.
+
 # 2027-01-02 — Madar daily tasks and unified navigation
 
 MADAR-ESSENTIALS-20270102 · Release candidate for the approved UI-only change in Doha.

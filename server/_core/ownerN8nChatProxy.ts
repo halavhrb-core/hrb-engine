@@ -10,6 +10,7 @@ import {
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createContext } from "./context";
+import { registerOwnerConnectionProbe } from "./ownerConnectionProbe";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 import { eliasOwnerLink } from "./eliasOwnerLink.ts";
 import {
@@ -76,6 +77,33 @@ function configuration() {
   } catch {
     return null;
   }
+}
+
+function signedBody(message: object, signingKey: ReturnType<typeof createPrivateKey>) {
+  const signed = JSON.stringify({
+    purpose: "hrb.it.com/owner/elias/2",
+    at: Date.now(),
+    nonce: randomBytes(16).toString("hex"),
+    message,
+  });
+  return JSON.stringify({
+    signed,
+    signature: sign(null, Buffer.from(signed), signingKey).toString("base64url"),
+  });
+}
+
+function ownerReply(reply: unknown) {
+  const item = Array.isArray(reply) && reply.length === 1 ? reply[0] : reply;
+  if (
+    !item ||
+    item.bridge !== "HRB_OWNER_ELIAS_V1" ||
+    typeof item.output !== "string" ||
+    !item.output.trim() ||
+    item.output.length > 20000 ||
+    typeof item.receipt !== "string" ||
+    !/^[1-9][0-9]{0,19}$/.test(item.receipt)
+  ) return null;
+  return { output: item.output, receipt: item.receipt, bridge: item.bridge };
 }
 
 async function owner(req: Request, res: Response) {
@@ -184,20 +212,7 @@ export function registerOwnerN8nChatProxyRoutes(app: Express) {
       };
       let requestBody: string;
       if (config.signingKey) {
-        const signed = JSON.stringify({
-          purpose: "hrb.it.com/owner/elias/2",
-          at: Date.now(),
-          nonce: randomBytes(16).toString("hex"),
-          message,
-        });
-        requestBody = JSON.stringify({
-          signed,
-          signature: sign(
-            null,
-            Buffer.from(signed),
-            config.signingKey
-          ).toString("base64url"),
-        });
+        requestBody = signedBody(message, config.signingKey);
       } else {
         headers["x-hrb-chat-secret"] = config.secret!;
         requestBody = JSON.stringify(message);
@@ -232,26 +247,13 @@ export function registerOwnerN8nChatProxyRoutes(app: Express) {
         const reply = await upstream.json();
         if (action === "loadPreviousSession")
           return void res.json({ data: [] });
-        const item =
-          Array.isArray(reply) && reply.length === 1 ? reply[0] : reply;
-        if (
-          !item ||
-          item.bridge !== "HRB_OWNER_ELIAS_V1" ||
-          typeof item.output !== "string" ||
-          !item.output.trim() ||
-          item.output.length > 20000 ||
-          typeof item.receipt !== "string" ||
-          !/^[1-9][0-9]{0,19}$/.test(item.receipt)
-        ) {
+        const item = ownerReply(reply);
+        if (!item) {
           return void res
             .status(502)
             .json({ error: "OWNER_CHAT_UPSTREAM_UNAVAILABLE" });
         }
-        return void res.json({
-          output: item.output,
-          receipt: item.receipt,
-          bridge: item.bridge,
-        });
+        return void res.json(item);
       }
       res.status(200).setHeader("content-type", contentType);
       res.setHeader("x-accel-buffering", "no");
@@ -265,6 +267,31 @@ export function registerOwnerN8nChatProxyRoutes(app: Express) {
       clearTimeout(timeout);
       res.off("close", disconnect);
     }
+  });
+  router.use("/verify", express.json({ limit: "1kb" }));
+  registerOwnerConnectionProbe(router, async (prompt, challenge, signal) => {
+    const config = configuration();
+    if (!config?.signingKey) return { code: "NOT_CONFIGURED" };
+    const body = signedBody({
+      action: "sendMessage",
+      sessionId: randomBytes(32).toString("hex"),
+      chatInput: prompt,
+      metadata: { hrbSurface: "PLATFORM_OWNER" },
+    }, config.signingKey);
+    const response = await fetch(config.url, {
+      method: "POST", redirect: "error", signal, body,
+      headers: { "content-type": "application/json", accept: "application/json" },
+    });
+    if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get("content-type") ?? "")) {
+      await response.body?.cancel();
+      if (response.status === 429) return { code: "RATE_LIMITED" };
+      if ([401, 403].includes(response.status)) return { code: "AUTH_FAILED" };
+      return { code: "UNAVAILABLE" };
+    }
+    const item = ownerReply(await response.json());
+    return item && item.output.trim() === challenge
+      ? { code: "VERIFIED", receipt: item.receipt }
+      : { code: "UNVERIFIED" };
   });
   app.use("/api/owner/chat", router);
 }

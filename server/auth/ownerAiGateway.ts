@@ -8,7 +8,7 @@ import { identityClientId } from "./googleIdentity";
 // model metadata. It has no tenant, user prompt, write or generation path.
 const model = "gemini-3.1-flash-lite";
 const resource = "models/" + model;
-const endpoint = "https://generativelanguage.googleapis.com/v1beta/" + resource;
+export const ownerGeminiEndpoint = "https://generativelanguage.googleapis.com/v1beta/" + resource;
 
 // Return only a closed set of local status codes. Provider text, metadata,
 // resource identifiers and authentication material must never enter the UI or audit.
@@ -43,7 +43,7 @@ export function geminiRejection(status: number, payload: unknown): string {
 
 async function checkModel(key: string) {
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch(ownerGeminiEndpoint, {
       method: "GET", redirect: "error", signal: AbortSignal.timeout(8000),
       headers: { Accept: "application/json", "x-goog-api-key": key },
     });

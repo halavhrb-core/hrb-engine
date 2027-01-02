@@ -1,0 +1,22 @@
+{
+  "scope": "business",
+  "parent": "e857b6eea62131cc4ae06372c5ff071d8e1a1639",
+  "runtime": "b5e31e0b2d57ef4d797e2759b0e40e6d81ff812a",
+  "overlay": {
+    "client/src/components/EliasGoogle.tsx": "4f6f97bebcd267ed4d320029aa6c91c23864a25008285ce8eb1e9d11849ea008",
+    "client/src/components/EliasShortcuts.tsx": "c65c3dca5b1e74ae3ae1a6c52765a4bcad86ae872189d49e5c3d0794382bb944",
+    "client/src/components/EliasToolsContext.ts": "7c00b69de58c6198f60bc8f989a40cbb412994d683373b674910c3ccc9820b00",
+    "client/src/components/OwnerN8nChat.tsx": "b2b854eaa1f2e52177eb962f5b8ea40665a6fac6c8c99559035dbbf8a939520c",
+    "client/src/components/TenantEliasLinks.test.ts": "729a7f60d4234ac4b8e76dc5210011d79d0a35d5e94bc8ad45031d9ba0e8fd29",
+    "client/src/components/TenantEliasLinks.tsx": "cfafac717d1dc6de3870144ecce9a77c9ce3790042f337bbcc7a1dff065cfa9b",
+    "client/src/components/eliasIntents.test.ts": "4184916866de95f0408fed4a1d99496ea68191b8cd049f7a28b470b3c325369e",
+    "client/src/components/eliasIntents.ts": "d85f4d6732b34ccb25e74f6513d08e4c06515933d437168190ef847eeb108182",
+    "client/src/pages/TenantAdvisorPage.tsx": "a39c61ce70643055793ca8bc31f74270f3258f162ad3d80cc8cf234ef35e2512",
+    "client/src/pages/admin/AgentConsole.tsx": "0f93c1065b568d029f1fec613b56f59757c65614013612ce283a3cdd5b3f5e12",
+    "server/_core/ownerConnectionProbe.ts": "af95419deba13cf6aba1a5730fb6e86e7ee3861d0b9539d0b77285cfba091366",
+    "server/_core/ownerN8nChatProxy.test.ts": "20f0e0093369a4543aa694defca9c63a45f093612a31186b3183e622a83f5e32",
+    "server/_core/ownerN8nChatProxy.ts": "d7a43673e573be834bc6b4517a6dc82fc8b316d9d7f3470a257dfaac34dda0fe",
+    "server/auth/ownerAiGateway.ts": "171cf62ee126a0cab1349f26240a2317a21f5775b9eb285697783d2997110557"
+  },
+  "tenantPatch": "--- a/client/src/pages/TenantAdvisorPage.tsx\n+++ b/client/src/pages/TenantAdvisorPage.tsx\n@@ -1,3 +1,4 @@\n+import { TenantEliasLinks } from \"@/components/TenantEliasLinks\";\n import TenantCommandCard, { TenantCommandReceipt } from \"@/components/TenantCommandCard\";\n import { TENANT_COMMANDS, type CommandPlan, type CommandReceipt, type TenantCommandReply } from \"@shared/tenant-commands\";\n import BusinessRoomReport from \"@/components/BusinessRoomReport\";\n@@ -313,6 +314,7 @@\n                       </div>\n                     )}\n                     <div className=\"whitespace-pre-wrap\">{message.receipt?null:message.content}</div>\n+                    {message.role === \"user\" && <TenantEliasLinks question={message.content} />}\n                     {message.command&&<TenantCommandCard plan={message.command} onResult={acceptCommandResult}/>}\n                     {message.receipt&&<TenantCommandReceipt receipt={message.receipt}/>}\n                   </div>\n"
+}

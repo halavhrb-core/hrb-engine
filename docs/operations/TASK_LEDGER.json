@@ -1,7 +1,29 @@
 {
   "version": 1,
-  "updated_at": "2027-01-02T06:32:24+03:00",
+  "updated_at": "2027-01-02T10:06:00+03:00",
   "tasks": [
+    {
+      "task_id": "MADAR-ELIAS-LINKS-20270102",
+      "idempotency_key": "madar-elias-links-20270102",
+      "objective": "Connect Madar owner chat to signed Elias and Gemini with explicit Arabic action buttons, isolated tenant links and real provider response checks.",
+      "assigned_executor": "Codex",
+      "status": "RELEASE_CANDIDATE",
+      "updated_at": "2027-01-02T10:06:00+03:00",
+      "base_sha": "e857b6eea62131cc4ae06372c5ff071d8e1a1639",
+      "production_base": "b5e31e0b2d57ef4d797e2759b0e40e6d81ff812a",
+      "completed_steps": [
+        "Verified the previous serving revision and existing signed n8n route configuration. A standalone Elias request returned the synthetic challenge using the configured Gemini agent.",
+        "Added fixed owner actions for consent, account connections, specialist selection, reviewed build requests and execution records. Tenant links are filtered by active workspace, module and permission.",
+        "Checked 257 Node, 364 business Vitest and 21 UI tests against the release overlay. TypeScript passed on both source sets and local production bundles built. UI mocks cover permission denial and initiation without live user data."
+      ],
+      "blockers": [
+        "Authenticated live end-to-end checks require the active platform owner session and provider consent. An n8n agent reply does not validate the separate direct Gemini host key."
+      ],
+      "next_step": "Publish only the verified overlay in Doha and verify the serving revision. No migration, new credential, secret change or tenant processing enablement.",
+      "evidence": [
+        "docs/operations/checkpoints/2027-01-02-madar-elias-links.json"
+      ]
+    },
     {
       "task_id": "MADAR-ESSENTIALS-20270102",
       "idempotency_key": "madar-essentials-20270102",

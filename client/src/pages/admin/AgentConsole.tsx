@@ -147,6 +147,9 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
   const { user, loading } = auth;
   const [selectedAgentId, setSelectedAgentId] = useState<string>("auto");
   const [question, setQuestion] = useState("");
+  const [showRequests, setShowRequests] = useState(false);
+  const specialists = useRef<HTMLDetailsElement>(null);
+  const requests = useRef<HTMLDivElement>(null);
 
   const canUseOwnerConsole = user?.role === "admin" && user.isPlatformOwner === true
     && user.status === "active" && !auth.error;
@@ -239,6 +242,8 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
   const chatMissions = missionsQ.isError ? [] : missions.filter(mission =>
     mission.sourceAgentRegistered && chatAgents.some(agent => agent.id === mission.agentId),
   );
+  const canOpenRequests = !!user.tenantId && user.tenantId !== "platform";
+  const fromSpecialist = user.tenantId && user.tenantId !== "platform" && result && !result.price_audit && !askMut.error;
   const chatTools: EliasTools = {
     agents: chatAgents.map(agent => ({
       id: agent.id, name: agent.name_ar, detail: AGENT_META[agent.id]?.purpose ?? agent.domain,
@@ -247,6 +252,14 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
       id: mission.id, agentId: mission.agentId, name: mission.title, detail: mission.scope,
     })),
     canConfigureAI: Boolean(user.tenantId),
+    openRequests: canOpenRequests ? () => {
+      if (specialists.current) specialists.current.open = true;
+      setShowRequests(true);
+      requestAnimationFrame(() => {
+        requests.current?.focus({ preventScroll: true });
+        requests.current?.scrollIntoView({ block: "start" });
+      });
+    } : undefined,
     async ask(id, question) {
       const agent = chatAgents.find(item => item.id === id);
       if (!agent) throw new Error("الوكيل غير متاح.");
@@ -310,7 +323,7 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
           </EliasOperationsProvider>
         </EliasToolsContext.Provider>
 
-        <details className="group mx-auto w-full max-w-3xl open:max-w-7xl rounded-2xl border border-slate-800">
+        <details className="group mx-auto w-full max-w-3xl open:max-w-7xl rounded-2xl border border-slate-800" ref={specialists}>
           <summary className="cursor-pointer px-4 py-3 text-sm text-slate-300 focus-visible:outline-cyan-300">
             أدوات المختصين وتقارير التشغيل
           </summary>
@@ -513,9 +526,9 @@ function ScopedAgentConsole({ auth, embedded }: { auth: ReturnType<typeof useAut
           </Card>
         )}
 
-        {user.tenantId && user.tenantId !== "platform" && result && !result.price_audit && !askMut.error ? (
-          <div className="text-slate-900">
-            <OwnerExecutionWorkspace agentId={selectedAgentId} />
+        {canOpenRequests && (showRequests || fromSpecialist) ? (
+          <div ref={requests} tabIndex={-1} className="scroll-mt-20 text-slate-900">
+            <OwnerExecutionWorkspace agentId={fromSpecialist ? selectedAgentId : undefined} />
           </div>
         ) : null}
           </div>

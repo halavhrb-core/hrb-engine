@@ -10,6 +10,15 @@ vi.mock("./context", () => ({
     return { user: context.user };
   }),
 }));
+vi.mock("./sdk", () => ({
+  sdk: { authenticateRequest: async (req: any) => {
+    context.headers = req.headers;
+    return context.user;
+  } },
+}));
+vi.mock("../auth/googleIdentity", () => ({ identityClientId: () => "" }));
+const audit = vi.hoisted(() => vi.fn());
+vi.mock("../auth/auditRecorder", () => ({ recordAuditEvent: audit }));
 import { registerOwnerN8nChatProxyRoutes } from "./ownerN8nChatProxy";
 
 const httpFetch = globalThis.fetch;
@@ -352,5 +361,136 @@ describe("dedicated owner delivery", () => {
       upstream.mockResolvedValueOnce(Response.json(value));
       expect((await send()).status).toBe(502);
     }
+  });
+});
+
+describe("explicit one-call provider checks", () => {
+  const keys = generateKeyPairSync("ed25519");
+  const endpoint = "https://hrb-smart-business-house.app.n8n.cloud/webhook/madar-owner-chat-v2-" +
+    "f".repeat(32);
+  const actor = { id: 42, role: "admin", tenantId: "platform", status: "active" };
+  const options = { provider: "gemini", externalProcessingApproved: true };
+  const validBridge = { receipt: "521", bridge: "HRB_OWNER_ELIAS_V1" };
+  function check(body = options, headers: Record<string, string> = {}, query = "") {
+    return httpFetch(base + "/verify" + query, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: "https://hrb.it.com", ...headers },
+      body: JSON.stringify(body),
+    });
+  }
+  function marker(prompt: string) {
+    expect(prompt).toMatch(/^لا تستخدم أي أداة. أعد هذا النص وحده حرفيًا MADAR-ELIAS-[A-Z]{12}$/);
+    return prompt.split(" ").at(-1);
+  }
+  beforeEach(() => {
+    audit.mockClear();
+    context.user = actor;
+    vi.stubEnv("GEMINI_API_KEY", "synthetic-key");
+    vi.stubEnv("HRB_APP_SCOPE", "business");
+    vi.stubEnv("HRB_OWNER_CHAT_EXTERNAL_PROCESSING_ENABLED", "true");
+    vi.stubEnv("HRB_OWNER_CHAT_N8N_URL", endpoint);
+    vi.stubEnv("HRB_OWNER_CHAT_SIGNING_KEY", keys.privateKey
+      .export({ type: "pkcs8", format: "der" }).toString("base64"));
+    vi.stubEnv("HRB_AI_EXTERNAL_PROCESSING_ENABLED", undefined);
+  });
+
+  it("requires a Madar owner session and strips bearer credentials", async () => {
+    for (const user of [null, { ...actor, tenantId: "other" }, { ...actor, isCron: true },
+      { ...actor, id: 1 }, { ...actor, status: "disabled" }, { ...actor, role: "user" }]) {
+      context.user = user;
+      expect((await check(options, { authorization: "Bearer fixture" })).status).toBe(403);
+      expect(context.headers.authorization).toBeUndefined();
+    }
+    context.user = actor;
+    vi.stubEnv("HRB_APP_SCOPE", "office");
+    expect((await check()).status).toBe(403);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+  it("rejects cross-site, unauthorised, unbounded and unapproved requests", async () => {
+    expect((await check(options, { origin: "https://untrusted.test" })).status).toBe(403);
+    expect((await check(options, { "sec-fetch-site": "cross-site" })).status).toBe(403);
+    expect((await check(options, { "content-type": "text/plain" })).status).toBe(403);
+    expect((await check({ ...options, externalProcessingApproved: false })).status).toBe(403);
+    for (const body of [{ ...options, prompt: "private" }, { ...options, model: "untrusted" },
+      { ...options, provider: "other" }, { ...options, url: "https://other.test" }]) {
+      expect((await check(body)).status).toBe(400);
+    }
+    expect((await check(options, {}, "?a=1")).status).toBe(400);
+    expect((await check({ ...options, provider: "x".repeat(1800) })).status).toBe(413);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+  it("respects the owner processing opt-in, global kill switch and server credentials", async () => {
+    vi.stubEnv("HRB_AI_EXTERNAL_PROCESSING_ENABLED", "false");
+    expect((await check()).status).toBe(503);
+    vi.stubEnv("HRB_AI_EXTERNAL_PROCESSING_ENABLED", "true");
+    vi.stubEnv("HRB_OWNER_CHAT_EXTERNAL_PROCESSING_ENABLED", undefined);
+    expect((await check()).status).toBe(503);
+    vi.stubEnv("HRB_OWNER_CHAT_EXTERNAL_PROCESSING_ENABLED", "true");
+    vi.stubEnv("GEMINI_API_KEY", "");
+    vi.stubEnv("HRB_OWNER_CHAT_SIGNING_KEY", "");
+    for (const provider of ["gemini", "n8n"]) {
+      expect(await (await check({ ...options, provider })).json()).toEqual({
+        ok: false, provider, code: "NOT_CONFIGURED",
+      });
+    }
+    expect(upstream).not.toHaveBeenCalled();
+  });
+  it("proves a direct generation and a separate signed n8n round trip with a receipt", async () => {
+    let first = "";
+    upstream.mockImplementationOnce(async (url: string, init: RequestInit) => {
+      expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent");
+      expect(init).toMatchObject({ redirect: "error", method: "POST", headers: { "x-goog-api-key": "synthetic-key" } });
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+      const payload = JSON.parse(String(init.body));
+      expect(Object.keys(payload).sort()).toEqual(["contents", "generationConfig"]);
+      first = marker(payload.contents[0].parts[0].text)!;
+      return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: first }] } }] });
+    });
+    const direct = await check();
+    expect(direct.headers.get("cache-control")).toBe("no-store");
+    expect(await direct.json()).toEqual({ ok: true, provider: "gemini", code: "VERIFIED" });
+    expect((await check()).status).toBe(429);
+
+    upstream.mockImplementationOnce(async (url: URL, init: RequestInit) => {
+      expect(url.href).toBe(endpoint);
+      expect(init.redirect).toBe("error");
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+      const { signed, signature } = JSON.parse(String(init.body));
+      expect(verify(null, Buffer.from(signed), keys.publicKey, Buffer.from(signature, "base64url"))).toBe(true);
+      const { message, purpose } = JSON.parse(signed);
+      expect(purpose).toBe("hrb.it.com/owner/elias/2");
+      expect(message).toEqual({ action: "sendMessage", sessionId: expect.stringMatching(/^[a-f0-9]{64}$/),
+        metadata: { hrbSurface: "PLATFORM_OWNER" }, chatInput: expect.any(String) });
+      const output = marker(message.chatInput);
+      expect(output).not.toBe(first);
+      return Response.json([{ ...validBridge, output, extra: "private" }]);
+    });
+    const reply = await check({ ...options, provider: "n8n" });
+    expect(await reply.json()).toEqual({ ok: true, provider: "n8n", code: "VERIFIED", receipt: "521" });
+    expect(audit).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(audit.mock.calls)).not.toMatch(/MADAR-ELIAS|private|synthetic|https:/);
+    expect(upstream).toHaveBeenCalledTimes(2);
+  });
+  it.each(["gemini", "n8n"])("refuses non-matching %s output without exposing history", async provider => {
+    upstream.mockResolvedValueOnce(Response.json({
+      ...validBridge, output: "private", candidates: [{ finishReason: "STOP", content: { parts: [{ text: "wrong" }] } }],
+    }));
+    expect(await (await check({ ...options, provider })).json()).toEqual({ provider, ok: false, code: "UNVERIFIED" });
+  });
+  it("rejects an exact echo without a valid n8n receipt", async () => {
+    upstream.mockImplementationOnce(async (_: any, init: RequestInit) => {
+      const message = JSON.parse(JSON.parse(String(init.body)).signed).message;
+      return Response.json({ ...validBridge, output: marker(message.chatInput), receipt: "unverified" });
+    });
+    expect(await (await check({ ...options, provider: "n8n" })).json()).toMatchObject({ ok: false, code: "UNVERIFIED" });
+  });
+  it("returns only safe local failure codes for rejected credentials and timeouts", async () => {
+    upstream.mockResolvedValueOnce(Response.json({ error: { message: "private" } }, { status: 403 }));
+    expect(await (await check()).json()).toEqual({ ok: false, provider: "gemini", code: "ACCESS_DENIED" });
+    upstream.mockRejectedValueOnce(new Error("private diagnostics"));
+    expect(await (await check({ ...options, provider: "n8n" })).json()).toEqual({
+      ok: false, provider: "n8n", code: "UNAVAILABLE",
+    });
+    expect(JSON.stringify(audit.mock.calls)).not.toMatch(/private/);
   });
 });

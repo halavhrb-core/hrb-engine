@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, ChevronDown, ClipboardCheck, Layers, LoaderCircle, Mic, Play, Plus, Puzzle, Sparkles, X } from "lucide-react";
+import EliasShortcuts from "./EliasShortcuts";
 import { accountTarget } from "./eliasAccountsApi";
 import { GoogleSessionProvider } from "./EliasGoogle";
 import EliasActions, { type Panel, ownerAccessLost } from "./EliasActions";
@@ -64,7 +65,7 @@ export default function OwnerN8nChat() {
     focusAfterPanel.current = null;
     if (target?.isConnected) target.focus();
   }, [panel]);
-  const [busy, setBusy] = useState<"check" | "message" | "">("");
+  const [busy, setBusy] = useState<"check" | "message" | "action" | "">("");
   const [issue, setIssue] = useState<ChatIssue | null>(null);
   const [connected, setConnected] = useState(false);
   const active = useRef<AbortController | null>(null);
@@ -306,7 +307,7 @@ export default function OwnerN8nChat() {
             </p>
             <button type="button" disabled={!!busy} className="min-h-11 w-full rounded-2xl bg-teal-200 font-bold text-sm text-[#072d2d] hover:bg-teal-100 disabled:opacity-60"
               onClick={() => void send(true)}>
-              {busy === "check" ? "جارٍ التحقق…" : "الموافقة وبدء المحادثة"}
+              {busy === "check" ? "جارٍ التحقق…" : "الموافقة وربط إلياس عبر n8n"}
             </button>
           </div> : <p className="text-sm leading-6 text-amber-100">
             {configuration.configured
@@ -316,6 +317,12 @@ export default function OwnerN8nChat() {
         )}
         {showComponents && (
           <>
+            {!selected && <EliasShortcuts
+              text={draft.trim() || (turns.at(-1)?.report || turns.at(-1)?.specialist ? "" : turns.at(-1)?.question ?? "")}
+              hasDraft={!!draft} busy={!!busy} setWorking={active => setBusy(active ? "action" : "")}
+              onDenied={deny} onPanel={openPanel} agentUrl={configuration?.eliasUrl}
+              onDraft={value => { setDraft(value); input.current?.focus(); }}
+            />}
             {selected && (
               <div className="flex items-center gap-2 rounded-2xl bg-slate-800 ps-3 pe-1 text-sm leading-6">
                 <p role="status" className="flex-1 py-1.5 text-teal-100">

@@ -8,6 +8,7 @@ export type EliasTools = {
   agents: EliasOption[];
   missions: EliasMission[];
   canConfigureAI: boolean;
+  openRequests?: () => void;
   ask: (id: string, question: string) => Promise<{ summary: string; details?: string }>;
   audit: (id: string) => Promise<string>;
   capabilities: () => Promise<EliasConnection[]>;

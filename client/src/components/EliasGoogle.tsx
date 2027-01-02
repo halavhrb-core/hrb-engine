@@ -26,7 +26,7 @@ export function GoogleSessionProvider({ children }: { children: ReactNode }) {
 
 class Denied extends Error {}
 
-const failures: Record<string, string> = {
+export const geminiFailures: Record<string, string> = {
   AUTH_FAILED: "تعذّر التحقق من هوية خادم مَدار لدى Gemini. يلزم فحص مفتاح الخدمة.",
   ACCESS_DENIED: "لم تمنح Google خادم مَدار إذن فحص النموذج. راجع صلاحية المشروع في استوديو Google.",
   KEY_REJECTED: "رفضت Google مفتاح Gemini. يلزم أن يتحقق مسؤول المشروع من صلاحيته.",
@@ -94,8 +94,8 @@ async function testGemini(signal: AbortSignal): Promise<Check> {
     time: receipt ? time(when) : undefined,
     title: ok
       ? "نجح الوصول إلى معلومات نموذج Gemini 3.1 Flash Lite."
-      : Object.hasOwn(failures, code)
-        ? failures[code]
+      : Object.hasOwn(geminiFailures, code)
+        ? geminiFailures[code]
         : "لم يتأكد الوصول إلى النموذج. حاول مرة أخرى.",
   };
 }
